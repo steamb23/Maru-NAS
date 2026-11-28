@@ -1,11 +1,15 @@
-// Package jobs는 서버 백그라운드 작업(시스템 업데이트의 확인·설치)을 기록하고 끝까지 지켜본다.
+// Package jobs는 서버 백그라운드 작업(시스템 업데이트의 확인·설치, 컨테이너 관리자의 compose 명령)을 기록하고 끝까지 지켜본다.
 //
 // 브라우저 없이 서버에서 끝까지 도는 작업만 다룬다. 작업을 실제로 시작하고 진행을 읽는 일은 Runner가 한다(지금은
 // OMV 세션으로 Exec.getOutput을 읽는 omvjob). 이 패키지는 실행 방식과 무관하게 진행 기록(재시작해도 이어 간다),
 // 출력, 사용자별 결과와 결과 알림을 다룬다. 기록에 Runner 이름과 불투명한 handle을 두므로, 나중에 root 서비스가
 // 작업을 실행하고 상태 파일을 쓰는 방식은 Runner 하나를 더하는 일이다.
 //
-// 작업은 한 번에 하나다(종류와 사용자에 상관없이). 작업은 apt·dpkg 잠금을 함께 쓰기 때문이다.
+// 작업은 한 번에 하나다(종류와 사용자에 상관없이). apt 작업끼리는 apt·dpkg 잠금을 함께 쓰고, apt 설치는 docker 패키지를
+// 올리며 dockerd를 다시 시작하므로 compose 명령과도 겹치지 않게 한다.
+//
+// 작업은 단계 여러 개를 차례로 실행할 수 있다(compose 프로젝트마다 OMV 백그라운드 작업 하나). 단계마다 결과를 남기고,
+// 앞 단계가 실패해도 다음 단계로 간다(워크벤치의 여러 파일 올리기와 같다).
 package jobs
 
 import (
@@ -27,6 +31,7 @@ type Kind string
 const (
 	KindAptUpdate  Kind = api.JobAptUpdate
 	KindAptUpgrade Kind = api.JobAptUpgrade
+	KindCompose    Kind = api.JobCompose
 )
 
 // OMVMethod는 작업을 시작하는 OMV RPC다.
@@ -38,14 +43,65 @@ type KindSpec struct {
 	Addon string
 	// OMV는 OMV 세션으로 시작할 때 부르는 메서드다.
 	OMV OMVMethod
-	// MaxRun은 OMV가 계속 실행 중이라고 답해도 결과를 모름으로 보는 시간이다(멈춘 작업 대비).
+	// MaxRun은 OMV가 계속 실행 중이라고 답해도 결과를 모름으로 보는 시간이다(멈춘 작업 대비). 단계가 여럿이면 단계마다다.
 	MaxRun time.Duration
+	// AptIndex면 업데이트 목록을 쓴다: 시작할 때 목록을 기록해 설치 요약을 만들고, 상태 파일이 사라졌을 때 목록이 다시
+	// 만들어졌는지로 작업이 끝까지 돌았는지 가늠한다.
+	AptIndex bool
+	// ExecFailCode는 OMV가 작업의 명령 실행 실패("Failed to execute command")를 알렸을 때의 결과 코드다.
+	// 비어 있으면 api.JobCodeFailed다.
+	ExecFailCode string
+	// FailMarker가 있으면 단계가 끝났을 때 그 단계 출력의 끝에서 이 패턴을 찾아 실패로 본다. 첫 묶음은 종료 코드다.
+	// OMV 백그라운드 작업은 성공으로 끝나고 명령의 실패를 출력으로만 알리는 메서드(Compose.doCommand)에 쓴다.
+	FailMarker *regexp.Regexp
+	// FailCode는 FailMarker로 실패한 작업의 결과 코드다.
+	FailCode string
 }
+
+// composeFailMarker는 Compose.doCommand가 명령이 0이 아닌 종료 코드로 끝났을 때 출력 끝에 붙이는 줄이다
+// (compose.inc: PHP_EOL x2 . '*** ERROR #' . $exitStatus . ' ***' . PHP_EOL x2).
+var composeFailMarker = regexp.MustCompile(`\*\*\* ERROR #(-?[0-9]+) \*\*\*\s*$`)
 
 // Kinds는 작업 종류 표다.
 var Kinds = map[Kind]KindSpec{
-	KindAptUpdate:  {Addon: "packages", OMV: OMVMethod{"Apt", "update"}, MaxRun: 30 * time.Minute},
-	KindAptUpgrade: {Addon: "packages", OMV: OMVMethod{"Apt", "upgrade"}, MaxRun: 4 * time.Hour},
+	KindAptUpdate:  {Addon: "packages", OMV: OMVMethod{"Apt", "update"}, MaxRun: 30 * time.Minute, AptIndex: true, ExecFailCode: api.JobCodeAptFailed},
+	KindAptUpgrade: {Addon: "packages", OMV: OMVMethod{"Apt", "upgrade"}, MaxRun: 4 * time.Hour, AptIndex: true, ExecFailCode: api.JobCodeAptFailed},
+	// compose 명령은 프로젝트마다 Compose.doCommand 단계 하나다. 이미지 받기·빌드는 오래 걸릴 수 있다.
+	KindCompose: {Addon: "container-manager", OMV: OMVMethod{"Compose", "doCommand"}, MaxRun: 2 * time.Hour,
+		FailMarker: composeFailMarker, FailCode: api.JobCodeComposeFailed},
+}
+
+// 단계 상태. Step.State에 들어간다. 끝난 상태는 api.JobSucceeded·JobFailed·JobUnknown과 같다.
+const (
+	// StepPending은 아직 시작하지 않은 단계다.
+	StepPending = "pending"
+	// StepStarting은 OMV에 시작을 요청하는 중인 단계다. 이 상태로 멈췄다면 시작했는지 알 수 없다.
+	StepStarting = "starting"
+	// StepRunning은 OMV에서 돌고 있는 단계다.
+	StepRunning = "running"
+)
+
+// Step은 작업의 단계 하나다(진행 기록과 결과에 남는다).
+type Step struct {
+	// Label은 화면에 보일 이름이다(compose 프로젝트 이름).
+	Label string `json:"label"`
+	// Params는 단계를 시작하는 OMV 메서드의 파라미터다. 애드온이 검사한 값으로 만들었다. 결과에는 남기지 않는다.
+	Params json.RawMessage `json:"params,omitempty"`
+	// Header는 단계를 시작하기 전에 출력에 붙이는 줄이다. 결과에는 남기지 않는다.
+	Header string `json:"header,omitempty"`
+	State  string `json:"state"`
+	Code   string `json:"code,omitempty"`
+	// Exit는 FailMarker에서 읽은 종료 코드다(실패한 단계만).
+	Exit      *int      `json:"exit,omitempty"`
+	StartedAt time.Time `json:"startedAt,omitzero"`
+	EndedAt   time.Time `json:"endedAt,omitzero"`
+	// OutputFrom은 이 단계의 출력이 시작하는 논리 위치다. 실패 표시는 이 뒤에서만 찾는다.
+	OutputFrom int64 `json:"outputFrom"`
+}
+
+// ended는 단계가 끝났는지다.
+func (s Step) ended() bool {
+	return s.State != StepPending && s.State != StepStarting && s.State != StepRunning
 }
 
 // OutputRange는 저장한 출력의 논리 위치다. 출력 파일에는 [Start, End) 바이트가 있다. 상한을 넘어 앞을 버리면
@@ -74,6 +130,12 @@ type Record struct {
 	Output    OutputRange `json:"output"`
 	// Before는 시작할 때 업데이트 목록의 "이름@버전"이다. 설치 결과 요약에 쓴다.
 	Before []string `json:"before,omitempty"`
+	// Command는 작업 종류 안의 명령이다(compose의 up, pull 등). 화면이 문구를 고르는 데 쓴다.
+	Command string `json:"command,omitempty"`
+	// Steps는 차례로 실행하는 단계다. 없으면 파라미터 없는 단계 하나짜리 작업이다(시스템 업데이트).
+	Steps []Step `json:"steps,omitempty"`
+	// Current는 지금 단계의 번호다(Steps가 있을 때만).
+	Current int `json:"current,omitempty"`
 }
 
 // Result는 끝난 작업이다(상태 디렉터리의 jobs/results/<사용자>.json, 시작한 사용자별).
@@ -90,7 +152,10 @@ type Result struct {
 	Count     *int        `json:"count,omitempty"`
 	Items     []string    `json:"items,omitempty"`
 	// Dismissed면 사용자가 결과 알림을 지웠다. 결과 목록에는 정리될 때까지 남는다.
-	Dismissed bool `json:"dismissed,omitempty"`
+	Dismissed bool   `json:"dismissed,omitempty"`
+	Command   string `json:"command,omitempty"`
+	// Steps는 단계별 결과다(Params·Header 없음).
+	Steps []Step `json:"steps,omitempty"`
 }
 
 // StartRequest는 작업을 시작하는 요청이다.
@@ -101,24 +166,39 @@ type StartRequest struct {
 	SessionKey string
 	// RPC는 시작한 세션의 OMV 호출기다(그 애드온의 쓰기를 부를 수 있다).
 	RPC addons.RPCCaller
+	// Command는 작업 종류 안의 명령이다(Record.Command).
+	Command string
+	// Steps는 차례로 실행할 단계다(Label, Params, Header만 본다). 비어 있으면 파라미터 없는 단계 하나다.
+	Steps []Step
+}
+
+// Launch는 Runner가 OMV 작업 하나(단계 하나)를 시작하는 입력이다.
+type Launch struct {
+	// Params는 OMV 메서드의 파라미터다. nil이면 보내지 않는다.
+	Params json.RawMessage
+	// RPC는 시작할 세션의 호출기다. nil이면(두 번째 단계부터) Runner가 쓸 수 있는 관리자 세션을 Prefer부터 고른다.
+	RPC addons.RPCCaller
+	// Prefer는 먼저 쓸 대시보드 세션이다(작업을 시작한 세션).
+	Prefer string
 }
 
 // Runner는 작업을 실제로 시작하고 끝까지 읽는다.
 type Runner interface {
 	// Name은 기록에 남는 이름이다. 바꾸지 않는다.
 	Name() string
-	// Start는 작업을 시작하고 이어 읽을 자리를 돌려준다. 응답을 잃어도 다시 시도하지 않는다(작업이 둘 생길 수 있다).
-	// 시작하지 않고 거절했으면 ErrLocked·ErrConfigDirty 또는 그 밖의 오류다.
-	Start(ctx context.Context, kind Kind, req StartRequest) (json.RawMessage, error)
+	// Start는 작업(단계 하나)을 시작하고 이어 읽을 자리를 돌려준다. 응답을 잃어도 다시 시도하지 않는다(작업이 둘 생길 수
+	// 있다). 시작하지 않고 거절했으면 ErrLocked·ErrConfigDirty·ErrNoSession 또는 그 밖의 오류다.
+	Start(ctx context.Context, kind Kind, l Launch) (json.RawMessage, error)
 	// Watch는 작업이 끝나거나 ctx가 끝날 때까지 출력을 읽어 sink에 넘긴다.
 	Watch(ctx context.Context, job WatchJob, sink Sink) Outcome
 }
 
-// WatchJob은 Runner가 지켜볼 작업이다.
+// WatchJob은 Runner가 지켜볼 작업(단계가 여럿이면 지금 단계)이다.
 type WatchJob struct {
-	ID        string
-	Kind      Kind
-	Handle    json.RawMessage
+	ID     string
+	Kind   Kind
+	Handle json.RawMessage
+	// StartedAt은 작업(단계가 여럿이면 지금 단계)을 시작한 시각이다. KindSpec.MaxRun의 기준이다.
 	StartedAt time.Time
 	// Prefer는 먼저 쓸 대시보드 세션이다(시작한 세션, 다시 시작한 뒤에는 비어 있다).
 	Prefer string
@@ -140,6 +220,8 @@ type Outcome struct {
 	Code  string
 	// Incomplete면 끝부분 출력을 읽지 못했다.
 	Incomplete bool
+	// exit는 실패 표시(KindSpec.FailMarker)에서 읽은 종료 코드다. Manager만 채운다.
+	exit *int
 }
 
 // Store는 작업 기록·결과·출력을 저장한다. prefs.FileStore(상태 디렉터리)와 MemoryStore가 구현한다.
@@ -177,6 +259,8 @@ var (
 	ErrNotFound = errors.New("jobs: not found")
 	// ErrNoRunner는 등록된 Runner가 없다는 뜻이다.
 	ErrNoRunner = errors.New("jobs: no runner")
+	// ErrNoSession은 다음 단계를 시작할 관리자 세션이 없다는 뜻이다(OMV를 부르지 않았다). 세션이 생기면 다시 시도한다.
+	ErrNoSession = errors.New("jobs: no administrator session to start the next step")
 )
 
 // idPattern은 작업 id 형식이다(UTC 시작 시각 + 무작위). 파일 이름과 알림 id에 그대로 쓴다.

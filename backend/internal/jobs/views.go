@@ -35,6 +35,8 @@ func (a *activeJob) view(user string) api.Job {
 		LastLine:         a.lastLine,
 		OutputEnd:        a.rec.Output.End,
 		OutputIncomplete: a.rec.Output.Truncated || a.rec.Output.Incomplete,
+		Command:          a.rec.Command,
+		Steps:            stepViews(a.rec.Steps),
 	}
 }
 
@@ -53,6 +55,8 @@ func (r Result) view(user string) api.Job {
 		Count:            r.Count,
 		Items:            slices.Clone(r.Items),
 		Dismissed:        r.Dismissed,
+		Command:          r.Command,
+		Steps:            stepViews(r.Steps),
 	}
 }
 
@@ -207,7 +211,7 @@ func (r Result) notice() api.Notice {
 		Count:       r.Count,
 		Items:       slices.Clone(r.Items),
 		Dismissible: true,
-		Job:         &api.NoticeJob{ID: r.ID, Kind: string(r.Kind), State: r.State, Code: r.Code},
+		Job:         &api.NoticeJob{ID: r.ID, Kind: string(r.Kind), Command: r.Command, State: r.State, Code: r.Code},
 	}
 	switch r.State {
 	case api.JobSucceeded:

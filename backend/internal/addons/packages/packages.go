@@ -101,7 +101,7 @@ func start(kind jobs.Kind) func(context.Context, addons.ActionRequest) error {
 		if req.Jobs == nil {
 			return errors.New("packages: no job starter")
 		}
-		_, err := req.Jobs.Start(ctx, string(kind))
+		_, err := req.Jobs.Start(ctx, addons.JobRequest{Kind: string(kind)})
 		return err
 	}
 }

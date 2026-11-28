@@ -2009,6 +2009,10 @@ export const JobAptUpdate = "apt-update";
  */
 export const JobAptUpgrade = "apt-upgrade";
 /**
+ * JobCompose는 컨테이너 관리자의 compose 명령이다(프로젝트마다 OMV Compose.doCommand). Job.Command가 명령이다.
+ */
+export const JobCompose = "compose";
+/**
  * 작업 상태. Job.State에 들어간다.
  */
 export const JobRunning = "running";
@@ -2049,13 +2053,33 @@ export const JobCodeReboot = "job_reboot";
  */
 export const JobCodeTimeout = "job_timeout";
 /**
+ * JobCodeComposeFailed는 compose 명령이 0이 아닌 종료 코드로 끝난 프로젝트가 있다는 뜻이다(출력에 이유가 있다).
+ */
+export const JobCodeComposeFailed = "compose_failed";
+/**
+ * JobCodeStartFailed는 단계를 시작하지 못했다는 뜻이다(OMV가 거절함. 이유는 로그에만 있다).
+ */
+export const JobCodeStartFailed = "start_failed";
+/**
+ * 작업 단계 상태. JobStep.State에 들어간다.
+ */
+export const JobStepPending = "pending";
+/**
+ * JobStepSkipped는 앞에서 작업이 멈춰 시작하지 않은 단계다.
+ */
+export const JobStepSkipped = "skipped";
+/**
  * Job은 서버 백그라운드 작업 하나다(진행 중이거나 끝난 결과).
  */
 export interface Job {
   id: string;
-  kind: 'apt-update' | 'apt-upgrade';
+  kind: 'apt-update' | 'apt-upgrade' | 'compose';
   state: 'running' | 'succeeded' | 'failed' | 'unknown';
-  code?: 'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout';
+  code?: 'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout' | 'compose_failed' | 'start_failed';
+  /**
+   * Command는 작업 종류 안의 명령이다(compose의 up, pull 등). 종류에 명령이 없으면 빠진다.
+   */
+  command?: string;
   /**
    * Owner는 작업을 시작한 사용자다. Mine은 그 사용자가 이 세션의 사용자인지다.
    */
@@ -2091,6 +2115,30 @@ export interface Job {
    * Dismissed면 사용자가 결과 알림을 지웠다.
    */
   dismissed?: boolean;
+  /**
+   * Steps는 단계가 여럿인 작업의 단계별 진행·결과다(compose 프로젝트마다 하나). 단계 하나짜리 작업은 빠진다.
+   */
+  steps?: JobStep[];
+}
+/**
+ * JobStep은 작업 단계 하나다.
+ */
+export interface JobStep {
+  /**
+   * Label은 단계 이름이다(compose 프로젝트 이름).
+   */
+  label: string;
+  state: 'pending' | 'running' | 'succeeded' | 'failed' | 'unknown' | 'skipped';
+  code?: 'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout' | 'compose_failed' | 'start_failed';
+  /**
+   * ExitCode는 명령의 종료 코드다(실패한 compose 명령만).
+   */
+  exitCode?: number /* int */;
+  /**
+   * StartedAt·EndedAt은 RFC 3339다. 시작하지 않았으면 빠진다.
+   */
+  startedAt?: string;
+  endedAt?: string;
 }
 /**
  * JobsResponse는 GET /api/jobs의 응답이다.
@@ -2266,9 +2314,13 @@ export interface Notice {
  */
 export interface NoticeJob {
   id: string;
-  kind: 'apt-update' | 'apt-upgrade';
+  kind: 'apt-update' | 'apt-upgrade' | 'compose';
+  /**
+   * Command는 작업 종류 안의 명령이다(compose의 up 등, Job.Command).
+   */
+  command?: string;
   state: 'running' | 'succeeded' | 'failed' | 'unknown';
-  code?: 'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout';
+  code?: 'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout' | 'compose_failed' | 'start_failed';
 }
 /**
  * NotificationsResponse는 GET /api/notifications의 응답이다.

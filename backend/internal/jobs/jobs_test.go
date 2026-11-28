@@ -32,16 +32,23 @@ type fakeRunner struct {
 	mu      sync.Mutex
 	watched []WatchJob
 	starts  int
+	// launches는 Start가 받은 입력이다. startErrs가 남았으면 Start마다 앞에서 하나씩 꺼내 돌려준다.
+	launches  []Launch
+	startErrs []error
 }
 
 func newFakeRunner() *fakeRunner { return &fakeRunner{name: "fake", steps: make(chan step, 16)} }
 
 func (r *fakeRunner) Name() string { return r.name }
 
-func (r *fakeRunner) Start(ctx context.Context, kind Kind, req StartRequest) (json.RawMessage, error) {
+func (r *fakeRunner) Start(ctx context.Context, kind Kind, l Launch) (json.RawMessage, error) {
 	r.mu.Lock()
 	r.starts++
+	r.launches = append(r.launches, l)
 	gate, err := r.gate, r.startErr
+	if len(r.startErrs) > 0 {
+		err, r.startErrs = r.startErrs[0], r.startErrs[1:]
+	}
 	r.mu.Unlock()
 	if gate != nil {
 		<-gate

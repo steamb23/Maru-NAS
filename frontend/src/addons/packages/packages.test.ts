@@ -3,6 +3,7 @@ import type { Job, JobOutput } from '../../api/types.gen'
 import {
   OUTPUT_LIMIT,
   appendOutput,
+  aptJobs,
   changelogRoute,
   elapsedSeconds,
   emptyOutput,
@@ -34,6 +35,17 @@ const out = (from: number, text: string, over: Partial<JobOutput> = {}): JobOutp
 })
 
 describe('시스템 업데이트', () => {
+  it('aptJobs는 컨테이너 관리자 작업을 이 창의 작업에서 빼고 진행 중이면 따로 준다', () => {
+    const compose = job({ id: '20261129-101500-1a2b3c4d', kind: 'compose', command: 'up' })
+    const done = job({ state: 'succeeded', endedAt: '2026-10-24T10:20:00Z' })
+    const doneCompose = { ...compose, state: 'succeeded' as const }
+    const r = aptJobs({ current: compose, last: doneCompose, recent: [doneCompose, done] })
+    expect(r.other).toBe(compose)
+    expect(r.jobs).toEqual({ current: undefined, last: undefined, recent: [done] })
+    expect(aptJobs({ current: job(), recent: [] }).other).toBeNull()
+    expect(aptJobs(null)).toEqual({ jobs: null, other: null })
+  })
+
   it('changelogRoute는 파일 이름을 라우트 한 단계로 인코딩한다', () => {
     expect(changelogRoute('pool/main/o/openmediavault/openmediavault_8.5.12-1_all.deb')).toBe(
       'system/updatemgmt/updates/changelog/pool%2Fmain%2Fo%2Fopenmediavault%2Fopenmediavault_8.5.12-1_all.deb',

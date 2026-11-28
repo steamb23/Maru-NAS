@@ -6,6 +6,8 @@ const (
 	JobAptUpdate = "apt-update"
 	// JobAptUpgrade는 모든 업데이트를 설치하는 작업이다(OMV Apt.upgrade, apt-get dist-upgrade).
 	JobAptUpgrade = "apt-upgrade"
+	// JobCompose는 컨테이너 관리자의 compose 명령이다(프로젝트마다 OMV Compose.doCommand). Job.Command가 명령이다.
+	JobCompose = "compose"
 )
 
 // 작업 상태. Job.State에 들어간다.
@@ -31,14 +33,27 @@ const (
 	JobCodeReboot = "job_reboot"
 	// JobCodeTimeout은 작업이 시간 상한을 넘었다는 뜻이다.
 	JobCodeTimeout = "job_timeout"
+	// JobCodeComposeFailed는 compose 명령이 0이 아닌 종료 코드로 끝난 프로젝트가 있다는 뜻이다(출력에 이유가 있다).
+	JobCodeComposeFailed = "compose_failed"
+	// JobCodeStartFailed는 단계를 시작하지 못했다는 뜻이다(OMV가 거절함. 이유는 로그에만 있다).
+	JobCodeStartFailed = "start_failed"
+)
+
+// 작업 단계 상태. JobStep.State에 들어간다.
+const (
+	JobStepPending = "pending"
+	// JobStepSkipped는 앞에서 작업이 멈춰 시작하지 않은 단계다.
+	JobStepSkipped = "skipped"
 )
 
 // Job은 서버 백그라운드 작업 하나다(진행 중이거나 끝난 결과).
 type Job struct {
 	ID    string `json:"id"`
-	Kind  string `json:"kind" tstype:"'apt-update' | 'apt-upgrade'"`
+	Kind  string `json:"kind" tstype:"'apt-update' | 'apt-upgrade' | 'compose'"`
 	State string `json:"state" tstype:"'running' | 'succeeded' | 'failed' | 'unknown'"`
-	Code  string `json:"code,omitempty" tstype:"'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout'"`
+	Code  string `json:"code,omitempty" tstype:"'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout' | 'compose_failed' | 'start_failed'"`
+	// Command는 작업 종류 안의 명령이다(compose의 up, pull 등). 종류에 명령이 없으면 빠진다.
+	Command string `json:"command,omitempty"`
 	// Owner는 작업을 시작한 사용자다. Mine은 그 사용자가 이 세션의 사용자인지다.
 	Owner string `json:"owner"`
 	Mine  bool   `json:"mine"`
@@ -58,6 +73,21 @@ type Job struct {
 	Items []string `json:"items,omitempty"`
 	// Dismissed면 사용자가 결과 알림을 지웠다.
 	Dismissed bool `json:"dismissed,omitempty"`
+	// Steps는 단계가 여럿인 작업의 단계별 진행·결과다(compose 프로젝트마다 하나). 단계 하나짜리 작업은 빠진다.
+	Steps []JobStep `json:"steps,omitempty"`
+}
+
+// JobStep은 작업 단계 하나다.
+type JobStep struct {
+	// Label은 단계 이름이다(compose 프로젝트 이름).
+	Label string `json:"label"`
+	State string `json:"state" tstype:"'pending' | 'running' | 'succeeded' | 'failed' | 'unknown' | 'skipped'"`
+	Code  string `json:"code,omitempty" tstype:"'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout' | 'compose_failed' | 'start_failed'"`
+	// ExitCode는 명령의 종료 코드다(실패한 compose 명령만).
+	ExitCode *int `json:"exitCode,omitempty"`
+	// StartedAt·EndedAt은 RFC 3339다. 시작하지 않았으면 빠진다.
+	StartedAt string `json:"startedAt,omitempty"`
+	EndedAt   string `json:"endedAt,omitempty"`
 }
 
 // JobsResponse는 GET /api/jobs의 응답이다.

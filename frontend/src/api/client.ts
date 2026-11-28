@@ -57,6 +57,7 @@ import type {
   HelperStatus,
   ImageInfo,
   Job,
+  JobStep,
   JobOutput,
   JobsResponse,
   LoginResponse,
@@ -851,7 +852,7 @@ const NOTICE_CODES = [
   'shutdownScheduled',
 ] as const satisfies readonly Notice['code'][]
 const NOTICE_ACTION_KINDS = ['app', 'workbench', 'power'] as const satisfies readonly NoticeAction['kind'][]
-const JOB_KINDS = ['apt-update', 'apt-upgrade'] as const satisfies readonly Job['kind'][]
+const JOB_KINDS = ['apt-update', 'apt-upgrade', 'compose'] as const satisfies readonly Job['kind'][]
 const JOB_STATES = ['running', 'succeeded', 'failed', 'unknown'] as const satisfies readonly Job['state'][]
 const JOB_CODES = [
   'apt_failed',
@@ -860,19 +861,43 @@ const JOB_CODES = [
   'job_lost',
   'job_reboot',
   'job_timeout',
+  'compose_failed',
+  'start_failed',
 ] as const satisfies readonly NonNullable<Job['code']>[]
+const JOB_STEP_STATES = [
+  'pending',
+  'running',
+  'succeeded',
+  'failed',
+  'unknown',
+  'skipped',
+] as const satisfies readonly JobStep['state'][]
 true satisfies AllOf<Notice['code'], typeof NOTICE_CODES>
 true satisfies AllOf<Job['kind'], typeof JOB_KINDS>
 true satisfies AllOf<Job['state'], typeof JOB_STATES>
 true satisfies AllOf<NonNullable<Job['code']>, typeof JOB_CODES>
+true satisfies AllOf<JobStep['state'], typeof JOB_STEP_STATES>
 
 function isNoticeJob(v: unknown): v is NoticeJob {
   return (
     isObj(v) &&
     isStr(v.id) &&
     isOneOf(v.kind, JOB_KINDS) &&
+    isOptional(v.command, isStr) &&
     isOneOf(v.state, JOB_STATES) &&
     isOptional(v.code, (x) => isOneOf(x, JOB_CODES))
+  )
+}
+
+function isJobStep(v: unknown): v is JobStep {
+  return (
+    isObj(v) &&
+    isStr(v.label) &&
+    isOneOf(v.state, JOB_STEP_STATES) &&
+    isOptional(v.code, (x) => isOneOf(x, JOB_CODES)) &&
+    isOptional(v.exitCode, isNum) &&
+    isOptional(v.startedAt, isStr) &&
+    isOptional(v.endedAt, isStr)
   )
 }
 
@@ -894,7 +919,9 @@ export function isJob(v: unknown): v is Job {
     isOptional(v.outputIncomplete, isBool) &&
     isOptional(v.count, isNum) &&
     isOptional(v.items, (x) => isArrayOf(x, isStr)) &&
-    isOptional(v.dismissed, isBool)
+    isOptional(v.dismissed, isBool) &&
+    isOptional(v.command, isStr) &&
+    isOptional(v.steps, (x) => isArrayOf(x, isJobStep))
   )
 }
 

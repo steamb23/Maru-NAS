@@ -181,8 +181,10 @@ func (c *changelogOMV) Call(_ context.Context, service, method string, params an
 
 type busyJobs struct{ busy bool }
 
-func (busyJobs) Start(context.Context, string) (string, error) { return "", errors.New("no") }
-func (b busyJobs) Busy() bool                                  { return b.busy }
+func (busyJobs) Start(context.Context, addons.JobRequest) (string, error) {
+	return "", errors.New("no")
+}
+func (b busyJobs) Busy() bool { return b.busy }
 
 const changelogIndex = `[
   {"name": "openssl", "version": "3.5.4-1~deb13u1", "oldversion": "3.5.1-1", "summary": "Secure Sockets Layer toolkit",

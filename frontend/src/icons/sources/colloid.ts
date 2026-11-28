@@ -48,6 +48,7 @@ import preferencesSystemNetworkEthernet from '@colloid/apps/scalable/preferences
 import preferencesSystemNetworkServer from '@colloid/apps/scalable/preferences-system-network-server.svg?url'
 import preferencesSystem from '@colloid/apps/scalable/preferences-system.svg?url'
 import preferencesVirtualizationContainer from '@colloid/apps/scalable/preferences-virtualization-container.svg?url'
+import docker from '@colloid/apps/scalable/docker.svg?url'
 import thermalMonitor from '@colloid/apps/scalable/thermal-monitor.svg?url'
 import utilitiesSystemMonitor from '@colloid/apps/scalable/utilities-system-monitor.svg?url'
 // Colloid의 utilities-terminal은 terminal.svg로 가는 링크다(links/apps/scalable).
@@ -68,6 +69,7 @@ import audioXGeneric from '@colloid/mimetypes/scalable/audio-x-generic.svg?url'
 import imageXGeneric from '@colloid/mimetypes/scalable/image-x-generic.svg?url'
 import inodeSymlink from '@colloid/mimetypes/scalable/inode-symlink.svg?url'
 import packageXGeneric from '@colloid/mimetypes/scalable/package-x-generic.svg?url'
+import packageXGenericSymbolic from '@colloid/mimetypes/symbolic/package-x-generic-symbolic.svg?url'
 import textHtml from '@colloid/mimetypes/scalable/text-html.svg?url'
 import textMarkdown from '@colloid/mimetypes/scalable/text-markdown.svg?url'
 import textXGeneric from '@colloid/mimetypes/scalable/text-x-generic.svg?url'
@@ -151,6 +153,8 @@ export const COLLOID_ICONS = {
   'preferences-system-network-ethernet': { url: preferencesSystemNetworkEthernet, kind: 'color' },
   'thermal-monitor': { url: thermalMonitor, kind: 'color' },
   'preferences-virtualization-container': { url: preferencesVirtualizationContainer, kind: 'color' },
+  // 컨테이너 관리자(compose 플러그인의 Docker compose 프로젝트를 다룬다)
+  docker: { url: docker, kind: 'color' },
   'preferences-system-network-server': { url: preferencesSystemNetworkServer, kind: 'color' },
   'software-update-available': { url: softwareUpdateAvailableApp, kind: 'color' },
   'org.gnome.DiskUtility': { url: gnomeDiskUtility, kind: 'color' },
@@ -188,6 +192,7 @@ export const COLLOID_ICONS = {
   'video-x-generic': { url: videoXGeneric, kind: 'color' },
   'audio-x-generic': { url: audioXGeneric, kind: 'color' },
   'package-x-generic': { url: packageXGeneric, kind: 'color' },
+  'package-x-generic-symbolic': { url: packageXGenericSymbolic, kind: 'symbolic' },
   'application-x-cd-image': { url: applicationXCdImage, kind: 'color' },
   'x-office-spreadsheet': { url: xOfficeSpreadsheet, kind: 'color' },
   'x-office-document': { url: xOfficeDocument, kind: 'color' },

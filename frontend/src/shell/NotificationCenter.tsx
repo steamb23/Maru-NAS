@@ -5,6 +5,7 @@ import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState
 import { useTranslation } from 'react-i18next'
 import type { Job, Notice, NoticeAction } from '../api/types.gen'
 import { formatUptime } from '../addons/common/format'
+import { stepProgress } from '../addons/container-manager/jobs'
 import { elapsedSeconds, jobHeading } from '../addons/packages/packages'
 import { useLanguage } from '../i18n'
 import { IconImage } from '../icons/IconImage'
@@ -24,8 +25,10 @@ const NOW_TICK_MS = 30_000
 
 const close = () => useNotificationStore.getState().setCenterOpen(false)
 
-// PACKAGES_ACTION은 백그라운드 작업의 "열기"다(시스템 업데이트 창을 그 작업으로 연다).
-const PACKAGES_ACTION: NoticeAction = { kind: 'app', app: 'packages' }
+// taskAction은 백그라운드 작업의 "열기"다(그 작업을 시작한 앱을 그 작업으로 연다).
+function taskAction(job: Job): NoticeAction {
+  return { kind: 'app', app: job.kind === 'compose' ? 'container-manager' : 'packages' }
+}
 
 // onAction은 알림의 동작을 실행한다. 데스크톱 크기가 필요해 Desktop이 넘긴다. job은 작업 결과의 작업 id다.
 export function NotificationCenter({ onAction }: { onAction: (action: NoticeAction, job?: string) => void }) {
@@ -95,7 +98,7 @@ export function NotificationCenter({ onAction }: { onAction: (action: NoticeActi
   }
   const openTask = (job: Job) => {
     close()
-    onAction(PACKAGES_ACTION, job.id)
+    onAction(taskAction(job), job.id)
   }
 
   const empty = notices.length === 0 && events.length === 0 && shownTasks.length === 0
@@ -259,14 +262,23 @@ function NoticeCard({ item, fresh, now, ctx, onAction }: CardProps) {
 function TaskCard({ job, now, onOpen }: { job: Job; now: number; onOpen: () => void }) {
   const { t } = useTranslation()
   const lang = useLanguage()
-  const heading = t(jobHeading(job))
+  const progress = stepProgress(job)
+  const heading = progress
+    ? `${t(jobHeading(job))} · ${t('containerManager.job.step', progress)}`
+    : t(jobHeading(job))
   const sub = job.waiting
     ? t('packages.job.waiting')
     : t('notifications.tasks.sub', { owner: job.owner, elapsed: formatUptime(elapsedSeconds(job, now), lang, 'narrow') })
   return (
     <article className={job.waiting ? 'notice-card notice-task waiting' : 'notice-card notice-task'} role="status">
       <IconImage
-        name={job.waiting ? 'dialog-information-symbolic' : 'software-update-available-symbolic'}
+        name={
+          job.waiting
+            ? 'dialog-information-symbolic'
+            : job.kind === 'compose'
+              ? 'package-x-generic-symbolic'
+              : 'software-update-available-symbolic'
+        }
         size={20}
         className="notice-icon"
       />

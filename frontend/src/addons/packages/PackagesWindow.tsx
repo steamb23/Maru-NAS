@@ -24,6 +24,7 @@ import { usePackagesNav } from './nav'
 import {
   type OutputBuffer,
   UPDATE_SETTINGS_ROUTE,
+  aptJobs,
   elapsedSeconds,
   formatElapsed,
   jobHeading,
@@ -56,7 +57,8 @@ export function PackagesWindow({ active }: WindowViewProps) {
   const { t } = useTranslation()
   const { data, status, refresh } = usePackages(active)
   const jobsData = useJobs(active)
-  const { jobs } = jobsData
+  // 컨테이너 관리자의 compose 작업도 같은 작업 칸을 쓴다. 이 창에는 apt 작업만 보이고, 다른 작업이 도는 동안은 시작만 막는다.
+  const { jobs, other } = aptJobs(jobsData.jobs)
   const current = jobs?.current ?? null
   const workbench = useCapabilitiesStore((s) => Boolean(s.caps?.workbenchUrl))
 
@@ -99,7 +101,7 @@ export function PackagesWindow({ active }: WindowViewProps) {
     setStartedAt(startState.since)
     setTab('job')
   }
-  const busy = current !== null || starting
+  const busy = current !== null || other !== null || starting
 
   const output = useJobOutput(job, active, jobsData.refresh)
   // 창이 보일 때만 세션을 유지한다. 보이지 않으면 작업 목록도 받지 않아 끝난 작업을 진행 중으로 오해하기 때문이다.
@@ -152,6 +154,7 @@ export function PackagesWindow({ active }: WindowViewProps) {
           data={data}
           disconnected={status === 'disconnected'}
           current={current}
+          other={other}
           busy={busy}
           starting={starting}
           startError={startState?.kind === 'error' ? startState.code : null}
@@ -199,6 +202,8 @@ interface ListProps {
   data: PackagesResponse | null
   disconnected: boolean
   current: Job | null
+  // other는 이 창의 작업이 아닌 진행 중인 서버 작업이다(컨테이너 관리자).
+  other: Job | null
   busy: boolean
   starting: boolean
   startError: ActionErrorCode | null
@@ -240,6 +245,12 @@ function ListView(p: ListProps) {
           <button type="button" className="addon-button pkg-small" onClick={p.onShowJob}>
             {t('packages.during.view')}
           </button>
+        </div>
+      )}
+      {!current && p.other && (
+        <div className="pkg-during" role="status">
+          <span className="pkg-spinner" aria-hidden="true" />
+          <span className="pkg-during-title">{t('packages.during.foreign', { owner: p.other.owner })}</span>
         </div>
       )}
       <div className="pkg-toolbar">

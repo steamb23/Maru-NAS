@@ -162,6 +162,12 @@ func (m *Manager) Resume() {
 
 	m.mu.Lock()
 	a := &activeJob{m: m, rec: *rec, saved: m.now()}
+	// 시작을 요청하던 중에 멈춘 단계는 OMV에서 시작했는지 알 수 없다. 다시 시작하지 않고(명령이 두 번 돌 수 있다) 모름으로 둔다.
+	if st := a.currentStep(); st != nil && st.State == StepStarting {
+		log.Printf("jobs: %s: step %d stopped while starting; result unknown", rec.ID, a.rec.Current)
+		st.State, st.Code, st.EndedAt = api.JobUnknown, api.JobCodeLost, m.now().UTC()
+		a.rec.Current++
+	}
 	// 알림 센터의 마지막 출력 한 줄을 저장한 출력의 끝에서 채운다(다음 출력을 받기 전에도 보이게).
 	if size := rec.Output.End - rec.Output.Start; size > 0 {
 		off := max(0, size-lastLineTail)
@@ -195,9 +201,15 @@ func (m *Manager) Busy() bool {
 }
 
 // Start는 kind 작업을 시작하고 id를 돌려준다. 이미 진행 중이면 ErrBusy다. Runner가 거절하면 그 오류다.
+// 단계가 여럿이면 첫 단계만 여기서 시작하고, 나머지는 앞 단계가 끝날 때마다 감시 고루틴이 시작한다.
 func (m *Manager) Start(ctx context.Context, kind Kind, req StartRequest) (string, error) {
-	if _, ok := Kinds[kind]; !ok {
+	spec, ok := Kinds[kind]
+	if !ok {
 		return "", ErrUnknownKind
+	}
+	steps, err := newSteps(req.Steps)
+	if err != nil {
+		return "", err
 	}
 	m.mu.Lock()
 	switch {
@@ -213,8 +225,15 @@ func (m *Manager) Start(ctx context.Context, kind Kind, req StartRequest) (strin
 	r := m.runners[0]
 	m.mu.Unlock()
 
-	before := m.snapshot()
-	handle, err := r.Start(ctx, kind, req)
+	var before []string
+	if spec.AptIndex {
+		before = m.snapshot()
+	}
+	l := Launch{RPC: req.RPC, Prefer: req.SessionKey}
+	if len(steps) > 0 {
+		l.Params = steps[0].Params
+	}
+	handle, err := r.Start(ctx, kind, l)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -232,11 +251,19 @@ func (m *Manager) Start(ctx context.Context, kind Kind, req StartRequest) (strin
 		BootID:    m.bootID(),
 		StartedAt: now.UTC(),
 		Before:    before,
+		Command:   req.Command,
+		Steps:     steps,
 	}}
+	if len(steps) > 0 {
+		steps[0].State, steps[0].StartedAt = StepRunning, now.UTC()
+		if steps[0].Header != "" {
+			a.appendLocked([]byte(steps[0].Header))
+		}
+	}
 	m.checkpointLocked(a)
 	m.active = a
 	m.launchLocked(a, r)
-	log.Printf("jobs: started %s (%s) by %q", a.rec.ID, kind, req.Owner)
+	log.Printf("jobs: started %s (%s %s, %d steps) by %q", a.rec.ID, kind, req.Command, len(steps), req.Owner)
 	return a.rec.ID, nil
 }
 
@@ -285,20 +312,45 @@ func (m *Manager) Close() {
 func (m *Manager) launchLocked(a *activeJob, r Runner) {
 	m.wg.Add(1)
 	job := WatchJob{ID: a.rec.ID, Kind: a.rec.Kind, Handle: slices.Clone(a.rec.Handle), StartedAt: a.rec.StartedAt, Prefer: a.prefer}
-	go m.watch(a, r, job)
+	// 단계가 여럿이면 지금 단계가 돌고 있을 때만 바로 지켜보고, 아니면 다음 단계부터 시작한다(다시 시작한 뒤).
+	start := false
+	if len(a.rec.Steps) > 0 {
+		if st := a.currentStep(); st != nil && st.State == StepRunning {
+			job.StartedAt = st.StartedAt
+		} else {
+			start = true
+		}
+	}
+	go m.watch(a, r, job, start)
 }
 
-func (m *Manager) watch(a *activeJob, r Runner, job WatchJob) {
+// watch는 작업이 끝날 때까지 지켜본다. 단계가 여럿이면 단계가 끝날 때마다 다음 단계를 시작한다. start면 지켜보기 전에
+// 다음 단계부터 시작한다.
+func (m *Manager) watch(a *activeJob, r Runner, job WatchJob, start bool) {
 	defer m.wg.Done()
-	out := r.Watch(m.ctx, job, a)
-	if out.State == "" {
-		// 끝나지 않고 멈췄다(서비스 종료). 다시 시작하면 기록한 자리부터 이어 읽는다.
-		m.mu.Lock()
-		m.checkpointLocked(a)
-		m.mu.Unlock()
-		return
+	steps := len(a.rec.Steps) > 0
+	for {
+		if start {
+			var ok bool
+			if job, ok = m.nextStep(a, r); !ok {
+				return
+			}
+		}
+		out := r.Watch(m.ctx, job, a)
+		if out.State == "" {
+			// 끝나지 않고 멈췄다(서비스 종료). 다시 시작하면 기록한 자리부터 이어 읽는다.
+			m.mu.Lock()
+			m.checkpointLocked(a)
+			m.mu.Unlock()
+			return
+		}
+		if !steps {
+			m.finish(a, m.markOutcome(a, out, 0))
+			return
+		}
+		m.endStep(a, out)
+		start = true
 	}
-	m.finish(a, out)
 }
 
 // finish는 결과를 저장하고 진행 기록을 지운다.
@@ -314,11 +366,19 @@ func (m *Manager) finish(a *activeJob, out Outcome) {
 		StartedAt: a.rec.StartedAt,
 		EndedAt:   m.now().UTC(),
 		Output:    a.rec.Output,
+		Command:   a.rec.Command,
 	}
 	if out.Incomplete {
 		res.Output.Incomplete = true
 	}
-	if out.State == api.JobSucceeded {
+	if len(a.rec.Steps) > 0 {
+		a.closeSteps(out, m.now().UTC())
+		out = a.stepsOutcome(out)
+		res.State, res.Code = out.State, out.Code
+		res.Command = a.rec.Command
+		res.Steps = resultSteps(a.rec.Steps)
+		res.Count, res.Items = stepSummary(a.rec.Steps, out.State)
+	} else if out.State == api.JobSucceeded {
 		res.Count, res.Items = m.summary(a.rec)
 	}
 	m.addResultLocked(res)

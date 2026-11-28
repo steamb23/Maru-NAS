@@ -50,8 +50,10 @@ type Session struct {
 	// Key는 대시보드 세션을 가리킨다(메모리에만, 로그에 넣지 않는다).
 	Key  string
 	User string
-	// RPC는 그 세션의 OMV 호출기다(updatelastaccess=false, 작업을 시작한 애드온의 허용 목록).
+	// RPC는 그 세션의 OMV 호출기다(updatelastaccess=false, 작업을 시작한 애드온의 읽기 허용 목록).
 	RPC addons.RPCCaller
+	// Writer는 같은 세션으로 그 애드온의 쓰기도 부르는 호출기다. 단계가 여럿인 작업의 다음 단계를 시작할 때만 쓴다.
+	Writer addons.RPCCaller
 }
 
 // Sessions는 감시에 쓸 관리자 세션을 고른다(서버가 구현한다).
@@ -103,14 +105,48 @@ type handle struct {
 	Pos      int64  `json:"pos"`
 }
 
-// Start는 작업을 시작하는 OMV 메서드를 부른다. 다시 시도하지 않는다.
-func (r *Runner) Start(ctx context.Context, kind jobs.Kind, req jobs.StartRequest) (json.RawMessage, error) {
+// Start는 작업(단계 하나)을 시작하는 OMV 메서드를 부른다. 다시 시도하지 않는다. l.RPC가 없으면(다음 단계) 관리자
+// 세션을 l.Prefer부터 골라 그 세션으로 부른다. OMV가 세션을 파기했거나(401) 관리자가 아니면(403) 다음 세션으로 가고,
+// 쓸 세션이 없으면 jobs.ErrNoSession이다.
+func (r *Runner) Start(ctx context.Context, kind jobs.Kind, l jobs.Launch) (json.RawMessage, error) {
 	spec, ok := jobs.Kinds[kind]
 	if !ok {
 		return nil, jobs.ErrUnknownKind
 	}
+	if l.RPC != nil {
+		return r.start(ctx, spec, l.RPC, l.Params)
+	}
+	for _, s := range r.sessions.Candidates(l.Prefer, spec.Addon) {
+		if s.Writer == nil {
+			continue
+		}
+		h, err := r.start(ctx, spec, s.Writer, l.Params)
+		var oe *omv.Error
+		if errors.As(err, &oe) {
+			switch oe.HTTPStatus {
+			case http.StatusUnauthorized:
+				log.Printf("jobs: session of user=%q expired before the next step; switching", s.User)
+				r.sessions.Dead(s.Key)
+				continue
+			case http.StatusForbidden:
+				continue
+			}
+		}
+		if err == nil {
+			log.Printf("jobs: next step started via user=%q", s.User)
+		}
+		return h, err
+	}
+	return nil, jobs.ErrNoSession
+}
+
+func (r *Runner) start(ctx context.Context, spec jobs.KindSpec, rpc addons.RPCCaller, params json.RawMessage) (json.RawMessage, error) {
+	var p any
+	if params != nil {
+		p = params
+	}
 	var filename string
-	if err := addons.CallInto(ctx, req.RPC, spec.OMV.Service, spec.OMV.Method, nil, &filename); err != nil {
+	if err := addons.CallInto(ctx, rpc, spec.OMV.Service, spec.OMV.Method, p, &filename); err != nil {
 		var oe *omv.Error
 		if errors.As(err, &oe) && oe.FromRPC() {
 			switch {
@@ -204,7 +240,7 @@ func (r *Runner) Watch(ctx context.Context, job jobs.WatchJob, sink jobs.Sink) j
 		return jobs.Outcome{State: api.JobUnknown, Code: api.JobCodeLost}
 	}
 	spec := jobs.Kinds[job.Kind]
-	w := watch{r: r, ctx: ctx, job: job, sink: sink, h: h, addon: spec.Addon, skip: map[string]bool{}}
+	w := watch{r: r, ctx: ctx, job: job, sink: sink, h: h, spec: spec, addon: spec.Addon, skip: map[string]bool{}}
 	return w.run(spec.MaxRun)
 }
 
@@ -215,6 +251,7 @@ type watch struct {
 	job   jobs.WatchJob
 	sink  jobs.Sink
 	h     handle
+	spec  jobs.KindSpec
 	addon string
 
 	cur  *Session
@@ -325,7 +362,11 @@ func (w *watch) onError(err error) (jobs.Outcome, bool) {
 		return jobs.Outcome{State: api.JobFailed, Code: api.JobCodeAptCoreRemoval}, true
 	case classExecFailed:
 		log.Printf("jobs: %s: %v", w.job.ID, err)
-		return jobs.Outcome{State: api.JobFailed, Code: api.JobCodeAptFailed}, true
+		code := w.spec.ExecFailCode
+		if code == "" {
+			code = api.JobCodeFailed
+		}
+		return jobs.Outcome{State: api.JobFailed, Code: code}, true
 	case classGone:
 		if !w.gone {
 			// 한 번 더 확인한다.
@@ -360,13 +401,14 @@ func (w *watch) onError(err error) (jobs.Outcome, bool) {
 }
 
 // goneOutcome은 상태 파일이 사라졌을 때의 결과다. 실패한 작업은 OMV가 상태 파일을 지우지 않으므로, 사라졌다면
-// 오류 없이 끝나 누가 먼저 끝까지 읽었거나(워크벤치의 작업 패널) 누가 멈춘 것이다. 바로 전 폴링이 성공했고 업데이트
-// 목록이 작업 시작 뒤에 다시 만들어졌으면(apt 후크) 끝까지 돌았다고 보고 출력이 불완전한 성공으로 둔다.
+// 오류 없이 끝나 누가 먼저 끝까지 읽었거나(워크벤치의 작업 패널) 누가 멈춘 것이다. apt 작업은 바로 전 폴링이 성공했고
+// 업데이트 목록이 작업 시작 뒤에 다시 만들어졌으면(apt 후크) 끝까지 돌았다고 보고 출력이 불완전한 성공으로 둔다.
+// 그런 신호가 없는 종류(compose)는 결과 모름이다.
 func (w *watch) goneOutcome() jobs.Outcome {
 	r := w.r
 	recent := !w.lastOK.IsZero() && r.Now().Sub(w.lastOK) <= goneWindow
 	refreshed := false
-	if w.r.indexModTime != nil {
+	if w.spec.AptIndex && w.r.indexModTime != nil {
 		if t, err := w.r.indexModTime(); err == nil && !t.Before(w.job.StartedAt) {
 			refreshed = true
 		}

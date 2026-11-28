@@ -150,7 +150,7 @@ func (e *env) login(t *testing.T, user string) Session {
 
 func (e *env) start(t *testing.T, kind jobs.Kind, s Session) jobs.WatchJob {
 	t.Helper()
-	h, err := e.r.Start(context.Background(), kind, jobs.StartRequest{Owner: s.User, SessionKey: s.Key, RPC: s.RPC})
+	h, err := e.r.Start(context.Background(), kind, jobs.Launch{RPC: s.RPC, Prefer: s.Key})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func TestStartAndWatchSuccess(t *testing.T) {
 func TestStartRefusals(t *testing.T) {
 	e := newEnv(t)
 	admin := e.login(t, "admin")
-	req := jobs.StartRequest{Owner: "admin", RPC: admin.RPC}
+	req := jobs.Launch{RPC: admin.RPC}
 
 	cfg := omvfake.DefaultAptConfig()
 	cfg.Locked = true
@@ -236,7 +236,7 @@ func TestStartRefusals(t *testing.T) {
 
 	// 관리자가 아니면 OMV가 거절한다(잠금·적용 대기가 아닌 오류).
 	user := e.login(t, "user")
-	_, err := e.r.Start(context.Background(), jobs.KindAptUpgrade, jobs.StartRequest{Owner: "user", RPC: user.RPC})
+	_, err := e.r.Start(context.Background(), jobs.KindAptUpgrade, jobs.Launch{RPC: user.RPC})
 	if err == nil || errors.Is(err, jobs.ErrLocked) || errors.Is(err, jobs.ErrConfigDirty) {
 		t.Errorf("non-admin err = %v", err)
 	}
@@ -246,7 +246,7 @@ func TestStartDoesNotRetry(t *testing.T) {
 	e := newEnv(t)
 	admin := e.login(t, "admin")
 	e.fake.SetGlitch("Apt", "upgrade", 1, omvfake.GlitchEngine)
-	if _, err := e.r.Start(context.Background(), jobs.KindAptUpgrade, jobs.StartRequest{RPC: admin.RPC}); err == nil {
+	if _, err := e.r.Start(context.Background(), jobs.KindAptUpgrade, jobs.Launch{RPC: admin.RPC}); err == nil {
 		t.Fatal("start succeeded through an engine error")
 	}
 	n := 0
@@ -484,5 +484,35 @@ func TestStopsOnContext(t *testing.T) {
 	}
 	if out := e.r.Watch(ctx, job, s); out.State != "" {
 		t.Errorf("outcome after cancel = %+v", out)
+	}
+}
+
+// TestStartPicksSession은 호출기 없이(다음 단계) 시작할 때 관리자 세션을 고르는지 본다. OMV가 파기한 세션은 지우고 다음
+// 세션으로, 쓸 세션이 없으면 OMV를 부르지 않고 ErrNoSession이다.
+func TestStartPicksSession(t *testing.T) {
+	e := newEnv(t)
+	if _, err := e.r.Start(context.Background(), jobs.KindAptUpdate, jobs.Launch{Prefer: "nobody"}); !errors.Is(err, jobs.ErrNoSession) {
+		t.Fatalf("no sessions err = %v", err)
+	}
+	stale := e.login(t, "totp")
+	stale.Writer = stale.RPC
+	admin := e.login(t, "admin")
+	admin.Writer = admin.RPC
+	// 쓰기 호출기가 없는 세션은 시작에 쓰지 않는다.
+	reader := e.login(t, "admin")
+	e.pool.add(reader)
+	e.pool.add(stale)
+	e.pool.add(admin)
+	e.fake.Expire("totp")
+	h, err := e.r.Start(context.Background(), jobs.KindAptUpdate, jobs.Launch{Prefer: stale.Key})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got handle
+	if json.Unmarshal(h, &got) != nil || !filenamePattern.MatchString(got.Filename) {
+		t.Errorf("handle = %s", h)
+	}
+	if !slices.Equal(e.pool.dead, []string{stale.Key}) {
+		t.Errorf("dead = %v", e.pool.dead)
 	}
 }

@@ -2,6 +2,7 @@
 // DOM에 의존하지 않아 node 환경에서 테스트한다.
 import type { ParseKeys } from 'i18next'
 import { type Notice, type NoticeAction, NoticePowerSchedule } from '../api/types.gen'
+import { composeJobHeading } from '../addons/container-manager/jobs'
 import type { IconName } from '../icons/resolver'
 import type { ClientEvent, ClientEventCode, NoticeLevel } from './model'
 
@@ -93,12 +94,13 @@ function scheduleText(n: Notice, keys: ScheduleKeys): NoticeText {
   return { title: keys.title, body: keys.bodyElsewhere, params: {}, times: { at } }
 }
 
-type JobKind = NonNullable<Notice['job']>['kind']
+// AptKind는 시스템 업데이트의 작업 종류다(compose는 명령마다 문구가 달라 따로 고른다).
+type AptKind = Exclude<NonNullable<Notice['job']>['kind'], 'compose'>
 type JobCode = NonNullable<NonNullable<Notice['job']>['code']>
 type EndState = 'succeeded' | 'failed' | 'unknown'
 
 // JOB_TITLES는 작업 종류와 결과마다의 제목이다.
-const JOB_TITLES: Record<JobKind, Record<EndState, ParseKeys>> = {
+const JOB_TITLES: Record<AptKind, Record<EndState, ParseKeys>> = {
   'apt-update': {
     succeeded: 'notifications.server.jobs.aptUpdate.succeeded.title',
     failed: 'notifications.server.jobs.aptUpdate.failed.title',
@@ -112,7 +114,7 @@ const JOB_TITLES: Record<JobKind, Record<EndState, ParseKeys>> = {
 }
 
 // JOB_SUMMARIES는 성공한 작업의 요약 문구다(수가 있을 때, 없을 때).
-const JOB_SUMMARIES: Record<JobKind, { count: ParseKeys; none: ParseKeys }> = {
+const JOB_SUMMARIES: Record<AptKind, { count: ParseKeys; none: ParseKeys }> = {
   'apt-update': {
     count: 'notifications.server.jobs.aptUpdate.succeeded.body',
     none: 'notifications.server.jobs.aptUpdate.succeeded.bodyNone',
@@ -131,16 +133,34 @@ export const JOB_CODE_TEXT: Record<JobCode, ParseKeys> = {
   job_lost: 'notifications.server.jobs.code.jobLost',
   job_reboot: 'notifications.server.jobs.code.jobReboot',
   job_timeout: 'notifications.server.jobs.code.jobTimeout',
+  compose_failed: 'notifications.server.jobs.code.composeFailed',
+  start_failed: 'notifications.server.jobs.code.startFailed',
 }
 
 // jobText는 작업 결과 알림의 문구다. 알림 코드가 결과를, job이 종류와 이유를 정한다.
 function jobText(n: Notice): NoticeText {
-  const kind: JobKind = n.job?.kind ?? 'apt-upgrade'
   const state: EndState = n.code === 'jobSucceeded' ? 'succeeded' : n.code === 'jobFailed' ? 'failed' : 'unknown'
+  if (n.job?.kind === 'compose') return composeText(n, state)
+  const kind: AptKind = n.job?.kind ?? 'apt-upgrade'
   const title = JOB_TITLES[kind][state]
   if (state === 'succeeded') {
     const summary = JOB_SUMMARIES[kind]
     return n.count ? { title, body: summary.count, params: { count: n.count } } : { title, body: summary.none, params: {} }
+  }
+  const code = n.job?.code
+  return { title, body: code ? JOB_CODE_TEXT[code] : null, params: {} }
+}
+
+// composeText는 컨테이너 관리자의 compose 작업 결과다. 제목은 명령과 결과, 본문은 프로젝트 이름(성공)이나 실패한
+// 프로젝트 이름(실패)이다. items는 백엔드가 그렇게 채운다(jobs.stepSummary).
+function composeText(n: Notice, state: EndState): NoticeText {
+  const title = composeJobHeading({ command: n.job?.command, state })
+  const names = (n.items ?? []).join(', ')
+  if (state === 'succeeded') {
+    return names ? { title, body: 'notifications.server.jobs.compose.succeeded', params: { names } } : { title, body: null, params: {} }
+  }
+  if (state === 'failed' && names) {
+    return { title, body: 'notifications.server.jobs.compose.failed', params: { names, count: n.count ?? 0 } }
   }
   const code = n.job?.code
   return { title, body: code ? JOB_CODE_TEXT[code] : null, params: {} }
@@ -197,6 +217,7 @@ export function actionLabel(action: NoticeAction, job = false): ParseKeys {
   switch (action.kind) {
     case 'app':
       if (action.app === 'packages') return job ? 'notifications.action.output' : 'notifications.action.updates'
+      if (action.app === 'container-manager' && job) return 'notifications.action.output'
       return action.app === 'transfers' ? 'notifications.action.details' : 'notifications.action.open'
     case 'workbench':
       return 'notifications.action.workbench'

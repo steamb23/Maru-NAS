@@ -3,6 +3,7 @@ import type { ParseKeys } from 'i18next'
 import type { Job, JobOutput, JobsResponse, PackageUpdate } from '../../api/types.gen'
 import type { ActionErrorCode } from '../common/actionState'
 import { formatUnit } from '../common/format'
+import { composeJobHeading } from '../container-manager/jobs'
 
 // OMV 워크벤치의 업데이트 관리 라우트(8.0부터 같다).
 export const UPDATE_SETTINGS_ROUTE = 'system/updatemgmt/settings/software'
@@ -17,8 +18,28 @@ export function totalSize(pkgs: readonly PackageUpdate[]): number {
   return pkgs.reduce((sum, p) => sum + p.size, 0)
 }
 
-export type JobKind = Job['kind']
+// JobKind는 시스템 업데이트 창이 다루는 작업 종류다. compose(컨테이너 관리자)는 같은 작업 칸을 쓰지만 이 창의 작업이 아니다.
+export type JobKind = Exclude<Job['kind'], 'compose'>
 export type JobCode = NonNullable<Job['code']>
+
+const APT_KINDS: readonly string[] = ['apt-update', 'apt-upgrade'] satisfies JobKind[]
+
+// isAptJob은 이 창이 다루는 작업인지다.
+export function isAptJob(job: Job): job is Job & { kind: JobKind } {
+  return APT_KINDS.includes(job.kind)
+}
+
+// aptJobs는 작업 목록에서 이 창의 작업만 남긴다. 다른 종류의 진행 중인 작업은 other로 따로 준다(그동안은 확인·설치를
+// 시작할 수 없다. 서버 백그라운드 작업은 한 번에 하나다).
+export function aptJobs(jobs: JobsResponse | null): { jobs: JobsResponse | null; other: Job | null } {
+  if (!jobs) return { jobs: null, other: null }
+  const current = jobs.current && isAptJob(jobs.current) ? jobs.current : undefined
+  const last = jobs.last && isAptJob(jobs.last) ? jobs.last : undefined
+  return {
+    jobs: { current, last, recent: jobs.recent.filter(isAptJob) },
+    other: jobs.current && !isAptJob(jobs.current) ? jobs.current : null,
+  }
+}
 
 // pickJob은 작업 보기에 그릴 작업이다. 진행 중인 작업이 먼저이고, 아니면 열어 달라고 한 작업(알림의 출력 보기),
 // 그것도 없으면 가장 최근에 끝난 작업이다. 끝난 작업은 이 사용자의 결과와 마지막으로 끝난 작업(last, 다른 관리자가
@@ -51,11 +72,11 @@ const JOB_HEADINGS: Record<JobKind, Record<Job['state'], ParseKeys>> = {
 }
 
 export function jobHeading(job: Job): ParseKeys {
-  return JOB_HEADINGS[job.kind][job.state]
+  return isAptJob(job) ? JOB_HEADINGS[job.kind][job.state] : composeJobHeading(job)
 }
 
-// JOB_REASONS는 실패·결과 모름의 이유와 할 일이다.
-const JOB_REASONS: Record<JobCode, ParseKeys> = {
+// JOB_REASONS는 실패·결과 모름의 이유와 할 일이다(compose 작업만의 코드는 없다).
+const JOB_REASONS: Partial<Record<JobCode, ParseKeys>> = {
   apt_failed: 'packages.job.reason.aptFailed',
   apt_core_removal: 'packages.job.reason.aptCoreRemoval',
   job_failed: 'packages.job.reason.jobFailed',
@@ -65,7 +86,7 @@ const JOB_REASONS: Record<JobCode, ParseKeys> = {
 }
 
 export function jobReason(job: Job): ParseKeys | null {
-  return job.code ? JOB_REASONS[job.code] : null
+  return (job.code && JOB_REASONS[job.code]) || null
 }
 
 // START_ERRORS는 작업을 시작하지 못한 이유다. 적용 대기는 워크벤치에서 적용하도록 안내한다.

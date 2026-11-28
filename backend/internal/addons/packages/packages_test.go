@@ -55,8 +55,8 @@ type starter struct {
 	busy  bool
 }
 
-func (s *starter) Start(_ context.Context, kind string) (string, error) {
-	s.kinds = append(s.kinds, kind)
+func (s *starter) Start(_ context.Context, req addons.JobRequest) (string, error) {
+	s.kinds = append(s.kinds, req.Kind)
 	return "id", s.err
 }
 

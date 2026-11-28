@@ -100,10 +100,31 @@ type ActionRequest struct {
 // (애드온은 세션 ID를 받지 않는다). 작업을 시작하고 바로 돌아오며, 거절은 *ActionError다(409 job_busy,
 // apt_locked, config_dirty).
 type JobStarter interface {
-	Start(ctx context.Context, kind string) (id string, err error)
+	Start(ctx context.Context, req JobRequest) (id string, err error)
 	// Busy는 서버 백그라운드 작업이 진행 중인지(시작을 준비하는 중 포함)다. apt 잠금을 함께 쓰는 조작이
 	// 작업과 겹치지 않게 거절할 때 쓴다.
 	Busy() bool
+}
+
+// JobRequest는 시작할 서버 백그라운드 작업이다.
+type JobRequest struct {
+	// Kind는 작업 종류다(jobs.Kinds의 키, api.JobAptUpdate 등).
+	Kind string
+	// Command는 종류 안의 명령이다(compose의 up 등). 화면 문구와 결과에 쓴다.
+	Command string
+	// Steps는 차례로 실행할 단계다. 비어 있으면 파라미터 없는 단계 하나다(시스템 업데이트).
+	Steps []JobStep
+}
+
+// JobStep은 작업 단계 하나다. Params는 애드온이 고정값과 검사한 대상으로 만든 OMV 파라미터다(브라우저 값을 그대로
+// 넣지 않는다).
+type JobStep struct {
+	// Label은 화면에 보일 이름이다(compose 프로젝트 이름).
+	Label string
+	// Params는 작업 종류의 OMV 메서드(jobs.KindSpec.OMV)에 보낼 파라미터다. JSON으로 바꿔 진행 기록에 남는다.
+	Params any
+	// Header는 단계를 시작할 때 출력에 붙이는 줄이다(줄 바꿈으로 끝낸다).
+	Header string
 }
 
 var (

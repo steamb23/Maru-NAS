@@ -170,7 +170,13 @@
           "jobFailed": "The task failed. Check the output for the reason.",
           "jobLost": "Couldn't read the task result. The same task may have been opened in the OMV Workbench.",
           "jobReboot": "The system restarted while the task was running.",
-          "jobTimeout": "The task didn't finish for too long. Check it in the OMV Workbench."
+          "jobTimeout": "The task didn't finish for too long. Check it in the OMV Workbench.",
+          "composeFailed": "A command ended with an error in some projects. Check the output for the reason.",
+          "startFailed": "OMV did not start the command. Try again in a moment."
+        },
+        "compose": {
+          "succeeded": "{{names}}",
+          "failed": "Failed: {{names}} ({{count}} in total)"
         }
       }
     },
@@ -1990,7 +1996,8 @@
       "update": "Checking for updates",
       "upgrade": "Installing updates",
       "other": "A task started by {{owner}} is running",
-      "view": "View task"
+      "view": "View task",
+      "foreign": "You can check or install once the Container Manager job started by {{owner}} finishes"
     },
     "start": {
       "locked": {
@@ -2071,5 +2078,46 @@
     "frameTitle": "{{name}} addon view",
     "reload": "Reload",
     "frameFailed": "Couldn't load the addon view."
+  },
+  "containerManager": {
+    "job": {
+      "up": {
+        "running": "Bringing up projects",
+        "succeeded": "Projects are up",
+        "failed": "Some projects did not come up",
+        "unknown": "Result of bringing up is unknown"
+      },
+      "down": {
+        "running": "Taking down projects",
+        "succeeded": "Projects are down",
+        "failed": "Some projects were not taken down",
+        "unknown": "Result of taking down is unknown"
+      },
+      "pull": {
+        "running": "Pulling images",
+        "succeeded": "Images pulled",
+        "failed": "Some images were not pulled",
+        "unknown": "Result of pulling images is unknown"
+      },
+      "restart": {
+        "running": "Restarting projects",
+        "succeeded": "Projects restarted",
+        "failed": "Some projects did not restart",
+        "unknown": "Result of restarting is unknown"
+      },
+      "stop": {
+        "running": "Stopping projects",
+        "succeeded": "Projects stopped",
+        "failed": "Some projects did not stop",
+        "unknown": "Result of stopping is unknown"
+      },
+      "build": {
+        "running": "Building images",
+        "succeeded": "Build finished",
+        "failed": "Some projects did not build",
+        "unknown": "Result of building is unknown"
+      },
+      "step": "{{label}} ({{n}}/{{total}})"
+    }
   }
 }
