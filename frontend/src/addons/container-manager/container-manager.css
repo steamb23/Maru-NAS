@@ -476,6 +476,15 @@
   padding-right: 6px;
 }
 
+.cmgr-table .cmgr-col-name {
+  min-width: 140px;
+}
+
+/* 좁은 창에서는 수정 시각 칸을 숨겨 행 끝의 단추가 보이게 한다. */
+.sidebar-layout.narrow .cmgr-col-modified {
+  display: none;
+}
+
 .cmgr-check {
   width: 16px;
   height: 16px;
@@ -877,6 +886,22 @@
   color: #e8a317;
 }
 
+.cmgr-step-dot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.cmgr-step-dot::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text-muted) 60%, transparent);
+  content: '';
+}
+
 .cmgr-step.pending,
 .cmgr-step.skipped {
   color: var(--text-muted);
@@ -1089,8 +1114,15 @@
   font-weight: 600;
 }
 
-.cme-errline {
-  background: color-mix(in srgb, #d93025 14%, transparent);
+/* 현재 줄(.cm-activeLine)과 겹쳐도 보이게 명시도를 높인다. */
+.cme .cm-editor .cm-line.cme-errline {
+  background: color-mix(in srgb, #d93025 16%, transparent);
+}
+
+/* YAML은 들여쓰기에 탭을 쓸 수 없으므로 탭 문자를 드러낸다. */
+.cme-tab {
+  border-radius: 2px;
+  background: color-mix(in srgb, #d93025 22%, transparent);
 }
 
 :root[data-animations='off'] .cmgr-spinner,

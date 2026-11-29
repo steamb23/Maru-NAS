@@ -36,9 +36,8 @@ const REASONS: Partial<Record<NonNullable<Job['code']>, ParseKeys>> = {
   job_timeout: 'containerManager.job.reason.jobTimeout',
 }
 
-// 진행 중인 단계는 아이콘 대신 도는 표시를 그린다.
-const STEP_ICONS: Record<Exclude<JobStep['state'], 'running'>, IconName> = {
-  pending: 'pan-end-symbolic',
+// 진행 중인 단계는 도는 표시를, 기다리는 단계는 흐린 점을 그린다.
+const STEP_ICONS: Record<Exclude<JobStep['state'], 'running' | 'pending'>, IconName> = {
   succeeded: 'process-completed-symbolic',
   failed: 'dialog-error-symbolic',
   unknown: 'dialog-warning-symbolic',
@@ -132,6 +131,8 @@ export function JobPage({ job, pending, output, waiting, projects, onBack, onEdi
                 <li key={`${i}:${s.label}`} className={`cmgr-step ${s.state}`}>
                   {s.state === 'running' ? (
                     <span className="cmgr-spinner" aria-hidden="true" />
+                  ) : s.state === 'pending' ? (
+                    <span className="cmgr-step-dot" aria-hidden="true" />
                   ) : (
                     <IconImage name={STEP_ICONS[s.state]} size={16} />
                   )}

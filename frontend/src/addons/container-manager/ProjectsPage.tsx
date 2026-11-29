@@ -281,11 +281,11 @@ export function ProjectsPage(p: Props) {
                     onChange={toggleAll}
                   />
                 </th>
-                <th>{t('containerManager.columns.name')}</th>
+                <th className="cmgr-col-name">{t('containerManager.columns.name')}</th>
                 <th>{t('containerManager.columns.state')}</th>
                 <th>{t('containerManager.columns.services')}</th>
                 <th>{t('containerManager.columns.ports')}</th>
-                <th>{t('containerManager.columns.modified')}</th>
+                <th className="cmgr-col-modified">{t('containerManager.columns.modified')}</th>
                 <th className="tight">
                   <span className="cmgr-visually-hidden">{t('containerManager.columns.actions')}</span>
                 </th>
@@ -375,7 +375,7 @@ function ProjectRow({ project: x, host, selected, handlers, onToggle, onEdit, on
           onChange={onToggle}
         />
       </td>
-      <td>
+      <td className="cmgr-col-name">
         <div className="cmgr-name">
           {x.name}
           {x.build && <span className="badge">{t('containerManager.projects.build')}</span>}
@@ -429,7 +429,7 @@ function ProjectRow({ project: x, host, selected, handlers, onToggle, onEdit, on
           {morePorts > 0 && <span className="cmgr-sub">{t('containerManager.projects.morePorts', { count: morePorts })}</span>}
         </div>
       </td>
-      <td className="cmgr-sub cmgr-nowrap" title={x.fileDate ? formatDateTime(x.fileDate, lang) : undefined}>
+      <td className="cmgr-sub cmgr-nowrap cmgr-col-modified" title={x.fileDate ? formatDateTime(x.fileDate, lang) : undefined}>
         {x.fileDate ? formatTime(x.fileDate, lang) : ''}
       </td>
       <td className="tight">

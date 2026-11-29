@@ -111,6 +111,25 @@ const placeholders = ViewPlugin.fromClass(
   { decorations: (v) => v.decorations },
 )
 
+// 탭 문자 표시. 편집기는 탭 키로 공백을 넣지만 붙여 넣은 탭은 YAML에서 오류가 되므로 보이게 한다.
+const tabMatcher = new MatchDecorator({
+  regexp: /\t+/g,
+  decoration: () => Decoration.mark({ class: 'cme-tab' }),
+})
+
+const tabs = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet
+    constructor(view: EditorView) {
+      this.decorations = tabMatcher.createDeco(view)
+    }
+    update(u: ViewUpdate) {
+      this.decorations = tabMatcher.updateDeco(u, this.decorations)
+    }
+  },
+  { decorations: (v) => v.decorations },
+)
+
 // 오류 줄 표시. setErrorLine 효과로 바꾼다(0이면 없음).
 const setErrorLine = StateEffect.define<number>()
 const errorLineField = StateField.define<DecorationSet>({
@@ -200,6 +219,7 @@ export function CodeEditor({ value, onChange, language, ariaLabel, errorLine, on
           keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
           syntaxHighlighting(highlight),
           placeholders,
+          tabs,
           errorLineField,
           langRef.current.of(languageExtension(init.language)),
           labelRef.current.of(EditorView.contentAttributes.of({ 'aria-label': init.ariaLabel })),

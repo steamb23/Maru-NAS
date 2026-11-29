@@ -1,5 +1,5 @@
 // 컨테이너 관리자의 요청(GET /api/addons/container-manager, 조작)과 응답 모양 검사.
-import { fetchAddon, hasAddonSources, runAddonAction, runAddonQuery } from '../../api/client'
+import { ApiError, fetchAddon, hasAddonSources, runAddonAction, runAddonQuery } from '../../api/client'
 import { isArrayOf, isBool, isNum, isObj, isOneOf, isOptional, isStr } from '../../api/guards'
 import type {
   ComposeContainer,
@@ -122,6 +122,33 @@ export function saveGlobalEnv(enabled: boolean, body: string): Promise<void> {
 // OutputKind는 결과를 바로 읽는 조작이다(파일 검사, 컨테이너 목록, 로그).
 export type OutputKind = 'check' | 'ps' | 'logs'
 
-export function runOutput(kind: OutputKind, uuid: string, signal?: AbortSignal): Promise<ComposeOutput> {
-  return runAddonQuery(ADDON_ID, kind, uuid, isOutput, { signal })
+// 같은 조작이 서버에서 아직 진행 중이면(action_busy) 이만큼 뒤에 다시 묻는다. 브라우저가 앞 요청을 끊어도(대화상자를
+// 닫았다 열기, 다시 받기) 서버는 끝까지 실행하기 때문이다. 백엔드의 결과 읽기 시간 제한(2분)까지만 기다린다.
+const BUSY_RETRY_MS = 1_000
+const BUSY_RETRY_MAX = 120
+
+function delay(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms)
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer)
+        reject(signal.reason)
+      },
+      { once: true },
+    )
+  })
+}
+
+export async function runOutput(kind: OutputKind, uuid: string, signal?: AbortSignal): Promise<ComposeOutput> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await runAddonQuery(ADDON_ID, kind, uuid, isOutput, { signal })
+    } catch (err) {
+      const busy = err instanceof ApiError && err.code === 'action_busy'
+      if (!busy || attempt >= BUSY_RETRY_MAX || signal?.aborted) throw err
+      await delay(BUSY_RETRY_MS, signal)
+    }
+  }
 }

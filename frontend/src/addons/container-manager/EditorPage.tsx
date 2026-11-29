@@ -286,7 +286,7 @@ export function EditorPage(props: Props) {
                 aria-pressed={helpOpen}
                 onClick={() => setHelpOpen((v) => !v)}
               >
-                <IconImage name="help-about-symbolic" size={16} />
+                <IconImage name="dialog-question-symbolic" size={16} />
                 <span className="cmgr-tool-label">{t('containerManager.editor.help')}</span>
               </button>
             </div>
