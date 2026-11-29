@@ -2847,7 +2847,124 @@
       }
     },
     "volumes": {
-      "loading": "Loading volumes…"
+      "loading": "Loading volumes…",
+      "summary_one": "{{count}} volume · {{size}} · {{unused}} unused",
+      "summary_other": "{{count}} volumes · {{size}} · {{unused}} unused",
+      "toolbar": "Volume actions",
+      "searchLabel": "Find volumes",
+      "selectAll": "Select all shown volumes",
+      "noMatch": "No volumes match.",
+      "anonymous": "Unnamed volume",
+      "noContainers": "None",
+      "split": "Split",
+      "splitLabel": "Split by use",
+      "columns": {
+        "size": "Size",
+        "containers": "Used by",
+        "driver": "Driver"
+      },
+      "groups": {
+        "used": "In use",
+        "unusedNamed": "Unused · Named",
+        "unusedAnonymous": "Unused · Unnamed"
+      },
+      "groupSummary_one": "{{count}} volume · {{size}}",
+      "groupSummary_other": "{{count}} volumes · {{size}}",
+      "groupUnknown_one": "{{count}} of unknown size",
+      "groupUnknown_other": "{{count}} of unknown size",
+      "collapse": "Collapse {{group}}",
+      "expand": "Expand {{group}}",
+      "selectGroup": "Select all",
+      "pruneGroup": "Delete all…",
+      "inUse": "In use",
+      "command": {
+        "create": "New volume…",
+        "remove": "Delete",
+        "inspect": "Details"
+      },
+      "removing": "Deleting…",
+      "prune": "Delete all unnamed volumes",
+      "bindPath": "Create bind mount path",
+      "empty": {
+        "title": "No volumes"
+      },
+      "confirm": {
+        "remove": {
+          "one": "Delete the {{name}} volume?",
+          "many_one": "Delete {{count}} volume?",
+          "many_other": "Delete {{count}} volumes?",
+          "body": "The data in the volume is deleted with it, and this can't be undone.",
+          "targets": "Volumes: {{names}}",
+          "targetsSize": "Volumes: {{names}} ({{size}})",
+          "skipped": "Left out because they're in use: {{list}}"
+        },
+        "prune": {
+          "title": "Delete all unnamed volumes?",
+          "body": "Unnamed volumes that no container uses are deleted along with their data, and this can't be undone.",
+          "targets": "Volumes: {{names}}",
+          "action": "Delete all"
+        }
+      },
+      "pruneDone": {
+        "title": "Deleted unnamed volumes",
+        "body_one": "Deleted {{count}} volume. Space reclaimed: {{space}}",
+        "body_other": "Deleted {{count}} volumes. Space reclaimed: {{space}}",
+        "none": "There were no volumes to delete."
+      },
+      "pruneFailed": "Couldn't delete unnamed volumes",
+      "create": {
+        "title": "New volume",
+        "name": "Name",
+        "driver": "Driver",
+        "remote": "Connect a remote share",
+        "kind": "Type",
+        "nfs": "NFS",
+        "cifs": "CIFS (SMB)",
+        "server": "Server",
+        "path": "Exported path",
+        "share": "Share name",
+        "username": "User name",
+        "password": "Password",
+        "options": "Mount options",
+        "preview": "Options passed to Docker",
+        "passwordWarning": "The password stays in plain text in the volume options, so use an account only for this volume.",
+        "submit": "Create",
+        "errors": {
+          "nameInvalid": "Enter a name of two or more characters that starts with a letter or digit and uses only letters, digits, _ . -.",
+          "nameTaken": "A volume with this name already exists.",
+          "serverInvalid": "Enter an IP address or host name.",
+          "pathInvalid": "Enter a path that starts with /.",
+          "shareInvalid": "The share name contains characters that can't be used.",
+          "usernameInvalid": "The user name can't contain a comma (,).",
+          "passwordComma": "The password can't contain a comma (,).",
+          "passwordInvalid": "The password contains characters that can't be used.",
+          "optionsInvalid": "Enter options as name=value, separated by commas.",
+          "optionsReserved": "addr, username and password can't be set in the options field."
+        },
+        "failed": {
+          "title": "Couldn't create {{name}}",
+          "noOutput": "docker left no output.",
+          "back": "Back to the form",
+          "reload": "Reload the list"
+        }
+      },
+      "inspect": {
+        "tabs": {
+          "overview": "Overview",
+          "options": "Options",
+          "labels": "Labels",
+          "raw": "Raw (inspect)"
+        },
+        "fields": {
+          "name": "Name",
+          "driver": "Driver",
+          "scope": "Scope",
+          "mountpoint": "Mount point",
+          "created": "Created",
+          "size": "Size",
+          "containers": "Used by"
+        }
+      }
     }
   }
 }
