@@ -85,7 +85,7 @@ The editor's help button opens the table below next to the editor. When saving, 
 
 "Containers" in the sidebar shows all Docker containers on the NAS in one table, and starts and stops one or more of them. Containers created outside compose projects (with `docker run`, for example) are shown too.
 
-- The table shows the name with the project and service below it ("Outside OMV projects" for containers outside projects), the state, image, CPU, memory and ports. In a narrow window, the image and port columns are hidden.
+- The table shows the name with the project and service below it ("Outside OMV projects" for containers outside projects), the state, image, CPU, memory and ports. When the table area is narrow, the image, port, and CPU and memory columns are hidden in that order. At the default window size the image column isn't shown; widen or maximize the window to see it.
 - If a container has a health check, the state includes its result (healthy, unhealthy, checking), and containers that stopped with a non-zero exit code are marked with a warning color. Below it, the status text from docker (`Up 3 days` and so on) is shown in English as is.
 - CPU and memory are only shown for running containers. Hover over the memory to see the limit.
 - Click a column header to sort by that column. When the window opens, the table is sorted by state so running containers come first, and CPU and memory sort from the largest value when first clicked. Containers without a value stay at the bottom in either direction.

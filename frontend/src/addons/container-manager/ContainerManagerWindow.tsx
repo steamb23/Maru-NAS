@@ -197,7 +197,7 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
               {t(confirm.body)}
               {targets.length > 1 && (
                 <span className="cmgr-confirm-targets">
-                  {t('containerManager.confirm.targets', { names: targets.map((c) => c.name).join(', ') })}
+                  {t('containerManager.containers.confirm.targets', { names: targets.map((c) => c.name).join(', ') })}
                 </span>
               )}
             </>

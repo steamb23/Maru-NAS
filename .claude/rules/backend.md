@@ -40,7 +40,7 @@ paths:
 - 개발 서버: `MARU_DEV_ADDONS`(콜론으로 나눈 풀린 패키지 디렉터리), `MARU_DEV_ADDON_SDK`(프레임의 `_maru/` 파일 디렉터리), `MARU_DEV_ADDON_BACKENDS`(1이면 패키지 백엔드를 개발 경로 `<state>/addon-dev`·`<state>/addon-host`로 켠다, 상태 디렉터리 필요, `scripts/dev.sh`가 `make dev`·`make dev-fake` 모두에 넣는다)는 개발 전용 환경 변수다. 플래그·가동 설정 목록·설치기 레지스트리에 넣지 않는다(`cmd/maru/devaddons.go`)
 - 내장 애드온의 현황 데이터는 `Addon.Fetch` → `GET /api/addons/{id}`로 준다. provider는 `Request.RPC`(그 애드온이 선언한 메서드만, `updatelastaccess=false`)로 OMV를 부르고, 일부 출처 실패는 응답의 `failedSources`에 담는다(`.claude/docs/addons.md`의 "애드온 데이터 API")
 - `Smart.getList`는 대기 중인 디스크를 깨운다. 주기적으로 부르지 말고 `smart.Cache`를 거친다(온도는 `Peek`만)
-- OMV가 매번 프로세스를 실행하는 느린 읽기 RPC(`Services.getStatus`, `Compose.getContainers`)는 `addons.SharedCache`로 세션 사이에 짧게(5초) 함께 쓴다. 결과가 사용자와 무관한 RPC에만 쓰고, `Request.Refresh`면 건너뛰며, 상태를 바꾸는 조작은 끝난 뒤(실패해도) `Invalidate`한다
+- OMV가 매번 프로세스를 실행하는 느린 읽기 RPC(`Services.getStatus`, `Compose.getContainers`, 컨테이너 관리자의 `Compose.getFileList`·`getContainerList`·`getServicesList`·`getStats`)는 `addons.SharedCache`로 세션 사이에 짧게(5초) 함께 쓴다. 결과가 사용자와 무관한 RPC에만 쓰고, `Request.Refresh`면 건너뛰며, 상태를 바꾸는 조작은 끝난 뒤(실패해도) `Invalidate`한다
 - `/proc`·`/sys`를 읽는 코드는 파서(`io.Reader` 입력)와 읽기(`fs.FS` 주입)를 나눠 `testdata/`의 합성 픽스처로 테스트한다(`internal/addons/sysinfo` 참고)
 
 ## 알림
