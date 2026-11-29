@@ -94,7 +94,7 @@ python3 -m venv .venv
 
 ## Code rules
 
-- The backend uses the Go standard library, plus `golang.org/x/crypto/ssh` and `github.com/coder/websocket` for the web terminal only. The privileged helper links neither. The installer (`installer/`, a separate Go module run by `install.sh`) uses `charm.land/huh/v2` for its terminal UI; that dependency lives only in `installer/go.mod`, and the installer uses nothing from the backend except `backend/config`. The frontend is TypeScript, Vite, React and Zustand, plus xterm.js for the web terminal and uqr for the authenticator-app QR code.
+- The backend uses the Go standard library, plus `golang.org/x/crypto/ssh` and `github.com/coder/websocket` for the web terminal only. The privileged helper links neither. The installer (`installer/`, a separate Go module run by `install.sh`) uses `charm.land/huh/v2` for its terminal UI; that dependency lives only in `installer/go.mod`, and the installer uses nothing from the backend except `backend/config`. The frontend is TypeScript, Vite, React and Zustand, plus xterm.js for the web terminal, uqr for the authenticator-app QR code, and CodeMirror 6 for the compose file editor in Container Manager.
 - Before adding a dependency, explain in the pull request why it is needed and what the alternatives were.
 - If you change a struct under `backend/internal/api`, an addon manifest or the addon package manifest format, run `make types` and commit the generated files (`frontend/src/api/types.gen.ts`, `frontend/src/addons/manifests.gen.ts`, `sdk/js/schema/manifest.schema.json`). Tests check that they are up to date.
 - Identifiers, log messages and error messages stay in English.

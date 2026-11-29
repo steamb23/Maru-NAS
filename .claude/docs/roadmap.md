@@ -23,3 +23,15 @@ OMV SSH 설정의 추가 옵션에 `AuthenticationMethods publickey,keyboard-int
 ## 프로세스 조작
 
 시스템 정보 창의 프로세스 표에서 프로세스를 종료합니다. 목록(관리자 전용)은 읽기 전용으로 만들어 두었습니다. 서비스 계정은 다른 사용자의 프로세스에 신호를 보낼 권한이 없으므로, 어떤 경로로 할지부터 정합니다.
+
+## 컨테이너 관리자
+
+1단계(compose 플러그인 Files 탭: 프로젝트 표, 구문 강조 편집기, 만들기·저장·삭제·파일에서 다시 읽기, 전역 환경 변수, compose 명령과 다시 시작, 파일 검사·컨테이너 목록·로그)는 만들었습니다(`docs/en/container-manager.md`, 설계는 `.claude/docs/addons.md`의 "컨테이너 관리자"). 다음 단계는 워크벤치의 compose 플러그인 화면을 이 앱의 사이드바로 점진적으로 흡수하는 일입니다. 시안은 Design 캔버스 "컨테이너 관리자 시안"에 있습니다.
+
+- **컨테이너·이미지·네트워크·볼륨 보기**: 사이드바에 "준비 중"으로 둔 구역(`ContainerManagerWindow.tsx`의 `SOON`)을 채웁니다. 구역마다 기본 보기(`Base`)에 종류를 더하고, 표·도구 막대·행 메뉴·출력 대화상자(`OutputDialog.tsx`)·`useLoad`를 프로젝트 보기와 함께 씁니다. 후보 RPC(모두 admin)는 `Compose.getContainerList`·`doContainerCommand`·`getContainerLog`, `getImages`·`doDockerImageCmd`, `getNetworks`·`doDockerNetworkCmd`·`setNetwork`·`doNetworkConnect`, `getVolumes`·`doDockerVolumeCmd`·`setVolume`, `getStats`이고 목록마다 `…Bg` 판이 있습니다.
+    - 이 메서드들도 파라미터를 검사하지 않고 셸 명령을 만드는 것이 있으므로(`data-sources.md`의 "조작에 쓴 출처") 명령은 고정값, 이름·id는 형식 검사와 지금 목록에 있는지 확인한 값만 보냅니다(`containers` 애드온과 같습니다). 지우는 조작(이미지·볼륨·네트워크 삭제, `doPrune`)은 확인을 받고, 오래 걸리면 서버 백그라운드 작업(`jobs.KindCompose` 또는 새 종류)으로 돌립니다.
+- **"컨테이너" 앱 합치기**: 컨테이너 보기가 생기면 지금의 `containers` 앱(창·위젯)을 그 구역으로 옮길지 정합니다. 위젯과 일반 사용자 조회(`Compose.getContainers`는 모든 사용자)는 남겨야 하므로 창만 옮기는 방안을 먼저 검토합니다.
+- **compose 서비스 보기**: 프로젝트 안의 서비스마다 시작·정지·로그(`getServicesList`·`doServiceCommand`·`getServiceLog`)를 표의 행 펼치기나 편집기 옆 패널로 보입니다.
+- **예제와 가져오기**: 워크벤치의 예제(`getExampleList`·`setExample`)로 새 프로젝트를 만들고, 디스크에 있는 compose 폴더를 가져옵니다(`importExistingFolder`·`doImportExistingFolder` 등).
+- **설정 파일과 Dockerfile**: compose 플러그인의 Configs(`getConfigList` 등)와 Dockerfiles(`getDockerfileList` 등) 탭을 같은 편집기로 다룹니다.
+- **Podman 확인**: compose 플러그인을 Podman으로 쓰는 경우를 VM에서 확인하고, 될 때까지 문서의 한계에 미검증으로 둡니다.

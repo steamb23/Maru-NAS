@@ -30,6 +30,7 @@ nav = [
     "files.md",
     "terminal.md",
     "system-updates.md",
+    "container-manager.md",
     "disk-health.md",
     "addons.md",
   ] },

@@ -49,6 +49,7 @@
 - SMART: `Smart.getList`(admin)를 하루 한 번·새로고침 때만. 백그라운드 버전 `getListBg`는 쓰지 않았다(백엔드 캐시가 같은 역할)
 - SMART 상세: 사용자가 디스크를 고를 때만 `Smart.getInformation`과 종류에 맞는 메서드(ATA `getAttributes`·`getSelfTestLogs`, NVMe `getExtendedInformation`)를 부른다. 메서드마다 smartctl이 디스크를 깨우므로 쓰기로 선언해 조작으로만 부른다(`addons.md`의 "디스크 건강")
 - 컨테이너: `Compose.getContainers`(모두)
+- compose 프로젝트(컨테이너 관리자): `Compose.getFileList`(admin, `rpc.common.getlist`라 `start`·`limit` 필수). 프로젝트마다 `docker compose ps`를 실행하므로 세션 사이에 5초 함께 쓴다. compose 설정에 공유 폴더가 없으면 목록 대신 예외를 던지므로 `Compose.get`의 `sharedfolderref`로 가린다. 파일 내용은 `Compose.getFile{uuid}`, 전역 환경 변수는 `Compose.getGlobalEnv`(admin)
 - 시스템 정보 창: 직접 읽기만. 프로세스 목록은 `System.getTopInfo`(admin) 대신 `/proc`를 읽는다. 그 RPC는 호출마다 `top`(과 `jc`)을 실행하므로 2초 주기에는 무겁다. 대신 OMV와 같이 관리자에게만 준다(provider 조건)
 - 파일 탐색기의 공유 폴더 목록: `ShareMgmt.enumerateSharedFolders`(admin, 파라미터 없음, `{total, data}`가 아닌 배열). 일반 사용자 세션으로는 받을 수 없어 관리자 세션이 받아 `site.json`에 스냅숏으로 둔다. 항목의 `absdirpath`·`status`는 8.1.0부터 있다(`auth-omv.md`의 "OMV 8 버전별 차이"). 파일 자체는 OMV RPC가 아니라 권한 도우미의 사용자 권한 연산으로 다룬다(`.claude/rules/files.md`). 스냅숏이 없을 때 보이는 디스크는 `/proc/mounts`의 `/srv` 아래 마운트와 by-label 라벨이다(디스크 용량과 같은 직접 읽기)
 - 디스크 I/O는 물리 디스크의 합계다. mdadm RAID1의 미러 쓰기와 RAID5·6의 패리티 쓰기까지 세므로 볼륨에 쓴 양이 아니라 장치가 처리한 양이다. 파티션·md·dm은 이중으로 세지 않게 뺀다
@@ -60,6 +61,13 @@
   - workbench의 컨테이너 화면은 `restart`·`inspect`·`logs`만 쓰고(`command2`는 빈 문자열), 시작·정지는 compose 서비스 화면(`doServiceCommand`)에 있다. `docker start`·`stop`도 같은 메서드로 동작한다
   - `execBgProc`로 돌기 때문에 바로 상태 파일 이름(문자열)을 돌려준다. 끝났는지와 실패는 `Exec.isRunning`(admin)으로 확인한다. docker 명령이 0이 아닌 값으로 끝나면 `Exec.isRunning`이 예외를 던진다
   - Podman 모드에서는 같은 명령을 `DOCKER_HOST`를 바꿔 실행한다(미검증)
+
+- compose 명령(컨테이너 관리자): `Compose.doCommand`(admin, `{uuid, command, command2}`)
+  - 파라미터 스키마 검사가 없다. 8.2는 `command`·`command2`를 공백으로 나눠 낱말마다 이스케이프해 `docker compose … <command> <command2>`를 만든다(`getComposeRunProcess`). 옛 플러그인이 이스케이프하지 않을 수 있으므로 백엔드는 둘 다 고정값만 보내고 uuid는 형식 검사와 `Compose.getFile`로 확인한다. `command2`가 빠지면 PHP 경고가 나므로 빈 문자열을 보낸다
+  - `execBgProc`로 돌아 상태 파일 이름을 돌려준다. 명령이 0이 아닌 값으로 끝나도 작업은 성공으로 끝나고 출력 끝에 `*** ERROR #<종료 코드> ***`를 붙인다(`PHP_EOL` 두 번씩 앞뒤). 서버 백그라운드 작업과 결과를 바로 읽는 조작이 이 표시로 실패를 가린다(`jobs.ComposeFailMarker`)
+  - `docker compose config`는 실패해도 `doCommand`가 표시를 붙이지 않으므로, 파일 검사는 uuid 하나로 `Compose.doCommandList{uuids, command, command2}`를 부른다
+- compose 파일 저장·만들기: `Compose.setFile`(admin, `rpc.compose.setfile`: `uuid`, `name`, `description`, `body`, `showenv`, `env`, `showoverride`, `override` 모두 필수, 새 파일은 `uuid`가 새 객체 uuid). 저장할 때마다 자리 표시자(`CHANGE_TO_COMPOSE_DATA_PATH`, `${{ sf:"…" }}` 등)를 바꾸고 `docker compose config`로 검사해 실패하면 예외를 던진다(문구에 환경 변수 값이 들어 있을 수 있다). 이름은 비지 않았는지만 본다. 새 파일이면 설정을 적용(salt)하므로 몇 초 걸린다
+  - 지우기 `Compose.deleteFile{uuid}`는 `docker compose down`을 끝까지 실행한 뒤 파일과 설정 객체를 지운다(동기, 오래 걸릴 수 있다). `Compose.importChanges{uuid}`는 디스크의 파일 내용을 설정 DB로 읽는다. `Compose.setGlobalEnv{enabled, globalenv}`는 `global.env`다
 
 - 시스템 종료·다시 시작·절전: `System.shutdown`·`reboot`·`standby`(admin, `{delay}`). 스키마(`rpc.system.*`)의 `delay`는 0 이상 정수이고 필수가 아니지만 PHP가 `$params['delay']`를 바로 읽으므로 늘 보낸다. 0이면 RPC 안에서 `systemctl reboot|poweroff|…`를 실행해 응답 전에 연결이 끊길 수 있고, 0보다 크면 engined가 fork해 바로 돌려준 뒤 자식이 기다렸다가 실행한다. workbench는 `{delay: 0}`을 보내고 `System.noop`으로 복귀를 기다린다
   - `standby`는 전원 관리의 `standbymode`(`poweroff`·`suspend`·`hibernate`·`suspendhybrid`)를 따른다. 데이터 모델의 기본값은 `suspend`지만 설치본의 `templates/config.xml`과 6.0.31 마이그레이션이 `poweroff`를 넣으므로, 관리자가 OMV 전원 관리에서 바꾸지 않았으면 절전 대신 전원이 꺼진다(순정 OMV 8.3.1 VM에서 확인) `PowerManagement`의 `suspend()`·`hibernate()`·`suspendHybrid()`는 그 상태를 지원하지 않으면 `shutdown()`을 부르고, `suspendhybrid` 지원 확인은 구현되지 않아(ToDo) 늘 전원을 끈다. `System.suspend`·`hibernate`(delay 없음, 동기)도 같은 함수를 쓴다
@@ -80,7 +88,7 @@
 | 패키지 | 저장소 | OMV 8 버전 | 설치 | RPC → 쓸 만한 메서드 (역할) | 항목 |
 |---|---|---|---|---|---|
 | openmediavault (코어) | 공식 | 8.5.11 | O | `FileSystemMgmt`, `Smart`, `Network` (위 표, 모두 admin) | 용량, SMART, 온도, 네트워크 |
-| openmediavault-compose | omv-extras | 8.2.2 | O | `Compose.getContainers`/`getContainersTerm` (모두), `getContainerList`/`getServicesList`/`getStats`/`getImages`/`getVolumes`/`getNetworks` (admin) | 컨테이너 |
+| openmediavault-compose | omv-extras | 8.2.2 (지금 8.2.7) | O | `Compose.getContainers`/`getContainersTerm` (모두), `getFileList`/`getFile`/`setFile`/`deleteFile`/`importChanges`/`getGlobalEnv`/`setGlobalEnv`/`doCommand`/`doCommandList` (admin, compose 파일), `getContainerList`/`getServicesList`/`getStats`/`getImages`/`getVolumes`/`getNetworks` (admin) | 컨테이너, 컨테이너 관리자 |
 | openmediavault-cputemp | omv-extras | 8.2.2 | O | `CpuTemp.get`/`get2`~`get4`/`getSensors` (모두, lm-sensors 사용) | 온도 |
 | openmediavault-mergerfs | omv-extras | 8.0.3 | O | `Mergerfs.getList`/`getPoolPaths` (admin) | 용량 |
 | openmediavault-bcache | 공식 | 8.0.2 | O | `bcache.getCacheStatistic`/`getBackingStatistic` (admin) | 용량 |

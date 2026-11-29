@@ -284,6 +284,7 @@
 | `services` | 서비스 | admin | `omv-services` | `enable`, `disable`(확인) | 30초 / 10초 |
 | `system-info` | 시스템 정보 | 없음 | `omv-power`(admin) | `shutdown`, `reboot`, `standby`(모두 확인), 관리자. 프로필 메뉴의 전원 모달이 부른다 | 5초 / 1초(숨기면 2초) |
 | `packages` | 시스템 업데이트 | admin | `apt-index` | `check`, `upgrade`(확인), 관리자. 서버 백그라운드 작업을 시작한다. `changelog`(관리자, `Query`)는 변경 기록을 돌려준다 | 없음 / 30초(작업 목록 3초·30초, 출력 1초) |
+| `container-manager` | 컨테이너 관리자 | admin + compose 플러그인 | `omv-compose` | compose 명령 10개(`up`, `restart`·`stop`·`down`(확인) 등), `create`, `save`, `delete`(확인), `import`(확인), `global-env-save`, `check`·`ps`·`logs`(`Query`), 모두 관리자. 명령은 서버 백그라운드 작업을 시작한다 | 없음 / 10초(작업 목록 3초·30초, 출력 1초) |
 | `smart` | 디스크 건강 | admin | `omv-smart` | `detail`, `raw`(관리자, `Query`). 디스크 하나의 SMART 상세와 smartctl 원문을 돌려준다(위 "디스크 건강") | 10분(캐시 확인만) / 같음 + 새로고침 |
 
 #### 서비스 (`services`)
@@ -309,6 +310,20 @@
   - 변경 기록(`changelog` 조작, `changelog.go`): `Apt.getChangeLog{filename}`(관리자, 백그라운드 작업)은 `.deb`가 apt 캐시에 없으면 `apt-get --download-only`로 받고(받은 파일은 캐시에 남아 설치 때 다시 쓴다) 변경 기록을 풀어 출력으로 준다. 파일 이름의 첫 조각을 이스케이프하지 않고 셸 명령에 넣으므로 쓰기로 선언해 `/api/rpc`가 중계하지 못하게 하고, 브라우저가 보낸 이름으로 업데이트 목록에서 찾은 파일 이름만 형식 검사(`validDebFile`) 뒤에 넘긴다. 목록에 없으면 404 `not_found`, 작업 중이면 409 `job_busy`(apt 잠금)
   - 한 번에 하나만 가져오고(동시에 `apt-get`을 돌리면 캐시 잠금으로 실패) 성공한 원문을 파일 이름마다 8개까지 메모리에 둔다. 조작은 브라우저가 끊어도 끝까지 돌므로(시간 제한 5분) 다시 열면 바로 보인다. 같은 패키지를 가져오는 중이면 409 `action_busy`이고 화면은 2초 뒤 다시 묻는다
   - `ReadBg`로 1MiB까지 받아 제어 문자를 지우고, 설치된 버전(없으면 `+bN`을 뗀 버전)의 머리 줄에서 `recent`(새 항목)와 `earlier`(64KiB, 항목 경계에서 자름)로 나눈다. 못 찾으면(새로 설치, 형식이 다름) 전체가 `recent`다. OMV 실패 문구는 `No changelog found.` → 404 `no_changelog`, `Package file '…` → 502 `download_failed`, 그 밖은 `action_failed`로 바꾸고 로그에만 남긴다
+
+#### 컨테이너 관리자 (`container-manager`)
+
+compose 플러그인의 Files 탭(compose 파일)이 하는 일을 대시보드에서 한다. 창은 사이드바(시안 A1, Design 캔버스 "컨테이너 관리자 시안") + 프로젝트 표 + 구문 강조 편집기이고, 사이드바의 컨테이너·이미지·네트워크·볼륨은 "준비 중"으로 둔 다음 단계 자리다(`roadmap.md`의 "컨테이너 관리자"). 컨테이너를 하나씩 다루는 `containers` 애드온은 그대로 둔다. 사용자 문서는 `docs/ko/container-manager.md`.
+
+- 모든 것을 compose 플러그인 RPC로 한다. Docker·Podman 소켓과 compose 폴더(`/docker/compose` 등)의 파일을 직접 읽거나 쓰지 않는다(OMV가 설정 DB로 파일을 다시 만든다). Files 탭 RPC가 모두 관리자 전용이라 애드온도 관리자 전용이다
+- 데이터(`GET /api/addons/container-manager`): 프로젝트 목록(`Compose.getFileList`, `{start: 0, limit: null}`)은 OMV가 프로젝트마다 `docker compose ps`를 실행해 만들므로 `addons.SharedCache`로 세션 사이에 5초 함께 쓰고 창은 10초마다 받는다. 이름 순서, 포트 링크 호스트(`linkHost`: compose 설정의 URL 호스트 이름, 없으면 FQDN)를 담는다. 공유 폴더가 정해지지 않으면 OMV가 예외를 던지므로 `Compose.get`의 `sharedfolderref`가 비었을 때만 `configured: false`로 답한다. `?file=<uuid>`(파일 내용)와 `?view=global-env`는 비밀 값이 있을 수 있어 캐시하지 않는다
+- 명령(`commands.go`의 `commands` 표, 프론트 `jobs.ts`의 `COMPOSE_COMMANDS`와 같아야 한다): `up`, `up-orphans`, `down`·`down-orphans`·`restart`·`stop`(확인), `pull`, `build`·`build-pull`·`build-nocache`. 인자는 고정값이다(워크벤치 명령에 `restart`를 더함). 입력은 `{uuids}`(1~`jobs.MaxSteps`개)이고 uuid마다 형식(새 객체 uuid 제외)과 `Compose.getFile`로 있는지 확인한 뒤 그 응답의 이름으로 단계 이름(`stepLabel`, 제어 문자 `?`)과 머리 줄(`==> <이름>: docker compose <인자>`)을 만든다. `Compose.doCommand{uuid, command, command2: ""}`는 파라미터를 검사하지 않는다(8.2는 낱말마다 이스케이프). 작업은 `jobs.KindCompose`, 프로젝트마다 단계 하나이고 결과는 작업 id다. 시작 전 `Jobs.Busy()`면 409 `job_busy`
+- 파일(`files.go`): `create`(`Query`, 새 uuid를 돌려준다)·`save`의 입력은 `{name, description, body, env, override}`이며 파일마다 256KiB, 설명 512바이트(제어 문자 없음, OMV가 첫머리 주석 한 줄에 쓴다), 본문은 비지 않아야 한다. 새 이름은 `^[a-z0-9][a-z0-9_-]{0,63}$`(compose 프로젝트 이름 규칙, 경로 문자와 대소문자만 다른 이름을 막는다)이고 대소문자를 무시하고 같은 이름이 있으면 409 `compose_name_taken`. `save`는 OMV에 있는 이름을 쓴다(이름을 바꾸면 OMV가 새 폴더에 쓰고 돌던 스택이 옛 폴더에 남는다). `Compose.setFile`은 일곱 필드가 모두 필수이고 `showenv`·`showoverride`는 내용이 있으면 켠다. OMV가 저장을 거절하면(`docker compose config` 실패 등) 422 `compose_rejected`이고 OMV 문구는 `Detail`에만 담는다(환경 변수 값이 들어 있을 수 있다)
+  - `delete`(확인): `Compose.deleteFile`은 `docker compose down`이 끝날 때까지 돌아오지 않으므로 시간 제한 10분이고, 작업이 진행 중이면 409 `job_busy`. `import`(확인): `Compose.importChanges`(디스크 파일 → 설정 DB, 워크벤치의 "Sync changes from file"). `global-env-save`: `Compose.setGlobalEnv{enabled, globalenv}`
+- 결과를 바로 읽는 조작(`query.go`, `Query`, 시간 제한 2분): `check`는 `Compose.doCommandList{uuids: <uuid 하나>, command: config, command2: --quiet}`(doCommand는 config 실패에 실패 표시를 붙이지 않는다), `ps`는 `doCommand ps --all`, `logs`는 `doCommand logs --no-color --timestamps --tail 500`. `ReadBg`로 끝까지 읽고(검사·목록 256KiB, 로그 2MiB) 출력 끝의 `jobs.ComposeFailMarker`로 종료 코드를 가린 뒤 지운다. 출력은 서버가 기록·캐시하지 않는다. 같은 대상의 조작이 도는 중이면 `action_busy`이고 프론트(`api.ts`의 `runOutput`)가 1초마다 다시 묻는다(StrictMode의 두 번 실행도 이 경우다)
+- 창(`src/addons/container-manager/`): `ContainerManagerWindow.tsx`가 기본 보기(프로젝트, 전역 환경 변수, 편집기)와 그 위에 덮는 작업 보기(`JobPage.tsx`)를 바꾼다. 작업은 `addons/common/useJobs`의 `useJobs`·`useJobOutput`·`useKeepAlive`를 시스템 업데이트와 함께 쓰고, 알림의 "열기"·"출력 보기"는 `nav.ts`의 `showJob`으로 그 작업을 연다. 확인 문구는 `labels.ts`의 `CONFIRMS`이고 manifest의 `Confirm`과 같아야 한다(`labels.test.ts`)
+  - 편집기(`CodeEditor.tsx`, CodeMirror 6, `React.lazy` 지연 청크): YAML(`@codemirror/lang-yaml`)과 환경 변수 파일(작은 `StreamLanguage`)의 구문 강조, 찾기·바꾸기(`@codemirror/search`, 문구는 `EditorState.phrases`로 번역), 탭 문자 표시, 저장 거절 줄 표시. 탭마다(본문, env, override) 편집기 하나다. 도움말(OMV가 저장할 때 바꾸는 자리 표시자)은 단추를 눌렀을 때만 편집기 옆에 펼친다
+  - CodeMirror가 `cm-*` 클래스를 쓰므로 창 클래스 접두사는 `cmgr-`, 강조 클래스는 `cme-*`다. CodeMirror 스타일은 style-mod가 넣으므로 CSS 파일을 import하지 않고, 덮어쓰는 규칙은 `container-manager.css`에서 `.cme .cm-editor …`로 명시도를 높인다
 
 ### 시스템 정보 (`system-info`)
 
