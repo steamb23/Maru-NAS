@@ -8,7 +8,6 @@ import (
 	"log"
 	"net/http"
 	"net/netip"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -190,26 +189,7 @@ func networkHasMember(nw api.ComposeNetwork, name string) bool {
 // networkRejected는 docker가 네트워크 조작을 하지 않았다는 오류다. 출력(docker 문구)은 Detail에만 담는다
 // (ActionError.Error()와 서버 로그에는 들어가지 않는다).
 func networkRejected(detail string) error {
-	return &addons.ActionError{
-		Status:  http.StatusUnprocessableEntity,
-		Code:    api.ErrComposeRejected,
-		Message: "docker did not apply the network change",
-		Detail:  strings.TrimSpace(cleanText(detail, maxDetail)),
-	}
-}
-
-// networkExecFailure는 OMV ExecException의 문구다. 동기 메서드(setNetwork, doNetworkConnect)는 Process::execute가 종료
-// 코드를 넣어 "Failed to execute command '<명령 줄>' with exit code '<n>': <출력>"이고, 백그라운드 메서드(doDockerNetworkCmd)는
-// execBgProc 안에서 종료 코드 없이 던져 "Failed to execute command '<명령 줄>': <출력>"이다. 명령 줄은 고정값과 검사한 값으로
-// 만들었으므로(따옴표 뒤에 ": "가 오지 않는다) 처음 나온 끝 표시가 명령 줄의 끝이다.
-var networkExecFailure = regexp.MustCompile(`(?s)^Failed to execute command '.*?'(?: with exit code '-?[0-9]+')?: (.*)$`)
-
-// dockerOutput은 OMV 예외 문구에서 docker 출력만 떼어 낸다. 모양이 다르면 문구 그대로다.
-func networkDockerOutput(msg string) string {
-	if m := networkExecFailure.FindStringSubmatch(msg); m != nil {
-		return m[1]
-	}
-	return msg
+	return dockerRejected("docker did not apply the network change", detail)
 }
 
 // syncOutput은 동기 docker 명령(setNetwork, doNetworkConnect)이 돌려준 출력 줄이다. 모르는 모양이면 빈 문자열이다.
@@ -231,7 +211,7 @@ func networkRejectedByOMV(err error) error {
 	if !omvRefused(err) {
 		return err
 	}
-	return networkRejected(networkDockerOutput(omvMessage(err)))
+	return networkRejected(dockerOutput(omvMessage(err)))
 }
 
 // create는 새 네트워크를 만든다(Compose.setNetwork). 대상은 새 이름이고 나머지는 입력이다.
@@ -302,7 +282,7 @@ func (n networkSection) remove(ctx context.Context, req addons.ActionRequest) er
 	}
 	if err := addons.WaitBg(ctx, req.RPC, filename, n.env.Poll); err != nil {
 		if errors.Is(err, addons.ErrActionFailed) && omvRefused(err) {
-			return networkRejected(networkDockerOutput(omvMessage(err)))
+			return networkRejected(dockerOutput(omvMessage(err)))
 		}
 		return err
 	}

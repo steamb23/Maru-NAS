@@ -91,7 +91,7 @@ function isCreated(v: unknown): v is ComposeCreated {
   return isObj(v) && isStr(v.uuid) && v.uuid !== ''
 }
 
-function isOutput(v: unknown): v is ComposeOutput {
+export function isOutput(v: unknown): v is ComposeOutput {
   return isObj(v) && isBool(v.ok) && isOptional(v.exitCode, isNum) && isStr(v.output) && isBool(v.truncated)
 }
 
@@ -287,7 +287,7 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 // retryBusy는 결과를 읽는 조작을 부르고, 같은 대상의 조작이 서버에서 아직 진행 중이면(action_busy) 다시 부른다.
-async function retryBusy<T>(run: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+export async function retryBusy<T>(run: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await run()
@@ -297,6 +297,11 @@ async function retryBusy<T>(run: () => Promise<T>, signal?: AbortSignal): Promis
       await delay(BUSY_RETRY_MS, signal)
     }
   }
+}
+
+// rejectedDetail은 docker가 명령을 하지 않았을 때(compose_rejected) 서버가 담아 준 docker 출력이다. 없으면 undefined다.
+export function rejectedDetail(err: unknown): string | undefined {
+  return err instanceof ApiError && err.code === 'compose_rejected' && err.detail ? err.detail : undefined
 }
 
 export function runOutput(kind: OutputKind, uuid: string, signal?: AbortSignal): Promise<ComposeOutput> {

@@ -172,19 +172,6 @@ func TestReferences(t *testing.T) {
 	}
 }
 
-func TestExecOutput(t *testing.T) {
-	cases := map[string]string{
-		"Failed to execute command 'export LANG=C.UTF-8; docker image rm 'example/web:1.0' 2>&1': Error response from daemon: conflict": "Error response from daemon: conflict",
-		"Failed to execute command 'docker image inspect 'x' 2>&1' with exit code '1': Error: No such image: x\nsecond line":            "Error: No such image: x\nsecond line",
-		"Something else": "Something else",
-	}
-	for in, want := range cases {
-		if got := execOutput(in); got != want {
-			t.Errorf("execOutput(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
 func TestPrunedImages(t *testing.T) {
 	out := "Deleted Images:\nuntagged: example/cloud:29\nuntagged: example/cloud@sha256:" + strings.Repeat("a", 64) +
 		"\ndeleted: " + id64("1") + "\nDeleted: " + id64("2") + "\nuntagged: bad;name\n\nTotal reclaimed space: 1.2GB\n"

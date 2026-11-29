@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next'
 import type { ComposeNetwork, ComposeNetworkContainer } from '../../api/types.gen'
 import { IconImage } from '../../icons/IconImage'
 import { Modal } from '../../shell/Modal'
-import { checkConnectIP, ipv4Subnets, networkErrorDetail, networkErrorKey } from './networks'
+import { rejectedDetail } from './api'
+import { checkConnectIP, ipv4Subnets, networkErrorKey } from './networks'
 import { connectNetwork } from './networksApi'
 
 interface Props {
@@ -63,7 +64,7 @@ export function NetworkConnectDialog({ network, containers, onCancel, onDone }: 
       await connectNetwork(shown.name, container, ip.trim())
       onDone(shown.name)
     } catch (err) {
-      setFailure({ message: networkErrorKey(err), detail: networkErrorDetail(err) })
+      setFailure({ message: networkErrorKey(err), detail: rejectedDetail(err) })
     }
     setBusy(false)
   }

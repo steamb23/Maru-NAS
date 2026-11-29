@@ -156,16 +156,16 @@ func TestParseNetworkInspect(t *testing.T) {
 func TestNetworkDockerOutput(t *testing.T) {
 	msg := "Failed to execute command 'export LC_ALL=C.UTF-8; docker network create --driver 'macvlan' 'cams' 2>&1' with exit code '1': " +
 		"Error response from daemon: -o parent interface was not found on the host: eht0\nsecond line"
-	if got := networkDockerOutput(msg); got != "Error response from daemon: -o parent interface was not found on the host: eht0\nsecond line" {
+	if got := dockerOutput(msg); got != "Error response from daemon: -o parent interface was not found on the host: eht0\nsecond line" {
 		t.Errorf("output = %q", got)
 	}
 	// 백그라운드 메서드(doDockerNetworkCmd)는 execBgProc 안에서 종료 코드 없이 던진다.
 	bg := "Failed to execute command 'export LC_ALL=C.UTF-8; export LANGUAGE=; docker network rm media_net 2>&1': " +
 		"Error response from daemon: error while removing network: network media_net id 0123 has active endpoints"
-	if got := networkDockerOutput(bg); got != "Error response from daemon: error while removing network: network media_net id 0123 has active endpoints" {
+	if got := dockerOutput(bg); got != "Error response from daemon: error while removing network: network media_net id 0123 has active endpoints" {
 		t.Errorf("background = %q", got)
 	}
-	if got := networkDockerOutput("Invalid RPC parameters."); got != "Invalid RPC parameters." {
+	if got := dockerOutput("Invalid RPC parameters."); got != "Invalid RPC parameters." {
 		t.Errorf("plain = %q", got)
 	}
 	if got := networkSyncOutput(json.RawMessage(`["a", "b"]`)); got != "a\nb" {

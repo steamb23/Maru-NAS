@@ -227,7 +227,7 @@ func createVolume(env sectionEnv) func(context.Context, addons.ActionRequest) er
 		var output []string
 		if err := addons.CallInto(ctx, req.RPC, "Compose", "setVolume", c.params(), &output); err != nil {
 			if omvRefused(err) {
-				return volumeNotCreated(c.mask(execOutput(omvMessage(err))))
+				return volumeNotCreated(c.mask(dockerOutput(omvMessage(err))))
 			}
 			return errCreateCall
 		}

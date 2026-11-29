@@ -1,6 +1,6 @@
 // 컨테이너 관리자 창의 계산(프로젝트 표, 포트 링크, 찾기, 명령 가능 여부, 저장 거절 문구, 비밀 값 가리기).
 // DOM에 의존하지 않아 node 환경에서 테스트한다.
-import type { ComposeFileResponse, ComposePort, ComposeProject, Job, JobStep, JobsResponse } from '../../api/types.gen'
+import type { ComposeFileResponse, ComposePort, ComposeProject, Job, JobStep } from '../../api/types.gen'
 import { type ComposeCommand, COMPOSE_COMMANDS } from './jobs'
 
 // OMV 워크벤치의 compose 화면 라우트(compose 플러그인 8.2 기준).
@@ -264,32 +264,6 @@ export function logPieces(text: string, split: (line: string) => { prefix: strin
     if (i < lines.length - 1) out.push({ text: '\n', kind: 'plain' })
   })
   return out
-}
-
-// composeJobs는 작업 목록에서 compose 작업을 고른다. current는 진행 중인 compose 작업, other는 진행 중인 다른 작업(시스템
-// 업데이트)이다. 서버 작업은 한 번에 하나라 other가 있으면 compose 명령을 시작할 수 없다.
-export function composeJobs(jobs: JobsResponse | null): { current: Job | null; other: Job | null; recent: Job[] } {
-  if (!jobs) return { current: null, other: null, recent: [] }
-  const cur = jobs.current
-  const recent = [jobs.last, ...jobs.recent].filter((j): j is Job => !!j && j.kind === 'compose')
-  return {
-    current: cur?.kind === 'compose' ? cur : null,
-    other: cur && cur.kind !== 'compose' ? cur : null,
-    recent: recent.filter((j, i) => recent.findIndex((k) => k.id === j.id) === i),
-  }
-}
-
-// pickComposeJob은 작업 보기에 그릴 compose 작업이다. 열어 달라고 한 작업, 진행 중인 작업, 가장 최근에 끝난 작업 순이다.
-export function pickComposeJob(jobs: JobsResponse | null, requested: string | null): Job | null {
-  const { current, recent } = composeJobs(jobs)
-  if (requested) {
-    if (current?.id === requested) return current
-    const asked = recent.find((j) => j.id === requested)
-    if (asked) return asked
-  }
-  if (current) return current
-  // RFC 3339 UTC 시각이라 문자열 비교가 시각 순서다.
-  return recent.reduce<Job | null>((a, j) => (!a || (j.endedAt ?? '') > (a.endedAt ?? '') ? j : a), null)
 }
 
 // LineKind는 작업 출력 한 줄의 모양이다. head는 단계 머리 줄(백엔드가 넣는 "==> 프로젝트: docker compose …"),

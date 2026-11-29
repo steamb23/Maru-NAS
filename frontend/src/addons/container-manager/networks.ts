@@ -491,8 +491,3 @@ export function networkErrorKey(err: unknown): ParseKeys {
       return actionErrorKey(err.code)
   }
 }
-
-// networkErrorDetail은 docker가 거절했을 때의 출력이다. 없으면 undefined다.
-export function networkErrorDetail(err: unknown): string | undefined {
-  return err instanceof ApiError && err.code === 'compose_rejected' && err.detail ? err.detail : undefined
-}

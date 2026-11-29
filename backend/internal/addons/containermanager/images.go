@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"slices"
 	"strings"
 	"time"
@@ -96,7 +95,7 @@ func imageCommand(ctx context.Context, rpc addons.RPCCaller, command, id string)
 }
 
 // removeImage는 이미지 하나를 지운다(docker image rm). 태그로 지우면 그 태그만 떼고, 다른 태그가 없으면 이미지를 지운다.
-// 결과는 api.ComposeOutput이다. 컨테이너가 쓰는 이미지는 docker가 거절하며, 그때는 OK가 false이고 docker 출력을 담는다.
+// 결과는 api.ComposeOutput이다. 컨테이너가 쓰는 이미지는 docker가 거절하며, 그때는 compose_rejected(Detail에 docker 출력)다.
 // 끝나면(실패해도) 목록을 다시 받게 한다.
 func removeImage(list *imageList, poll time.Duration) queryFunc {
 	return func(ctx context.Context, req addons.ActionRequest) (any, error) {
@@ -113,7 +112,7 @@ func removeImage(list *imageList, poll time.Duration) queryFunc {
 			return nil, err
 		}
 		if err := addons.WaitBg(ctx, req.RPC, filename, poll); err != nil {
-			return imageFailure("image-remove", id, err)
+			return nil, imageRejected(err)
 		}
 		if validImageID(id) {
 			list.forget(nil, []string{id})
@@ -200,7 +199,7 @@ func pruneImages(list *imageList, poll time.Duration) queryFunc {
 		}
 		text, cut, err := addons.ReadBg(ctx, req.RPC, filename, poll, outputLimit)
 		if err != nil {
-			return imageFailure("image-prune", req.Target, err)
+			return nil, imageRejected(err)
 		}
 		refs, ids := prunedImages(text)
 		list.forget(refs, ids)
@@ -231,41 +230,13 @@ func prunedImages(text string) (refs, ids []string) {
 	return refs, ids
 }
 
-// imageFailure는 docker 명령의 실패를 결과(OK false)로 바꾼다. OMV는 실패한 명령을 ExecException("Failed to execute
-// command '<명령>'[ with exit code 'n']: <출력>")으로 던지므로 docker 출력만 꺼내 담는다. OMV가 거절한 것이 아니면(세션 만료,
-// 시간 초과) 오류 그대로다.
-//
-// 결과가 nil 오류라 서버의 조작 감사 로그에는 result=ok로 남으므로, 거절은 여기서 따로 남긴다(조작 이름과 OMV에 보낸 대상만.
-// docker 출력은 화면에만 준다).
-func imageFailure(action, target string, err error) (any, error) {
+// imageRejected는 docker가 거절한 삭제·모두 지우기를 화면이 docker 출력을 보일 수 있는 오류(compose_rejected)로 바꾼다.
+// OMV는 실패한 명령을 ExecException으로 던진다. OMV가 거절한 것이 아니면(세션 만료, 시간 초과) 오류 그대로다.
+func imageRejected(err error) error {
 	if !omvRefused(err) {
-		return nil, err
+		return err
 	}
-	log.Printf("container-manager: %s target=%q refused: docker command failed", action, target)
-	return api.ComposeOutput{OK: false, Output: cleanText(execOutput(omvMessage(err)), maxDetail)}, nil
-}
-
-// execOutput은 OMV ExecException 문구에서 명령 출력을 꺼낸다. 형식이 다르면 문구 그대로다. 명령 줄은 OMV가 " 2>&1"로
-// 끝내므로(setRedirect2to1) 그 뒤에서 나눈다.
-func execOutput(msg string) string {
-	const prefix = "Failed to execute command '"
-	if !strings.HasPrefix(msg, prefix) {
-		return msg
-	}
-	rest := msg[len(prefix):]
-	if i := strings.Index(rest, "2>&1'"); i >= 0 {
-		rest = rest[i+len("2>&1'"):]
-		if strings.HasPrefix(rest, " with exit code '") {
-			if j := strings.Index(rest, "': "); j >= 0 {
-				return rest[j+len("': "):]
-			}
-		}
-		return strings.TrimPrefix(rest, ": ")
-	}
-	if i := strings.Index(rest, "': "); i >= 0 {
-		return rest[i+len("': "):]
-	}
-	return msg
+	return dockerRejected("docker did not run the image command", dockerOutput(omvMessage(err)))
 }
 
 // imageInspectDoc은 docker image inspect 출력의 한 항목에서 읽는 칸이다.

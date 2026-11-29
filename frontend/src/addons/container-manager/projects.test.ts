@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { ComposeProject, Job, JobsResponse } from '../../api/types.gen'
+import type { ComposeProject } from '../../api/types.gen'
 import {
   DEFAULT_PROJECT_SORT,
   commandEnabled,
-  composeJobs,
   dirtyDraft,
   dirtyTabs,
   failedSteps,
@@ -13,7 +12,6 @@ import {
   matchProject,
   nameTaken,
   nextProjectSort,
-  pickComposeJob,
   portLabel,
   portURL,
   rejectMark,
@@ -38,18 +36,6 @@ const project = (over: Partial<ComposeProject> = {}): ComposeProject => ({
   ],
   ports: [],
   build: false,
-  ...over,
-})
-
-const job = (over: Partial<Job> = {}): Job => ({
-  id: 'j1',
-  kind: 'compose',
-  state: 'succeeded',
-  owner: 'admin',
-  mine: true,
-  startedAt: '2026-11-29T10:00:00Z',
-  endedAt: '2026-11-29T10:01:00Z',
-  outputEnd: 0,
   ...over,
 })
 
@@ -152,21 +138,6 @@ describe('컨테이너 관리자', () => {
   it('splitLogPrefix는 컨테이너 머리를 나눈다', () => {
     expect(splitLogPrefix('media-1  | ready')).toEqual({ prefix: 'media-1  | ', rest: 'ready' })
     expect(splitLogPrefix('no prefix')).toEqual({ prefix: '', rest: 'no prefix' })
-  })
-
-  it('composeJobs와 pickComposeJob은 compose 작업만 고른다', () => {
-    const apt = job({ id: 'a', kind: 'apt-update', state: 'running', endedAt: undefined })
-    const old = job({ id: 'c1', endedAt: '2026-11-29T09:00:00Z' })
-    const newer = job({ id: 'c2', endedAt: '2026-11-29T11:00:00Z' })
-    const jobs: JobsResponse = { current: apt, last: newer, recent: [old, newer] }
-    expect(composeJobs(jobs)).toMatchObject({ current: null, other: apt })
-    expect(composeJobs(jobs).recent.map((j) => j.id)).toEqual(['c2', 'c1'])
-    expect(pickComposeJob(jobs, 'c1')?.id).toBe('c1')
-    expect(pickComposeJob(jobs, null)?.id).toBe('c2')
-    const running = job({ id: 'c3', state: 'running', endedAt: undefined })
-    expect(pickComposeJob({ current: running, recent: [old] }, 'c1')?.id).toBe('c1')
-    expect(pickComposeJob({ current: running, recent: [old] }, null)?.id).toBe('c3')
-    expect(pickComposeJob(null, null)).toBeNull()
   })
 
   it('lineKind는 단계 머리 줄과 실패 표시를 가린다', () => {
