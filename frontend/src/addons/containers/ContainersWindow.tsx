@@ -1,11 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Container } from '../../api/types.gen'
 import { useAuthStore } from '../../auth/store'
+import { IconImage } from '../../icons/IconImage'
+import { launchApp } from '../../shell/launchApp'
 import { useContextMenuTrigger } from '../../shell/useContextMenuTrigger'
+import { appAccess, useCapabilitiesStore } from '../capabilities'
 import { ActionConfirmDialog, RowActionButtons, RowActionPanel } from '../common/RowActions'
 import { actionMenuItems } from '../common/actionSpec'
 import { useAddonActions } from '../common/useAddonActions'
+import { useContainerManagerNav } from '../container-manager/nav'
 import type { WindowViewProps } from '../types'
 import { CONTAINER_ACTIONS, containerActions, containerTone, countContainers, sortByAttention } from './containers'
 import { stateLabel } from './labels'
@@ -14,11 +18,24 @@ import { useContainers } from './useContainers'
 const specsFor = (c: Container) => containerActions(c).map((a) => CONTAINER_ACTIONS[a])
 
 // ContainersWindow는 런타임 상태와 컨테이너 전체 목록(이름, 이미지, 상태 원문)이다.
-// 관리자에게는 행마다 시작·정지·재시작 버튼과 우클릭 메뉴를 보여 준다.
+// 관리자에게는 행마다 시작·정지·재시작 버튼과 우클릭 메뉴, 컨테이너 관리자의 컨테이너 보기로 가는 단추를 보여 준다.
 export function ContainersWindow({ active }: WindowViewProps) {
   const { t } = useTranslation()
   const { data, status, refresh } = useContainers(active)
   const admin = useAuthStore((s) => s.user?.admin === true)
+  const managerOK = useCapabilitiesStore((s) => {
+    const a = appAccess(s.caps, 'container-manager')
+    return a.visible && a.notice === null
+  })
+  const rootRef = useRef<HTMLDivElement>(null)
+  const openManager = () => {
+    const area = rootRef.current?.closest('.desktop-area')
+    useContainerManagerNav.getState().showSection('containers')
+    launchApp(
+      'container-manager',
+      area ? { width: area.clientWidth, height: area.clientHeight } : { width: window.innerWidth, height: window.innerHeight },
+    )
+  }
   const ctl = useAddonActions('containers', refresh)
   const list = data ? sortByAttention(data.containers) : []
   const counts = countContainers(list)
@@ -39,7 +56,7 @@ export function ContainersWindow({ active }: WindowViewProps) {
   })
 
   return (
-    <div className="addon-window">
+    <div className="addon-window" ref={rootRef}>
       {status === 'disconnected' && (
         <p className="addon-banner" role="status">
           {t('addonWindow.disconnected')}
@@ -58,6 +75,12 @@ export function ContainersWindow({ active }: WindowViewProps) {
           </span>
           <span>{t('containers.running', { count: counts.running })}</span>
           <span className="widget-detail-line">{t('containers.stopped', { count: counts.stopped })}</span>
+          {admin && managerOK && (
+            <button type="button" className="addon-button ctr-open-manager" onClick={openManager}>
+              <IconImage name="docker" size={14} />
+              {t('containers.openManager')}
+            </button>
+          )}
         </div>
       )}
       {data && list.length === 0 && <p className="addon-empty">{t('containers.empty')}</p>}

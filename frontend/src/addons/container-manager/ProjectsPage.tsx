@@ -1,7 +1,7 @@
 // 프로젝트 표(시안 A1): 도구 막대(새 프로젝트, 고른 프로젝트 하나의 편집, 고른 프로젝트의 명령, 찾기)와 compose 파일마다 한 행.
 // 행을 누르면 고르고, 행 끝 단추·우클릭 메뉴로 그 프로젝트 하나를 다룬다. 열 머리글을 누르면 그 열로 정렬한다.
 // 정렬은 보이는 순서만 바꾸며, 여러 프로젝트에 보내는 명령은 정렬과 상관없이 이름 순서(받은 목록 순서)다.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ComposeProject, ComposeProjectsResponse, Job } from '../../api/types.gen'
 import { useLanguage } from '../../i18n'
@@ -12,8 +12,9 @@ import { openWorkbenchRoute } from '../../shell/launchApp'
 import { useContextMenuTrigger } from '../../shell/useContextMenuTrigger'
 import { formatDateTime, formatTime } from '../common/format'
 import type { OutputKind } from './api'
-import { type ComposeCommand, composeJobHeading, stepProgress } from './jobs'
+import type { ComposeCommand } from './jobs'
 import { COMMAND_ARGS, COMMAND_ICONS, COMMAND_LABELS, type StartError } from './labels'
+import { HeaderCheck, RunningBar, SortHeader } from './tableParts'
 import {
   type ProjectSort,
   type ProjectSortKey,
@@ -76,7 +77,14 @@ export function ProjectsPage(p: Props) {
     [projects, query, sort, collator],
   )
   const sortHeader = (key: ProjectSortKey, label: string, className?: string) => (
-    <SortHeader key={key} sortKey={key} label={label} className={className} sort={sort} onSort={p.onSort} />
+    <SortHeader
+      key={key}
+      sortKey={key}
+      label={label}
+      className={className}
+      sort={sort}
+      onSort={(k) => p.onSort(nextProjectSort(sort, k))}
+    />
   )
   const host = data?.linkHost || location.hostname
 
@@ -345,48 +353,6 @@ export function ProjectsPage(p: Props) {
   )
 }
 
-// SortHeader는 정렬할 수 있는 열 머리글이다. 누르면 그 열로 정렬하고, 같은 열을 다시 누르면 방향을 바꾼다.
-function SortHeader(p: {
-  sortKey: ProjectSortKey
-  label: string
-  className?: string
-  sort: ProjectSort
-  onSort: (sort: ProjectSort) => void
-}) {
-  const active = p.sort.key === p.sortKey
-  return (
-    <th className={p.className} aria-sort={active ? (p.sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
-      <button
-        type="button"
-        className={`cmgr-sort-button${active ? ' sorted' : ''}`}
-        onClick={() => p.onSort(nextProjectSort(p.sort, p.sortKey))}
-      >
-        {p.label}
-        {active && <span className={`cmgr-sort ${p.sort.dir}`} aria-hidden="true" />}
-      </button>
-    </th>
-  )
-}
-
-// HeaderCheck는 머리 줄의 모두 고르기다. 일부만 골랐으면 indeterminate로 보인다(속성으로만 줄 수 있다).
-function HeaderCheck(p: { checked: boolean; indeterminate: boolean; disabled: boolean; label: string; onChange: () => void }) {
-  const ref = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = p.indeterminate
-  }, [p.indeterminate])
-  return (
-    <input
-      ref={ref}
-      type="checkbox"
-      className="cmgr-check"
-      checked={p.checked}
-      disabled={p.disabled}
-      aria-label={p.label}
-      onChange={p.onChange}
-    />
-  )
-}
-
 interface RowProps {
   project: ComposeProject
   host: string
@@ -509,34 +475,4 @@ function ProjectRow({ project: x, host, selected, handlers, onToggle, onEdit, on
       </td>
     </tr>
   )
-}
-
-// RunningBar는 표 위의 진행 중인 작업 줄이다. compose 작업이면 출력 보기를, 다른 서버 작업이면 끝날 때까지
-// 명령을 시작할 수 없다는 안내를 보인다.
-function RunningBar({ current, other, onShowJob }: { current: Job | null; other: Job | null; onShowJob: () => void }) {
-  const { t } = useTranslation()
-  if (current) {
-    const progress = stepProgress(current)
-    return (
-      <div className="cmgr-during" role="status">
-        <span className="cmgr-spinner" aria-hidden="true" />
-        <span className="cmgr-during-title">{t(composeJobHeading(current))}</span>
-        {progress && <span className="cmgr-sub">{t('containerManager.job.step', progress)}</span>}
-        {!current.mine && <span className="cmgr-sub">{t('containerManager.during.owner', { owner: current.owner })}</span>}
-        <span className="cmgr-spacer" />
-        <button type="button" className="addon-button cmgr-small" onClick={onShowJob}>
-          {t('containerManager.during.view')}
-        </button>
-      </div>
-    )
-  }
-  if (other) {
-    return (
-      <div className="cmgr-during" role="status">
-        <span className="cmgr-spinner" aria-hidden="true" />
-        <span className="cmgr-during-title">{t('containerManager.during.other', { owner: other.owner })}</span>
-      </div>
-    )
-  }
-  return null
 }

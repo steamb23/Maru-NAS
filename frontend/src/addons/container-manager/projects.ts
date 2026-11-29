@@ -35,9 +35,10 @@ export function servicesSummary(p: Pick<ComposeProject, 'containers'>): { servic
   return { services, image: images[0] ?? '', moreImages: Math.max(0, images.length - 1) }
 }
 
-// portLabel은 포트 표시다(8080→80/tcp, 열지 않은 포트는 80/tcp).
+// portLabel은 포트 표시다(8080→80/tcp, 열지 않은 포트는 80/tcp, 범위는 8000-8002→8000-8002/tcp).
 export function portLabel(p: ComposePort): string {
-  return p.published > 0 ? `${p.published}→${p.target}/${p.protocol}` : `${p.target}/${p.protocol}`
+  const span = (start: number) => (p.count && p.count > 1 ? `${start}-${start + p.count - 1}` : `${start}`)
+  return p.published > 0 ? `${span(p.published)}→${span(p.target)}/${p.protocol}` : `${span(p.target)}/${p.protocol}`
 }
 
 function isLoopback(addr: string): boolean {
@@ -251,12 +252,13 @@ export interface LogPiece {
 }
 
 // logPieces는 docker compose logs 출력을 줄마다 컨테이너 머리와 내용으로 나누고, 내용에서 비밀번호처럼 보이는 값을
-// 가려 낸다. 조각을 이으면 원문과 같다.
-export function logPieces(text: string): LogPiece[] {
+// 가려 낸다. 조각을 이으면 원문과 같다. split은 줄의 머리를 나누는 방법이다(컨테이너 하나의 로그는 시각, containers.ts의
+// splitTimestamp).
+export function logPieces(text: string, split: (line: string) => { prefix: string; rest: string } = splitLogPrefix): LogPiece[] {
   const out: LogPiece[] = []
   const lines = text.split('\n')
   lines.forEach((line, i) => {
-    const { prefix, rest } = splitLogPrefix(line)
+    const { prefix, rest } = split(line)
     if (prefix) out.push({ text: prefix, kind: 'prefix' })
     for (const seg of maskSecrets(rest)) out.push({ text: seg.text, kind: seg.secret ? 'secret' : 'plain' })
     if (i < lines.length - 1) out.push({ text: '\n', kind: 'plain' })

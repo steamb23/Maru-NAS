@@ -2,6 +2,7 @@
 import type { ParseKeys } from 'i18next'
 import type { JobStep } from '../../api/types.gen'
 import type { IconName } from '../../icons/resolver'
+import type { ContainerCommand } from './containers'
 import type { ComposeCommand } from './jobs'
 
 // StartError는 명령을 시작하지 못한 이유다. busy면 다른 서버 작업이 진행 중이다.
@@ -89,4 +90,56 @@ export const STEP_STATES: Record<JobStep['state'], ParseKeys> = {
   failed: 'containerManager.job.stepState.failed',
   unknown: 'containerManager.job.stepState.unknown',
   skipped: 'containerManager.job.stepState.skipped',
+}
+
+// CONTAINER_COMMAND_LABELS는 컨테이너 조작 단추·메뉴의 이름이다.
+export const CONTAINER_COMMAND_LABELS: Record<ContainerCommand, ParseKeys> = {
+  'container-start': 'containerManager.containers.command.start',
+  'container-stop': 'containerManager.containers.command.stop',
+  'container-restart': 'containerManager.containers.command.restart',
+  'container-pause': 'containerManager.containers.command.pause',
+  'container-unpause': 'containerManager.containers.command.unpause',
+  'container-remove': 'containerManager.containers.command.remove',
+}
+
+// CONTAINER_RUNNING_LABELS는 행 끝의 진행 표시다.
+export const CONTAINER_RUNNING_LABELS: Record<ContainerCommand, ParseKeys> = {
+  'container-start': 'containerManager.containers.running.start',
+  'container-stop': 'containerManager.containers.running.stop',
+  'container-restart': 'containerManager.containers.running.restart',
+  'container-pause': 'containerManager.containers.running.pause',
+  'container-unpause': 'containerManager.containers.running.unpause',
+  'container-remove': 'containerManager.containers.running.remove',
+}
+
+export const CONTAINER_COMMAND_ICONS: Record<ContainerCommand, IconName> = {
+  'container-start': 'media-playback-start-symbolic',
+  'container-stop': 'media-playback-stop-symbolic',
+  'container-restart': 'system-reboot-symbolic',
+  'container-pause': 'media-playback-pause-symbolic',
+  'container-unpause': 'media-playback-start-symbolic',
+  'container-remove': 'user-trash-symbolic',
+}
+
+// CONTAINER_CONFIRMS는 실행 전에 확인을 묻는 컨테이너 조작의 문구다(백엔드 manifest의 Confirm과 같은 조작). 없는 조작은
+// 바로 실행한다.
+export const CONTAINER_CONFIRMS: Partial<Record<ContainerCommand, ConfirmText>> = {
+  'container-stop': {
+    one: 'containerManager.containers.confirm.stop.one',
+    many: 'containerManager.containers.confirm.stop.many',
+    body: 'containerManager.containers.confirm.stop.body',
+    danger: false,
+  },
+  'container-restart': {
+    one: 'containerManager.containers.confirm.restart.one',
+    many: 'containerManager.containers.confirm.restart.many',
+    body: 'containerManager.containers.confirm.restart.body',
+    danger: false,
+  },
+  'container-remove': {
+    one: 'containerManager.containers.confirm.remove.one',
+    many: 'containerManager.containers.confirm.remove.many',
+    body: 'containerManager.containers.confirm.remove.body',
+    danger: true,
+  },
 }

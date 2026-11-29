@@ -15,6 +15,11 @@
   font-size: 13px;
 }
 
+/* 관리자의 컨테이너 관리자 연결 단추. 요약 줄 오른쪽 끝에 둔다. */
+.ctr-open-manager {
+  margin-left: auto;
+}
+
 .ctr-list {
   gap: 0;
 }

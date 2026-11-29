@@ -26,6 +26,8 @@ import listAdd from '@colloid/actions/symbolic/list-add-symbolic.svg?url'
 import listRemove from '@colloid/actions/symbolic/list-remove-symbolic.svg?url'
 import mediaPlaybackStart from '@colloid/actions/symbolic/media-playback-start-symbolic.svg?url'
 import mediaPlaybackStop from '@colloid/actions/symbolic/media-playback-stop-symbolic.svg?url'
+import mediaPlaybackPause from '@colloid/actions/symbolic/media-playback-pause-symbolic.svg?url'
+import formatJustifyLeft from '@colloid/actions/symbolic/format-justify-left-symbolic.svg?url'
 import objectSelect from '@colloid/actions/symbolic/object-select-symbolic.svg?url'
 import panEnd from '@colloid/actions/symbolic/pan-end-symbolic.svg?url'
 import panStart from '@colloid/actions/symbolic/pan-start-symbolic.svg?url'
@@ -129,6 +131,8 @@ export const COLLOID_ICONS = {
   'document-open-symbolic': { url: documentOpen, kind: 'symbolic' },
   'media-playback-start-symbolic': { url: mediaPlaybackStart, kind: 'symbolic' },
   'media-playback-stop-symbolic': { url: mediaPlaybackStop, kind: 'symbolic' },
+  'media-playback-pause-symbolic': { url: mediaPlaybackPause, kind: 'symbolic' },
+  'format-justify-left-symbolic': { url: formatJustifyLeft, kind: 'symbolic' },
   'view-refresh-symbolic': { url: viewRefresh, kind: 'symbolic' },
   'view-app-grid-symbolic': { url: viewAppGrid, kind: 'symbolic' },
   // Colloid에서는 이 이름이 가로 점 세 개(⋯)다. view-more-horizontal-symbolic은 세로 점이다.

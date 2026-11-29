@@ -3,6 +3,11 @@ import { ApiError, fetchAddon, hasAddonSources, runAddonAction, runAddonQuery } 
 import { isArrayOf, isBool, isNum, isObj, isOneOf, isOptional, isStr } from '../../api/guards'
 import type {
   ComposeContainer,
+  ComposeContainerDetail,
+  ComposeContainerInfo,
+  ComposeContainerStats,
+  ComposeContainerStatsResponse,
+  ComposeContainersResponse,
   ComposeCreated,
   ComposeFileInput,
   ComposeFileResponse,
@@ -12,7 +17,11 @@ import type {
   ComposePort,
   ComposeProject,
   ComposeProjectsResponse,
+  ComposeKeyValue,
+  ComposeMount,
+  ComposeNetworkLink,
 } from '../../api/types.gen'
+import type { ContainerCommand } from './containers'
 import type { ComposeCommand } from './jobs'
 
 export const ADDON_ID = 'container-manager'
@@ -24,7 +33,14 @@ function isContainer(v: unknown): v is ComposeContainer {
 }
 
 function isPort(v: unknown): v is ComposePort {
-  return isObj(v) && isNum(v.published) && isNum(v.target) && isStr(v.protocol) && isArrayOf(v.addresses, isStr)
+  return (
+    isObj(v) &&
+    isNum(v.published) &&
+    isNum(v.target) &&
+    isStr(v.protocol) &&
+    isArrayOf(v.addresses, isStr) &&
+    isOptional(v.count, isNum)
+  )
 }
 
 function isProject(v: unknown): v is ComposeProject {
@@ -79,6 +95,94 @@ function isOutput(v: unknown): v is ComposeOutput {
   return isObj(v) && isBool(v.ok) && isOptional(v.exitCode, isNum) && isStr(v.output) && isBool(v.truncated)
 }
 
+const CONTAINER_STATES = ['running', 'paused', 'restarting', 'exited', 'created', 'dead', 'removing', 'unknown'] as const
+const HEALTH = ['healthy', 'unhealthy', 'starting'] as const
+
+function isContainerInfo(v: unknown): v is ComposeContainerInfo {
+  return (
+    isObj(v) &&
+    isStr(v.id) &&
+    isStr(v.name) &&
+    isStr(v.image) &&
+    isOneOf(v.state, CONTAINER_STATES) &&
+    isOptional(v.health, (x): x is NonNullable<ComposeContainerInfo['health']> => isOneOf(x, HEALTH)) &&
+    isStr(v.status) &&
+    isOptional(v.project, isStr) &&
+    isOptional(v.service, isStr) &&
+    isArrayOf(v.ports, isPort) &&
+    isArrayOf(v.networks, isStr)
+  )
+}
+
+export function isContainersResponse(v: unknown): v is ComposeContainersResponse {
+  return (
+    isObj(v) &&
+    hasAddonSources(v) &&
+    isBool(v.runtimeStopped) &&
+    isOptional(v.linkHost, isStr) &&
+    isArrayOf(v.containers, isContainerInfo)
+  )
+}
+
+function isStats(v: unknown): v is ComposeContainerStats {
+  return (
+    isObj(v) &&
+    isStr(v.name) &&
+    isNum(v.cpu) &&
+    isNum(v.memoryUsed) &&
+    isNum(v.memoryLimit) &&
+    isNum(v.netIn) &&
+    isNum(v.netOut) &&
+    isNum(v.blockIn) &&
+    isNum(v.blockOut) &&
+    isNum(v.pids)
+  )
+}
+
+export function isStatsResponse(v: unknown): v is ComposeContainerStatsResponse {
+  return isObj(v) && hasAddonSources(v) && isArrayOf(v.stats, isStats)
+}
+
+function isMount(v: unknown): v is ComposeMount {
+  return (
+    isObj(v) && isStr(v.type) && isStr(v.source) && isOptional(v.name, isStr) && isStr(v.destination) && isBool(v.readOnly)
+  )
+}
+
+function isNetworkLink(v: unknown): v is ComposeNetworkLink {
+  return isObj(v) && isStr(v.name) && isOptional(v.ipAddress, isStr) && isOptional(v.ipv6Address, isStr)
+}
+
+function isKeyValue(v: unknown): v is ComposeKeyValue {
+  return isObj(v) && isStr(v.name) && isStr(v.value)
+}
+
+function isDetail(v: unknown): v is ComposeContainerDetail {
+  return (
+    isObj(v) &&
+    isBool(v.parsed) &&
+    isStr(v.id) &&
+    isStr(v.name) &&
+    isStr(v.image) &&
+    isStr(v.imageId) &&
+    isOptional(v.created, isStr) &&
+    isOptional(v.startedAt, isStr) &&
+    isOptional(v.finishedAt, isStr) &&
+    isStr(v.state) &&
+    isOptional(v.health, isStr) &&
+    isNum(v.exitCode) &&
+    isNum(v.restartCount) &&
+    isStr(v.restartPolicy) &&
+    isStr(v.command) &&
+    isArrayOf(v.ports, isPort) &&
+    isArrayOf(v.mounts, isMount) &&
+    isArrayOf(v.networks, isNetworkLink) &&
+    isArrayOf(v.env, isKeyValue) &&
+    isArrayOf(v.labels, isKeyValue) &&
+    isStr(v.raw)
+  )
+}
+
 export function fetchProjects(signal: AbortSignal, refresh: boolean): Promise<ComposeProjectsResponse> {
   return fetchAddon(ADDON_ID, isProjectsResponse, { signal, refresh })
 }
@@ -90,6 +194,40 @@ export function fetchFile(uuid: string, signal?: AbortSignal): Promise<ComposeFi
 
 export function fetchGlobalEnv(signal?: AbortSignal): Promise<ComposeGlobalEnvResponse> {
   return fetchAddon(ADDON_ID, isGlobalEnv, { query: { view: 'global-env' }, signal })
+}
+
+export function fetchContainers(signal: AbortSignal, refresh: boolean): Promise<ComposeContainersResponse> {
+  return fetchAddon(ADDON_ID, isContainersResponse, { query: { view: 'containers' }, signal, refresh })
+}
+
+// fetchContainerStats는 실행 중인 컨테이너의 CPU·메모리다(docker stats, 몇 초 걸린다).
+export function fetchContainerStats(signal: AbortSignal, refresh: boolean): Promise<ComposeContainerStatsResponse> {
+  return fetchAddon(ADDON_ID, isStatsResponse, { query: { view: 'container-stats' }, signal, refresh })
+}
+
+// runContainerCommand는 컨테이너 하나에 docker 명령을 실행하고 끝날 때까지 기다린다.
+export function runContainerCommand(cmd: ContainerCommand, name: string): Promise<void> {
+  return runAddonAction(ADDON_ID, cmd, name)
+}
+
+// inspectContainer는 컨테이너 하나의 상세 정보(docker inspect)다. 환경 변수 값이 들어 있으므로 화면 밖에 두지 않는다.
+export function inspectContainer(name: string, signal?: AbortSignal): Promise<ComposeContainerDetail> {
+  return runAddonQuery(ADDON_ID, 'container-inspect', name, isDetail, { signal })
+}
+
+// pruneContainers는 정지된 컨테이너를 모두 지운다(docker container prune).
+export function pruneContainers(): Promise<ComposeOutput> {
+  return runAddonQuery(ADDON_ID, 'container-prune', '', isOutput)
+}
+
+// refreshCaches는 OMV와 백엔드의 목록 캐시를 비운다(새로 고침, compose 작업이 끝난 뒤). 실패해도(다른 조작이 진행 중,
+// 연결 실패) 부르는 쪽은 목록을 그대로 새로 받으면 되므로 오류를 삼킨다.
+export async function refreshCaches(): Promise<void> {
+  try {
+    await runAddonAction(ADDON_ID, 'refresh', '')
+  } catch {
+    // 캐시가 남으면 OMV의 캐시 시간(기본 60초) 뒤에 새 값이 온다.
+  }
 }
 
 // startCommand는 고른 프로젝트에 compose 명령을 실행하는 서버 작업을 시작하고 작업 id를 돌려준다.
@@ -119,8 +257,9 @@ export function saveGlobalEnv(enabled: boolean, body: string): Promise<void> {
   return runAddonAction(ADDON_ID, 'global-env-save', '', { input: { enabled, body } })
 }
 
-// OutputKind는 결과를 바로 읽는 조작이다(파일 검사, 컨테이너 목록, 로그).
-export type OutputKind = 'check' | 'ps' | 'logs'
+// OutputKind는 결과를 바로 읽는 조작이다(파일 검사, 컨테이너 목록, 로그). 대상은 check·ps·logs가 프로젝트 uuid,
+// container-logs가 컨테이너 이름이다.
+export type OutputKind = 'check' | 'ps' | 'logs' | 'container-logs'
 
 // 같은 조작이 서버에서 아직 진행 중이면(action_busy) 이만큼 뒤에 다시 묻는다. 브라우저가 앞 요청을 끊어도(대화상자를
 // 닫았다 열기, 다시 받기) 서버는 끝까지 실행하기 때문이다. 백엔드의 결과 읽기 시간 제한(2분)까지만 기다린다.

@@ -1165,6 +1165,139 @@
   background: color-mix(in srgb, #d93025 22%, transparent);
 }
 
+/* 컨테이너 보기(시안 K1·K4·K5) */
+.cmgr-page-hint {
+  margin: 0 16px;
+}
+
+/* 상태로 거르기. 누른 단추가 고른 거르기다. */
+.cmgr-segments {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  margin-right: 6px;
+  border-radius: 7px;
+  background: var(--hover-bg);
+}
+
+.cmgr-segment {
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cmgr-segment:hover {
+  color: var(--text);
+}
+
+.cmgr-segment[aria-pressed='true'] {
+  background: var(--window-bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cmgr-stats-failed {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px;
+}
+
+.cmgr-spinner.small {
+  width: 10px;
+  height: 10px;
+  border-width: 1.5px;
+}
+
+.cmgr-table .cmgr-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cmgr-table th.cmgr-num .cmgr-sort-button {
+  flex-direction: row-reverse;
+}
+
+.cmgr-col-image .cmgr-ellipsis {
+  max-width: 200px;
+}
+
+/* 행 아래 줄의 실패 문구. 위 행과 한 덩어리로 보이게 위 칸의 경계선을 지운다. */
+.cmgr-table tbody tr:has(+ .cmgr-row-error) td {
+  border-bottom: none;
+}
+
+.cmgr-table tbody tr.cmgr-row-error td {
+  padding-top: 0;
+}
+
+.cmgr-table tbody tr.cmgr-row-error:hover td {
+  background: none;
+}
+
+/* 좁은 창에서는 이미지·포트 칸을 숨겨 CPU·메모리와 행 끝 단추가 보이게 한다. */
+.sidebar-layout.narrow .cmgr-containers .cmgr-col-image,
+.sidebar-layout.narrow .cmgr-containers .cmgr-col-ports {
+  display: none;
+}
+
+@container (max-width: 520px) {
+  .cmgr-containers .cmgr-num {
+    display: none;
+  }
+
+  .cmgr-segments {
+    order: 10;
+  }
+}
+
+/* 상세 정보 대화상자 */
+.cmgr-inspect-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+.cmgr-inspect-pane > .cmgr-output {
+  flex: 1;
+}
+
+.cmgr-inspect-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.cmgr-inspect-list dt {
+  color: var(--text-muted);
+}
+
+.cmgr-inspect-list dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.cmgr-kv td:first-child {
+  width: 40%;
+}
+
+.cmgr-break {
+  overflow-wrap: anywhere;
+}
+
 :root[data-animations='off'] .cmgr-spinner,
 :root[data-animations='off'] .cmgr-busy .meter-fill {
   animation: none;

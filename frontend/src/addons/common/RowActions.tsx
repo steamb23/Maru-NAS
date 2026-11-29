@@ -1,28 +1,11 @@
 // 애드온 창의 행 조작: 행 버튼, 실패 표시, 조작 확인 모달(행 버튼·우클릭 메뉴 공통).
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ParseKeys } from 'i18next'
 import { IconImage } from '../../icons/IconImage'
 import { Modal } from '../../shell/Modal'
-import type { ActionErrorCode } from './actionState'
+import { actionErrorKey } from './actionErrors'
 import type { ActionSpec } from './actionSpec'
 import type { AddonActions } from './useAddonActions'
-
-const ERROR_KEYS: Partial<Record<ActionErrorCode, ParseKeys>> = {
-  action_busy: 'actions.error.action_busy',
-  action_failed: 'actions.error.action_failed',
-  action_timeout: 'actions.error.action_timeout',
-  config_dirty: 'actions.error.config_dirty',
-  admin_required: 'actions.error.admin_required',
-  plugin_missing: 'actions.error.plugin_missing',
-  backend_unavailable: 'actions.error.backend_unavailable',
-  omv_error: 'actions.error.omv_error',
-  omv_unavailable: 'actions.error.omv_error',
-}
-
-function errorKey(code: ActionErrorCode): ParseKeys {
-  return ERROR_KEYS[code] ?? 'actions.error.unknown'
-}
 
 interface RowProps {
   ctl: AddonActions
@@ -74,7 +57,7 @@ export function RowActionPanel({ ctl, target, specs }: RowProps) {
   return (
     <div className="row-error" role="alert">
       <span>
-        {failed && <strong>{t('actions.failedPrefix', { action: t(failed.labelKey) })}</strong>} {t(errorKey(st.code))}
+        {failed && <strong>{t('actions.failedPrefix', { action: t(failed.labelKey) })}</strong>} {t(actionErrorKey(st.code))}
       </span>
       <button
         type="button"

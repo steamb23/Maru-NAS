@@ -888,7 +888,8 @@
       "confirmStart": "Start {{name}}?",
       "confirmStop": "Stop {{name}}? Services running in this container will be unavailable until it is started again.",
       "confirmRestart": "Restart {{name}}? Services running in this container will be briefly interrupted."
-    }
+    },
+    "openManager": "Open in Container Manager"
   },
   "smart": {
     "checking": "Checking disks…",
@@ -2401,7 +2402,11 @@
       "refresh": "Reload",
       "reveal": "Show hidden values",
       "hide": "Hide values",
-      "masked": "Hidden value"
+      "masked": "Hidden value",
+      "containerLogs": {
+        "title": "{{name}} logs",
+        "hint": "Last 500 lines, not updated live"
+      }
     },
     "newProject": {
       "title": "New project",
@@ -2410,6 +2415,145 @@
       "nameTaken": "A project with this name already exists.",
       "description": "Description (optional)",
       "next": "Open editor"
+    },
+    "containers": {
+      "summary_one": "{{count}} container · {{running}} running",
+      "summary_other": "{{count}} containers · {{running}} running",
+      "toolbar": "Container actions",
+      "outside": "Outside OMV projects",
+      "search": "Find by name, image, project",
+      "searchLabel": "Find containers",
+      "selectAll": "Select all shown containers",
+      "noMatch": "No containers match.",
+      "noPorts": "None",
+      "filter": {
+        "label": "Filter by state",
+        "all": "All",
+        "running": "Running",
+        "stopped": "Stopped"
+      },
+      "columns": {
+        "image": "Image",
+        "cpu": "CPU",
+        "memory": "Memory"
+      },
+      "state": {
+        "running": "Running",
+        "healthy": "Running · Healthy",
+        "unhealthy": "Running · Unhealthy",
+        "starting": "Running · Checking",
+        "restarting": "Restarting",
+        "paused": "Paused",
+        "exited": "Stopped",
+        "created": "Created",
+        "dead": "Dead",
+        "removing": "Removing",
+        "unknown": "Unknown"
+      },
+      "memoryTitle": "{{used}} used · limit {{limit}}",
+      "statsLoading": "Getting CPU and memory",
+      "statsFailed": "Couldn't get CPU and memory.",
+      "statsRetry": "Try again",
+      "servicesFailed": "Couldn't get project information, so project names are missing.",
+      "command": {
+        "start": "Start",
+        "stop": "Stop",
+        "restart": "Restart",
+        "pause": "Pause",
+        "unpause": "Resume",
+        "remove": "Delete"
+      },
+      "running": {
+        "start": "Starting…",
+        "stop": "Stopping…",
+        "restart": "Restarting…",
+        "pause": "Pausing…",
+        "unpause": "Resuming…",
+        "remove": "Deleting…"
+      },
+      "logs": "Logs",
+      "inspect": "Details",
+      "prune": "Delete all stopped containers",
+      "editProject": "Edit project",
+      "refresh": "Refresh list",
+      "more": "More actions",
+      "notApplicable": "Not possible in this state",
+      "jobBusy": "Actions such as start and stop are blocked until the compose job or system update finishes. You can still view logs and details.",
+      "confirm": {
+        "stop": {
+          "one": "Stop the {{name}} container?",
+          "many_one": "Stop {{count}} container?",
+          "many_other": "Stop {{count}} containers?",
+          "body": "Stops it with docker stop. It won't restart even with a restart policy; starting it here or bringing the project up again starts it."
+        },
+        "restart": {
+          "one": "Restart the {{name}} container?",
+          "many_one": "Restart {{count}} container?",
+          "many_other": "Restart {{count}} containers?",
+          "body": "Stops and starts it again with docker restart, so its service is briefly interrupted."
+        },
+        "remove": {
+          "one": "Delete the {{name}} container?",
+          "many_one": "Delete {{count}} container?",
+          "many_other": "Delete {{count}} containers?",
+          "body": "Deletes the stopped container with docker rm. Files changed inside the container are lost; volumes and images stay. A project's containers are created again when you bring the project up."
+        },
+        "prune": {
+          "title": "Delete all stopped containers?",
+          "body": "Deletes every container that isn't running with docker container prune, including ones created outside projects. Volumes and images stay.",
+          "action": "Delete all"
+        }
+      },
+      "pruneDone": {
+        "title": "Deleted stopped containers",
+        "body_one": "Deleted {{count}} container. Space reclaimed: {{space}}",
+        "body_other": "Deleted {{count}} containers. Space reclaimed: {{space}}",
+        "none": "There were no containers to delete."
+      },
+      "pruneFailed": "Couldn't delete stopped containers",
+      "runtimeStopped": {
+        "title": "Docker isn't running",
+        "body": "OMV reports the Docker service as stopped. Check the service in the compose settings of the OMV Workbench.",
+        "action": "Open compose settings"
+      },
+      "empty": {
+        "title": "No containers",
+        "body": "Containers appear here when you bring a project up.",
+        "action": "Go to projects"
+      }
+    },
+    "inspect": {
+      "title": "{{name}} details",
+      "tabs": {
+        "overview": "Overview",
+        "env": "Environment",
+        "labels": "Labels",
+        "raw": "Raw (inspect)"
+      },
+      "fields": {
+        "image": "Image",
+        "imageId": "Image ID",
+        "id": "Container ID",
+        "state": "State",
+        "health": "Health check",
+        "created": "Created",
+        "started": "Started",
+        "finished": "Finished",
+        "exitCode": "Exit code",
+        "restartPolicy": "Restart policy",
+        "restartCount": "Restart count",
+        "command": "Command",
+        "ports": "Ports",
+        "mounts": "Mounts",
+        "networks": "Networks"
+      },
+      "maskHint": "Values that look like passwords are hidden on screen only.",
+      "readOnly": "Read-only",
+      "none": "None",
+      "notParsed": "Couldn't read the details as tables, so only the raw output is shown.",
+      "loading": "Getting the details",
+      "failed": "Couldn't get the details",
+      "reload": "Reload"
     }
   }
 }

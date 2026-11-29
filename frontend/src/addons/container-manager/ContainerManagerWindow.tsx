@@ -1,9 +1,10 @@
-// 컨테이너 관리자 창(시안 A1: 왼쪽 사이드바와 프로젝트 표). 프로젝트 표·전역 환경 변수는 사이드바 틀 안에, 편집기와
-// 작업 보기는 창 전체에 그린다. 작업 보기는 지금 화면 위에 겹쳐 그려 편집 중이던 내용이 사라지지 않게 한다.
-import { type ReactNode, useCallback, useRef, useState } from 'react'
+// 컨테이너 관리자 창(시안 A1: 왼쪽 사이드바와 프로젝트 표, K1: 컨테이너 표). 프로젝트 표·컨테이너 표·전역 환경 변수는
+// 사이드바 틀 안에, 편집기와 작업 보기는 창 전체에 그린다. 작업 보기는 지금 화면 위에 겹쳐 그려 편집 중이던 내용이 사라지지
+// 않게 한다.
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
-import type { ComposeProject } from '../../api/types.gen'
+import type { ComposeContainerInfo, ComposeProject } from '../../api/types.gen'
 import { IconImage } from '../../icons/IconImage'
 import type { IconName } from '../../icons/resolver'
 import { refreshNotifications } from '../../notifications/useNotifications'
@@ -13,17 +14,21 @@ import { openWorkbenchRoute } from '../../shell/launchApp'
 import { useCapabilitiesStore } from '../capabilities'
 import { useJobOutput, useJobs, useKeepAlive } from '../common/useJobs'
 import type { WindowViewProps } from '../types'
+import { ContainersPage } from './ContainersPage'
 import { EditorPage } from './EditorPage'
 import { GlobalEnvPage } from './GlobalEnvPage'
+import { InspectDialog } from './InspectDialog'
 import { JobPage } from './JobPage'
 import { NewProjectDialog } from './NewProjectDialog'
 import { OutputDialog, type OutputRequest } from './OutputDialog'
 import { ProjectsPage } from './ProjectsPage'
-import { deleteProject, importProject, startCommand } from './api'
+import { deleteProject, importProject, pruneContainers, refreshCaches, startCommand } from './api'
+import { type ContainerCommand, type ContainerSort, DEFAULT_CONTAINER_SORT, countUp, pruneResult } from './containers'
 import type { ComposeCommand } from './jobs'
-import { COMMAND_LABELS, CONFIRMS, type StartError } from './labels'
+import { COMMAND_LABELS, CONFIRMS, CONTAINER_COMMAND_LABELS, CONTAINER_CONFIRMS, type StartError } from './labels'
 import { useContainerManagerNav } from './nav'
 import { DEFAULT_PROJECT_SORT, type ProjectSort, WORKBENCH_FILES_ROUTE, composeJobs, pickComposeJob } from './projects'
+import { useContainerList, useContainerOps, useContainerStats } from './useContainers'
 import { useProjects } from './useProjects'
 
 // 사이드바를 덮어 여는 배치로 바꾸는 창 너비.
@@ -32,13 +37,13 @@ const NARROW_WIDTH = 720
 // Base는 작업 보기 아래에 있는 화면이다.
 type Base =
   | { kind: 'projects' }
+  | { kind: 'containers' }
   | { kind: 'global-env' }
   | { kind: 'edit'; uuid: string }
   | { kind: 'new'; name: string; description: string }
 
 // 사이드바의 다음 단계 구역. 아직 화면이 없어 고를 수 없다.
 const SOON = [
-  { id: 'containers', icon: 'view-app-grid-symbolic', key: 'containerManager.nav.containers' },
   { id: 'images', icon: 'media-optical-symbolic', key: 'containerManager.nav.images' },
   { id: 'networks', icon: 'network-wired-symbolic', key: 'containerManager.nav.networks' },
   { id: 'volumes', icon: 'drive-harddisk-symbolic', key: 'containerManager.nav.volumes' },
@@ -52,38 +57,68 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
   const { current, other } = composeJobs(jobsData.jobs)
   const workbench = useCapabilitiesStore((s) => Boolean(s.caps?.workbenchUrl))
 
-  const [base, setBase] = useState<Base>({ kind: 'projects' })
-  // 프로젝트 표의 정렬. 표 페이지는 편집기로 갈 때 사라지므로 창이 가진다(창을 닫으면 기본 정렬로 돌아간다).
+  // 알림의 출력 보기·백그라운드 작업의 열기는 작업 보기로, 컨테이너 앱의 연결 단추는 컨테이너 보기로 연다.
+  const nav = useContainerManagerNav()
+  const [base, setBase] = useState<Base>(nav.seq > 0 && nav.section ? { kind: nav.section } : { kind: 'projects' })
+  // 표의 정렬. 표 페이지는 편집기로 갈 때 사라지므로 창이 가진다(창을 닫으면 기본 정렬로 돌아간다).
   const [sort, setSort] = useState<ProjectSort>(DEFAULT_PROJECT_SORT)
+  const [containerSort, setContainerSort] = useState<ContainerSort>(DEFAULT_CONTAINER_SORT)
+  // 컨테이너 목록·CPU·메모리는 컨테이너 보기가 보일 때만 받는다(OMV가 프로젝트마다 docker 명령을 실행한다).
+  const containersShown = active && base.kind === 'containers'
+  const containers = useContainerList(containersShown)
+  const stats = useContainerStats(containersShown)
   // 지금 화면에 저장하지 않은 변경이 있는지. 화면이 알린다(편집기, 전역 환경 변수).
   const dirtyRef = useRef(false)
   const setDirty = useCallback((dirty: boolean) => {
     dirtyRef.current = dirty
   }, [])
 
-  // 알림의 출력 보기·백그라운드 작업의 열기는 작업 보기로 연다.
-  const nav = useContainerManagerNav()
-  const [showJob, setShowJob] = useState(nav.seq > 0)
+  const [showJob, setShowJob] = useState(nav.seq > 0 && nav.section === null)
   const [jobId, setJobId] = useState<string | null>(nav.jobId)
   // started는 이 창에서 방금 시작해 아직 작업 목록에 없는 작업이다(작업 보기가 이전 작업을 잠깐 보이지 않게).
   const [started, setStarted] = useState<string | null>(null)
   const [navSeq, setNavSeq] = useState(nav.seq)
+  // 구역 요청은 아래 effect가 leave(저장하지 않은 변경 확인)를 거쳐 연다.
   if (nav.seq !== navSeq) {
     setNavSeq(nav.seq)
-    setJobId(nav.jobId)
-    setStarted(null)
-    setShowJob(true)
+    if (nav.section) {
+      setShowJob(false)
+    } else {
+      setJobId(nav.jobId)
+      setStarted(null)
+      setShowJob(true)
+    }
   }
   const job = pickComposeJob(jobsData.jobs, jobId)
   const pending = started !== null && job?.id !== started
   if (started !== null && job?.id === started) setStarted(null)
 
-  // 진행 중이던 작업이 끝나면 프로젝트 목록을 다시 받는다.
+  // 진행 중이던 작업이 끝나면 프로젝트 목록을 다시 받는다. 컨테이너 목록은 OMV 캐시를 비운 뒤 다시 받는다(compose 명령은
+  // 컨테이너 목록 캐시를 지우지 않는다).
   const [lastCurrent, setLastCurrent] = useState<string | null>(null)
+  const [jobEnded, setJobEnded] = useState(0)
   if ((current?.id ?? null) !== lastCurrent) {
-    if (lastCurrent && !current) projects.refresh()
+    if (lastCurrent && !current) {
+      projects.refresh()
+      setJobEnded((n) => n + 1)
+    }
     setLastCurrent(current?.id ?? null)
   }
+  const refreshContainers = () => {
+    void refreshCaches().then(() => {
+      containers.refresh()
+      stats.refresh()
+      projects.refresh()
+    })
+  }
+  // effect는 작업이 끝난 때만 부르므로 마지막에 그린 함수를 ref로 읽는다.
+  const refreshRef = useRef(refreshContainers)
+  useLayoutEffect(() => {
+    refreshRef.current = refreshContainers
+  })
+  useEffect(() => {
+    if (jobEnded > 0) refreshRef.current()
+  }, [jobEnded])
   const output = useJobOutput(showJob && !pending ? job : null, active, jobsData.refresh)
   // 창이 보일 때만 세션을 유지한다(packages 창과 같다).
   useKeepAlive(active && current !== null)
@@ -138,6 +173,76 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
     [dialogs, t, jobsData],
   )
 
+  // 컨테이너 조작. 조작이 모두 끝나면 OMV 캐시는 백엔드가 비웠으므로 목록만 바로 다시 받는다.
+  const ops = useContainerOps(() => {
+    containers.refresh()
+    stats.refresh()
+    projects.refresh()
+  })
+  const { settle } = ops
+  const containerList = containers.data?.containers
+  useEffect(() => {
+    if (containerList) settle(containerList)
+  }, [containerList, settle])
+
+  const runContainers = useCallback(
+    async (cmd: ContainerCommand, targets: readonly ComposeContainerInfo[]) => {
+      if (targets.length === 0) return
+      const confirm = CONTAINER_CONFIRMS[cmd]
+      if (confirm) {
+        const ok = await dialogs.confirm({
+          title: t(targets.length === 1 ? confirm.one : confirm.many, { count: targets.length, name: targets[0].name }),
+          message: (
+            <>
+              {t(confirm.body)}
+              {targets.length > 1 && (
+                <span className="cmgr-confirm-targets">
+                  {t('containerManager.confirm.targets', { names: targets.map((c) => c.name).join(', ') })}
+                </span>
+              )}
+            </>
+          ),
+          confirmLabel: t(CONTAINER_COMMAND_LABELS[cmd]),
+          danger: confirm.danger,
+        })
+        if (!ok) return
+      }
+      ops.run(
+        cmd,
+        targets.map((c) => c.name),
+      )
+    },
+    [dialogs, t, ops],
+  )
+
+  // 정지된 컨테이너 모두 지우기. 결과(지운 수, 되찾은 공간)를 알린다.
+  const prune = useCallback(async () => {
+    const ok = await dialogs.confirm({
+      title: t('containerManager.containers.confirm.prune.title'),
+      message: t('containerManager.containers.confirm.prune.body'),
+      confirmLabel: t('containerManager.containers.confirm.prune.action'),
+      danger: true,
+    })
+    if (!ok) return
+    try {
+      const out = await pruneContainers()
+      const res = pruneResult(out.output)
+      await dialogs.alert({
+        title: t('containerManager.containers.pruneDone.title'),
+        message:
+          res.count > 0
+            ? t('containerManager.containers.pruneDone.body', { count: res.count, space: res.reclaimed ?? '0B' })
+            : t('containerManager.containers.pruneDone.none'),
+      })
+    } catch (err) {
+      await dialogs.alert({ title: t('containerManager.containers.pruneFailed'), message: t(errorMessageKey(err)) })
+    } finally {
+      containers.refresh()
+      stats.refresh()
+      projects.refresh()
+    }
+  }, [dialogs, t, containers, stats, projects])
+
   // 다른 화면으로 가기 전에 저장하지 않은 변경을 버릴지 묻는다.
   const leave = useCallback(
     async (next: Base) => {
@@ -156,8 +261,19 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
     [dialogs, t],
   )
 
-  // 출력 대화상자(파일 검사, 컨테이너 목록, 로그)와 새 프로젝트 대화상자.
+  // 구역 요청(컨테이너 앱의 연결 단추)을 연다. 편집 중이면 버릴지 먼저 묻는다. 창을 열 때의 요청은 처음 화면이 이미
+  // 그 구역이다.
+  const handledSection = useRef(nav.seq)
+  const { seq: navSeqNow, section: navSection } = nav
+  useEffect(() => {
+    if (!navSection || handledSection.current === navSeqNow) return
+    handledSection.current = navSeqNow
+    void leave({ kind: navSection })
+  }, [navSeqNow, navSection, leave])
+
+  // 출력 대화상자(파일 검사, 컨테이너 목록, 로그), 컨테이너 상세 정보, 새 프로젝트 대화상자.
   const [outputReq, setOutputReq] = useState<OutputRequest | null>(null)
+  const [inspectName, setInspectName] = useState<string | null>(null)
   const [newOpen, setNewOpen] = useState(false)
 
   const remove = useCallback(
@@ -210,7 +326,7 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
   const list = data?.projects ?? []
   const editing = base.kind === 'edit' ? list.find((p) => p.uuid === base.uuid) ?? null : null
 
-  const navItem = (kind: 'projects' | 'global-env', icon: IconName, label: string, extra?: ReactNode) => (
+  const navItem = (kind: 'projects' | 'containers' | 'global-env', icon: IconName, label: string, extra?: ReactNode) => (
     <button
       type="button"
       className="sidebar-nav-item"
@@ -232,6 +348,12 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
         'package-x-generic-symbolic',
         t('containerManager.nav.projects'),
         data && <span className="cmgr-count">{list.length}</span>,
+      )}
+      {navItem(
+        'containers',
+        'view-app-grid-symbolic',
+        t('containerManager.nav.containers'),
+        containers.data && <span className="cmgr-count">{containers.data.containers.length}</span>,
       )}
       {SOON.map((s) => (
         <button key={s.id} type="button" className="sidebar-nav-item cmgr-soon" aria-disabled="true" tabIndex={-1}>
@@ -274,6 +396,11 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
     )
   } else {
     const projectsPage = base.kind === 'projects'
+    const containersPage = base.kind === 'containers'
+    const summary =
+      containersPage && containers.data
+        ? { count: containers.data.containers.length, running: countUp(containers.data.containers) }
+        : null
     page = (
       <SidebarLayout
         className="cmgr-window"
@@ -283,10 +410,21 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
         header={
           <>
             <h2 className="sidebar-title">
-              {projectsPage ? t('containerManager.nav.projects') : t('containerManager.nav.globalEnv')}
+              {t(
+                projectsPage
+                  ? 'containerManager.nav.projects'
+                  : containersPage
+                    ? 'containerManager.nav.containers'
+                    : 'containerManager.nav.globalEnv',
+              )}
             </h2>
             {projectsPage && data?.configured && (
               <span className="cmgr-sub">{t('containerManager.projects.summary', { count: list.length })}</span>
+            )}
+            {summary && (
+              <span className="cmgr-sub">
+                {t('containerManager.containers.summary', { count: summary.count, running: summary.running })}
+              </span>
             )}
           </>
         }
@@ -311,6 +449,33 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
             onOutput={(kind, p) => setOutputReq({ kind, uuid: p.uuid, name: p.name })}
             onDelete={(p) => void remove(p)}
             onImport={(p) => void reimport(p)}
+            onShowJob={() => {
+              setJobId(current?.id ?? null)
+              setShowJob(true)
+            }}
+          />
+        ) : containersPage ? (
+          <ContainersPage
+            data={containers.data}
+            stats={stats.data}
+            statsStatus={stats.status}
+            disconnected={containers.status === 'disconnected'}
+            refreshing={containers.refreshing}
+            current={current}
+            other={other}
+            ops={ops}
+            projects={list}
+            workbench={workbench}
+            sort={containerSort}
+            onSort={setContainerSort}
+            onRefresh={refreshContainers}
+            onStatsRetry={stats.refresh}
+            onCommand={(cmd, targets) => void runContainers(cmd, targets)}
+            onLogs={(c) => setOutputReq({ kind: 'container-logs', uuid: c.name, name: c.name })}
+            onInspect={(c) => setInspectName(c.name)}
+            onPrune={() => void prune()}
+            onEditProject={(p) => void leave({ kind: 'edit', uuid: p.uuid })}
+            onGoProjects={() => setBase({ kind: 'projects' })}
             onShowJob={() => {
               setJobId(current?.id ?? null)
               setShowJob(true)
@@ -353,6 +518,7 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
         }}
       />
       <OutputDialog request={outputReq} onClose={() => setOutputReq(null)} />
+      <InspectDialog name={inspectName} onClose={() => setInspectName(null)} />
     </div>
   )
 }
