@@ -51,4 +51,7 @@ export const ADDON_VIEWS: { [K in AddonId]: AddonViews<K> } = {
   packages: {
     Window: lazyView(() => import('./packages/PackagesWindow'), (m) => m.PackagesWindow),
   },
+  'container-manager': {
+    Window: lazyView(() => import('./container-manager/ContainerManagerWindow'), (m) => m.ContainerManagerWindow),
+  },
 }

@@ -3,7 +3,12 @@ package builtin
 import (
 	"bytes"
 	"os"
+	"slices"
+	"strings"
 	"testing"
+
+	"maru/backend/internal/addons"
+	"maru/backend/internal/jobs"
 )
 
 func TestBuiltinRegistryIsValid(t *testing.T) {
@@ -46,5 +51,25 @@ func TestFrontendManifestsUpToDate(t *testing.T) {
 	}
 	if !bytes.Equal(got, want) {
 		t.Error("frontend/src/addons/manifests.gen.ts is out of date; run `make types`")
+	}
+}
+
+// 서버 백그라운드 작업의 종류마다 그 종류가 부르는 OMV 메서드를 맡은 애드온이 있는지 본다. 작업 감시자(omvjob)는 그
+// 애드온의 허용 목록으로 작업을 시작하고(쓰기) 출력을 읽는다(Exec.getOutput, 읽기).
+func TestJobKindsUseDeclaredAddon(t *testing.T) {
+	reg := New(HostDeps())
+	for kind, spec := range jobs.Kinds {
+		if _, ok := reg.Get(spec.Addon); !ok {
+			t.Errorf("job kind %s: addon %q is not registered", kind, spec.Addon)
+			continue
+		}
+		checks := map[string]addons.RPCKind{spec.OMV.Service + "." + spec.OMV.Method: addons.RPCWrite, "Exec.getOutput": addons.RPCRead}
+		for m, want := range checks {
+			service, method, _ := strings.Cut(m, ".")
+			got, ids := reg.Classify(service, method)
+			if got != want || !slices.Contains(ids, spec.Addon) {
+				t.Errorf("job kind %s: addon %q does not declare %s as kind %d", kind, spec.Addon, m, want)
+			}
+		}
 	}
 }

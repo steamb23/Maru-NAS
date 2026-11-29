@@ -13,11 +13,12 @@ import (
 )
 
 const (
-	// maxSteps는 작업 하나의 단계 상한이다(compose 프로젝트를 모두 골라도 넘지 않게 넉넉히).
-	maxSteps = 200
-	// maxStepLabel·maxStepHeader는 단계 이름과 머리 줄의 바이트 상한이다.
-	maxStepLabel  = 128
-	maxStepHeader = 512
+	// MaxSteps는 작업 하나의 단계 상한이다(compose 프로젝트를 모두 골라도 넘지 않게 넉넉히). 단계를 만드는 애드온이
+	// 넘지 않게 먼저 거른다.
+	MaxSteps = 200
+	// MaxStepLabel·MaxStepHeader는 단계 이름과 머리 줄의 바이트 상한이다.
+	MaxStepLabel  = 128
+	MaxStepHeader = 512
 	// markerTail은 실패 표시를 찾으려고 읽는 단계 출력 끝의 길이다. 표시는 출력의 마지막 줄이다.
 	markerTail = 256
 	// stepRetry는 다음 단계를 시작할 관리자 세션이 없을 때 다시 보는 간격이다(관리자 요청이 오면 바로 본다).
@@ -32,13 +33,13 @@ func newSteps(in []Step) ([]Step, error) {
 	if len(in) == 0 {
 		return nil, nil
 	}
-	if len(in) > maxSteps {
+	if len(in) > MaxSteps {
 		return nil, fmt.Errorf("%w: %d steps", errBadSteps, len(in))
 	}
 	out := make([]Step, len(in))
 	for i, s := range in {
-		if s.Label == "" || len(s.Label) > maxStepLabel || !utf8.ValidString(s.Label) ||
-			len(s.Header) > maxStepHeader || !utf8.ValidString(s.Header) {
+		if s.Label == "" || len(s.Label) > MaxStepLabel || !utf8.ValidString(s.Label) ||
+			len(s.Header) > MaxStepHeader || !utf8.ValidString(s.Header) {
 			return nil, fmt.Errorf("%w: step %d", errBadSteps, i)
 		}
 		out[i] = Step{Label: s.Label, Params: slices.Clone(s.Params), Header: s.Header, State: StepPending}

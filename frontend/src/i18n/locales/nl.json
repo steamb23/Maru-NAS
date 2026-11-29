@@ -73,6 +73,7 @@
     "network": "Netwerk",
     "temperature": "Temperatuur",
     "containers": "Containers",
+    "containerManager": "Containerbeheer",
     "smart": "Schijfstatus",
     "services": "Diensten",
     "workbench": "OMV Workbench",

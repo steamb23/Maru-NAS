@@ -3,6 +3,7 @@ package builtin
 
 import (
 	"maru/backend/internal/addons"
+	"maru/backend/internal/addons/containermanager"
 	"maru/backend/internal/addons/containers"
 	"maru/backend/internal/addons/network"
 	"maru/backend/internal/addons/packages"
@@ -55,6 +56,7 @@ func New(d Deps) *addons.Registry {
 		smart.New(d.Smart),
 		services.New(),
 		packages.New(d.Apt),
+		containermanager.New(),
 	)
 	if err != nil {
 		panic(err)

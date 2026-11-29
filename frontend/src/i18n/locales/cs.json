@@ -73,6 +73,7 @@
     "network": "Síť",
     "temperature": "Teplota",
     "containers": "Kontejnery",
+    "containerManager": "Správce kontejnerů",
     "smart": "Stav disků",
     "services": "Služby",
     "workbench": "OMV Workbench",

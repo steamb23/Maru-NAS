@@ -392,6 +392,127 @@ export const MANIFESTS = {
       }
     ]
   },
+  "container-manager": {
+    "id": "container-manager",
+    "title": "apps.containerManager",
+    "icon": "docker",
+    "views": {
+      "window": {
+        "defaultSize": {
+          "width": 980,
+          "height": 640
+        },
+        "minSize": {
+          "width": 560,
+          "height": 380
+        }
+      }
+    },
+    "requires": {
+      "plugins": [
+        "openmediavault-compose"
+      ],
+      "admin": true
+    },
+    "rpc": {
+      "read": [
+        "Compose.get",
+        "Compose.getFileList",
+        "Compose.getFile",
+        "Compose.getGlobalEnv",
+        "Exec.getOutput",
+        "Exec.isRunning"
+      ],
+      "write": [
+        "Compose.doCommand",
+        "Compose.doCommandList",
+        "Compose.setFile",
+        "Compose.deleteFile",
+        "Compose.importChanges",
+        "Compose.setGlobalEnv"
+      ]
+    },
+    "actions": [
+      {
+        "name": "up",
+        "admin": true
+      },
+      {
+        "name": "up-orphans",
+        "admin": true
+      },
+      {
+        "name": "down",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "down-orphans",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "pull",
+        "admin": true
+      },
+      {
+        "name": "restart",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "stop",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "build",
+        "admin": true
+      },
+      {
+        "name": "build-pull",
+        "admin": true
+      },
+      {
+        "name": "build-nocache",
+        "admin": true
+      },
+      {
+        "name": "create",
+        "admin": true
+      },
+      {
+        "name": "save",
+        "admin": true
+      },
+      {
+        "name": "delete",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "import",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "global-env-save",
+        "admin": true
+      },
+      {
+        "name": "check",
+        "admin": true
+      },
+      {
+        "name": "ps",
+        "admin": true
+      },
+      {
+        "name": "logs",
+        "admin": true
+      }
+    ]
+  },
 } as const satisfies Record<string, AddonManifest>
 
 export type AddonId = keyof typeof MANIFESTS

@@ -73,6 +73,7 @@
     "network": "Мережа",
     "temperature": "Температура",
     "containers": "Контейнери",
+    "containerManager": "Диспетчер контейнерів",
     "smart": "Стан дисків",
     "services": "Служби",
     "workbench": "OMV Workbench",

@@ -227,8 +227,8 @@ func TestStartRejectsBadSteps(t *testing.T) {
 	e := newEnv(t)
 	for _, steps := range [][]Step{
 		{{Label: ""}},
-		{{Label: strings.Repeat("x", maxStepLabel+1)}},
-		make([]Step, maxSteps+1),
+		{{Label: strings.Repeat("x", MaxStepLabel+1)}},
+		make([]Step, MaxSteps+1),
 	} {
 		if _, err := e.m.Start(context.Background(), KindCompose, StartRequest{Owner: "admin", Steps: steps}); !errors.Is(err, errBadSteps) {
 			t.Errorf("err = %v", err)

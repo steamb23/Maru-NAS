@@ -73,6 +73,7 @@
     "network": "ネットワーク",
     "temperature": "温度",
     "containers": "コンテナ",
+    "containerManager": "コンテナマネージャー",
     "smart": "ディスク状態",
     "services": "サービス",
     "workbench": "OMV ワークベンチ",

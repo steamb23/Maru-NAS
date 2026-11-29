@@ -105,16 +105,17 @@
 상태를 바꾸는 일(컨테이너 시작·정지, 서비스 켜기·끄기)은 애드온 조작으로만 한다.
 
 - manifest `actions`: `name`(소문자·숫자·`-`), `admin`(관리자만), `confirm`(실행 전 확인). `admin`은 애드온의 `requires.admin`과 따로 정한다(컨테이너 목록은 누구나 보고 조작은 관리자만)
-- 구현 `Addon.Actions[name]`: `Timeout`(0이면 1분)과 `Run(ctx, ActionRequest{Admin, Target, RPC, Jobs})` 또는 `Query` 중 하나(`validateActions`가 둘 다 있거나 둘 다 없으면 거절)
+- 구현 `Addon.Actions[name]`: `Timeout`(0이면 1분)과 `Run(ctx, ActionRequest{Admin, Target, Input, RPC, Jobs})` 또는 `Query` 중 하나(`validateActions`가 둘 다 있거나 둘 다 없으면 거절)
   - `Query(ctx, ActionRequest) (any, error)`는 결과를 돌려주는 조작이다. 쓰기로 선언해야 하는 메서드(파라미터로 셸 명령을 만드는 메서드 등)를 불러 데이터를 읽을 때 쓴다(시스템 업데이트의 `changelog`). 대상 검사·`ActionError`·시간 제한·진행 중 표시는 `Run`과 같고, 성공하면 결과를 JSON 200으로 답한다. 프론트는 `runAddonQuery(id, action, target, guard)`
   - `Target`은 브라우저가 보낸 값이다. OMV에 넘기기 전에 애드온이 형식과 존재를 검사하고, 잘못되면 `ErrInvalidTarget`
   - OMV 파라미터는 고정값과 검사한 대상으로 애드온이 만든다. 브라우저가 보낸 다른 값은 넘기지 않는다
-  - 시작하지 않고 거절할 이유가 있으면 `*ActionError{Status, Code}`(예: 409 `config_dirty`)
+  - `Input`(바이트 상한, 기본 0)을 켠 조작만 본문의 `input`(JSON 객체)을 받는다. 대상 하나로 나타낼 수 없는 값(컨테이너 관리자의 compose 파일 본문, 고른 프로젝트 목록)을 받는 조작만 켜고, 애드온이 모르는 필드를 거부하며 읽고(`DisallowUnknownFields`) 필드마다 검사한 뒤 OMV 파라미터를 직접 만든다. 켜지 않은 조작에 `input`이 있거나, 객체가 아니거나, 상한을 넘으면 400이다. 입력에는 비밀 값(환경 변수 파일)이 들어 있을 수 있으므로 오류 문구·로그에 넣지 않는다
+  - 시작하지 않고 거절할 이유가 있으면 `*ActionError{Status, Code}`(예: 409 `config_dirty`). 화면에 보일 설명은 `Detail`(응답의 `detail`, 컨테이너 관리자의 `compose_rejected`)에 담는다. `Detail`은 `Error()`에 들어가지 않아 서버 로그에 남지 않는다
   - `RPC`는 그 애드온이 선언한 읽기·쓰기를 부를 수 있다(`updatelastaccess=false`)
   - `Jobs`(`addons.JobStarter`)는 요청한 세션으로 서버 백그라운드 작업을 시작한다(`internal/jobs`). 시작하고 바로 돌아오며 작업은 서버가 끝까지 지켜본다. 세션 ID를 애드온에 넘기지 않으려고 세션에 묶인 시작기를 준다. 거절은 `*ActionError`(409 `job_busy`·`apt_locked`·`config_dirty`). `Busy()`는 작업이 진행 중인지다(apt 잠금을 함께 쓰는 조작이 겹치지 않게 거절할 때)
 - OMV 백그라운드 작업: `execBgProc`·`callMethodBg`를 쓰는 메서드는 상태 파일 이름만 바로 돌려준다. `addons.WaitBg`가 `Exec.isRunning`(관리자 전용, 끝난 상태 파일을 지움)을 500ms마다 불러 끝날 때까지 기다린다. 실패는 OMV가 `Exec.isRunning`에서 예외로 알려 주므로 `ErrActionFailed`, 시간 초과는 `ErrActionTimeout`이다. 시간 초과나 백엔드 재시작 때 OMV 쪽 작업은 계속 돌고 상태 파일은 남는다
   - 출력이 필요하면 `addons.ReadBg`가 `Exec.getOutput{filename, pos, length: 512KiB}`로 끝까지 읽고 앞에서부터 상한까지 돌려준다. OMV는 작업이 끝나고 출력을 다 읽어야 파일을 지우므로 상한을 넘은 뒤에도 끝까지 읽고 버린다. 실패하면 OMV 오류를 감싸지 않고 돌려주므로 호출한 쪽이 문구로 가리고 문구는 로그에만 남긴다
-- API: `POST /api/addons/{id}/actions/{action}`, 본문 `{target}`(4KB 이하), 성공하면 204(`Query`면 결과와 200)
+- API: `POST /api/addons/{id}/actions/{action}`, 본문 `{target, input?}`(4KB + 그 조작의 `Input` 상한 이하), 성공하면 204(`Query`면 결과와 200)
 
 | 상황 | 응답 |
 |---|---|

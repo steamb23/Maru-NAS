@@ -73,6 +73,7 @@
     "network": "Rete",
     "temperature": "Temperatura",
     "containers": "Container",
+    "containerManager": "Gestione container",
     "smart": "Stato dei dischi",
     "services": "Servizi",
     "workbench": "OMV Workbench",

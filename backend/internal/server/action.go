@@ -1,7 +1,9 @@
 package server
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
@@ -35,12 +37,14 @@ func (h *handler) addonAction(w http.ResponseWriter, r *http.Request, s auth.Ses
 		return
 	}
 	var req api.ActionRequest
-	if !decodeJSONLimit(w, r, &req, maxActionBodyBytes) {
+	// 본문 상한은 조작이 받는 입력만큼 늘린다(Action.Input). 입력을 받지 않는 조작은 대상만 담긴 작은 본문이다.
+	if !decodeJSONLimit(w, r, &req, maxActionBodyBytes+int64(act.Input)) {
 		return
 	}
-	// input은 애드온 패키지 조작만 받는다. 내장 조작은 대상만 받고 OMV 파라미터를 스스로 만든다.
-	if req.Input != nil {
-		writeError(w, http.StatusBadRequest, api.ErrBadRequest, "built-in actions take no input")
+	// 내장 조작은 입력을 받겠다고 밝힌 것(Action.Input)만 입력을 받고, 그 입력은 JSON 객체여야 한다. 나머지는 대상만 받고
+	// OMV 파라미터를 스스로 만든다.
+	if req.Input != nil && (act.Input == 0 || len(req.Input) > act.Input || !isJSONObject(req.Input)) {
+		writeError(w, http.StatusBadRequest, api.ErrBadRequest, "invalid action input")
 		return
 	}
 	if c := addons.Capability(a, h.Plugins.Plugins(), s.Admin); !c.Available {
@@ -66,7 +70,7 @@ func (h *handler) addonAction(w http.ResponseWriter, r *http.Request, s auth.Ses
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), timeout)
 	defer cancel()
 	caller := &rpcCaller{h: h, s: s, addon: id, clientIP: clientIP(r), writes: true}
-	areq := addons.ActionRequest{Admin: s.Admin, Target: req.Target, RPC: caller, Jobs: jobStarter{h, s, caller}}
+	areq := addons.ActionRequest{Admin: s.Admin, Target: req.Target, Input: req.Input, RPC: caller, Jobs: jobStarter{h, s, caller}}
 	var (
 		out any
 		err error
@@ -134,8 +138,14 @@ func (h *handler) writeActionFailure(w http.ResponseWriter, r *http.Request, s a
 	case "error":
 		writeJSON(w, http.StatusInternalServerError, api.ErrorResponse{Error: "action failed"})
 	default:
-		writeError(w, ae.Status, ae.Code, ae.Message)
+		writeJSON(w, ae.Status, api.ErrorResponse{Error: ae.Message, Code: ae.Code, Detail: ae.Detail})
 	}
+}
+
+// isJSONObject는 raw(유효한 JSON)가 객체인지다.
+func isJSONObject(raw json.RawMessage) bool {
+	trimmed := bytes.TrimLeft(raw, " \t\r\n")
+	return len(trimmed) > 0 && trimmed[0] == '{'
 }
 
 // inflight는 진행 중인 조작의 (애드온, 대상) 집합이다.

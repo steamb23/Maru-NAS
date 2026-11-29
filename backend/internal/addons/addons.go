@@ -79,10 +79,18 @@ type Action struct {
 	// (파라미터로 셸 명령을 만드는 메서드 등)를 불러 데이터를 읽을 때 쓴다. 대상 검사와 오류는 Run과 같고,
 	// 성공하면 서버가 결과를 JSON 200으로 답한다.
 	Query func(ctx context.Context, req ActionRequest) (any, error)
+	// Input은 이 조작이 받는 입력(ActionRequest.Input)의 최대 바이트 수다. 0이면 입력을 받지 않는다(있으면 400).
+	// 대상 하나로 나타낼 수 없는 값(compose 파일 본문, 고른 프로젝트 목록)을 받는 조작만 켠다. 입력은 브라우저가
+	// 보낸 값이므로 애드온이 자기 형식으로 엄격하게 읽고 검사한 뒤 OMV 파라미터를 직접 만든다(그대로 넘기지 않는다).
+	// 입력에는 비밀 값(환경 변수 파일)이 들어 있을 수 있으므로 오류·로그에 넣지 않는다.
+	Input int
 }
 
 // DefaultActionTimeout은 Action.Timeout이 0일 때 쓰는 시간이다.
 const DefaultActionTimeout = time.Minute
+
+// MaxActionInput은 Action.Input에 줄 수 있는 최대 바이트 수다.
+const MaxActionInput = 2 << 20
 
 // ActionRequest는 조작 호출 하나의 입력이다.
 type ActionRequest struct {
@@ -90,6 +98,8 @@ type ActionRequest struct {
 	Admin bool
 	// Target은 조작 대상(컨테이너 이름, 서비스 이름 등)이다. 검사하지 않은 값이다.
 	Target string
+	// Input은 조작의 입력이다(Action.Input을 켠 조작만, JSON 객체). 검사하지 않은 값이다. 없으면 nil이다.
+	Input json.RawMessage
 	// RPC는 그 애드온이 선언한 읽기·쓰기 메서드를 부를 수 있다.
 	RPC RPCCaller
 	// Jobs는 요청한 세션으로 서버 백그라운드 작업을 시작한다(시스템 업데이트). 작업을 쓰지 않는 조작은 무시한다.
@@ -143,6 +153,9 @@ type ActionError struct {
 	// Code는 api.ErrorResponse.Code 값이다.
 	Code    string
 	Message string
+	// Detail은 화면에 보일 설명이다(api.ErrorResponse.Detail, compose 파일 검사 실패의 OMV 문구). 사용자의 비밀 값이
+	// 들어 있을 수 있으므로 Error()에 넣지 않으며 서버는 기록하지 않는다.
+	Detail string
 }
 
 func (e *ActionError) Error() string { return e.Message }
@@ -347,6 +360,9 @@ func validateActions(a Addon) error {
 		}
 		if act.Run != nil && act.Query != nil {
 			return fmt.Errorf("action %q has both Run and Query", d.Name)
+		}
+		if act.Input < 0 || act.Input > MaxActionInput {
+			return fmt.Errorf("action %q: input limit must be 0..%d bytes", d.Name, MaxActionInput)
 		}
 	}
 	if a.Kind == KindPackage && (len(a.Actions) > 0 || a.Fetch != nil) {

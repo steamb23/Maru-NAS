@@ -345,6 +345,7 @@
     "network": "Network",
     "temperature": "Temperature",
     "containers": "Containers",
+    "containerManager": "Container Manager",
     "smart": "Disk Health",
     "services": "Services",
     "workbench": "OMV Workbench",

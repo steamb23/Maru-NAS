@@ -58,9 +58,10 @@ type KindSpec struct {
 	FailCode string
 }
 
-// composeFailMarker는 Compose.doCommand가 명령이 0이 아닌 종료 코드로 끝났을 때 출력 끝에 붙이는 줄이다
-// (compose.inc: PHP_EOL x2 . '*** ERROR #' . $exitStatus . ' ***' . PHP_EOL x2).
-var composeFailMarker = regexp.MustCompile(`\*\*\* ERROR #(-?[0-9]+) \*\*\*\s*$`)
+// ComposeFailMarker는 Compose.doCommand·doCommandList가 명령이 0이 아닌 종료 코드로 끝났을 때 출력 끝에 붙이는 줄이다
+// (compose.inc: PHP_EOL x2 . '*** ERROR #' . $exitStatus . ' ***' . PHP_EOL x2). 첫 묶음은 종료 코드다. 결과를 바로 읽는
+// 컨테이너 관리자의 조작(파일 검사, 로그)도 이 패턴으로 실패를 가린다.
+var ComposeFailMarker = regexp.MustCompile(`\*\*\* ERROR #(-?[0-9]+) \*\*\*\s*$`)
 
 // Kinds는 작업 종류 표다.
 var Kinds = map[Kind]KindSpec{
@@ -68,7 +69,7 @@ var Kinds = map[Kind]KindSpec{
 	KindAptUpgrade: {Addon: "packages", OMV: OMVMethod{"Apt", "upgrade"}, MaxRun: 4 * time.Hour, AptIndex: true, ExecFailCode: api.JobCodeAptFailed},
 	// compose 명령은 프로젝트마다 Compose.doCommand 단계 하나다. 이미지 받기·빌드는 오래 걸릴 수 있다.
 	KindCompose: {Addon: "container-manager", OMV: OMVMethod{"Compose", "doCommand"}, MaxRun: 2 * time.Hour,
-		FailMarker: composeFailMarker, FailCode: api.JobCodeComposeFailed},
+		FailMarker: ComposeFailMarker, FailCode: api.JobCodeComposeFailed},
 }
 
 // 단계 상태. Step.State에 들어간다. 끝난 상태는 api.JobSucceeded·JobFailed·JobUnknown과 같다.

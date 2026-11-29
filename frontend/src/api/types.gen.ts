@@ -989,7 +989,7 @@ export interface ActionRequest {
   target: string;
   /**
    * Input은 애드온 패키지 조작의 입력이다(JSON 객체 또는 null, 8KiB까지). 패키지 백엔드에 그대로 넘긴다.
-   * 내장 애드온 조작은 받지 않는다(있으면 400).
+   * 내장 애드온 조작은 입력을 받겠다고 밝힌 조작(addons.Action.Input)만 JSON 객체로 받고, 나머지는 있으면 400이다.
    */
   input?: unknown;
 }
@@ -1098,6 +1098,166 @@ export interface ChallengeInfo {
    * RedirectURL이 있으면 대시보드에서 처리할 수 없는 인증이다(OMV 화면에서 진행).
    */
   redirectUrl?: string;
+}
+
+//////////
+// source: compose.go
+
+/**
+ * ComposeProjectsResponse는 GET /api/addons/container-manager의 응답이다(프로젝트 목록).
+ */
+export interface ComposeProjectsResponse extends AddonSources {
+  /**
+   * Configured는 compose 플러그인 설정에 파일을 둘 공유 폴더가 정해져 있는지다. false면 OMV가 목록을 주지 않으므로
+   * Projects는 비어 있다(OMV 워크벤치의 compose 설정에서 정한다).
+   */
+  configured: boolean;
+  /**
+   * Projects는 이름 순서다.
+   */
+  projects: ComposeProject[];
+}
+/**
+ * ComposeProject는 compose 파일(프로젝트) 하나다(Compose.getFileList의 한 행).
+ */
+export interface ComposeProject {
+  uuid: string;
+  name: string;
+  description: string;
+  /**
+   * States는 컨테이너 상태의 묶음이다(실행 중, 멈춤, 내려감 순서). 컨테이너가 하나도 없으면 down이고, 모든 컨테이너가
+   * 선택 컨테이너(openmediavault.compose.optional 라벨)면 비어 있다.
+   */
+  states: ('up' | 'stopped' | 'down')[];
+  /**
+   * Containers는 선택 컨테이너를 뺀 컨테이너다(docker compose ps 순서).
+   */
+  containers: ComposeContainer[];
+  /**
+   * Ports는 컨테이너들이 여는 포트다. 같은 포트·프로토콜을 여러 주소에 열면 한 항목으로 묶는다.
+   */
+  ports: ComposePort[];
+  /**
+   * FileDate는 compose 파일의 수정 시각(RFC 3339)이다. 파일이 아직 없으면 비어 있다.
+   */
+  fileDate?: string;
+  /**
+   * Build는 파일에 build: 가 있는지다(빌드 명령을 보일지).
+   */
+  build: boolean;
+}
+/**
+ * ComposeContainer는 프로젝트의 컨테이너 하나다.
+ */
+export interface ComposeContainer {
+  /**
+   * Service는 compose 서비스 이름이다. 크기를 늘린 서비스는 같은 이름이 여러 번 나온다.
+   */
+  service: string;
+  image: string;
+  /**
+   * Status는 docker compose ps의 STATUS 문구 원문이다(Up 3 days, Exited (0) 2 hours ago 등, 영어).
+   */
+  status: string;
+}
+/**
+ * ComposePort는 컨테이너가 여는 포트 하나다.
+ */
+export interface ComposePort {
+  /**
+   * Published는 호스트에 연 포트다. 내보내기만 하고 열지 않은 포트(expose)는 0이다.
+   */
+  published: number /* int */;
+  /**
+   * Target은 컨테이너 안의 포트다.
+   */
+  target: number /* int */;
+  protocol: string;
+  /**
+   * Addresses는 포트를 연 호스트 주소다(0.0.0.0, ::, 127.0.0.1 등). 모르면 비어 있다.
+   */
+  addresses: string[];
+}
+/**
+ * ComposeFileResponse는 GET /api/addons/container-manager?file=<uuid>의 응답이다(compose 파일 하나의 내용).
+ * 환경 변수 파일에 비밀번호 같은 값이 들어 있을 수 있으므로 서버는 캐시·기록하지 않는다.
+ */
+export interface ComposeFileResponse extends AddonSources {
+  uuid: string;
+  name: string;
+  description: string;
+  /**
+   * Body는 compose 파일, Env는 환경 변수 파일, Override는 compose.override.yml이다(OMV 설정 DB의 원본).
+   */
+  body: string;
+  env: string;
+  override: string;
+}
+/**
+ * ComposeGlobalEnvResponse는 GET /api/addons/container-manager?view=global-env의 응답이다(모든 프로젝트가 함께 쓰는
+ * global.env).
+ */
+export interface ComposeGlobalEnvResponse extends AddonSources {
+  /**
+   * Enabled는 compose 명령에 global.env를 함께 넘기는지다.
+   */
+  enabled: boolean;
+  body: string;
+}
+/**
+ * ComposeFileInput은 compose 파일 저장(save)·만들기(create) 조작의 입력(ActionRequest.Input)이다. 이름은 만들 때만 받고,
+ * 저장할 때는 OMV에 있는 이름을 그대로 쓴다(이름이 바뀌면 OMV가 새 폴더에 쓰고 돌던 스택은 남는다).
+ */
+export interface ComposeFileInput {
+  name?: string;
+  description: string;
+  body: string;
+  env: string;
+  override: string;
+}
+/**
+ * ComposeGlobalEnvInput은 global.env 저장(global-env-save) 조작의 입력이다.
+ */
+export interface ComposeGlobalEnvInput {
+  enabled: boolean;
+  body: string;
+}
+/**
+ * ComposeCommandInput은 compose 명령 조작(up, down, pull 등)의 입력이다. 고른 프로젝트를 이 순서대로 실행한다.
+ */
+export interface ComposeCommandInput {
+  uuids: string[];
+}
+/**
+ * ComposeJobStarted는 compose 명령 조작의 결과다. 진행·출력은 /api/jobs/{jobId}로 본다.
+ */
+export interface ComposeJobStarted {
+  jobId: string;
+}
+/**
+ * ComposeCreated는 만들기(create) 조작의 결과다.
+ */
+export interface ComposeCreated {
+  uuid: string;
+}
+/**
+ * ComposeOutput은 결과를 바로 읽는 조작(파일 검사 check, 컨테이너 목록 ps, 로그 logs)의 결과다. 출력에는 환경 변수 값이
+ * 들어 있을 수 있으므로 서버는 기록하지 않고 그대로 돌려준다.
+ */
+export interface ComposeOutput {
+  /**
+   * OK는 명령이 0으로 끝났는지다.
+   */
+  ok: boolean;
+  /**
+   * ExitCode는 실패한 명령의 종료 코드다(OK면 없다).
+   */
+  exitCode?: number /* int */;
+  output: string;
+  /**
+   * Truncated는 출력이 상한을 넘어 뒤를 버렸는지다.
+   */
+  truncated: boolean;
 }
 
 //////////
@@ -1394,6 +1554,15 @@ export const ErrBackendUnavailable = ReasonBackendUnavailable;
  */
 export const ErrPowerTimeInvalid = "power_time_invalid";
 /**
+ * ErrComposeRejected는 OMV가 compose 파일을 저장하지 않았다는 뜻이다(docker compose config 검사 실패, compose 플러그인
+ * 설정의 공유 폴더 없음 등). OMV가 준 문구는 ErrorResponse.Detail이다(관리자 화면, 서버 로그에는 남기지 않는다).
+ */
+export const ErrComposeRejected = "compose_rejected";
+/**
+ * ErrComposeNameTaken은 같은 이름의 compose 파일이 이미 있다는 뜻이다(만들기).
+ */
+export const ErrComposeNameTaken = "compose_name_taken";
+/**
  * ErrorResponse는 2xx가 아닌 상태 코드와 함께 반환된다.
  */
 export interface ErrorResponse {
@@ -1401,7 +1570,7 @@ export interface ErrorResponse {
   /**
    * Code는 화면에서 분기할 때 쓰는 오류 종류다. 없을 수 있다.
    */
-  code?: 'invalid_credentials' | 'rate_limited' | 'challenge_failed' | 'challenge_expired' | 'omv_unavailable' | 'unauthorized' | 'bad_request' | 'rpc_forbidden' | 'admin_required' | 'plugin_missing' | 'omv_error' | 'action_busy' | 'action_failed' | 'action_timeout' | 'config_dirty' | 'image_too_large' | 'unsupported_image' | 'profile_readonly' | 'helper_unavailable' | 'helper_reauth' | 'elevation_failed' | 'elevation_not_allowed' | 'elevation_required' | 'terminal_disabled' | 'security_required' | 'factor_failed' | 'manage_required' | 'passkey_unavailable' | 'passkey_uv_unsupported' | 'security_unavailable' | 'passkey_login_unknown' | 'passkey_login_expired' | 'passkey_login_stale' | 'upgrade_disabled' | 'upgrade_busy' | 'upgrade_outdated' | 'not_found' | 'permission_denied' | 'outside_roots' | 'file_exists' | 'not_dir' | 'is_dir' | 'not_regular' | 'no_space' | 'read_only' | 'helper_busy' | 'transfer_timeout' | 'listing_expired' | 'sort_pending' | 'not_empty' | 'cross_device' | 'root_folder' | 'no_trash' | 'share_read_only' | 'job_busy' | 'apt_locked' | 'no_changelog' | 'download_failed' | 'smart_unsupported' | 'addon_invalid' | 'addon_too_large' | 'addons_unavailable' | 'upload_expired' | 'addon_readonly' | 'addon_no_backend' | 'addon_error' | 'addon_backend_unavailable' | 'addon_backend_disabled' | 'addon_purge_full' | 'backend_unavailable' | 'power_time_invalid';
+  code?: 'invalid_credentials' | 'rate_limited' | 'challenge_failed' | 'challenge_expired' | 'omv_unavailable' | 'unauthorized' | 'bad_request' | 'rpc_forbidden' | 'admin_required' | 'plugin_missing' | 'omv_error' | 'action_busy' | 'action_failed' | 'action_timeout' | 'config_dirty' | 'image_too_large' | 'unsupported_image' | 'profile_readonly' | 'helper_unavailable' | 'helper_reauth' | 'elevation_failed' | 'elevation_not_allowed' | 'elevation_required' | 'terminal_disabled' | 'security_required' | 'factor_failed' | 'manage_required' | 'passkey_unavailable' | 'passkey_uv_unsupported' | 'security_unavailable' | 'passkey_login_unknown' | 'passkey_login_expired' | 'passkey_login_stale' | 'upgrade_disabled' | 'upgrade_busy' | 'upgrade_outdated' | 'not_found' | 'permission_denied' | 'outside_roots' | 'file_exists' | 'not_dir' | 'is_dir' | 'not_regular' | 'no_space' | 'read_only' | 'helper_busy' | 'transfer_timeout' | 'listing_expired' | 'sort_pending' | 'not_empty' | 'cross_device' | 'root_folder' | 'no_trash' | 'share_read_only' | 'job_busy' | 'apt_locked' | 'no_changelog' | 'download_failed' | 'smart_unsupported' | 'addon_invalid' | 'addon_too_large' | 'addons_unavailable' | 'upload_expired' | 'addon_readonly' | 'addon_no_backend' | 'addon_error' | 'addon_backend_unavailable' | 'addon_backend_disabled' | 'addon_purge_full' | 'backend_unavailable' | 'power_time_invalid' | 'compose_rejected' | 'compose_name_taken';
   /**
    * RetryAfterSeconds는 rate_limited일 때 다시 시도할 수 있기까지 남은 초다.
    */
@@ -1415,7 +1584,7 @@ export interface ErrorResponse {
    */
   reason?: string;
   /**
-   * Detail은 addon_invalid일 때의 영어 설명이다(관리자 화면).
+   * Detail은 addon_invalid일 때의 영어 설명이다(관리자 화면). compose_rejected일 때는 OMV가 준 문구다.
    */
   detail?: string;
   /**

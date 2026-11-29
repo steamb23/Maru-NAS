@@ -129,7 +129,7 @@ type ActionRequest struct {
 	// Target은 조작 대상이다(컨테이너 이름, 서비스 이름 등). 형식은 애드온이 검사한다.
 	Target string `json:"target"`
 	// Input은 애드온 패키지 조작의 입력이다(JSON 객체 또는 null, 8KiB까지). 패키지 백엔드에 그대로 넘긴다.
-	// 내장 애드온 조작은 받지 않는다(있으면 400).
+	// 내장 애드온 조작은 입력을 받겠다고 밝힌 조작(addons.Action.Input)만 JSON 객체로 받고, 나머지는 있으면 400이다.
 	Input json.RawMessage `json:"input,omitempty" tstype:"unknown"`
 }
 

@@ -73,6 +73,7 @@
     "network": "网络",
     "temperature": "温度",
     "containers": "容器",
+    "containerManager": "容器管理器",
     "smart": "磁盘健康",
     "services": "服务",
     "workbench": "OMV 工作台",

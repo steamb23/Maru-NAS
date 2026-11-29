@@ -28,6 +28,7 @@ import (
 //     standbymode}
 //   - PowerMgmt.enumerateStandbyModes (admin): 지원하는 대기 방식 배열. poweroff는 늘 들어 있다
 //   - Apt.update·upgrade (admin): apt.go
+//   - Compose의 Files 탭(getFileList, getFile, setFile, doCommand 등, admin): compose.go
 //
 // 역할이 모자라면 OMV의 validateMethodContext처럼 403 "Invalid context role."을 돌려준다.
 // 값은 모두 가짜다(모델명, 장치, 시리얼, 이미지 이름).
@@ -207,6 +208,11 @@ func (s *Server) handlePlugin(sess *session, service, method string, params json
 	}
 	if service == "Smart" {
 		if res, rerr, ok := s.handleSmartDetail(sess, method, params); ok {
+			return res, rerr, true
+		}
+	}
+	if service == "Compose" {
+		if res, rerr, ok := s.handleCompose(sess, method, params); ok {
 			return res, rerr, true
 		}
 	}

@@ -73,6 +73,7 @@
     "network": "Red",
     "temperature": "Temperatura",
     "containers": "Contenedores",
+    "containerManager": "Gestor de contenedores",
     "smart": "Estado de los discos",
     "services": "Servicios",
     "workbench": "OMV Workbench",

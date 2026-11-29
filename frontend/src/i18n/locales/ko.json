@@ -345,6 +345,7 @@
     "network": "네트워크",
     "temperature": "온도",
     "containers": "컨테이너",
+    "containerManager": "컨테이너 관리자",
     "smart": "디스크 건강",
     "services": "서비스",
     "workbench": "OMV 워크벤치",
