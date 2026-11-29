@@ -149,10 +149,17 @@ export function sortImages(list: readonly ComposeImage[], sort: ImageSort, compa
   return [...list].sort((a, b) => sign * compareBy(a, b, sort.key, compare) || compareName(a, b, compare))
 }
 
+// sizeIsLowerBound는 행의 크기가 하한인지다. OMV는 같은 저장소:태그의 이미지 여러 개(태그 없는 이미지)를 한 행으로 합칠 때
+// 크기에 합계가 아니라 그중 가장 큰 값을 넣는다.
+export function sizeIsLowerBound(im: Pick<ComposeImage, 'ids'>): boolean {
+  return im.ids.length > 1
+}
+
 export interface ImageSummary {
   count: number
-  // size는 크기의 합이다(이미지끼리 나눠 쓰는 레이어도 따로 센다).
+  // size는 크기의 합이다(이미지끼리 나눠 쓰는 레이어도 따로 센다). sizeAtLeast면 하한이다(sizeIsLowerBound인 행이 있다).
   size: number
+  sizeAtLeast: boolean
   updates: number
 }
 
@@ -160,6 +167,7 @@ export function imageSummary(list: readonly ComposeImage[]): ImageSummary {
   return {
     count: list.length,
     size: list.reduce((s, im) => s + im.size, 0),
+    sizeAtLeast: list.some(sizeIsLowerBound),
     updates: list.filter((im) => im.update === 'available').length,
   }
 }
@@ -174,7 +182,9 @@ export interface ImageGroup {
   inUse: boolean
   projects: string[]
   updates: number
+  // size는 크기의 합이고 sizeAtLeast면 하한이다(ImageSummary와 같다).
   size: number
+  sizeAtLeast: boolean
   // count는 이미지 수다(태그 없는 묶음은 이미지 id 수).
   count: number
 }
@@ -188,7 +198,18 @@ export function groupImages(sorted: readonly ComposeImage[]): ImageGroup[] {
     const key = untagged ? '\0untagged' : im.repository
     let g = groups.get(key)
     if (!g) {
-      g = { key, untagged, repository: untagged ? '' : im.repository, images: [], inUse: false, projects: [], updates: 0, size: 0, count: 0 }
+      g = {
+        key,
+        untagged,
+        repository: untagged ? '' : im.repository,
+        images: [],
+        inUse: false,
+        projects: [],
+        updates: 0,
+        size: 0,
+        sizeAtLeast: false,
+        count: 0,
+      }
       groups.set(key, g)
     }
     g.images.push(im)
@@ -196,6 +217,7 @@ export function groupImages(sorted: readonly ComposeImage[]): ImageGroup[] {
     for (const p of im.projects) if (!g.projects.includes(p)) g.projects.push(p)
     if (im.update === 'available') g.updates++
     g.size += im.size
+    g.sizeAtLeast ||= sizeIsLowerBound(im)
     g.count += untagged ? Math.max(im.ids.length, 1) : 1
   }
   const out = [...groups.values()]
@@ -248,18 +270,21 @@ export function pruneCandidates(list: readonly ComposeImage[], mode: PruneMode):
 }
 
 // pruneTotal은 지울 이미지 수와 크기다. 태그 없는 이미지를 합친 행은 id마다 세고, 같은 이미지에 붙은 여러 태그는 한 번만 센다.
-export function pruneTotal(targets: readonly ComposeImage[]): { count: number; size: number } {
+// 합친 행이 들어 있으면 크기는 하한이다(sizeAtLeast).
+export function pruneTotal(targets: readonly ComposeImage[]): { count: number; size: number; sizeAtLeast: boolean } {
   const seen = new Set<string>()
   let count = 0
   let size = 0
+  let sizeAtLeast = false
   for (const im of targets) {
     const fresh = im.ids.filter((id) => !seen.has(id))
     if (im.ids.length > 0 && fresh.length === 0) continue
     for (const id of fresh) seen.add(id)
     count += Math.max(fresh.length, 1)
     size += im.size
+    sizeAtLeast ||= sizeIsLowerBound(im)
   }
-  return { count, size }
+  return { count, size, sizeAtLeast }
 }
 
 export interface PruneResult {

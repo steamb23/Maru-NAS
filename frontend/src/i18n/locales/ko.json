@@ -2606,6 +2606,9 @@
       "groupUpdates_other": "업데이트 {{count}}개",
       "sizeLayers_one": "{{size}} · 레이어 {{count}}개",
       "sizeLayers_other": "{{size}} · 레이어 {{count}}개",
+      "sizeAtLeast": "{{size}} 이상",
+      "subId": "ID {{id}}",
+      "subDigest": "digest {{digest}}",
       "filter": {
         "label": "사용으로 거르기",
         "all": "모두",

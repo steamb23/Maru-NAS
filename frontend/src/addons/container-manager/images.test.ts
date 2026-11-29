@@ -17,6 +17,7 @@ import {
   referenceError,
   removePlan,
   shortDigest,
+  sizeIsLowerBound,
   sortImages,
   usersOf,
 } from './images'
@@ -83,7 +84,10 @@ describe('이미지 표', () => {
   })
 
   it('요약은 개수, 크기 합계, 업데이트 수다', () => {
-    expect(imageSummary(all)).toEqual({ count: 6, size: 760, updates: 1 })
+    // 태그 없는 이미지를 합친 행(id 둘)의 크기는 OMV가 가장 큰 값을 주므로 합계는 하한이다.
+    expect(imageSummary(all)).toEqual({ count: 6, size: 760, sizeAtLeast: true, updates: 1 })
+    expect(imageSummary([web, web2]).sizeAtLeast).toBe(false)
+    expect([sizeIsLowerBound(dangling), sizeIsLowerBound(pinned)]).toEqual([true, false])
   })
 
   it('묶기: 같은 저장소의 태그를 묶고 태그 없는 이미지는 맨 뒤 한 묶음이다', () => {
@@ -95,8 +99,8 @@ describe('이미지 표', () => {
       ['\0untagged', 2, 3],
     ])
     const w = groups[1]
-    expect([w.inUse, w.projects, w.updates, w.size]).toEqual([true, ['web'], 1, 500])
-    expect(groups[3].untagged).toBe(true)
+    expect([w.inUse, w.projects, w.updates, w.size, w.sizeAtLeast]).toEqual([true, ['web'], 1, 500, false])
+    expect([groups[3].untagged, groups[3].sizeAtLeast]).toEqual([true, true])
   })
 
   it('삭제 계획: 쓰는 이미지는 빼고, 태그 없는 이미지는 id마다 지운다', () => {
@@ -124,9 +128,10 @@ describe('이미지 표', () => {
     const a = image({ ref: '', repository: '<none>', tag: '<none>', ids: [id('7'), id('8')], size: 30 })
     const b = image({ tag: '1.0', ref: 'example/x:1.0', ids: [id('9')], size: 50 })
     const c = image({ tag: 'stable', ref: 'example/x:stable', ids: [id('9')], size: 50 })
-    expect(pruneTotal([a, b, c])).toEqual({ count: 3, size: 80 })
-    expect(pruneTotal([image({ ids: [], size: 5 })])).toEqual({ count: 1, size: 5 })
-    expect(pruneTotal([])).toEqual({ count: 0, size: 0 })
+    expect(pruneTotal([a, b, c])).toEqual({ count: 3, size: 80, sizeAtLeast: true })
+    expect(pruneTotal([b, c])).toEqual({ count: 1, size: 50, sizeAtLeast: false })
+    expect(pruneTotal([image({ ids: [], size: 5 })])).toEqual({ count: 1, size: 5, sizeAtLeast: false })
+    expect(pruneTotal([])).toEqual({ count: 0, size: 0, sizeAtLeast: false })
   })
 
   it('다시 받기는 받을 참조가 있는 이미지만, 쓰는 프로젝트는 받기 전 목록에서 찾는다', () => {
