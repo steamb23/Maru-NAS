@@ -2583,7 +2583,6 @@
       "cannotPull": "No name to pull",
       "openProject": "Open project",
       "openProjectNamed": "Open project {{name}}",
-      "copyName": "Copy name",
       "refresh": "Refresh list",
       "group": "Group",
       "searchLabel": "Find images",
@@ -2653,7 +2652,7 @@
         "one": "Delete the {{name}} image?",
         "many_one": "Delete {{count}} image?",
         "many_other": "Delete {{count}} images?",
-        "body": "Deletes them with docker image rm. This can't be undone; pull them again to use them.",
+        "body": "Deleting with docker image rm can't be undone.",
         "action": "Delete",
         "inUse": "Images used by containers aren't deleted: {{names}}",
         "nothing": "No images can be deleted",
@@ -2688,7 +2687,8 @@
         "tooLong": "The repository name is too long.",
         "invalid": "The image name isn't valid."
       },
-      "pruning": "Deleting…"
+      "pruning": "Deleting…",
+      "tooMany": "You can pull up to {{max}} images at once."
     },
     "networks": {
       "loading": "Loading networks…"

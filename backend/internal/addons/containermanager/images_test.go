@@ -108,6 +108,33 @@ func TestParseImagesLegacy(t *testing.T) {
 	}
 }
 
+// 같은 저장소:태그의 행(옛 플러그인의 태그 없는 이미지)은 한 행으로 합친다. 화면은 저장소:태그를 행의 키로 쓴다.
+func TestParseImagesMerge(t *testing.T) {
+	raw := `{"total": 4, "data": [
+  {"id": "` + id64("a") + `", "repo": "example/web", "tag": "<none>", "size": 10, "inuse": false, "status": "NA",
+   "createat": "2026-01-01 00:00:00 +0000 UTC", "digest": "example/web@` + "sha256:" + strings.Repeat("1", 64) + `"},
+  {"id": "` + id64("b") + `", "repo": "example/web", "tag": "<none>", "size": 20, "inuse": true, "projects": "web", "status": "NA",
+   "createat": "2026-02-01 00:00:00 +0000 UTC", "digest": "sha256:` + strings.Repeat("2", 64) + `"},
+  {"id": "` + id64("c") + `", "repo": "", "tag": "", "size": 1, "inuse": false},
+  {"id": "` + id64("d") + `", "repo": "<none>", "tag": "<none>", "size": 2, "inuse": false}
+]}`
+	got, err := ParseImages([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("images = %+v", got)
+	}
+	none, web := got[0], got[1]
+	if !reflect.DeepEqual(none.IDs, []string{id64("c"), id64("d")}) || none.Size != 3 || none.InUse {
+		t.Errorf("none = %+v", none)
+	}
+	if !reflect.DeepEqual(web.IDs, []string{id64("a"), id64("b")}) || web.Size != 30 || !web.InUse ||
+		!reflect.DeepEqual(web.Projects, []string{"web"}) || web.Created != "2026-02-01T00:00:00Z" || web.PullRef != "" || web.Ref != "" {
+		t.Errorf("web = %+v", web)
+	}
+}
+
 func TestReferences(t *testing.T) {
 	good := []string{
 		"nginx", "nginx:1.27", "example/web:1.0", "library/redis:7-alpine", "ghcr.io/owner/app:v1.2.3",

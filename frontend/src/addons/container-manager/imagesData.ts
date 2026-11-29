@@ -41,9 +41,13 @@ export function useImageList(active: boolean): ImageList {
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let ctrl: AbortController | null = null
+    // pendingRefresh는 끝나지 않은 새로 고침 요청이 있는지다. 반복을 다시 돌리면(조작 뒤 reload, active가 꺼짐) 그 요청을
+    // 끊으므로 다음 반복의 첫 요청이 새로 고침을 이어받는다(refreshing이 풀리게).
+    let pendingRefresh = false
     const tick = async () => {
       const refresh = refreshNext.current
       refreshNext.current = false
+      pendingRefresh = refresh
       const c = new AbortController()
       ctrl = c
       const limit = setTimeout(() => c.abort(new Error('request timed out')), refresh ? REFRESH_TIMEOUT_MS : FETCH_TIMEOUT_MS)
@@ -59,7 +63,10 @@ export function useImageList(active: boolean): ImageList {
         setStatus('disconnected')
       } finally {
         clearTimeout(limit)
-        if (refresh && !stopped) setRefreshing(false)
+        if (refresh && !stopped) {
+          pendingRefresh = false
+          setRefreshing(false)
+        }
       }
       if (!stopped) timer = setTimeout(() => void tick(), next)
     }
@@ -68,6 +75,7 @@ export function useImageList(active: boolean): ImageList {
       stopped = true
       clearTimeout(timer)
       ctrl?.abort()
+      if (pendingRefresh) refreshNext.current = true
     }
   }, [active, kick])
 

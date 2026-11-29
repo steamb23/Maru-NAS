@@ -26,6 +26,7 @@ import {
   type ImageGroup,
   type ImageSort,
   type ImageSortKey,
+  MAX_PULL_REFS,
   type PruneMode,
   UPDATE_LABELS,
   WORKBENCH_IMAGES_ROUTE,
@@ -217,6 +218,13 @@ export function ImagesPage(p: SectionPageProps) {
     useContextMenuStore.getState().close()
     const refs = pullRefs(targets)
     if (refs.length === 0) return
+    if (refs.length > MAX_PULL_REFS) {
+      void dialogs.alert({
+        title: t('containerManager.images.pullFailed'),
+        message: t('containerManager.images.tooMany', { max: MAX_PULL_REFS }),
+      })
+      return
+    }
     void startPull(refs).then((err) => {
       if (err) void dialogs.alert({ title: t('containerManager.images.pullFailed'), message: t(err) })
     })
@@ -326,11 +334,6 @@ export function ImagesPage(p: SectionPageProps) {
     if (project) p.onGo({ kind: 'edit', uuid: project.uuid })
   }
 
-  const copy = (text: string) => {
-    useContextMenuStore.getState().close()
-    void navigator.clipboard?.writeText(text).catch(() => {})
-  }
-
   // 행 하나의 메뉴(우클릭, 행 끝의 더 보기 단추).
   const rowItems = (im: ComposeImage): ContextMenuItem[] => {
     const items: ContextMenuItem[] = [
@@ -371,14 +374,6 @@ export function ImagesPage(p: SectionPageProps) {
       }
     }
     items.push(
-      { kind: 'separator', id: 's-copy' },
-      {
-        kind: 'action',
-        id: 'copy',
-        labelKey: 'containerManager.images.copyName',
-        icon: 'edit-copy-symbolic',
-        onSelect: () => copy(im.ref || im.pullRef || im.ids.join('\n')),
-      },
       { kind: 'separator', id: 's-remove' },
       {
         kind: 'action',
@@ -703,6 +698,8 @@ function errorKey(err: unknown): ParseKeys {
   switch (code) {
     case 'job_busy':
       return 'containerManager.error.busy'
+    case 'action_busy':
+      return 'actions.error.action_busy'
     case 'bad_request':
       return 'containerManager.images.gone'
     case 'action_timeout':

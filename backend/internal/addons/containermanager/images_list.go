@@ -270,6 +270,8 @@ func ParseImages(raw []byte) ([]api.ComposeImage, error) {
 		return nil, fmt.Errorf("decode image list: %w", err)
 	}
 	out := make([]api.ComposeImage, 0, len(res.Data))
+	// at은 저장소:태그 → out의 자리다. 같은 저장소:태그의 행(태그 없는 이미지)은 한 행으로 합친다. 화면은 이 값을 행의 키로 쓴다.
+	at := make(map[string]int, len(res.Data))
 	for _, r := range res.Data {
 		im := api.ComposeImage{
 			Repository: orNone(r.Repo),
@@ -321,6 +323,12 @@ func ParseImages(raw []byte) ([]api.ComposeImage, error) {
 			// 지울 수도, 볼 수도 없는 행이다(형식이 맞지 않는 id).
 			continue
 		}
+		key := im.Repository + ":" + im.Tag
+		if i, ok := at[key]; ok {
+			mergeImage(&out[i], im)
+			continue
+		}
+		at[key] = len(out)
 		out = append(out, im)
 	}
 	slices.SortFunc(out, func(a, b api.ComposeImage) int {
@@ -330,6 +338,38 @@ func ParseImages(raw []byte) ([]api.ComposeImage, error) {
 		return strings.Compare(a.Tag, b.Tag)
 	})
 	return out, nil
+}
+
+// mergeImage는 같은 저장소:태그의 행 b를 a에 합친다. id·digest·프로젝트는 겹치지 않게 모으고, 크기는 더하고, 만든 시각은
+// 최근 것을 둔다. 받을 참조가 서로 다르면 어느 것으로 받을지 모르므로 비운다.
+func mergeImage(a *api.ComposeImage, b api.ComposeImage) {
+	for _, id := range b.IDs {
+		if !slices.Contains(a.IDs, id) {
+			a.IDs = append(a.IDs, id)
+		}
+	}
+	for _, d := range b.Digests {
+		if !slices.Contains(a.Digests, d) {
+			a.Digests = append(a.Digests, d)
+		}
+	}
+	for _, p := range b.Projects {
+		if !slices.Contains(a.Projects, p) {
+			a.Projects = append(a.Projects, p)
+		}
+	}
+	slices.Sort(a.Projects)
+	a.InUse = a.InUse || b.InUse
+	a.Size += b.Size
+	if b.Created > a.Created {
+		a.Created = b.Created
+	}
+	if a.PullRef != b.PullRef {
+		a.PullRef = ""
+	}
+	if a.Update != b.Update {
+		a.Update = "na"
+	}
 }
 
 func orNone(s string) string {
