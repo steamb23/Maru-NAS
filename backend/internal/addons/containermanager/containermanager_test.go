@@ -161,7 +161,7 @@ func TestValidUUID(t *testing.T) {
 
 // 조작마다 입력 상한이 정해져 있고, 명령은 프론트의 명령 표와 같은 이름이다(프론트는 tsc로 jobs.ts의 키를 검사한다).
 func TestActionsMatchManifest(t *testing.T) {
-	acts := actions(nil, newContainerViews(), time.Millisecond)
+	acts := actions(nil, newContainerViews(), newSections(sectionEnv{Poll: time.Millisecond, InvalidateAll: func() {}}), time.Millisecond)
 	if len(acts) != len(Manifest.Actions) {
 		t.Fatalf("actions = %d, manifest = %d", len(acts), len(Manifest.Actions))
 	}

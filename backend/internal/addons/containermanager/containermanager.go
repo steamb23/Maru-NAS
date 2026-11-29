@@ -5,8 +5,8 @@
 // 시작·정지·다시 시작·일시 정지·재개·삭제, 로그, 상세 정보(docker inspect), 정지된 컨테이너 모두 지우기를 한다.
 //
 // 모든 것을 compose 플러그인의 RPC로 하며 Docker·Podman 소켓이나 compose 폴더의 파일을 직접 읽거나 쓰지 않는다
-// (OMV가 설정 DB를 기준으로 파일을 다시 만든다). 이미지·네트워크·볼륨 보기는 다음 단계에서 이 애드온에 더한다
-// (.claude/docs/roadmap.md의 "컨테이너 관리자").
+// (OMV가 설정 DB를 기준으로 파일을 다시 만든다). 이미지·네트워크·볼륨 보기는 구역마다 파일 하나(images.go,
+// networks.go, volumes.go)에 두고 sections.go의 표가 manifest·목록 읽기·조작에 모은다.
 package containermanager
 
 import (
@@ -14,6 +14,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"slices"
 	"time"
 
 	"maru/backend/internal/addons"
@@ -48,16 +49,17 @@ var Manifest = api.Manifest{
 		// Exec.getOutput·isRunning은 결과를 바로 읽는 조작과 compose 작업 감시자(omvjob)가 부른다. Config.isDirty와
 		// Config.applyChangesBg는 지우기·전역 환경 변수 저장이 남긴 적용 대기를 배포한다(files.go의 applyCompose).
 		// getContainerList·getServicesList·getStats는 컨테이너 보기, Services.getStatus는 목록이 비었을 때 Docker가 도는지 본다.
-		Read: []string{
+		// 이미지·네트워크·볼륨 구역의 메서드는 구역이 스스로 선언한다(sections.go).
+		Read: slices.Concat([]string{
 			"Compose.get", "Compose.getFileList", "Compose.getFile", "Compose.getGlobalEnv", "Config.isDirty", "Exec.getOutput", "Exec.isRunning",
 			"Compose.getContainerList", "Compose.getServicesList", "Compose.getStats", "Services.getStatus",
-		},
+		}, sectionMethods(func(s section) []string { return s.Read })),
 		// doCommand·doCommandList·doContainerCommand는 파라미터로 셸 명령을 만든다. 데이터만 읽는 검사·목록·로그·상세 정보도
 		// 쓰기로 선언해 조작으로만 부른다. clearCacheFiles는 목록 캐시 파일을 지운다.
-		Write: []string{
+		Write: slices.Concat([]string{
 			"Compose.doCommand", "Compose.doCommandList", "Compose.setFile", "Compose.deleteFile", "Compose.importChanges", "Compose.setGlobalEnv", "Config.applyChangesBg",
 			"Compose.doContainerCommand", "Compose.doPrune", "Compose.clearCacheFiles",
-		},
+		}, sectionMethods(func(s section) []string { return s.Write })),
 	},
 	Actions: manifestActions(),
 }
@@ -84,6 +86,13 @@ func New() addons.Addon { return NewPoll(addons.BgPollInterval) }
 func NewPoll(poll time.Duration) addons.Addon {
 	cache := addons.NewSharedCache[api.ComposeProjectsResponse](cacheTTL, fetchTimeout)
 	views := newContainerViews()
+	// 구역의 조작이 모든 목록 캐시를 비울 수 있게 함수로 넘긴다(구역 구현은 아래에서 만든다).
+	var more sectionSet
+	views.more = func() { more.invalidateAll() }
+	more = newSections(sectionEnv{Poll: poll, InvalidateAll: func() {
+		views.invalidate()
+		cache.Invalidate()
+	}})
 	return addons.Addon{
 		Manifest:  Manifest,
 		Providers: []addons.Provider{provider{}},
@@ -101,12 +110,14 @@ func NewPoll(poll time.Duration) addons.Addon {
 				return views.stats.Get(ctx, req.Refresh, func(ctx context.Context) (api.ComposeContainerStatsResponse, error) {
 					return readStats(ctx, req.RPC)
 				})
+			case more.fetch[req.Query.Get("view")] != nil:
+				return more.fetch[req.Query.Get("view")](ctx, req)
 			}
 			return cache.Get(ctx, req.Refresh, func(ctx context.Context) (api.ComposeProjectsResponse, error) {
 				return readList(ctx, req.RPC)
 			})
 		},
-		Actions: actions(cache, views, poll),
+		Actions: actions(cache, views, more, poll),
 	}
 }
 

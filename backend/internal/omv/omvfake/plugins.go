@@ -222,6 +222,11 @@ func (s *Server) handlePlugin(sess *session, service, method string, params json
 		}
 	}
 	if service == "Compose" {
+		for _, h := range []func(*session, string, json.RawMessage) (any, *rpcError, bool){s.handleImages, s.handleNetworks, s.handleVolumes} {
+			if res, rerr, ok := h(sess, method, params); ok {
+				return res, rerr, true
+			}
+		}
 		if res, rerr, ok := s.handleContainers(sess, method, params); ok {
 			return res, rerr, true
 		}

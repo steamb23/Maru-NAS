@@ -331,6 +331,11 @@ compose 플러그인의 Files 탭(compose 파일)이 하는 일을 대시보드�
     - 프론트는 도구 막대 "조작 더 보기" 메뉴의 체크 항목 "CPU·메모리 실시간 갱신"(창마다 켜진 채로 열고 저장하지 않는다, 2026-11-29 사용자 결정)이 켜져 있으면 `useContainerStats`가 `getStats` 폴러 대신 실시간 폴러를 응답 뒤 3초마다 돌린다(`usePageVisible`로 탭이 보일 때만). 첫 실시간 값이 오기 전에는 받아 둔 값을 보인다(`pickStats`). CPU·메모리 열은 표 영역의 컨테이너 쿼리가 숨기므로 `ContainersPage`가 표 영역 크기가 바뀔 때 열 머리가 그려지는지 보고(`ResizeObserver`), 숨으면 메뉴에서 그 항목을 빼고 창이 통계 요청을 멈춘다
   - 대상이 빈 조작(`refresh`, `container-prune`, `create`, `global-env-save`, compose 명령)은 조작 잠금 키가 같아 동시에 부르면 뒤쪽이 409 `action_busy`다(`container-stats-live`는 잠그지 않는다)
   - 프론트: `ContainersPage.tsx`(표·도구 막대·행 메뉴), `containers.ts`(상태 배지, 조작 가능 상태, 거르기·정렬, 정리 결과 읽기), `useContainers.ts`(공유 폴러 두 개, 고른 컨테이너를 차례로 실행하고 끝나면 한 번 다시 받는 `useContainerOps`, 목록이 `reachedAfter` 상태가 되면 행 진행 표시를 푼다), `InspectDialog.tsx`(개요·환경 변수·라벨·원문). 확인 문구는 `CONTAINER_CONFIRMS`이고 manifest의 `Confirm`과 같아야 한다(`labels.test.ts`)
+<!-- 이미지 보기(images.go): 이 줄을 그 보기의 설계 항목(같은 들여쓰기의 목록 항목)으로 바꾼다. -->
+
+<!-- 네트워크 보기(networks.go): 이 줄을 그 보기의 설계 항목(같은 들여쓰기의 목록 항목)으로 바꾼다. -->
+
+<!-- 볼륨 보기(volumes.go): 이 줄을 그 보기의 설계 항목(같은 들여쓰기의 목록 항목)으로 바꾼다. -->
 - 창(`src/addons/container-manager/`): `ContainerManagerWindow.tsx`가 기본 보기(프로젝트, 컨테이너, 전역 환경 변수, 편집기)와 그 위에 덮는 작업 보기(`JobPage.tsx`)를 바꾼다. 작업은 `addons/common/useJobs`의 `useJobs`·`useJobOutput`·`useKeepAlive`를 시스템 업데이트와 함께 쓰고, 알림의 "열기"·"출력 보기"는 `nav.ts`의 `showJob`으로 그 작업을 연다. 확인 문구는 `labels.ts`의 `CONFIRMS`이고 manifest의 `Confirm`과 같아야 한다(`labels.test.ts`)
   - 프로젝트 표(`ProjectsPage.tsx`)의 열 정렬은 `projects.ts`의 `sortProjects`(기본은 상태순: `stateRank`가 `stateBadges`에서 모두 실행 중·일부 실행 중·정지됨·내려감·선택 서비스만 순위를 구함, 같은 값은 이름 오름차순, 값 없는 행은 방향과 무관하게 뒤)다. 정렬 상태는 편집기에 다녀와도 남게 `ContainerManagerWindow`가 가지며 저장하지 않는다. 여러 프로젝트 명령은 받은 목록(백엔드의 이름 순서)에서 고른 프로젝트를 보내므로 표의 정렬과 상관없이 이름 순서로 실행한다(상태순은 10초마다 바뀔 수 있다)
   - 편집기(`CodeEditor.tsx`, CodeMirror 6, `React.lazy` 지연 청크): YAML(`@codemirror/lang-yaml`)과 환경 변수 파일(작은 `StreamLanguage`)의 구문 강조, 찾기·바꾸기(`@codemirror/search`, 문구는 `EditorState.phrases`로 번역), 탭 문자 표시, 저장 거절 줄 표시. 탭마다(본문, env, override) 편집기 하나다. 도움말(OMV가 저장할 때 바꾸는 자리 표시자)은 단추를 눌렀을 때만 편집기 옆에 펼친다

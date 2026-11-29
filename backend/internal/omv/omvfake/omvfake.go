@@ -167,6 +167,11 @@ type Server struct {
 	apt AptConfig
 	// compose는 compose 플러그인 Files 탭의 가짜 상태다(compose.go).
 	compose ComposeConfig
+	// images·networks·volumes는 컨테이너 관리자의 이미지·네트워크·볼륨 보기의 가짜 상태다(compose_images.go,
+	// compose_networks.go, compose_volumes.go).
+	images   fakeImages
+	networks fakeNetworks
+	volumes  fakeVolumes
 	// smartDelay는 SMART 상세 RPC의 응답 지연(time.Duration)이다(smart.go의 SetSmartDelay). 잠금 밖에서 읽는다.
 	smartDelay atomic.Int64
 	// extra는 "소문자 서비스.메서드" → 개발용 추가 메서드의 응답이다(extra.go의 SetExtraRPC).
@@ -212,6 +217,9 @@ func New(users []User, timeout time.Duration) *Server {
 	for _, u := range users {
 		s.users[u.Name] = u
 	}
+	s.initImages()
+	s.initNetworks()
+	s.initVolumes()
 	return s
 }
 

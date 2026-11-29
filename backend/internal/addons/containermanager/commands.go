@@ -89,11 +89,11 @@ func manifestActions() []api.ActionDecl {
 	for _, c := range containerCommands {
 		out = append(out, api.ActionDecl{Name: c.Name, Admin: true, Confirm: c.Confirm})
 	}
-	return out
+	return append(out, sectionDecls()...)
 }
 
 // actions는 조작의 구현이다. 목록을 바꾸는 조작은 끝나면(실패해도) 목록 캐시를 비운다.
-func actions(cache *addons.SharedCache[api.ComposeProjectsResponse], views containerViews, poll time.Duration) map[string]addons.Action {
+func actions(cache *addons.SharedCache[api.ComposeProjectsResponse], views containerViews, more sectionSet, poll time.Duration) map[string]addons.Action {
 	m := make(map[string]addons.Action, len(commands)+len(containerCommands)+13)
 	for _, c := range commands {
 		m[c.Name] = addons.Action{Timeout: commandTimeout, Input: commandInputLimit, Query: startCommand(c, cache)}
@@ -113,6 +113,10 @@ func actions(cache *addons.SharedCache[api.ComposeProjectsResponse], views conta
 	m["container-stats-live"] = addons.Action{Timeout: liveTimeout, Query: readLiveStats(views, poll), Polled: true}
 	for _, c := range containerCommands {
 		m[c.Name] = addons.Action{Timeout: containerTimeout, Run: runContainer(c, views, cache, poll)}
+	}
+	// 이미지·네트워크·볼륨 구역의 조작(sections.go).
+	for name, a := range more.actions {
+		m[name] = a
 	}
 	return m
 }

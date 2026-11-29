@@ -51,27 +51,6 @@
   text-align: center;
 }
 
-.cmgr-soon {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.cmgr-soon:hover,
-.cmgr-soon:active {
-  background: none;
-}
-
-.cmgr-soon-tag {
-  margin-left: auto;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--hover-bg);
-  color: var(--text-muted);
-  font-size: 11px;
-  line-height: 18px;
-  white-space: nowrap;
-}
-
 .cmgr-nav-sep {
   flex: none;
   height: 1px;
@@ -1345,3 +1324,9 @@
     animation-duration: 2.4s;
   }
 }
+
+/* 이미지 보기(ImagesPage.tsx). 이 줄 바로 아래에 이미지 보기의 규칙을 둔다. */
+
+/* 네트워크 보기(NetworksPage.tsx). 이 줄 바로 아래에 네트워크 보기의 규칙을 둔다. */
+
+/* 볼륨 보기(VolumesPage.tsx). 이 줄 바로 아래에 볼륨 보기의 규칙을 둔다. */

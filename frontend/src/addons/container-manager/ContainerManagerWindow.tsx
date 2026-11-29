@@ -1,7 +1,7 @@
-// 컨테이너 관리자 창(시안 A1: 왼쪽 사이드바와 프로젝트 표, K1: 컨테이너 표). 프로젝트 표·컨테이너 표·전역 환경 변수는
-// 사이드바 틀 안에, 편집기와 작업 보기는 창 전체에 그린다. 작업 보기는 지금 화면 위에 겹쳐 그려 편집 중이던 내용이 사라지지
-// 않게 한다.
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+// 컨테이너 관리자 창(시안 A1: 왼쪽 사이드바와 프로젝트 표, K1: 컨테이너 표). 프로젝트 표·컨테이너 표·이미지·네트워크·볼륨
+// 구역·전역 환경 변수는 사이드바 틀 안에, 편집기와 작업 보기는 창 전체에 그린다. 작업 보기는 지금 화면 위에 겹쳐 그려 편집
+// 중이던 내용이 사라지지 않게 한다. 이미지·네트워크·볼륨 구역은 자기 목록·조작을 스스로 가진다(section.ts).
+import { Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
 import type { ComposeContainerInfo, ComposeProject } from '../../api/types.gen'
@@ -17,17 +17,21 @@ import type { WindowViewProps } from '../types'
 import { ContainersPage } from './ContainersPage'
 import { EditorPage } from './EditorPage'
 import { GlobalEnvPage } from './GlobalEnvPage'
+import { ImagesPage } from './ImagesPage'
 import { InspectDialog } from './InspectDialog'
 import { JobPage } from './JobPage'
+import { NetworksPage } from './NetworksPage'
 import { NewProjectDialog } from './NewProjectDialog'
 import { OutputDialog, type OutputRequest } from './OutputDialog'
 import { ProjectsPage } from './ProjectsPage'
+import { VolumesPage } from './VolumesPage'
 import { deleteProject, importProject, pruneContainers, refreshCaches, startCommand } from './api'
 import { type ContainerCommand, type ContainerSort, DEFAULT_CONTAINER_SORT, countUp, pruneResult } from './containers'
 import type { ComposeCommand } from './jobs'
 import { COMMAND_LABELS, CONFIRMS, CONTAINER_COMMAND_LABELS, CONTAINER_CONFIRMS, type StartError } from './labels'
 import { useContainerManagerNav } from './nav'
 import { DEFAULT_PROJECT_SORT, type ProjectSort, WORKBENCH_FILES_ROUTE, composeJobs, pickComposeJob } from './projects'
+import { type SectionInfo, type SectionKind, type SectionPageProps, type SectionTarget } from './section'
 import { useContainerList, useContainerOps, useContainerStats } from './useContainers'
 import { useProjects } from './useProjects'
 
@@ -38,16 +42,28 @@ const NARROW_WIDTH = 720
 type Base =
   | { kind: 'projects' }
   | { kind: 'containers' }
+  | { kind: SectionKind }
   | { kind: 'global-env' }
   | { kind: 'edit'; uuid: string }
   | { kind: 'new'; name: string; description: string }
 
-// 사이드바의 다음 단계 구역. 아직 화면이 없어 고를 수 없다.
-const SOON = [
-  { id: 'images', icon: 'media-optical-symbolic', key: 'containerManager.nav.images' },
-  { id: 'networks', icon: 'network-wired-symbolic', key: 'containerManager.nav.networks' },
-  { id: 'volumes', icon: 'drive-harddisk-symbolic', key: 'containerManager.nav.volumes' },
-] as const
+// 구역 페이지로 그리는 사이드바 구역(section.ts)의 아이콘과 제목.
+const SECTIONS = [
+  { kind: 'images', icon: 'media-optical-symbolic', key: 'containerManager.nav.images' },
+  { kind: 'networks', icon: 'network-wired-symbolic', key: 'containerManager.nav.networks' },
+  { kind: 'volumes', icon: 'drive-harddisk-symbolic', key: 'containerManager.nav.volumes' },
+] as const satisfies readonly { kind: SectionKind; icon: IconName; key: string }[]
+
+// 구역 페이지 컴포넌트.
+const SECTION_PAGES: Record<SectionKind, (p: SectionPageProps) => ReactNode> = {
+  images: ImagesPage,
+  networks: NetworksPage,
+  volumes: VolumesPage,
+}
+
+function isSection(kind: Base['kind']): kind is SectionKind {
+  return SECTIONS.some((s) => s.kind === kind)
+}
 
 export function ContainerManagerWindow({ active }: WindowViewProps) {
   const { t } = useTranslation()
@@ -73,6 +89,8 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
   const stats = useContainerStats(containersShown && statsShown, liveStats)
   // 지금 화면에 저장하지 않은 변경이 있는지. 화면이 알린다(편집기, 전역 환경 변수).
   const dirtyRef = useRef(false)
+  // 구역 페이지가 알린 사이드바의 수와 머리글 요약. 구역을 떠나도 사이드바의 수는 남긴다.
+  const [sectionInfo, setSectionInfo] = useState<Partial<Record<SectionKind, SectionInfo | null>>>({})
   const setDirty = useCallback((dirty: boolean) => {
     dirtyRef.current = dirty
   }, [])
@@ -331,7 +349,7 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
   const list = data?.projects ?? []
   const editing = base.kind === 'edit' ? list.find((p) => p.uuid === base.uuid) ?? null : null
 
-  const navItem = (kind: 'projects' | 'containers' | 'global-env', icon: IconName, label: string, extra?: ReactNode) => (
+  const navItem = (kind: 'projects' | 'containers' | SectionKind | 'global-env', icon: IconName, label: string, extra?: ReactNode) => (
     <button
       type="button"
       className="sidebar-nav-item"
@@ -360,13 +378,14 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
         t('containerManager.nav.containers'),
         containers.data && <span className="cmgr-count">{containers.data.containers.length}</span>,
       )}
-      {SOON.map((s) => (
-        <button key={s.id} type="button" className="sidebar-nav-item cmgr-soon" aria-disabled="true" tabIndex={-1}>
-          <IconImage name={s.icon} size={16} />
-          <span>{t(s.key)}</span>
-          <span className="cmgr-soon-tag">{t('containerManager.nav.soon')}</span>
-        </button>
-      ))}
+      {SECTIONS.map((s) => {
+        const info = sectionInfo[s.kind]
+        return (
+          <Fragment key={s.kind}>
+            {navItem(s.kind, s.icon, t(s.key), info && <span className="cmgr-count">{info.count}</span>)}
+          </Fragment>
+        )
+      })}
       <div className="cmgr-nav-sep" role="separator" />
       {navItem('global-env', 'document-properties-symbolic', t('containerManager.nav.globalEnv'))}
       <div className="cmgr-nav-spacer" />
@@ -378,6 +397,51 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
       )}
     </>
   )
+
+  // 구역 페이지. 구역마다 key를 달리해 구역을 바꾸면 페이지 상태(고른 것, 찾기)를 버린다. 구역이 effect에서 부를 수 있게
+  // 알림 함수는 바뀌지 않는 값으로 주고, 같은 값이면 상태를 바꾸지 않는다.
+  const onSectionInfo = useMemo(() => {
+    const set = (kind: SectionKind) => (info: SectionInfo | null) =>
+      setSectionInfo((m) => (sameInfo(m[kind], info) ? m : { ...m, [kind]: info }))
+    return { images: set('images'), networks: set('networks'), volumes: set('volumes') } satisfies Record<
+      SectionKind,
+      (info: SectionInfo | null) => void
+    >
+  }, [])
+  const refreshJobs = jobsData.refresh
+  const onSectionJob = useCallback(
+    (id: string) => {
+      setJobId(id)
+      setStarted(id)
+      setShowJob(true)
+      refreshJobs()
+      refreshNotifications()
+    },
+    [refreshJobs],
+  )
+  const currentId = current?.id ?? null
+  const onSectionShowJob = useCallback(() => {
+    setJobId(currentId)
+    setShowJob(true)
+  }, [currentId])
+  const onSectionGo = useCallback((target: SectionTarget) => void leave(target), [leave])
+  const renderSection = (kind: SectionKind) => {
+    const Page = SECTION_PAGES[kind]
+    return (
+      <Page
+        key={kind}
+        active={active}
+        current={current}
+        other={other}
+        workbench={workbench}
+        projects={list}
+        onInfo={onSectionInfo[kind]}
+        onJobStarted={onSectionJob}
+        onShowJob={onSectionShowJob}
+        onGo={onSectionGo}
+      />
+    )
+  }
 
   let page: ReactNode
   if (base.kind === 'edit' || base.kind === 'new') {
@@ -402,10 +466,13 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
   } else {
     const projectsPage = base.kind === 'projects'
     const containersPage = base.kind === 'containers'
+    const sectionKind = isSection(base.kind) ? base.kind : null
+    const section = sectionKind ? SECTIONS.find((s) => s.kind === sectionKind) : undefined
     const summary =
       containersPage && containers.data
         ? { count: containers.data.containers.length, running: countUp(containers.data.containers) }
         : null
+    const sectionSummary = sectionKind ? sectionInfo[sectionKind]?.summary : null
     page = (
       <SidebarLayout
         className="cmgr-window"
@@ -420,7 +487,9 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
                   ? 'containerManager.nav.projects'
                   : containersPage
                     ? 'containerManager.nav.containers'
-                    : 'containerManager.nav.globalEnv',
+                    : section
+                      ? section.key
+                      : 'containerManager.nav.globalEnv',
               )}
             </h2>
             {projectsPage && data?.configured && (
@@ -431,6 +500,7 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
                 {t('containerManager.containers.summary', { count: summary.count, running: summary.running })}
               </span>
             )}
+            {sectionSummary && <span className="cmgr-sub">{sectionSummary}</span>}
           </>
         }
       >
@@ -489,6 +559,8 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
               setShowJob(true)
             }}
           />
+        ) : sectionKind ? (
+          renderSection(sectionKind)
         ) : (
           <GlobalEnvPage onDirty={setDirty} />
         )}
@@ -529,6 +601,12 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
       <InspectDialog name={inspectName} onClose={() => setInspectName(null)} />
     </div>
   )
+}
+
+// sameInfo는 구역이 알린 두 값이 같은지다.
+function sameInfo(a: SectionInfo | null | undefined, b: SectionInfo | null): boolean {
+  if (!a || !b) return (a ?? null) === b
+  return a.count === b.count && a.summary === b.summary
 }
 
 function startErrorOf(err: unknown): StartError {

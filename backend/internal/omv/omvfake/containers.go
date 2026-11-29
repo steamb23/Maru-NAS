@@ -253,6 +253,12 @@ func (s *Server) prune(params json.RawMessage) (any, *rpcError) {
 		return nil, errStatus(http.StatusInternalServerError, "Invalid RPC parameters.")
 	}
 	if p.Command != "container prune" {
+		// 이미지·네트워크·볼륨 정리는 그 보기의 가짜 상태가 처리한다(compose_*.go). 처리하지 않으면 지울 것이 없다.
+		for _, prune := range []func(string) (*bgJob, bool){s.pruneImages, s.pruneNetworks, s.pruneVolumes} {
+			if job, ok := prune(p.Command); ok {
+				return s.startJob(job), nil
+			}
+		}
 		return s.startJob(&bgJob{chunks: []string{"Total reclaimed space: 0B\n"}, polls: s.bgPolls}), nil
 	}
 	var gone []fakeContainer
