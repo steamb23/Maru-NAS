@@ -17,8 +17,13 @@ import (
 // 뒤에 ": "나 " with exit code"가 올 수 없다. 그래서 처음 맞는 자리가 명령 줄의 끝이다.
 var execFailureEnd = regexp.MustCompile(`2>&1'(?: with exit code '-?[0-9]+')?: `)
 
-// execFailurePlain은 리디렉션이 없는 명령 줄의 같은 문구다.
-var execFailurePlain = regexp.MustCompile(`(?s)^Failed to execute command '.*?'(?: with exit code '-?[0-9]+')?: (.*)$`)
+// execFailureCoded·execFailurePlain은 명령 줄에 " 2>&1"이 없을 때 쓰는 예비 꼴이다. 끝을 알 수 없으므로 뒤에서부터
+// 찾는다(greedy). 앞에서 찾으면 값 안의 '\”: (비밀번호에 든 "': ")에서 멈춰 명령 줄 뒷부분이 출력으로 남는다. 뒤에서 찾으면
+// docker 출력의 일부를 함께 떼어 낼 수는 있어도 명령 줄을 남기지는 않는다. 종료 코드가 있는 꼴을 먼저 본다.
+var (
+	execFailureCoded = regexp.MustCompile(`(?s)^Failed to execute command '.*' with exit code '-?[0-9]+': `)
+	execFailurePlain = regexp.MustCompile(`(?s)^Failed to execute command '.*': `)
+)
 
 // dockerOutput은 OMV ExecException 문구에서 명령 줄을 떼고 docker 출력만 남긴다. 그 꼴이 아니면 문구 그대로다. 명령 줄에는
 // 입력 값(CIFS 비밀번호 등)이 들어 있으므로 화면에 보이기 전에 반드시 거친다.
@@ -26,11 +31,10 @@ func dockerOutput(msg string) string {
 	if !strings.HasPrefix(msg, "Failed to execute command '") {
 		return msg
 	}
-	if loc := execFailureEnd.FindStringIndex(msg); loc != nil {
-		return msg[loc[1]:]
-	}
-	if m := execFailurePlain.FindStringSubmatch(msg); m != nil {
-		return m[1]
+	for _, re := range []*regexp.Regexp{execFailureEnd, execFailureCoded, execFailurePlain} {
+		if loc := re.FindStringIndex(msg); loc != nil {
+			return msg[loc[1]:]
+		}
 	}
 	return msg
 }
