@@ -2,8 +2,8 @@
 
 "Container Manager" in "All apps" creates and edits the compose files of the OMV compose plugin (openmediavault-compose from omv-extras), and brings projects up, takes them down, and restarts them. It does the same job as "Services › Compose › Files" in the OMV Workbench, and can also restart projects (`docker compose restart`), which the Workbench can't. Only administrators can use it, and it only appears when the compose plugin is installed.
 
-- The "Containers" app, which shows containers one by one and starts or stops them, is still there.
-- "Containers", "Images", "Networks" and "Volumes" in the sidebar are coming soon. For now, view them in the OMV Workbench.
+- The "Containers" app, which shows containers one by one and starts or stops them, is still there. Administrators see an "Open in Container Manager" button in its window, which opens the [containers view](#containers-view) of this app.
+- "Images", "Networks" and "Volumes" in the sidebar are coming soon. For now, view them in the OMV Workbench.
 - "Open in OMV Workbench" at the bottom of the sidebar opens the same page in the Workbench. It's only shown when the [OMV Workbench address](configuration.md#opening-the-omv-workbench) is set.
 
 ## Project list
@@ -81,6 +81,51 @@ The editor's help button opens the table below next to the editor. When saving, 
 - Logs show the last 500 lines per container and aren't updated live. Use "Reload" to get them again.
 - Values in the output that look like passwords, tokens or keys (`PASSWORD=…`, `API_KEY: …` and so on) are hidden, and "Show hidden values" reveals them. They are only hidden on screen, so copied output contains the original values.
 
+## Containers view
+
+"Containers" in the sidebar shows all Docker containers on the NAS in one table, and starts and stops one or more of them. Containers created outside compose projects (with `docker run`, for example) are shown too.
+
+- The table shows the name with the project and service below it ("Outside OMV projects" for containers outside projects), the state, image, CPU, memory and ports. In a narrow window, the image and port columns are hidden.
+- If a container has a health check, the state includes its result (healthy, unhealthy, checking), and containers that stopped with a non-zero exit code are marked with a warning color. Below it, the status text from docker (`Up 3 days` and so on) is shown in English as is.
+- CPU and memory are only shown for running containers. Hover over the memory to see the limit.
+- Click a column header to sort by that column. When the window opens, the table is sorted by state so running containers come first, and CPU and memory sort from the largest value when first clicked. Containers without a value stay at the bottom in either direction.
+- Filter with "All", "Running" and "Stopped" in the toolbar, and find by name, image, project or service in the search box. "Running" also includes paused and restarting containers.
+- While the window is visible, the list is refreshed every 10 seconds and CPU and memory every 20 seconds. OMV reuses the same result for the cache time in the compose settings (60 seconds by default), so changes made outside the dashboard can show up late. "More actions" › "Refresh list" in the toolbar clears OMV's cache and gets the list right away. The cache is also cleared and the list refreshed after an action here or when a compose command finishes.
+- For a project's container, "Edit project" in the row menu opens the editor for that project.
+- If the Docker service is stopped, a notice is shown instead of the list.
+
+### Container actions
+
+Select one or more containers, then choose an action in the toolbar, or in the row's "More actions" or the right-click menu. The menus show the `docker` command next to each action.
+
+| Action | What it runs | Confirmation | Possible states |
+|---|---|---|---|
+| Start | `docker start` | | Stopped, Created, Dead |
+| Stop | `docker stop` | Asks | Running, Restarting, Paused |
+| Restart | `docker restart` | Asks | Running, Restarting, Stopped, Created |
+| Pause | `docker pause` | | Running |
+| Resume | `docker unpause` | | Paused |
+| Delete | `docker rm` | Asks | Stopped, Created, Dead |
+
+- Pause, Resume and Delete are under "More actions" in the toolbar.
+- With several containers selected, the action runs one by one only on the containers it applies to. If one fails, the rest still run, and the error is shown below the failed container's row.
+- A stopped container doesn't start again even with a restart policy (`restart:`). With the `always` policy, though, it starts again when the Docker service or the NAS restarts.
+- Delete only deletes stopped containers. Files changed inside the container are lost; volumes and images stay. A project's containers are created again when you bring the project up.
+- Actions aren't server jobs, so the window doesn't switch to the job view; the row shows the progress instead. If an action hasn't finished after 2 minutes it's shown as failed, but it may still be running on the server, so check the state in the list.
+- While a compose command or a [system update](system-updates.md) is running, actions that change the state are blocked; you can still view logs and details.
+
+### Deleting all stopped containers
+
+- "More actions" › "Delete all stopped containers" in the toolbar deletes every container that isn't running with `docker container prune --force`. It deletes all of them regardless of the selection, including containers created outside projects. Volumes and images stay.
+- When it finishes, a notification tells you how many containers were deleted and how much space was reclaimed.
+
+### Logs and details
+
+- "Logs" shows the last 500 lines of the container with `docker logs`. The time docker adds to each line is dimmed. It isn't updated live, so use "Reload" to get it again. Values that look like passwords are hidden the same way as in [Containers and logs](#containers-and-logs).
+- "Details" shows the result of `docker inspect` in Overview (image, state, times, restart policy, command, ports, mounts, networks, IDs), Environment, Labels and Raw tabs.
+- In the Environment and Raw tabs, values whose names contain `PASSWORD`, `SECRET`, `TOKEN`, `API_KEY` and so on are hidden; "Show hidden values" reveals them. They're only hidden on screen, so copied text contains the original values. The dashboard doesn't store the details.
+- If the output is larger than 1 MiB, it isn't split into tables and only the beginning of the raw output is shown.
+
 ## Global environment
 
 - "Global environment" in the sidebar edits OMV's `global.env`. When it's on, every compose project reads this content.
@@ -105,5 +150,5 @@ The editor's help button opens the table below next to the editor. When saving, 
 - While no administrator is signed in, the dashboard can't receive the output. If the NAS restarts in the meantime, the result is unknown and projects that hadn't started are skipped. Check the actual state in the project list.
 - If the command for one project hasn't finished after 2 hours, the dashboard stops waiting and marks the result as unknown. It may still be running on the server, so check the project states.
 - If you open the same task in the notification panel of the OMV Workbench and watch it to the end, the dashboard can't read the result, so the result may become unknown or part of the output may be missing.
-- OMV builds the list by running `docker compose` for each project, so with many projects the first load can take a few seconds.
+- OMV builds the list by running `docker compose` for each project, so with many projects the first load can take a few seconds. CPU and memory in the containers view also take a few seconds, because OMV runs `docker stats` to get them.
 - Projects created in the Workbench have no naming rules, so the list can show names you can't create in the dashboard (with uppercase letters, for example). You can still edit these projects and run commands on them.

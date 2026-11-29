@@ -171,7 +171,8 @@ function Overview({ d }: { d: ComposeContainerDetail }) {
   const time = (iso: string | undefined) => (iso ? formatDateTime(iso, lang) : none)
   const rows: { label: ParseKeys; value: ReactNode }[] = [
     { label: 'containerManager.inspect.fields.image', value: <span className="cmgr-mono selectable">{d.image}</span> },
-    { label: 'containerManager.inspect.fields.state', value: d.health ? `${d.state} · ${d.health}` : d.state },
+    { label: 'containerManager.inspect.fields.state', value: d.state },
+    ...(d.health ? [{ label: 'containerManager.inspect.fields.health' as const, value: d.health }] : []),
     { label: 'containerManager.inspect.fields.created', value: time(d.created) },
     { label: 'containerManager.inspect.fields.started', value: time(d.startedAt) },
     { label: 'containerManager.inspect.fields.finished', value: time(d.finishedAt) },
