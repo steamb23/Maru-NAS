@@ -141,7 +141,8 @@ func readNetworkContainers(ctx context.Context, rpc addons.RPCCaller) ([]api.Com
 	return list.Containers, nil
 }
 
-// freshNetworks는 대상 확인에 쓰는 목록이다. 세션 사이 캐시가 아니라 그 자리에서 OMV에 묻는다.
+// freshNetworks는 대상 확인에 쓰는 목록이다. 세션 사이 캐시가 아니라 그 자리에서 OMV에 묻는다(OMV도 캐시 시간 동안 같은
+// 목록을 줄 수 있어 방금 밖에서 만든 네트워크는 없을 수 있다. 조작 뒤 확인은 clearOMVCache 뒤에 부른다).
 func freshNetworks(ctx context.Context, rpc addons.RPCCaller) ([]api.ComposeNetwork, error) {
 	raw, err := rpc.Call(ctx, "Compose", "getNetworks", networkListParams)
 	if err != nil {

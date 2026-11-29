@@ -36,6 +36,9 @@ const PLACEHOLDERS: Partial<Record<NetworkField, string>> = {
   gateway6: 'fd00:30::1',
 }
 
+// 고급 IP 설정에 있는 칸.
+const ADVANCED_FIELDS: readonly NetworkField[] = ['subnet', 'gateway', 'ipRange', 'auxAddresses', 'subnet6', 'gateway6']
+
 type Stage = { kind: 'form' } | { kind: 'running' } | { kind: 'failed'; message: ParseKeys; detail?: string }
 
 interface Props {
@@ -130,6 +133,9 @@ export function NetworkCreateDialog({ open, networks, onCancel, onCreated }: Pro
     ))
 
   const usesParent = form.driver !== 'bridge'
+  // 고급 IP 설정의 칸에 오류가 있으면 접지 않는다(만들기가 왜 꺼졌는지 보이게).
+  const advancedError = ADVANCED_FIELDS.some((k) => errors[k] !== undefined && errors[k] !== 'required')
+  const showAdvanced = advanced || advancedError
   const modes = NETWORK_MODES[form.driver]
   const failed = stage.kind === 'failed' ? stage : null
 
@@ -231,14 +237,14 @@ export function NetworkCreateDialog({ open, networks, onCancel, onCreated }: Pro
           <button
             type="button"
             className="cmgr-net-disclosure"
-            aria-expanded={advanced}
+            aria-expanded={showAdvanced}
             aria-controls={`${id}-advanced`}
-            onClick={() => setAdvanced((v) => !v)}
+            onClick={() => setAdvanced(!showAdvanced)}
           >
             <IconImage name="pan-end-symbolic" size={14} />
             {t('containerManager.networks.create.advanced')}
           </button>
-          {advanced && (
+          {showAdvanced && (
             <div id={`${id}-advanced`} className="cmgr-net-advanced">
               <div className="cmgr-net-row">
                 {text('subnet', t('containerManager.networks.create.subnet'))}
