@@ -1,7 +1,43 @@
-// 컨테이너 관리자의 compose 작업(서버 백그라운드 작업 종류 compose)의 명령과 문구 키. 창, 알림 문구, 알림 센터의
+// 컨테이너 관리자의 서버 백그라운드 작업(종류 compose, image-pull)의 명령과 문구 키. 창, 알림 문구, 알림 센터의
 // 진행 중인 작업이 함께 쓴다. DOM에 의존하지 않아 node 환경에서 테스트한다.
 import type { ParseKeys } from 'i18next'
-import type { Job } from '../../api/types.gen'
+import type { Job, JobsResponse } from '../../api/types.gen'
+
+// ManagerKind는 컨테이너 관리자가 시작하는 작업 종류다(compose 명령, 이미지 받기).
+export type ManagerKind = Extract<Job['kind'], 'compose' | 'image-pull'>
+
+const MANAGER_KINDS: readonly string[] = ['compose', 'image-pull'] satisfies ManagerKind[]
+
+// isManagerJob은 컨테이너 관리자의 작업인지다.
+export function isManagerJob<T extends Pick<Job, 'kind'>>(job: T): job is T & { kind: ManagerKind } {
+  return MANAGER_KINDS.includes(job.kind)
+}
+
+// managerJobs는 작업 목록에서 컨테이너 관리자의 작업을 고른다. current는 진행 중인 이 창의 작업, other는 진행 중인
+// 다른 작업(시스템 업데이트)이다. 서버 작업은 한 번에 하나라 other가 있으면 명령을 시작할 수 없다.
+export function managerJobs(jobs: JobsResponse | null): { current: Job | null; other: Job | null; recent: Job[] } {
+  if (!jobs) return { current: null, other: null, recent: [] }
+  const cur = jobs.current ?? null
+  const recent = [jobs.last, ...jobs.recent].filter((j): j is Job => !!j && isManagerJob(j))
+  return {
+    current: cur && isManagerJob(cur) ? cur : null,
+    other: cur && !isManagerJob(cur) ? cur : null,
+    recent: recent.filter((j, i) => recent.findIndex((k) => k.id === j.id) === i),
+  }
+}
+
+// pickManagerJob은 작업 보기에 그릴 작업이다. 열어 달라고 한 작업, 진행 중인 작업, 가장 최근에 끝난 작업 순이다.
+export function pickManagerJob(jobs: JobsResponse | null, requested: string | null): Job | null {
+  const { current, recent } = managerJobs(jobs)
+  if (requested) {
+    if (current?.id === requested) return current
+    const asked = recent.find((j) => j.id === requested)
+    if (asked) return asked
+  }
+  if (current) return current
+  // RFC 3339 UTC 시각이라 문자열 비교가 시각 순서다.
+  return recent.reduce<Job | null>((a, j) => (!a || (j.endedAt ?? '') > (a.endedAt ?? '') ? j : a), null)
+}
 
 // ComposeVerb는 문구를 고르는 명령 묶음이다(고아 컨테이너 지우기·빌드 방식은 같은 문구를 쓴다).
 export type ComposeVerb = 'up' | 'down' | 'pull' | 'restart' | 'stop' | 'build'
@@ -74,7 +110,17 @@ const HEADINGS: Record<ComposeVerb, Record<State, ParseKeys>> = {
   },
 }
 
-export function composeJobHeading(job: Pick<Job, 'command' | 'state'>): ParseKeys {
+// IMAGE_PULL_HEADINGS는 이미지 받기 작업(이미지 보기의 받기)의 머리말이다.
+const IMAGE_PULL_HEADINGS: Record<State, ParseKeys> = {
+  running: 'containerManager.job.imagePull.running',
+  succeeded: 'containerManager.job.imagePull.succeeded',
+  failed: 'containerManager.job.imagePull.failed',
+  unknown: 'containerManager.job.imagePull.unknown',
+}
+
+// composeJobHeading은 컨테이너 관리자 작업의 머리말이다. 종류를 모르면(옛 알림) compose 명령으로 본다.
+export function composeJobHeading(job: Pick<Job, 'command' | 'state'> & { kind?: Job['kind'] }): ParseKeys {
+  if (job.kind === 'image-pull') return IMAGE_PULL_HEADINGS[job.state]
   return HEADINGS[composeVerb(job.command)][job.state]
 }
 

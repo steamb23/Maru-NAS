@@ -182,7 +182,7 @@ const (
 	classTransient                 // 네트워크, nginx 오류 페이지, 엔진 재시작: 물러났다 다시
 	classGone                      // 상태 파일이 사라짐: 누가 먼저 끝까지 읽음
 	classCoreRemoval               // openmediavault를 지우게 되어 멈춤
-	classExecFailed                // apt가 오류로 끝남
+	classExecFailed                // 명령이 오류로 끝남(apt, docker image pull)
 	classNotAllowed                // 허용 목록 밖(프로그래밍 오류)
 )
 
@@ -197,7 +197,8 @@ var transientPrefixes = []string{
 }
 
 // classify는 Exec.getOutput 오류를 나눈다. OMV 예외 코드는 늘 0이라 문구 앞부분으로 가린다(테스트로 고정한다).
-func classify(err error, filename string) class {
+// execFail은 작업 종류가 명령 실패로 보는 문구 앞부분이다(KindSpec.ExecFailPrefixes).
+func classify(err error, filename string, execFail []string) class {
 	if errors.Is(err, addons.ErrRPCNotAllowed) {
 		return classNotAllowed
 	}
@@ -223,6 +224,11 @@ func classify(err error, filename string) class {
 		return classCoreRemoval
 	case strings.HasPrefix(msg, "Failed to execute command"):
 		return classExecFailed
+	}
+	for _, p := range execFail {
+		if strings.HasPrefix(msg, p) {
+			return classExecFailed
+		}
 	}
 	for _, p := range transientPrefixes {
 		if strings.HasPrefix(msg, p) {
@@ -344,7 +350,7 @@ func (w *watch) poll() (output, error) {
 // onError는 폴링 오류를 처리한다. 작업이 끝났다고 볼 수 있으면 done이다.
 func (w *watch) onError(err error) (jobs.Outcome, bool) {
 	r := w.r
-	switch classify(err, w.h.Filename) {
+	switch classify(err, w.h.Filename, w.spec.ExecFailPrefixes) {
 	case classUnauthorized:
 		log.Printf("jobs: %s: session of user=%q expired; switching", w.job.ID, w.cur.User)
 		r.sessions.Dead(w.cur.Key)

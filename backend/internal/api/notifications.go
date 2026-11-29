@@ -78,11 +78,11 @@ type Notice struct {
 // NoticeJob은 작업 결과 알림이 가리키는 작업이다.
 type NoticeJob struct {
 	ID   string `json:"id"`
-	Kind string `json:"kind" tstype:"'apt-update' | 'apt-upgrade' | 'compose'"`
+	Kind string `json:"kind" tstype:"'apt-update' | 'apt-upgrade' | 'compose' | 'image-pull'"`
 	// Command는 작업 종류 안의 명령이다(compose의 up 등, Job.Command).
 	Command string `json:"command,omitempty"`
 	State   string `json:"state" tstype:"'running' | 'succeeded' | 'failed' | 'unknown'"`
-	Code    string `json:"code,omitempty" tstype:"'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout' | 'compose_failed' | 'start_failed'"`
+	Code    string `json:"code,omitempty" tstype:"'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout' | 'compose_failed' | 'start_failed' | 'image_pull_failed'"`
 }
 
 // NotificationsResponse는 GET /api/notifications의 응답이다.

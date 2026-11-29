@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import type { Notice } from '../../api/types.gen'
+import type { Job, JobsResponse, Notice } from '../../api/types.gen'
 import { serverText } from '../../notifications/messages'
-import { COMPOSE_COMMANDS, composeJobHeading, composeVerb, isComposeCommand, stepProgress } from './jobs'
+import {
+  COMPOSE_COMMANDS,
+  composeJobHeading,
+  composeVerb,
+  isComposeCommand,
+  managerJobs,
+  pickManagerJob,
+  stepProgress,
+} from './jobs'
 
 const notice = (over: Partial<Notice>): Notice => ({
   id: 'job-20261129-101500-1a2b3c4d',
@@ -67,5 +75,66 @@ describe('compose 작업 문구', () => {
     expect(
       serverText(notice({ code: 'jobUnknown', level: 'warning', job: { ...job, state: 'unknown', code: 'job_reboot' } })),
     ).toEqual({ title: 'containerManager.job.pull.unknown', body: 'notifications.server.jobs.code.jobReboot', params: {} })
+  })
+})
+
+const job = (over: Partial<Job>): Job => ({
+  id: 'j',
+  kind: 'compose',
+  state: 'succeeded',
+  owner: 'admin',
+  mine: true,
+  startedAt: '2026-11-30T10:00:00Z',
+  outputEnd: 0,
+  ...over,
+})
+
+describe('컨테이너 관리자의 작업', () => {
+  it('compose 명령과 이미지 받기를 이 창의 작업으로, 시스템 업데이트를 다른 작업으로 나눈다', () => {
+    const pull = job({ id: 'pull', kind: 'image-pull', state: 'running' })
+    const jobs: JobsResponse = {
+      current: pull,
+      last: job({ id: 'apt', kind: 'apt-update', endedAt: '2026-11-30T09:00:00Z' }),
+      recent: [job({ id: 'up', endedAt: '2026-11-30T08:00:00Z' })],
+    }
+    expect(managerJobs(jobs)).toEqual({ current: pull, other: null, recent: [jobs.recent[0]] })
+    const apt = job({ id: 'apt2', kind: 'apt-upgrade', state: 'running' })
+    expect(managerJobs({ current: apt, recent: [] })).toEqual({ current: null, other: apt, recent: [] })
+    expect(pickManagerJob(jobs, null)).toBe(pull)
+    expect(pickManagerJob(jobs, 'up')).toBe(jobs.recent[0])
+    const ended = [
+      job({ id: 'a', endedAt: '2026-11-30T08:00:00Z' }),
+      job({ id: 'b', kind: 'image-pull', endedAt: '2026-11-30T09:00:00Z' }),
+    ]
+    expect(pickManagerJob({ recent: ended }, 'apt')?.id).toBe('b')
+  })
+
+  it('이미지 받기의 머리말과 결과 알림', () => {
+    expect(composeJobHeading({ kind: 'image-pull', state: 'running' })).toBe('containerManager.job.imagePull.running')
+    expect(composeJobHeading({ kind: 'compose', command: 'pull', state: 'running' })).toBe('containerManager.job.pull.running')
+    const pull = { id: '20261130-101500-1a2b3c4d', kind: 'image-pull' as const }
+    expect(serverText(notice({ job: { ...pull, state: 'succeeded' }, count: 1, items: ['example/web:1.0'] }))).toEqual({
+      title: 'containerManager.job.imagePull.succeeded',
+      body: 'notifications.server.jobs.imagePull.succeeded',
+      params: { names: 'example/web:1.0' },
+    })
+    expect(
+      serverText(
+        notice({
+          code: 'jobFailed',
+          level: 'error',
+          job: { ...pull, state: 'failed', code: 'image_pull_failed' },
+          count: 2,
+          items: ['example/missing:1.0'],
+        }),
+      ),
+    ).toEqual({
+      title: 'containerManager.job.imagePull.failed',
+      body: 'notifications.server.jobs.imagePull.failed',
+      params: { names: 'example/missing:1.0', count: 2 },
+    })
+    expect(
+      serverText(notice({ code: 'jobFailed', level: 'error', job: { ...pull, state: 'failed', code: 'image_pull_failed' } })),
+    ).toEqual({ title: 'containerManager.job.imagePull.failed', body: 'notifications.server.jobs.code.imagePullFailed', params: {} })
   })
 })
