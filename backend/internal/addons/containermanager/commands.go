@@ -67,11 +67,11 @@ const (
 
 // manifestActions는 manifest의 조작 선언이다. 모두 관리자 전용이다.
 func manifestActions() []api.ActionDecl {
-	out := make([]api.ActionDecl, 0, len(commands)+8)
+	out := make([]api.ActionDecl, 0, len(commands)+len(containerCommands)+12)
 	for _, c := range commands {
 		out = append(out, api.ActionDecl{Name: c.Name, Admin: true, Confirm: c.Confirm})
 	}
-	return append(out,
+	out = append(out,
 		api.ActionDecl{Name: "create", Admin: true},
 		api.ActionDecl{Name: "save", Admin: true},
 		api.ActionDecl{Name: "delete", Admin: true, Confirm: true},
@@ -80,12 +80,20 @@ func manifestActions() []api.ActionDecl {
 		api.ActionDecl{Name: "check", Admin: true},
 		api.ActionDecl{Name: "ps", Admin: true},
 		api.ActionDecl{Name: "logs", Admin: true},
+		api.ActionDecl{Name: "refresh", Admin: true},
+		api.ActionDecl{Name: "container-logs", Admin: true},
+		api.ActionDecl{Name: "container-inspect", Admin: true},
+		api.ActionDecl{Name: "container-prune", Admin: true, Confirm: true},
 	)
+	for _, c := range containerCommands {
+		out = append(out, api.ActionDecl{Name: c.Name, Admin: true, Confirm: c.Confirm})
+	}
+	return out
 }
 
 // actions는 조작의 구현이다. 목록을 바꾸는 조작은 끝나면(실패해도) 목록 캐시를 비운다.
-func actions(cache *addons.SharedCache[api.ComposeProjectsResponse], poll time.Duration) map[string]addons.Action {
-	m := make(map[string]addons.Action, len(commands)+8)
+func actions(cache *addons.SharedCache[api.ComposeProjectsResponse], views containerViews, poll time.Duration) map[string]addons.Action {
+	m := make(map[string]addons.Action, len(commands)+len(containerCommands)+12)
 	for _, c := range commands {
 		m[c.Name] = addons.Action{Timeout: commandTimeout, Input: commandInputLimit, Query: startCommand(c, cache)}
 	}
@@ -97,6 +105,13 @@ func actions(cache *addons.SharedCache[api.ComposeProjectsResponse], poll time.D
 	m["check"] = addons.Action{Timeout: queryTimeout, Query: checkFile(poll)}
 	m["ps"] = addons.Action{Timeout: queryTimeout, Query: listContainers(poll)}
 	m["logs"] = addons.Action{Timeout: queryTimeout, Query: readLogs(poll)}
+	m["refresh"] = addons.Action{Timeout: commandTimeout, Run: refreshCache(views, cache)}
+	m["container-logs"] = addons.Action{Timeout: queryTimeout, Query: readContainerLogs(poll)}
+	m["container-inspect"] = addons.Action{Timeout: queryTimeout, Query: inspectContainer(poll)}
+	m["container-prune"] = addons.Action{Timeout: pruneTimeout, Query: pruneContainers(views, cache, poll)}
+	for _, c := range containerCommands {
+		m[c.Name] = addons.Action{Timeout: containerTimeout, Run: runContainer(c, views, cache, poll)}
+	}
 	return m
 }
 

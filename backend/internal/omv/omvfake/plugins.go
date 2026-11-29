@@ -19,9 +19,8 @@ import (
 //     설정 필드와 mntent·absdirpath·status(8.1.0부터)
 //   - Services.getStatus (admin): engined/rpc/services.inc. IServiceStatus 모듈마다 {name, title, enabled, running},
 //     {total, data}. title은 OMV가 번역한 문구다
-//   - Compose.doContainerCommand (admin): docker <command> <command2> <id>를 백그라운드 작업으로 돌리고
-//     상태 파일 이름을 돌려준다. 실제 OMV처럼 파라미터를 검사하지 않는다. 작업이 끝나면(Exec.isRunning)
-//     start·restart는 실행 중, stop은 정지로 바꾼다. 없는 컨테이너나 FailContainers는 실패한다
+//   - Compose.doContainerCommand와 컨테이너 보기의 RPC(getContainerList, getServicesList, getStats, doPrune,
+//     clearCacheFiles, admin): containers.go
 //   - System.shutdown·reboot·standby (admin): engined/rpc/system.inc. {delay: 0 이상 정수}(rpc.system.*)를
 //     받고 null을 돌려준다. 실제로는 아무것도 끄지 않는다(호출 기록만 남는다)
 //   - PowerMgmt.get (admin): engined/rpc/powermgmt.inc. conf.system.powermngmnt {cpufreqgovernor, powerbtn,
@@ -59,6 +58,10 @@ type Container struct {
 	Image  string `json:"image"`
 	Name   string `json:"name"`
 	Status string `json:"status"`
+	// Ports는 docker container ls의 Ports 문구다(컨테이너 보기의 getContainerList, containers.go).
+	Ports string `json:"-"`
+	// Networks는 쉼표로 이은 네트워크 이름이다. 비어 있으면 bridge다.
+	Networks string `json:"-"`
 }
 
 // ServiceStatus는 Services.getStatus의 data 한 행이다.
@@ -89,8 +92,12 @@ type PluginData struct {
 	FailApply bool
 	// FailContainers는 doContainerCommand가 실패하는 컨테이너 이름이다.
 	FailContainers []string
+	// FailStats면 Compose.getStats가 실패한다.
+	FailStats bool
 	// Missing은 설치되지 않은 것처럼 404("RPC service ... not found.")를 돌려줄 서비스다.
 	Missing []string
+	// MissingMethods는 옛 플러그인처럼 없는 메서드 오류(404)를 돌려줄 "서비스.메서드"다.
+	MissingMethods []string
 	// SharedFolders는 ShareMgmt.enumerateSharedFolders의 공유 폴더다(관리자 전용).
 	SharedFolders []SharedFolder
 	// StandbyMode는 OMV 전원 관리의 대기 방식이다(PowerMgmt.get의 standbymode).
@@ -133,11 +140,11 @@ func DefaultPluginData() PluginData {
 		Runtime:       "Docker",
 		RuntimeStatus: "running",
 		Containers: []Container{
-			{Image: "example/web:1.0", Name: "web", Status: "Up 3 days (healthy)"},
+			{Image: "example/web:1.0", Name: "web", Status: "Up 3 days (healthy)", Ports: "0.0.0.0:8081->80/tcp, :::8081->80/tcp"},
 			{Image: "example/db:16", Name: "db", Status: "Up 3 days"},
 			{Image: "example/cache:7", Name: "cache", Status: "Up 2 hours (Paused)"},
-			{Image: "example/app:dev", Name: "app", Status: "Restarting (1) 10 seconds ago"},
-			{Image: "example/worker:latest", Name: "worker", Status: "Up 5 minutes (unhealthy)"},
+			{Image: "example/app:dev", Name: "app", Status: "Restarting (1) 10 seconds ago", Ports: "0.0.0.0:7000-7002->7000-7002/tcp"},
+			{Image: "example/worker:latest", Name: "worker", Status: "Up 5 minutes (unhealthy)", Ports: "9000/tcp", Networks: "bridge,backend"},
 			{Image: "example/backup:latest", Name: "backup", Status: "Exited (0) 5 hours ago"},
 			{Image: "example/init:latest", Name: "init", Status: "Created"},
 			{Image: "example/broken:latest", Name: "broken", Status: "Exited (1) 2 hours ago"},
@@ -191,6 +198,9 @@ func (s *Server) handlePlugin(sess *session, service, method string, params json
 	if slices.Contains(d.Missing, service) {
 		return nil, errStatus(http.StatusNotFound, "RPC service '"+service+"' not found."), true
 	}
+	if slices.Contains(d.MissingMethods, service+"."+method) {
+		return nil, noMethod(service, method), true
+	}
 	adminOnly := func() *rpcError {
 		if !sess.admin {
 			return errStatus(http.StatusForbidden, "Invalid context role.")
@@ -212,6 +222,9 @@ func (s *Server) handlePlugin(sess *session, service, method string, params json
 		}
 	}
 	if service == "Compose" {
+		if res, rerr, ok := s.handleContainers(sess, method, params); ok {
+			return res, rerr, true
+		}
 		if res, rerr, ok := s.handleCompose(sess, method, params); ok {
 			return res, rerr, true
 		}
@@ -270,11 +283,6 @@ func (s *Server) handlePlugin(sess *session, service, method string, params json
 			return nil, e, true
 		}
 		return s.sharedFolders(d.SharedFolders), nil, true
-	case "Compose.doContainerCommand":
-		if e := adminOnly(); e != nil {
-			return nil, e, true
-		}
-		return s.containerCommand(params), nil, true
 	case "System.shutdown", "System.reboot", "System.standby":
 		if e := adminOnly(); e != nil {
 			return nil, e, true
@@ -314,32 +322,6 @@ func (s *Server) handlePlugin(sess *session, service, method string, params json
 		return modes, nil, true
 	}
 	return nil, nil, false
-}
-
-// containerCommand는 doContainerCommand의 백그라운드 작업을 등록한다. s.mu를 쥔 채로 부른다.
-func (s *Server) containerCommand(params json.RawMessage) string {
-	var p struct {
-		Command string `json:"command"`
-		ID      string `json:"id"`
-	}
-	json.Unmarshal(params, &p)
-	i := slices.IndexFunc(s.plugin.Containers, func(c Container) bool { return c.Name == p.ID })
-	status := map[string]string{
-		"start":   "Up Less than a second",
-		"restart": "Up Less than a second",
-		"stop":    "Exited (0) Less than a second ago",
-	}[p.Command]
-	if i < 0 || status == "" || slices.Contains(s.plugin.FailContainers, p.ID) {
-		return s.startBg("docker "+p.Command+" "+p.ID+": Error response from daemon: fake failure", nil)
-	}
-	return s.startBg("", func() {
-		// SetPluginData가 넘긴 슬라이스를 바꾸지 않게 복사한다. 그사이 목록이 바뀌었을 수 있으므로 다시 찾는다.
-		list := slices.Clone(s.plugin.Containers)
-		if j := slices.IndexFunc(list, func(c Container) bool { return c.Name == p.ID }); j >= 0 {
-			list[j].Status = status
-		}
-		s.plugin.Containers = list
-	})
 }
 
 func privileges(list []Privilege) []any {

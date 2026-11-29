@@ -79,6 +79,8 @@ type ComposeConfig struct {
 	NoFolder bool
 	// Fail은 명령이 실패하는 프로젝트 이름이다.
 	Fail []string
+	// overrides는 컨테이너 이름 → 컨테이너 하나만 바꾼 상태다(containers.go). 프로젝트 명령이 끝나면 지운다.
+	overrides map[string]containerOverride
 }
 
 // ComposeNoFolderMessage는 공유 폴더가 없을 때의 문구다(OMV 소스와 같다, gettext 원문).
@@ -188,7 +190,7 @@ func (s *Server) handleCompose(sess *session, method string, params json.RawMess
 		}
 		data := []map[string]any{}
 		for _, f := range c.Files {
-			data = append(data, composeRow(f))
+			data = append(data, c.composeRow(f))
 		}
 		return map[string]any{"total": len(data), "data": data}, nil, true
 	case "getFile":
@@ -363,8 +365,8 @@ func servicesOf(f ComposeFile) []ComposeService {
 	return out
 }
 
-// composeRow는 getFileList의 한 행이다.
-func composeRow(f ComposeFile) map[string]any {
+// composeRow는 getFileList의 한 행이다. 컨테이너 하나만 바꾼 상태(overrides)를 반영한다.
+func (c *ComposeConfig) composeRow(f ComposeFile) map[string]any {
 	var images, names, uptimes, ports []string
 	running, exited, down := 0, 0, 0
 	services := servicesOf(f)
@@ -375,12 +377,19 @@ func composeRow(f ComposeFile) map[string]any {
 		if f.State == "" || sv.Optional {
 			continue
 		}
-		if f.State == "running" {
+		status := f.Status
+		if ov, ok := c.overrides[composeContainerName(f, sv)]; ok {
+			if ov.Removed {
+				continue
+			}
+			status = ov.Status
+		}
+		if st := stateOf(status); st == "running" || st == "paused" || st == "restarting" {
 			running++
 		} else {
 			exited++
 		}
-		images, names, uptimes = append(images, sv.Image), append(names, sv.Name), append(uptimes, f.Status)
+		images, names, uptimes = append(images, sv.Image), append(names, sv.Name), append(uptimes, status)
 		for _, p := range sv.Ports {
 			port := ""
 			if p.Target > 0 && p.Published > 0 {
@@ -466,6 +475,7 @@ func (s *Server) composeCommand(method string, params json.RawMessage) (any, *rp
 			after = append(after, func() {
 				if j, e := s.compose.index(uuid); e == nil {
 					s.compose.Files = slices.Clone(s.compose.Files)
+					s.compose.clearOverrides(s.compose.Files[j])
 					s.compose.Files[j].State, s.compose.Files[j].Status = state[0], state[1]
 				}
 			})

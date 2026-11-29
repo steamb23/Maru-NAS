@@ -1,11 +1,12 @@
 // Package containermanager는 컨테이너 관리자 애드온이다. openmediavault-compose 플러그인(omv-extras)의 Files 탭이 하는
 // 일을 대시보드에서 한다: compose 파일 목록과 내용 읽기, 저장·만들기·지우기, 파일에서 다시 읽기, global.env 편집,
 // compose 명령(up, down, pull, restart 등)을 서버 백그라운드 작업(internal/jobs의 compose 종류)으로 실행하기,
-// 파일 검사·컨테이너 목록·로그 읽기.
+// 파일 검사·컨테이너 목록·로그 읽기. 컨테이너 보기(containers.go)는 모든 컨테이너의 목록·CPU·메모리와 컨테이너 하나의
+// 시작·정지·다시 시작·일시 정지·재개·삭제, 로그, 상세 정보(docker inspect), 정지된 컨테이너 모두 지우기를 한다.
 //
 // 모든 것을 compose 플러그인의 RPC로 하며 Docker·Podman 소켓이나 compose 폴더의 파일을 직접 읽거나 쓰지 않는다
-// (OMV가 설정 DB를 기준으로 파일을 다시 만든다). 컨테이너·이미지·네트워크·볼륨 보기는 다음 단계에서 이 애드온에
-// 더한다(.claude/docs/roadmap.md의 "컨테이너 관리자").
+// (OMV가 설정 DB를 기준으로 파일을 다시 만든다). 이미지·네트워크·볼륨 보기는 다음 단계에서 이 애드온에 더한다
+// (.claude/docs/roadmap.md의 "컨테이너 관리자").
 package containermanager
 
 import (
@@ -46,14 +47,23 @@ var Manifest = api.Manifest{
 		// Compose.get은 목록을 받지 못했을 때 공유 폴더가 정해져 있는지만 본다(응답의 다른 값은 쓰지 않는다).
 		// Exec.getOutput·isRunning은 결과를 바로 읽는 조작과 compose 작업 감시자(omvjob)가 부른다. Config.isDirty와
 		// Config.applyChangesBg는 지우기·전역 환경 변수 저장이 남긴 적용 대기를 배포한다(files.go의 applyCompose).
-		Read: []string{"Compose.get", "Compose.getFileList", "Compose.getFile", "Compose.getGlobalEnv", "Config.isDirty", "Exec.getOutput", "Exec.isRunning"},
-		// doCommand·doCommandList는 파라미터로 셸 명령을 만든다. 데이터만 읽는 검사·목록·로그도 쓰기로 선언해 조작으로만 부른다.
-		Write: []string{"Compose.doCommand", "Compose.doCommandList", "Compose.setFile", "Compose.deleteFile", "Compose.importChanges", "Compose.setGlobalEnv", "Config.applyChangesBg"},
+		// getContainerList·getServicesList·getStats는 컨테이너 보기, Services.getStatus는 목록이 비었을 때 Docker가 도는지 본다.
+		Read: []string{
+			"Compose.get", "Compose.getFileList", "Compose.getFile", "Compose.getGlobalEnv", "Config.isDirty", "Exec.getOutput", "Exec.isRunning",
+			"Compose.getContainerList", "Compose.getServicesList", "Compose.getStats", "Services.getStatus",
+		},
+		// doCommand·doCommandList·doContainerCommand는 파라미터로 셸 명령을 만든다. 데이터만 읽는 검사·목록·로그·상세 정보도
+		// 쓰기로 선언해 조작으로만 부른다. clearCacheFiles는 목록 캐시 파일을 지운다.
+		Write: []string{
+			"Compose.doCommand", "Compose.doCommandList", "Compose.setFile", "Compose.deleteFile", "Compose.importChanges", "Compose.setGlobalEnv", "Config.applyChangesBg",
+			"Compose.doContainerCommand", "Compose.doPrune", "Compose.clearCacheFiles",
+		},
 	},
 	Actions: manifestActions(),
 }
 
-// 목록은 OMV가 프로젝트마다 docker compose ps를 실행해 만들므로 탭·창마다 부르지 않게 cacheTTL 동안 세션 사이에 함께 쓴다.
+// 목록은 OMV가 프로젝트마다 docker compose ps를 실행해 만들므로 탭·창마다 부르지 않게 cacheTTL 동안 세션 사이에 함께 쓴다
+// (컨테이너 목록·통계도 같다).
 // 파일 내용과 global.env는 비밀 값이 들어 있을 수 있어 캐시하지 않는다.
 const (
 	cacheTTL     = 5 * time.Second
@@ -73,6 +83,7 @@ func New() addons.Addon { return NewPoll(addons.BgPollInterval) }
 // NewPoll은 결과를 바로 읽는 조작(검사, 목록, 로그)이 OMV 백그라운드 작업을 poll마다 묻는 애드온이다(테스트가 줄인다).
 func NewPoll(poll time.Duration) addons.Addon {
 	cache := addons.NewSharedCache[api.ComposeProjectsResponse](cacheTTL, fetchTimeout)
+	views := newContainerViews()
 	return addons.Addon{
 		Manifest:  Manifest,
 		Providers: []addons.Provider{provider{}},
@@ -82,12 +93,20 @@ func NewPoll(poll time.Duration) addons.Addon {
 				return readFile(ctx, req.RPC, req.Query.Get("file"))
 			case req.Query.Get("view") == "global-env":
 				return readGlobalEnv(ctx, req.RPC)
+			case req.Query.Get("view") == "containers":
+				return views.list.Get(ctx, req.Refresh, func(ctx context.Context) (api.ComposeContainersResponse, error) {
+					return readContainers(ctx, req.RPC)
+				})
+			case req.Query.Get("view") == "container-stats":
+				return views.stats.Get(ctx, req.Refresh, func(ctx context.Context) (api.ComposeContainerStatsResponse, error) {
+					return readStats(ctx, req.RPC)
+				})
 			}
 			return cache.Get(ctx, req.Refresh, func(ctx context.Context) (api.ComposeProjectsResponse, error) {
 				return readList(ctx, req.RPC)
 			})
 		},
-		Actions: actions(cache, poll),
+		Actions: actions(cache, views, poll),
 	}
 }
 

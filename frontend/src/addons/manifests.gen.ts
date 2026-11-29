@@ -422,7 +422,11 @@ export const MANIFESTS = {
         "Compose.getGlobalEnv",
         "Config.isDirty",
         "Exec.getOutput",
-        "Exec.isRunning"
+        "Exec.isRunning",
+        "Compose.getContainerList",
+        "Compose.getServicesList",
+        "Compose.getStats",
+        "Services.getStatus"
       ],
       "write": [
         "Compose.doCommand",
@@ -431,7 +435,10 @@ export const MANIFESTS = {
         "Compose.deleteFile",
         "Compose.importChanges",
         "Compose.setGlobalEnv",
-        "Config.applyChangesBg"
+        "Config.applyChangesBg",
+        "Compose.doContainerCommand",
+        "Compose.doPrune",
+        "Compose.clearCacheFiles"
       ]
     },
     "actions": [
@@ -512,6 +519,50 @@ export const MANIFESTS = {
       {
         "name": "logs",
         "admin": true
+      },
+      {
+        "name": "refresh",
+        "admin": true
+      },
+      {
+        "name": "container-logs",
+        "admin": true
+      },
+      {
+        "name": "container-inspect",
+        "admin": true
+      },
+      {
+        "name": "container-prune",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "container-start",
+        "admin": true
+      },
+      {
+        "name": "container-stop",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "container-restart",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "container-pause",
+        "admin": true
+      },
+      {
+        "name": "container-unpause",
+        "admin": true
+      },
+      {
+        "name": "container-remove",
+        "admin": true,
+        "confirm": true
       }
     ]
   },

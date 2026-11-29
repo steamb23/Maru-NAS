@@ -1182,6 +1182,10 @@ export interface ComposePort {
    * Addresses는 포트를 연 호스트 주소다(0.0.0.0, ::, 127.0.0.1 등). 모르면 비어 있다.
    */
   addresses: string[];
+  /**
+   * Count는 포트 범위(8000-8010)의 포트 수다. 포트 하나면 0이다(컨테이너 보기만 채운다).
+   */
+  count?: number /* int */;
 }
 /**
  * ComposeFileResponse는 GET /api/addons/container-manager?file=<uuid>의 응답이다(compose 파일 하나의 내용).
@@ -1263,6 +1267,164 @@ export interface ComposeOutput {
    * Truncated는 출력이 상한을 넘어 뒤를 버렸는지다.
    */
   truncated: boolean;
+}
+/**
+ * ComposeContainersResponse는 GET /api/addons/container-manager?view=containers의 응답이다(컨테이너 보기). OMV
+ * compose 프로젝트 밖에서 만든 컨테이너(docker run 등)도 들어 있다.
+ */
+export interface ComposeContainersResponse extends AddonSources {
+  /**
+   * RuntimeStopped는 목록이 비었고 Docker(compose 플러그인이 Podman을 쓰면 Podman) 서비스가 돌지 않는다는 뜻이다.
+   * 컨테이너가 하나라도 있으면 확인하지 않으므로 false다.
+   */
+  runtimeStopped: boolean;
+  /**
+   * LinkHost는 포트 링크에 쓸 호스트다(ComposeProjectsResponse.LinkHost와 같다).
+   */
+  linkHost?: string;
+  /**
+   * Containers는 이름 순서다.
+   */
+  containers: ComposeContainerInfo[];
+}
+/**
+ * ComposeContainerInfo는 컨테이너 하나다(Compose.getContainerList의 한 행에 getServicesList의 프로젝트·서비스를 더함).
+ */
+export interface ComposeContainerInfo {
+  /**
+   * ID는 컨테이너 id 전체다.
+   */
+  id: string;
+  name: string;
+  image: string;
+  /**
+   * State는 docker가 준 상태다(docker container ls의 State).
+   */
+  state: 'running' | 'paused' | 'restarting' | 'exited' | 'created' | 'dead' | 'removing' | 'unknown';
+  /**
+   * Health는 헬스체크 결과다(Status 문구에서 읽음). 헬스체크가 없으면 없다.
+   */
+  health?: 'healthy' | 'unhealthy' | 'starting';
+  /**
+   * Status는 docker가 준 상태 문구 원문이다(Up 3 days (healthy) 등, 영어).
+   */
+  status: string;
+  /**
+   * Project·Service는 OMV compose 프로젝트의 컨테이너일 때만 있다. Project는 compose 프로젝트 이름(OMV compose 파일
+   * 이름)이다.
+   */
+  project?: string;
+  service?: string;
+  /**
+   * Ports는 컨테이너가 여는 포트다(ComposeProject.Ports와 같은 방식으로 묶는다).
+   */
+  ports: ComposePort[];
+  /**
+   * Networks는 컨테이너가 붙은 네트워크 이름이다(host 네트워크면 host).
+   */
+  networks: string[];
+}
+/**
+ * ComposeContainerStatsResponse는 GET /api/addons/container-manager?view=container-stats의 응답이다(docker stats
+ * --no-stream). 실행 중인 컨테이너만 들어 있다. OMV가 compose 설정의 캐시 시간(기본 60초) 동안 같은 값을 준다.
+ */
+export interface ComposeContainerStatsResponse extends AddonSources {
+  stats: ComposeContainerStats[];
+}
+/**
+ * ComposeContainerStats는 컨테이너 하나의 자원 사용량이다. 바이트 값은 docker가 준 단위 값을 OMV가 바꾼 것이라 근삿값이다.
+ */
+export interface ComposeContainerStats {
+  name: string;
+  /**
+   * CPU는 CPU 사용률(%)이다. 코어 여럿을 쓰면 100을 넘는다.
+   */
+  cpu: number /* float64 */;
+  memoryUsed: number /* int64 */;
+  memoryLimit: number /* int64 */;
+  /**
+   * NetIn·NetOut·BlockIn·BlockOut은 컨테이너가 시작한 뒤의 누적 값이다.
+   */
+  netIn: number /* int64 */;
+  netOut: number /* int64 */;
+  blockIn: number /* int64 */;
+  blockOut: number /* int64 */;
+  pids: number /* int */;
+}
+/**
+ * ComposeContainerDetail은 상세 정보(container-inspect) 조작의 결과다(docker inspect). 환경 변수 값이 들어 있으므로 서버는
+ * 기록·캐시하지 않는다.
+ */
+export interface ComposeContainerDetail {
+  /**
+   * Parsed는 원문을 읽어 아래 칸을 채웠는지다. false면 Raw만 있다.
+   */
+  parsed: boolean;
+  id: string;
+  name: string;
+  image: string;
+  imageId: string;
+  /**
+   * Created·StartedAt·FinishedAt은 RFC 3339 시각이다. 없거나 아직 아니면 비어 있다.
+   */
+  created?: string;
+  startedAt?: string;
+  finishedAt?: string;
+  state: string;
+  health?: string;
+  exitCode: number /* int */;
+  /**
+   * RestartCount는 docker가 재시작 정책으로 다시 시작한 횟수다.
+   */
+  restartCount: number /* int */;
+  restartPolicy: string;
+  /**
+   * Command는 실행한 명령과 인자를 공백으로 이은 것이다.
+   */
+  command: string;
+  ports: ComposePort[];
+  mounts: ComposeMount[];
+  networks: ComposeNetworkLink[];
+  env: ComposeKeyValue[];
+  labels: ComposeKeyValue[];
+  /**
+   * Raw는 docker inspect 원문(JSON)이다.
+   */
+  raw: string;
+}
+/**
+ * ComposeMount는 컨테이너의 마운트 하나다(docker inspect의 Mounts).
+ */
+export interface ComposeMount {
+  /**
+   * Type은 bind, volume, tmpfs 등이다.
+   */
+  type: string;
+  /**
+   * Source는 호스트 경로다. 이름 있는 볼륨이면 Name도 있다.
+   */
+  source: string;
+  name?: string;
+  destination: string;
+  readOnly: boolean;
+}
+/**
+ * ComposeNetworkLink는 컨테이너가 붙은 네트워크 하나다.
+ */
+export interface ComposeNetworkLink {
+  name: string;
+  /**
+   * IPAddress·IPv6Address는 그 네트워크에서 받은 주소다. 없으면 비어 있다(host 네트워크 등).
+   */
+  ipAddress?: string;
+  ipv6Address?: string;
+}
+/**
+ * ComposeKeyValue는 환경 변수·라벨 하나다.
+ */
+export interface ComposeKeyValue {
+  name: string;
+  value: string;
 }
 
 //////////

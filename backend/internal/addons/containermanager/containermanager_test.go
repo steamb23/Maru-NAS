@@ -161,7 +161,7 @@ func TestValidUUID(t *testing.T) {
 
 // 조작마다 입력 상한이 정해져 있고, 명령은 프론트의 명령 표와 같은 이름이다(프론트는 tsc로 jobs.ts의 키를 검사한다).
 func TestActionsMatchManifest(t *testing.T) {
-	acts := actions(nil, time.Millisecond)
+	acts := actions(nil, newContainerViews(), time.Millisecond)
 	if len(acts) != len(Manifest.Actions) {
 		t.Fatalf("actions = %d, manifest = %d", len(acts), len(Manifest.Actions))
 	}
@@ -177,7 +177,7 @@ func TestActionsMatchManifest(t *testing.T) {
 			t.Errorf("%s takes no input", name)
 		}
 	}
-	for _, name := range []string{"delete", "import", "check", "logs", "ps"} {
+	for _, name := range []string{"delete", "import", "check", "logs", "ps", "refresh", "container-logs", "container-inspect", "container-prune", "container-stop"} {
 		if acts[name].Input != 0 {
 			t.Errorf("%s takes input", name)
 		}
