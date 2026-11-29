@@ -5,7 +5,7 @@ import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useMemo, useRef,
 import { useTranslation } from 'react-i18next'
 import type { Job, Notice, NoticeAction } from '../api/types.gen'
 import { formatUptime } from '../addons/common/format'
-import { stepProgress } from '../addons/container-manager/jobs'
+import { isManagerJob, stepProgress } from '../addons/container-manager/jobs'
 import { elapsedSeconds } from '../addons/common/jobOutput'
 import { jobHeading } from '../addons/packages/packages'
 import { useLanguage } from '../i18n'
@@ -28,7 +28,7 @@ const close = () => useNotificationStore.getState().setCenterOpen(false)
 
 // taskAction은 백그라운드 작업의 "열기"다(그 작업을 시작한 앱을 그 작업으로 연다).
 function taskAction(job: Job): NoticeAction {
-  return { kind: 'app', app: job.kind === 'compose' ? 'container-manager' : 'packages' }
+  return { kind: 'app', app: isManagerJob(job) ? 'container-manager' : 'packages' }
 }
 
 // onAction은 알림의 동작을 실행한다. 데스크톱 크기가 필요해 Desktop이 넘긴다. job은 작업 결과의 작업 id다.
@@ -40,11 +40,11 @@ export function NotificationCenter({ onAction }: { onAction: (action: NoticeActi
   const fresh = useNotificationStore((s) => s.fresh)
   const tasks = useNotificationStore((s) => s.tasks)
   // 백그라운드 작업은 그 작업을 보이는 창이 닫혀 있을 때만 보인다(창이 열려 있으면 창이 진행을 보인다). apt 작업은
-  // 시스템 업데이트 창, compose 작업은 컨테이너 관리자 창이다.
+  // 시스템 업데이트 창, compose·이미지 받기 작업은 컨테이너 관리자 창이다.
   const packagesOpen = useWindowStore((s) => s.windows.some((w) => w.appId === 'packages'))
   const composeOpen = useWindowStore((s) => s.windows.some((w) => w.appId === 'container-manager'))
   const shownTasks = useMemo(
-    () => tasks.filter((j) => (j.kind === 'compose' ? !composeOpen : !packagesOpen)),
+    () => tasks.filter((j) => (isManagerJob(j) ? !composeOpen : !packagesOpen)),
     [tasks, composeOpen, packagesOpen],
   )
   const ctx = useNoticeActionContext()
@@ -281,7 +281,7 @@ function TaskCard({ job, now, onOpen }: { job: Job; now: number; onOpen: () => v
         name={
           job.waiting
             ? 'dialog-information-symbolic'
-            : job.kind === 'compose'
+            : isManagerJob(job)
               ? 'package-x-generic-symbolic'
               : 'software-update-available-symbolic'
         }

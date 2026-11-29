@@ -295,6 +295,49 @@ func TestWatchFailures(t *testing.T) {
 	}
 }
 
+// 이미지 받기는 OMV가 "Failed to pull: <참조>"로 알린 실패를 받기 실패(ExecFailPrefixes)로 본다.
+func TestWatchImagePull(t *testing.T) {
+	cases := map[string]struct {
+		ref   string
+		state string
+		code  string
+		out   string
+	}{
+		"pulled":      {"example/web:1.0", api.JobSucceeded, "", "Status: Image is up to date for example/web:1.0"},
+		"pull failed": {"example/missing:1.0", api.JobFailed, api.JobCodeImagePullFailed, "manifest for example/missing:1.0 not found"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			admin := e.login(t, "admin")
+			e.pool.add(admin)
+			params, _ := json.Marshal(map[string]string{"command": "pull", "id": c.ref})
+			h, err := e.r.Start(context.Background(), jobs.KindImagePull, jobs.Launch{RPC: admin.RPC, Params: params, Prefer: admin.Key})
+			if err != nil {
+				t.Fatal(err)
+			}
+			job := jobs.WatchJob{ID: "20261130-101500-1a2b3c4d", Kind: jobs.KindImagePull, Handle: h, StartedAt: time.Now(), Prefer: admin.Key}
+			s := newSink()
+			out := e.watch(t, job, s)
+			if out.State != c.state || out.Code != c.code {
+				t.Errorf("outcome = %+v", out)
+			}
+			if !strings.Contains(s.text(), c.out) {
+				t.Errorf("output = %q", s.text())
+			}
+			var sent bool
+			for _, call := range e.fake.Calls() {
+				if call.Service == "Compose" && call.Method == "doDockerImageCmd" {
+					sent = string(call.Params) == string(params)
+				}
+			}
+			if !sent {
+				t.Error("doDockerImageCmd was not called with the step params")
+			}
+		})
+	}
+}
+
 func TestWatchTransientErrors(t *testing.T) {
 	e := newEnv(t)
 	admin := e.login(t, "admin")

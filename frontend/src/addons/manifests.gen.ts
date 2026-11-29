@@ -438,7 +438,8 @@ export const MANIFESTS = {
         "Config.applyChangesBg",
         "Compose.doContainerCommand",
         "Compose.doPrune",
-        "Compose.clearCacheFiles"
+        "Compose.clearCacheFiles",
+        "Compose.doDockerImageCmd"
       ]
     },
     "actions": [

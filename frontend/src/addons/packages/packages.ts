@@ -2,7 +2,7 @@
 import type { ParseKeys } from 'i18next'
 import type { Job, JobsResponse, PackageUpdate } from '../../api/types.gen'
 import type { ActionErrorCode } from '../common/actionState'
-import { composeJobHeading } from '../container-manager/jobs'
+import { type ManagerKind, composeJobHeading } from '../container-manager/jobs'
 
 // OMV 워크벤치의 업데이트 관리 라우트(8.0부터 같다).
 export const UPDATE_SETTINGS_ROUTE = 'system/updatemgmt/settings/software'
@@ -17,8 +17,9 @@ export function totalSize(pkgs: readonly PackageUpdate[]): number {
   return pkgs.reduce((sum, p) => sum + p.size, 0)
 }
 
-// JobKind는 시스템 업데이트 창이 다루는 작업 종류다. compose(컨테이너 관리자)는 같은 작업 칸을 쓰지만 이 창의 작업이 아니다.
-export type JobKind = Exclude<Job['kind'], 'compose'>
+// JobKind는 시스템 업데이트 창이 다루는 작업 종류다. 컨테이너 관리자의 작업(compose, image-pull)은 같은 작업 칸을 쓰지만
+// 이 창의 작업이 아니다.
+export type JobKind = Exclude<Job['kind'], ManagerKind>
 export type JobCode = NonNullable<Job['code']>
 
 const APT_KINDS: readonly string[] = ['apt-update', 'apt-upgrade'] satisfies JobKind[]

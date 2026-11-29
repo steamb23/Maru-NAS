@@ -8,6 +8,8 @@ const (
 	JobAptUpgrade = "apt-upgrade"
 	// JobCompose는 컨테이너 관리자의 compose 명령이다(프로젝트마다 OMV Compose.doCommand). Job.Command가 명령이다.
 	JobCompose = "compose"
+	// JobImagePull은 컨테이너 관리자의 이미지 받기다(이미지마다 OMV Compose.doDockerImageCmd의 pull).
+	JobImagePull = "image-pull"
 )
 
 // 작업 상태. Job.State에 들어간다.
@@ -37,6 +39,8 @@ const (
 	JobCodeComposeFailed = "compose_failed"
 	// JobCodeStartFailed는 단계를 시작하지 못했다는 뜻이다(OMV가 거절함. 이유는 로그에만 있다).
 	JobCodeStartFailed = "start_failed"
+	// JobCodeImagePullFailed는 받지 못한 이미지가 있다는 뜻이다(docker image pull 실패, 출력에 이유가 있을 수 있다).
+	JobCodeImagePullFailed = "image_pull_failed"
 )
 
 // 작업 단계 상태. JobStep.State에 들어간다.
@@ -49,9 +53,9 @@ const (
 // Job은 서버 백그라운드 작업 하나다(진행 중이거나 끝난 결과).
 type Job struct {
 	ID    string `json:"id"`
-	Kind  string `json:"kind" tstype:"'apt-update' | 'apt-upgrade' | 'compose'"`
+	Kind  string `json:"kind" tstype:"'apt-update' | 'apt-upgrade' | 'compose' | 'image-pull'"`
 	State string `json:"state" tstype:"'running' | 'succeeded' | 'failed' | 'unknown'"`
-	Code  string `json:"code,omitempty" tstype:"'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout' | 'compose_failed' | 'start_failed'"`
+	Code  string `json:"code,omitempty" tstype:"'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout' | 'compose_failed' | 'start_failed' | 'image_pull_failed'"`
 	// Command는 작업 종류 안의 명령이다(compose의 up, pull 등). 종류에 명령이 없으면 빠진다.
 	Command string `json:"command,omitempty"`
 	// Owner는 작업을 시작한 사용자다. Mine은 그 사용자가 이 세션의 사용자인지다.
@@ -82,7 +86,7 @@ type JobStep struct {
 	// Label은 단계 이름이다(compose 프로젝트 이름).
 	Label string `json:"label"`
 	State string `json:"state" tstype:"'pending' | 'running' | 'succeeded' | 'failed' | 'unknown' | 'skipped'"`
-	Code  string `json:"code,omitempty" tstype:"'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout' | 'compose_failed' | 'start_failed'"`
+	Code  string `json:"code,omitempty" tstype:"'apt_failed' | 'apt_core_removal' | 'job_failed' | 'job_lost' | 'job_reboot' | 'job_timeout' | 'compose_failed' | 'start_failed' | 'image_pull_failed'"`
 	// ExitCode는 명령의 종료 코드다(실패한 compose 명령만).
 	ExitCode *int `json:"exitCode,omitempty"`
 	// StartedAt·EndedAt은 RFC 3339다. 시작하지 않았으면 빠진다.

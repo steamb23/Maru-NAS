@@ -172,9 +172,14 @@
           "jobReboot": "The system restarted while the task was running.",
           "jobTimeout": "The task didn't finish for too long. Check it in the OMV Workbench.",
           "composeFailed": "A command ended with an error in some projects. Check the output for the reason.",
-          "startFailed": "OMV did not start the command. Try again in a moment."
+          "startFailed": "OMV did not start the command. Try again in a moment.",
+          "imagePullFailed": "Some images couldn't be pulled. Check the output for the reason."
         },
         "compose": {
+          "succeeded": "{{names}}",
+          "failed": "Failed: {{names}} ({{count}} in total)"
+        },
+        "imagePull": {
           "succeeded": "{{names}}",
           "failed": "Failed: {{names}} ({{count}} in total)"
         }
@@ -2150,7 +2155,17 @@
       "close": "Close",
       "started": "Started {{start}} · {{owner}} · {{elapsed}}",
       "ended": "Finished {{end}} · started by {{owner}} · took {{elapsed}}",
-      "background": "The task keeps running on the server if you close the window. You'll get a notification when it finishes."
+      "background": "The task keeps running on the server if you close the window. You'll get a notification when it finishes.",
+      "imagePull": {
+        "running": "Pulling images",
+        "succeeded": "Images pulled",
+        "failed": "Some images were not pulled",
+        "unknown": "Result of pulling images is unknown",
+        "failedNames_one": "Couldn't pull {{names}}. Check the errors in the output.",
+        "failedNames_other": "Couldn't pull {{names}}. Check the errors in the output."
+      },
+      "images_one": "{{count}} image",
+      "images_other": "{{count}} images"
     },
     "nav": {
       "label": "Sections",

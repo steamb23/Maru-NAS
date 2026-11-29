@@ -27,10 +27,10 @@ import { ProjectsPage } from './ProjectsPage'
 import { VolumesPage } from './VolumesPage'
 import { deleteProject, importProject, pruneContainers, refreshCaches, startCommand } from './api'
 import { type ContainerCommand, type ContainerSort, DEFAULT_CONTAINER_SORT, countUp, pruneResult } from './containers'
-import type { ComposeCommand } from './jobs'
+import { type ComposeCommand, managerJobs, pickManagerJob } from './jobs'
 import { COMMAND_LABELS, CONFIRMS, CONTAINER_COMMAND_LABELS, CONTAINER_CONFIRMS, type StartError } from './labels'
 import { useContainerManagerNav } from './nav'
-import { DEFAULT_PROJECT_SORT, type ProjectSort, WORKBENCH_FILES_ROUTE, composeJobs, pickComposeJob } from './projects'
+import { DEFAULT_PROJECT_SORT, type ProjectSort, WORKBENCH_FILES_ROUTE } from './projects'
 import { type SectionInfo, type SectionKind, type SectionPageProps, type SectionTarget } from './section'
 import { useContainerList, useContainerOps, useContainerStats } from './useContainers'
 import { useProjects } from './useProjects'
@@ -70,7 +70,8 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
   const dialogs = useDialogs()
   const projects = useProjects(active)
   const jobsData = useJobs(active)
-  const { current, other } = composeJobs(jobsData.jobs)
+  // current는 이 창의 작업(compose 명령, 이미지 받기), other는 다른 앱의 작업이다.
+  const { current, other } = managerJobs(jobsData.jobs)
   const workbench = useCapabilitiesStore((s) => Boolean(s.caps?.workbenchUrl))
 
   // 알림의 출력 보기·백그라운드 작업의 열기는 작업 보기로, 컨테이너 앱의 연결 단추는 컨테이너 보기로 연다.
@@ -111,7 +112,7 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
       setShowJob(true)
     }
   }
-  const job = pickComposeJob(jobsData.jobs, jobId)
+  const job = pickManagerJob(jobsData.jobs, jobId)
   const pending = started !== null && job?.id !== started
   if (started !== null && job?.id === started) setStarted(null)
 

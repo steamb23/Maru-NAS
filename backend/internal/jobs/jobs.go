@@ -32,6 +32,7 @@ const (
 	KindAptUpdate  Kind = api.JobAptUpdate
 	KindAptUpgrade Kind = api.JobAptUpgrade
 	KindCompose    Kind = api.JobCompose
+	KindImagePull  Kind = api.JobImagePull
 )
 
 // OMVMethod는 작업을 시작하는 OMV RPC다.
@@ -51,6 +52,9 @@ type KindSpec struct {
 	// ExecFailCode는 OMV가 작업의 명령 실행 실패("Failed to execute command")를 알렸을 때의 결과 코드다.
 	// 비어 있으면 api.JobCodeFailed다.
 	ExecFailCode string
+	// ExecFailPrefixes는 ExecFailCode로 볼 OMV 오류 문구의 앞부분이다("Failed to execute command" 밖에). 메서드가 명령
+	// 실패를 자기 문구로 알릴 때 쓴다. OMV가 문구를 번역해 맞지 않으면 모르는 오류(api.JobCodeFailed)가 된다.
+	ExecFailPrefixes []string
 	// FailMarker가 있으면 단계가 끝났을 때 그 단계 출력의 끝에서 이 패턴을 찾아 실패로 본다. 첫 묶음은 종료 코드다.
 	// OMV 백그라운드 작업은 성공으로 끝나고 명령의 실패를 출력으로만 알리는 메서드(Compose.doCommand)에 쓴다.
 	FailMarker *regexp.Regexp
@@ -70,7 +74,15 @@ var Kinds = map[Kind]KindSpec{
 	// compose 명령은 프로젝트마다 Compose.doCommand 단계 하나다. 이미지 받기·빌드는 오래 걸릴 수 있다.
 	KindCompose: {Addon: "container-manager", OMV: OMVMethod{"Compose", "doCommand"}, MaxRun: 2 * time.Hour,
 		FailMarker: ComposeFailMarker, FailCode: api.JobCodeComposeFailed},
+	// 이미지 받기는 이미지마다 Compose.doDockerImageCmd(pull) 단계 하나다. 받지 못하면 OMV가 "Failed to pull: <참조>"로
+	// 알린다(옛 플러그인은 명령 실행 실패 문구).
+	KindImagePull: {Addon: "container-manager", OMV: OMVMethod{"Compose", "doDockerImageCmd"}, MaxRun: 2 * time.Hour,
+		ExecFailCode: api.JobCodeImagePullFailed, ExecFailPrefixes: []string{ImagePullFailPrefix}},
 }
+
+// ImagePullFailPrefix는 Compose.doDockerImageCmd가 받지 못한 이미지를 알리는 오류 문구의 앞부분이다
+// (compose.inc: gettext("Failed to pull: %s")).
+const ImagePullFailPrefix = "Failed to pull: "
 
 // 단계 상태. Step.State에 들어간다. 끝난 상태는 api.JobSucceeded·JobFailed·JobUnknown과 같다.
 const (

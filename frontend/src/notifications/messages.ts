@@ -2,7 +2,7 @@
 // DOM에 의존하지 않아 node 환경에서 테스트한다.
 import type { ParseKeys } from 'i18next'
 import { type Notice, type NoticeAction, NoticePowerSchedule } from '../api/types.gen'
-import { composeJobHeading } from '../addons/container-manager/jobs'
+import { type ManagerKind, composeJobHeading } from '../addons/container-manager/jobs'
 import type { IconName } from '../icons/resolver'
 import type { ClientEvent, ClientEventCode, NoticeLevel } from './model'
 
@@ -94,8 +94,8 @@ function scheduleText(n: Notice, keys: ScheduleKeys): NoticeText {
   return { title: keys.title, body: keys.bodyElsewhere, params: {}, times: { at } }
 }
 
-// AptKind는 시스템 업데이트의 작업 종류다(compose는 명령마다 문구가 달라 따로 고른다).
-type AptKind = Exclude<NonNullable<Notice['job']>['kind'], 'compose'>
+// AptKind는 시스템 업데이트의 작업 종류다(컨테이너 관리자의 작업은 명령·이미지마다 문구가 달라 따로 고른다).
+type AptKind = Exclude<NonNullable<Notice['job']>['kind'], ManagerKind>
 type JobCode = NonNullable<NonNullable<Notice['job']>['code']>
 type EndState = 'succeeded' | 'failed' | 'unknown'
 
@@ -135,12 +135,14 @@ export const JOB_CODE_TEXT: Record<JobCode, ParseKeys> = {
   job_timeout: 'notifications.server.jobs.code.jobTimeout',
   compose_failed: 'notifications.server.jobs.code.composeFailed',
   start_failed: 'notifications.server.jobs.code.startFailed',
+  image_pull_failed: 'notifications.server.jobs.code.imagePullFailed',
 }
 
 // jobText는 작업 결과 알림의 문구다. 알림 코드가 결과를, job이 종류와 이유를 정한다.
 function jobText(n: Notice): NoticeText {
   const state: EndState = n.code === 'jobSucceeded' ? 'succeeded' : n.code === 'jobFailed' ? 'failed' : 'unknown'
   if (n.job?.kind === 'compose') return composeText(n, state)
+  if (n.job?.kind === 'image-pull') return imagePullText(n, state)
   const kind: AptKind = n.job?.kind ?? 'apt-upgrade'
   const title = JOB_TITLES[kind][state]
   if (state === 'succeeded') {
@@ -161,6 +163,21 @@ function composeText(n: Notice, state: EndState): NoticeText {
   }
   if (state === 'failed' && names) {
     return { title, body: 'notifications.server.jobs.compose.failed', params: { names, count: n.count ?? 0 } }
+  }
+  const code = n.job?.code
+  return { title, body: code ? JOB_CODE_TEXT[code] : null, params: {} }
+}
+
+// imagePullText는 컨테이너 관리자의 이미지 받기 결과다. 본문은 받은 이미지(성공)나 받지 못한 이미지(실패)다. items는
+// 백엔드가 단계 이름(이미지 참조)으로 채운다(jobs.stepSummary).
+function imagePullText(n: Notice, state: EndState): NoticeText {
+  const title = composeJobHeading({ kind: 'image-pull', state })
+  const names = (n.items ?? []).join(', ')
+  if (state === 'succeeded') {
+    return names ? { title, body: 'notifications.server.jobs.imagePull.succeeded', params: { names } } : { title, body: null, params: {} }
+  }
+  if (state === 'failed' && names) {
+    return { title, body: 'notifications.server.jobs.imagePull.failed', params: { names, count: n.count ?? 0 } }
   }
   const code = n.job?.code
   return { title, body: code ? JOB_CODE_TEXT[code] : null, params: {} }

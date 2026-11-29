@@ -861,7 +861,7 @@ const NOTICE_CODES = [
   'shutdownScheduled',
 ] as const satisfies readonly Notice['code'][]
 const NOTICE_ACTION_KINDS = ['app', 'workbench', 'power'] as const satisfies readonly NoticeAction['kind'][]
-const JOB_KINDS = ['apt-update', 'apt-upgrade', 'compose'] as const satisfies readonly Job['kind'][]
+const JOB_KINDS = ['apt-update', 'apt-upgrade', 'compose', 'image-pull'] as const satisfies readonly Job['kind'][]
 const JOB_STATES = ['running', 'succeeded', 'failed', 'unknown'] as const satisfies readonly Job['state'][]
 const JOB_CODES = [
   'apt_failed',
@@ -872,6 +872,7 @@ const JOB_CODES = [
   'job_timeout',
   'compose_failed',
   'start_failed',
+  'image_pull_failed',
 ] as const satisfies readonly NonNullable<Job['code']>[]
 const JOB_STEP_STATES = [
   'pending',
