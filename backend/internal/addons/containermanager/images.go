@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"slices"
 	"strings"
 	"time"
@@ -24,13 +25,16 @@ import (
 //   - image-prune: Compose.doPrune의 image prune(대상 dangling)·image prune --all(대상 all)
 //
 // Compose.doDockerImageCmd는 id를 쉼표와 "<br/>"로 나누고 하나씩 escapeshellarg로 감싼다. maru는 대상의 형식을 검사하고
-// (그 문자와 '-'로 시작하는 값은 형식에 맞지 않는다) 삭제·상세 정보는 받아 둔 목록에서 찾은 값을 보낸다. 이 메서드와
-// doPrune은 OMV 이미지 캐시(doPrune은 모든 캐시)를 스스로 비운다.
+// (그 문자와 '-'로 시작하는 값은 형식에 맞지 않는다) 삭제·상세 정보는 받아 둔 목록(세션 사이에 함께 쓰는 imageList)에서
+// 찾은 값을 보낸다. 목록을 새로 받으면 몇 분 걸릴 수 있어 조작마다 받지 않으며, 이 메서드는 값을 escapeshellarg로 감싼다.
+// 이스케이프하지 않는 메서드에는 이 방식을 쓰지 않는다. doDockerImageCmd는 명령 전후로 OMV 이미지 캐시를 비우지만 doPrune은
+// 명령 전에만 모든 캐시를 비우므로, 모두 지우기는 끝난 뒤 clearOMVCache를 부른다.
 var imagesSection = section{
 	View: "images",
 	Read: []string{"Compose.getImagesBg"},
-	// 이미지 받기 작업(jobs.KindImagePull)도 이 애드온의 허용 목록으로 Compose.doDockerImageCmd를 부른다.
-	Write: []string{"Compose.doDockerImageCmd", "Compose.doPrune"},
+	// 이미지 받기 작업(jobs.KindImagePull)도 이 애드온의 허용 목록으로 Compose.doDockerImageCmd를 부른다. clearCacheFiles는
+	// 모두 지우기가 끝난 뒤 OMV 캐시를 비운다(clearOMVCache).
+	Write: []string{"Compose.doDockerImageCmd", "Compose.doPrune", "Compose.clearCacheFiles"},
 	Decls: []api.ActionDecl{
 		{Name: "image-remove", Admin: true, Confirm: true},
 		{Name: "image-inspect", Admin: true},
@@ -109,7 +113,7 @@ func removeImage(list *imageList, poll time.Duration) queryFunc {
 			return nil, err
 		}
 		if err := addons.WaitBg(ctx, req.RPC, filename, poll); err != nil {
-			return imageFailure(err)
+			return imageFailure("image-remove", id, err)
 		}
 		if validImageID(id) {
 			list.forget(nil, []string{id})
@@ -175,7 +179,8 @@ func pullImages(ctx context.Context, req addons.ActionRequest) (any, error) {
 }
 
 // pruneImages는 컨테이너가 쓰지 않는 이미지를 모두 지운다. 대상 dangling은 태그 없는 이미지만(image prune), all은 쓰지 않는
-// 모든 이미지(image prune --all)다. 출력에서 지운 이미지를 읽어 목록에서 빼고, 끝나면(실패해도) 다시 받게 한다.
+// 모든 이미지(image prune --all)다. 출력에서 지운 이미지를 읽어 목록에서 빼고, 끝나면(실패해도) OMV 캐시를 비우고(doPrune은
+// 명령 전에만 비우므로, 지우는 동안 받은 목록이 OMV 캐시에 남을 수 있다) 다시 받게 한다.
 func pruneImages(list *imageList, poll time.Duration) queryFunc {
 	return func(ctx context.Context, req addons.ActionRequest) (any, error) {
 		command, ok := imagePrunes[req.Target]
@@ -185,14 +190,17 @@ func pruneImages(list *imageList, poll time.Duration) queryFunc {
 		if req.Jobs != nil && req.Jobs.Busy() {
 			return nil, errJobBusy
 		}
-		defer list.Invalidate()
+		defer func() {
+			clearOMVCache(ctx, req.RPC)
+			list.Invalidate()
+		}()
 		var filename string
 		if err := addons.CallInto(ctx, req.RPC, "Compose", "doPrune", map[string]string{"command": command}, &filename); err != nil {
 			return nil, err
 		}
 		text, cut, err := addons.ReadBg(ctx, req.RPC, filename, poll, outputLimit)
 		if err != nil {
-			return imageFailure(err)
+			return imageFailure("image-prune", req.Target, err)
 		}
 		refs, ids := prunedImages(text)
 		list.forget(refs, ids)
@@ -226,10 +234,14 @@ func prunedImages(text string) (refs, ids []string) {
 // imageFailure는 docker 명령의 실패를 결과(OK false)로 바꾼다. OMV는 실패한 명령을 ExecException("Failed to execute
 // command '<명령>'[ with exit code 'n']: <출력>")으로 던지므로 docker 출력만 꺼내 담는다. OMV가 거절한 것이 아니면(세션 만료,
 // 시간 초과) 오류 그대로다.
-func imageFailure(err error) (any, error) {
+//
+// 결과가 nil 오류라 서버의 조작 감사 로그에는 result=ok로 남으므로, 거절은 여기서 따로 남긴다(조작 이름과 OMV에 보낸 대상만.
+// docker 출력은 화면에만 준다).
+func imageFailure(action, target string, err error) (any, error) {
 	if !omvRefused(err) {
 		return nil, err
 	}
+	log.Printf("container-manager: %s target=%q refused: docker command failed", action, target)
 	return api.ComposeOutput{OK: false, Output: cleanText(execOutput(omvMessage(err)), maxDetail)}, nil
 }
 

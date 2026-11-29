@@ -284,11 +284,28 @@ func TestImagePruneAndBusy(t *testing.T) {
 	for _, target := range []string{"", "everything", "image prune", "all;id"} {
 		wantCode(t, composeAct(b, "image-prune", target, nil), http.StatusBadRequest, api.ErrBadRequest)
 	}
+	clears := countCalls(e, "Compose", "clearCacheFiles")
 	rec := composeAct(b, "image-prune", "dangling", nil)
 	wantStatus(t, rec, http.StatusOK)
 	out := decode[api.ComposeOutput](t, rec)
 	if !out.OK || !strings.Contains(out.Output, "Total reclaimed space") {
 		t.Errorf("prune = %+v", out)
+	}
+	// doPrune은 명령 전에만 OMV 캐시를 비우므로, 지우는 동안 받은 목록이 남지 않게 끝난 뒤 한 번 더 비운다.
+	if countCalls(e, "Compose", "clearCacheFiles") != clears+1 {
+		t.Error("OMV cache not cleared after prune")
+	}
+	lastPrune, lastClear := -1, -1
+	for i, c := range e.fake.Calls() {
+		switch {
+		case c.Service == "Compose" && c.Method == "doPrune":
+			lastPrune = i
+		case c.Service == "Compose" && c.Method == "clearCacheFiles":
+			lastClear = i
+		}
+	}
+	if lastClear < lastPrune {
+		t.Errorf("clearCacheFiles at %d before doPrune at %d", lastClear, lastPrune)
 	}
 	// 지운 이미지는 다시 받기 전에도 목록에서 빠진다.
 	rec = b.do(http.MethodGet, "/api/addons/container-manager?view=images", nil)

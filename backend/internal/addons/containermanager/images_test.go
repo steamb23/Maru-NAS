@@ -126,10 +126,11 @@ func TestParseImagesMerge(t *testing.T) {
 		t.Fatalf("images = %+v", got)
 	}
 	none, web := got[0], got[1]
-	if !reflect.DeepEqual(none.IDs, []string{id64("c"), id64("d")}) || none.Size != 3 || none.InUse {
+	// 크기는 OMV getImages처럼 가장 큰 값이다(합치지 않는다).
+	if !reflect.DeepEqual(none.IDs, []string{id64("c"), id64("d")}) || none.Size != 2 || none.InUse {
 		t.Errorf("none = %+v", none)
 	}
-	if !reflect.DeepEqual(web.IDs, []string{id64("a"), id64("b")}) || web.Size != 30 || !web.InUse ||
+	if !reflect.DeepEqual(web.IDs, []string{id64("a"), id64("b")}) || web.Size != 20 || !web.InUse ||
 		!reflect.DeepEqual(web.Projects, []string{"web"}) || web.Created != "2026-02-01T00:00:00Z" || web.PullRef != "" || web.Ref != "" {
 		t.Errorf("web = %+v", web)
 	}
@@ -353,6 +354,83 @@ func TestImageListFailure(t *testing.T) {
 	l.Wait = time.Second
 	if _, err := l.Fetch(context.Background(), rpc, false); err == nil {
 		t.Fatal("failure not reported")
+	}
+	// 받아 둔 목록이 있으면 실패는 로그에만 남기고 그 목록을 준다(다른 세션이 시작한 받기가 실패해도 같다).
+	images, _ := ParseImages([]byte(imagesList))
+	l.mu.Lock()
+	l.images, l.ok, l.at = images, true, time.Now().Add(-time.Hour)
+	l.mu.Unlock()
+	res, err := l.Fetch(context.Background(), rpc, false)
+	if err != nil || !res.Loaded || res.Loading || len(res.Images) != len(images) || rpc.count() != 2 {
+		t.Fatalf("with list = %+v, %v, starts %d", res, err, rpc.count())
+	}
+}
+
+// 받아 둔 목록이 있는 상태에서 받는 중에 조작(Invalidate)이 있으면, 그 받기를 기다리던 요청은 끝난 결과를 버리고 새 받기를
+// 시작해 받는 중으로 답한다(화면이 받는 동안의 짧은 주기로 다시 묻게). 낡은 결과는 목록을 바꾸지 않는다.
+func TestImageListInvalidateDuringLoad(t *testing.T) {
+	// release에 값을 하나 보낼 때마다 받기 하나가 끝난다(닫지 않는다).
+	rpc := &stubImages{release: make(chan struct{}), body: imagesList}
+	l := newImageList(time.Millisecond)
+	l.Wait = time.Second
+	old, _ := ParseImages([]byte(imagesList))
+	old = old[:1]
+	// 받아 둔 목록이 TTL을 지났다.
+	l.images, l.ok, l.at = old, true, time.Now().Add(-time.Hour)
+	ctx := context.Background()
+
+	type result struct {
+		res api.ComposeImagesResponse
+		err error
+	}
+	got := make(chan result, 1)
+	go func() {
+		res, err := l.Fetch(ctx, rpc, false)
+		got <- result{res, err}
+	}()
+	deadline := time.Now().Add(5 * time.Second)
+	for rpc.count() != 1 {
+		if time.Now().After(deadline) {
+			t.Fatal("load not started")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	l.Invalidate()
+	// 첫 받기만 끝낸다. 기다리던 요청이 새 받기를 시작하고 받는 중으로 답한다(새 받기는 끝나지 않은 채다).
+	rpc.release <- struct{}{}
+	r := <-got
+	if r.err != nil || !r.res.Loaded || !r.res.Loading || r.res.LoadingSince == "" {
+		t.Fatalf("after invalidate = %+v, %v", r.res, r.err)
+	}
+	if !reflect.DeepEqual(r.res.Images, old) {
+		t.Errorf("stale result replaced the list: %d images", len(r.res.Images))
+	}
+	for rpc.count() != 2 {
+		if time.Now().After(deadline) {
+			t.Fatalf("new load not started: starts %d", rpc.count())
+		}
+		time.Sleep(time.Millisecond)
+	}
+	// 받는 중에 다시 물어도 받기는 하나다.
+	l.Wait = 20 * time.Millisecond
+	if res, _ := l.Fetch(ctx, rpc, false); !res.Loading || rpc.count() != 2 {
+		t.Fatalf("while reloading = %+v, starts %d", res, rpc.count())
+	}
+
+	// 새 받기가 끝나면 새 목록이다.
+	rpc.release <- struct{}{}
+	for {
+		res, err := l.Fetch(ctx, rpc, false)
+		if err == nil && res.Loaded && !res.Loading {
+			if len(res.Images) != 4 || rpc.count() != 2 {
+				t.Fatalf("loaded = %d images, starts %d", len(res.Images), rpc.count())
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("not loaded: %+v, %v", res, err)
+		}
+		time.Sleep(time.Millisecond)
 	}
 }
 
