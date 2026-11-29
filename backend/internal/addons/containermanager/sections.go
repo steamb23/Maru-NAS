@@ -48,11 +48,16 @@ type sectionImpl struct {
 // sections는 구역 표다. 순서는 manifest 목록의 순서다.
 var sections = []section{imagesSection, networksSection, volumesSection}
 
-// sectionMethods는 모든 구역의 RPC 메서드를 이어 붙인다(manifest).
-func sectionMethods(pick func(section) []string) []string {
-	var out []string
+// withSectionMethods는 base 뒤에 모든 구역의 RPC 메서드를 이어 붙인다(manifest). 여러 구역이 같은 메서드(Compose.doPrune 등)를
+// 선언하거나 base에 이미 있는 메서드를 선언해도 한 번만 넣는다.
+func withSectionMethods(base []string, pick func(section) []string) []string {
+	out := slices.Clone(base)
 	for _, s := range sections {
-		out = append(out, pick(s)...)
+		for _, m := range pick(s) {
+			if !slices.Contains(out, m) {
+				out = append(out, m)
+			}
+		}
 	}
 	return out
 }

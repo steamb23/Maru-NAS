@@ -52,3 +52,19 @@ func TestSectionsDeclareTheirOwnActions(t *testing.T) {
 		}
 	}
 }
+
+func TestManifestMethodsAreUnique(t *testing.T) {
+	for name, list := range map[string][]string{"read": Manifest.RPC.Read, "write": Manifest.RPC.Write} {
+		seen := map[string]bool{}
+		for _, m := range list {
+			if seen[m] {
+				t.Errorf("%s: %q listed twice", name, m)
+			}
+			seen[m] = true
+		}
+	}
+	got := withSectionMethods([]string{"A.a", "B.b"}, func(section) []string { return []string{"B.b", "C.c"} })
+	if want := []string{"A.a", "B.b", "C.c"}; !slices.Equal(got, want) {
+		t.Errorf("withSectionMethods = %v, want %v", got, want)
+	}
+}

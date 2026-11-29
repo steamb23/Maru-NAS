@@ -14,7 +14,6 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
-	"slices"
 	"time"
 
 	"maru/backend/internal/addons"
@@ -50,16 +49,16 @@ var Manifest = api.Manifest{
 		// Config.applyChangesBg는 지우기·전역 환경 변수 저장이 남긴 적용 대기를 배포한다(files.go의 applyCompose).
 		// getContainerList·getServicesList·getStats는 컨테이너 보기, Services.getStatus는 목록이 비었을 때 Docker가 도는지 본다.
 		// 이미지·네트워크·볼륨 구역의 메서드는 구역이 스스로 선언한다(sections.go).
-		Read: slices.Concat([]string{
+		Read: withSectionMethods([]string{
 			"Compose.get", "Compose.getFileList", "Compose.getFile", "Compose.getGlobalEnv", "Config.isDirty", "Exec.getOutput", "Exec.isRunning",
 			"Compose.getContainerList", "Compose.getServicesList", "Compose.getStats", "Services.getStatus",
-		}, sectionMethods(func(s section) []string { return s.Read })),
+		}, func(s section) []string { return s.Read }),
 		// doCommand·doCommandList·doContainerCommand는 파라미터로 셸 명령을 만든다. 데이터만 읽는 검사·목록·로그·상세 정보도
 		// 쓰기로 선언해 조작으로만 부른다. clearCacheFiles는 목록 캐시 파일을 지운다.
-		Write: slices.Concat([]string{
+		Write: withSectionMethods([]string{
 			"Compose.doCommand", "Compose.doCommandList", "Compose.setFile", "Compose.deleteFile", "Compose.importChanges", "Compose.setGlobalEnv", "Config.applyChangesBg",
 			"Compose.doContainerCommand", "Compose.doPrune", "Compose.clearCacheFiles",
-		}, sectionMethods(func(s section) []string { return s.Write })),
+		}, func(s section) []string { return s.Write }),
 	},
 	Actions: manifestActions(),
 }
