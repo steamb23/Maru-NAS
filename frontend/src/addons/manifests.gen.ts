@@ -427,7 +427,9 @@ export const MANIFESTS = {
         "Compose.getServicesList",
         "Compose.getStats",
         "Services.getStatus",
-        "Compose.getImagesBg"
+        "Compose.getImagesBg",
+        "Compose.getNetworks",
+        "Compose.enumerateNetworkList"
       ],
       "write": [
         "Compose.doCommand",
@@ -440,7 +442,10 @@ export const MANIFESTS = {
         "Compose.doContainerCommand",
         "Compose.doPrune",
         "Compose.clearCacheFiles",
-        "Compose.doDockerImageCmd"
+        "Compose.doDockerImageCmd",
+        "Compose.setNetwork",
+        "Compose.doNetworkConnect",
+        "Compose.doDockerNetworkCmd"
       ]
     },
     "actions": [
@@ -585,6 +590,32 @@ export const MANIFESTS = {
       },
       {
         "name": "image-prune",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "network-create",
+        "admin": true
+      },
+      {
+        "name": "network-remove",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "network-inspect",
+        "admin": true
+      },
+      {
+        "name": "network-connect",
+        "admin": true
+      },
+      {
+        "name": "network-disconnect",
+        "admin": true
+      },
+      {
+        "name": "network-prune",
         "admin": true,
         "confirm": true
       }
