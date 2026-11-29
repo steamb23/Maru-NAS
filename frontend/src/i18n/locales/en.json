@@ -2694,7 +2694,157 @@
       "tooMany": "You can pull up to {{max}} images at once."
     },
     "networks": {
-      "loading": "Loading networks…"
+      "loading": "Loading networks…",
+      "loadFailed": "Couldn't load networks",
+      "reload": "Try again",
+      "runtimeStopped": "Docker isn't running",
+      "openSettings": "Open compose settings",
+      "empty": "No networks",
+      "summary_one": "{{count}} network · {{unused}} unused",
+      "summary_other": "{{count}} networks · {{unused}} unused",
+      "toolbar": "Network actions",
+      "new": "New network…",
+      "remove": "Delete",
+      "removing": "Deleting…",
+      "inspect": "Details",
+      "connect": "Connect container…",
+      "disconnect": "Disconnect",
+      "disconnectMenu": "Disconnect",
+      "disconnecting": "Disconnecting…",
+      "memberName": "{{name}}",
+      "prune": "Delete all unused networks",
+      "refresh": "Refresh list",
+      "workbench": "Open in OMV Workbench",
+      "editProject": "Edit project",
+      "more": "More actions",
+      "expandColumn": "Show connections",
+      "expand": "Show connections of {{name}}",
+      "collapse": "Hide connections of {{name}}",
+      "searchLabel": "Find networks",
+      "selectAll": "Select all shown networks",
+      "noMatch": "No networks match.",
+      "builtin": "Built-in",
+      "project": "Probably from the {{project}} project",
+      "unused": "Unused",
+      "members_one": "{{count}}",
+      "members_other": "{{count}}",
+      "membersStopped_one": "{{count}} stopped",
+      "membersStopped_other": "{{count}} stopped",
+      "noMembers": "No containers are connected.",
+      "noIP": "No IP",
+      "filter": {
+        "label": "Filter by use",
+        "all": "All",
+        "used": "In use",
+        "unused": "Unused"
+      },
+      "columns": {
+        "driver": "Driver",
+        "subnet": "Subnet · Gateway",
+        "members": "Connected containers"
+      },
+      "confirm": {
+        "targets": "Networks: {{names}}",
+        "remove": {
+          "one": "Delete the {{name}} network?",
+          "many_one": "Delete {{count}} network?",
+          "many_other": "Delete {{count}} networks?",
+          "body": "The network and its IP settings are deleted. This can't be undone."
+        },
+        "prune": {
+          "title": "Delete all unused networks?",
+          "body": "All unused networks and their IP settings are deleted. This can't be undone.",
+          "warn": "Networks with only stopped containers connected may also be deleted.",
+          "warnNames": "{{names}} may also be deleted because only stopped containers are connected.",
+          "action": "Delete all"
+        }
+      },
+      "blocked": {
+        "one": "Can't delete the {{name}} network",
+        "many_one": "Can't delete {{count}} network",
+        "many_other": "Can't delete {{count}} networks",
+        "body": "Connected containers: {{names}}",
+        "item": "{{name}} — connected containers: {{names}}"
+      },
+      "pruneDone": {
+        "title": "Deleted unused networks",
+        "body_one": "Deleted {{count}} network: {{names}}",
+        "body_other": "Deleted {{count}} networks: {{names}}",
+        "none": "There were no networks to delete."
+      },
+      "pruneFailed": "Couldn't delete unused networks",
+      "failure": {
+        "inUse": "Containers are connected to it.",
+        "rejected": "Docker refused the change.",
+        "changed": "The list changed, so nothing was done."
+      },
+      "errors": {
+        "name": "Start with a letter or digit and use only letters, digits, _ . and -.",
+        "taken": "A network with this name already exists.",
+        "parent": "Enter a device name such as eth0.",
+        "mode": "This driver doesn't support that mode.",
+        "subnet": "Enter an IPv4 subnet that ends in its network address, such as 10.30.0.0/24.",
+        "subnet6": "Enter an IPv6 subnet that ends in its network address, such as fd00:30::/64.",
+        "ipv4": "Enter an IPv4 address.",
+        "ipv6": "Enter an IPv6 address.",
+        "cidr": "Enter an IPv4 range that ends in its network address, such as 10.30.0.128/25.",
+        "needsSubnet": "Enter the subnet first.",
+        "outside": "Must be inside the subnet.",
+        "aux": "Enter name=IP pairs separated by commas.",
+        "auxDuplicate": "A name appears twice.",
+        "auxMany": "You can enter up to 16 auxiliary addresses."
+      },
+      "create": {
+        "title": "New network",
+        "name": "Name",
+        "driver": "Driver",
+        "parent": "Parent interface",
+        "mode": "Mode",
+        "modeDefault": "Default",
+        "internal": "Internal only",
+        "advanced": "Advanced IP settings",
+        "subnet": "Subnet",
+        "gateway": "Gateway",
+        "ipRange": "IP range",
+        "aux": "Auxiliary addresses",
+        "ipv6": "Use IPv6",
+        "subnet6": "IPv6 subnet",
+        "gateway6": "IPv6 gateway",
+        "submit": "Create",
+        "creating": "Creating…",
+        "failed": "Couldn't create the {{name}} network",
+        "fix": "Edit input"
+      },
+      "connectDialog": {
+        "title": "Connect a container to {{name}}",
+        "container": "Container",
+        "choose": "Choose a container",
+        "ip": "IP address (optional)",
+        "submit": "Connect",
+        "connecting": "Connecting…",
+        "failed": "Couldn't connect the container",
+        "none": "There are no containers to connect.",
+        "errors": {
+          "ipv4": "Enter an IPv4 address.",
+          "outside": "Enter an address inside {{subnets}}."
+        }
+      },
+      "detail": {
+        "driver": "Driver",
+        "scope": "Scope",
+        "created": "Created",
+        "internal": "Internal only",
+        "ipv6": "IPv6",
+        "ipam": "IP settings",
+        "gateway": "Gateway",
+        "ipRange": "IP range",
+        "aux": "Auxiliary addresses",
+        "options": "Driver options",
+        "endpoints": "Running connections",
+        "id": "Network ID",
+        "yes": "Yes",
+        "no": "No"
+      }
     },
     "volumes": {
       "loading": "Loading volumes…"

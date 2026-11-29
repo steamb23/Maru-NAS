@@ -2694,7 +2694,157 @@
       "tooMany": "한 번에 {{max}}개까지 받을 수 있습니다."
     },
     "networks": {
-      "loading": "네트워크 목록을 불러오는 중…"
+      "loading": "네트워크 목록을 불러오는 중…",
+      "loadFailed": "네트워크 목록을 받지 못했습니다",
+      "reload": "다시 받기",
+      "runtimeStopped": "Docker가 실행 중이 아닙니다",
+      "openSettings": "compose 설정 열기",
+      "empty": "네트워크가 없습니다",
+      "summary_one": "네트워크 {{count}}개 · 사용 안 함 {{unused}}",
+      "summary_other": "네트워크 {{count}}개 · 사용 안 함 {{unused}}",
+      "toolbar": "네트워크 조작",
+      "new": "새 네트워크…",
+      "remove": "삭제",
+      "removing": "삭제하는 중…",
+      "inspect": "상세 정보",
+      "connect": "컨테이너 연결…",
+      "disconnect": "끊기",
+      "disconnectMenu": "연결 끊기",
+      "disconnecting": "끊는 중…",
+      "memberName": "{{name}}",
+      "prune": "사용하지 않는 네트워크 모두 지우기",
+      "refresh": "목록 새로 고침",
+      "workbench": "OMV 워크벤치에서 열기",
+      "editProject": "프로젝트 편집",
+      "more": "조작 더 보기",
+      "expandColumn": "연결 보기",
+      "expand": "{{name}} 연결 보기",
+      "collapse": "{{name}} 연결 접기",
+      "searchLabel": "네트워크 찾기",
+      "selectAll": "보이는 네트워크 모두 고르기",
+      "noMatch": "찾는 네트워크가 없습니다.",
+      "builtin": "기본 제공",
+      "project": "{{project}} 프로젝트로 추정",
+      "unused": "사용 안 함",
+      "members_one": "{{count}}개",
+      "members_other": "{{count}}개",
+      "membersStopped_one": "정지됨 {{count}}",
+      "membersStopped_other": "정지됨 {{count}}",
+      "noMembers": "연결된 컨테이너가 없습니다.",
+      "noIP": "IP 없음",
+      "filter": {
+        "label": "사용 여부로 거르기",
+        "all": "모두",
+        "used": "사용 중",
+        "unused": "사용 안 함"
+      },
+      "columns": {
+        "driver": "드라이버",
+        "subnet": "서브넷 · 게이트웨이",
+        "members": "연결된 컨테이너"
+      },
+      "confirm": {
+        "targets": "대상: {{names}}",
+        "remove": {
+          "one": "{{name}} 네트워크를 삭제할까요?",
+          "many_one": "네트워크 {{count}}개를 삭제할까요?",
+          "many_other": "네트워크 {{count}}개를 삭제할까요?",
+          "body": "네트워크와 그 IP 설정이 지워지며 되돌릴 수 없습니다."
+        },
+        "prune": {
+          "title": "사용하지 않는 네트워크를 모두 지울까요?",
+          "body": "사용하지 않는 네트워크와 그 IP 설정을 모두 지우며 되돌릴 수 없습니다.",
+          "warn": "정지된 컨테이너만 연결된 네트워크도 지워질 수 있습니다.",
+          "warnNames": "정지된 컨테이너만 연결된 {{names}} 네트워크도 지워질 수 있습니다.",
+          "action": "모두 지우기"
+        }
+      },
+      "blocked": {
+        "one": "{{name}} 네트워크를 삭제할 수 없습니다",
+        "many_one": "네트워크 {{count}}개를 삭제할 수 없습니다",
+        "many_other": "네트워크 {{count}}개를 삭제할 수 없습니다",
+        "body": "연결된 컨테이너: {{names}}",
+        "item": "{{name}} — 연결된 컨테이너: {{names}}"
+      },
+      "pruneDone": {
+        "title": "사용하지 않는 네트워크를 지웠습니다",
+        "body_one": "네트워크 {{count}}개를 지웠습니다: {{names}}",
+        "body_other": "네트워크 {{count}}개를 지웠습니다: {{names}}",
+        "none": "지울 네트워크가 없었습니다."
+      },
+      "pruneFailed": "사용하지 않는 네트워크를 지우지 못했습니다",
+      "failure": {
+        "inUse": "컨테이너가 연결되어 있습니다.",
+        "rejected": "Docker가 변경을 거절했습니다.",
+        "changed": "목록이 바뀌어 실행하지 않았습니다."
+      },
+      "errors": {
+        "name": "영문자나 숫자로 시작하고 영문자, 숫자, _ . -만 쓸 수 있습니다.",
+        "taken": "같은 이름의 네트워크가 있습니다.",
+        "parent": "eth0 같은 장치 이름을 적으세요.",
+        "mode": "이 드라이버에서 쓸 수 없는 모드입니다.",
+        "subnet": "10.30.0.0/24처럼 네트워크 주소로 끝나는 IPv4 서브넷을 적으세요.",
+        "subnet6": "fd00:30::/64처럼 네트워크 주소로 끝나는 IPv6 서브넷을 적으세요.",
+        "ipv4": "IPv4 주소를 적으세요.",
+        "ipv6": "IPv6 주소를 적으세요.",
+        "cidr": "10.30.0.128/25처럼 네트워크 주소로 끝나는 IPv4 범위를 적으세요.",
+        "needsSubnet": "서브넷을 먼저 적으세요.",
+        "outside": "서브넷 안에 있어야 합니다.",
+        "aux": "이름=IP를 쉼표로 이어 적으세요.",
+        "auxDuplicate": "같은 이름이 두 번 있습니다.",
+        "auxMany": "보조 주소는 16개까지 적을 수 있습니다."
+      },
+      "create": {
+        "title": "새 네트워크",
+        "name": "이름",
+        "driver": "드라이버",
+        "parent": "상위 인터페이스",
+        "mode": "모드",
+        "modeDefault": "기본값",
+        "internal": "내부 전용",
+        "advanced": "고급 IP 설정",
+        "subnet": "서브넷",
+        "gateway": "게이트웨이",
+        "ipRange": "IP 범위",
+        "aux": "보조 주소",
+        "ipv6": "IPv6 사용",
+        "subnet6": "IPv6 서브넷",
+        "gateway6": "IPv6 게이트웨이",
+        "submit": "만들기",
+        "creating": "만드는 중…",
+        "failed": "{{name}} 네트워크를 만들지 못했습니다",
+        "fix": "입력 고치기"
+      },
+      "connectDialog": {
+        "title": "{{name}} 네트워크에 컨테이너 연결",
+        "container": "컨테이너",
+        "choose": "컨테이너 고르기",
+        "ip": "IP 주소(선택)",
+        "submit": "연결",
+        "connecting": "연결하는 중…",
+        "failed": "컨테이너를 연결하지 못했습니다",
+        "none": "연결할 컨테이너가 없습니다.",
+        "errors": {
+          "ipv4": "IPv4 주소를 적으세요.",
+          "outside": "{{subnets}} 안의 주소를 적으세요."
+        }
+      },
+      "detail": {
+        "driver": "드라이버",
+        "scope": "범위",
+        "created": "만든 시각",
+        "internal": "내부 전용",
+        "ipv6": "IPv6",
+        "ipam": "IP 설정",
+        "gateway": "게이트웨이",
+        "ipRange": "IP 범위",
+        "aux": "보조 주소",
+        "options": "드라이버 옵션",
+        "endpoints": "실행 중인 연결",
+        "id": "네트워크 ID",
+        "yes": "예",
+        "no": "아니요"
+      }
     },
     "volumes": {
       "loading": "볼륨 목록을 불러오는 중…"
