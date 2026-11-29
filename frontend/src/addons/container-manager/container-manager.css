@@ -1062,7 +1062,9 @@
   background: color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
-.cme .cm-editor.cm-focused .cm-selectionBackground {
+/* 포커스된 선택 영역은 기본 테마가 .ͼ2.cm-focused > .cm-scroller > .cm-selectionLayer …(클래스 5개)로 칠하므로
+   같은 구조에 .cme를 더해 이긴다. 지지 않으면 어두운 테마에서도 밝은 테마의 연보라(#d7d4f0)가 보여 글자가 묻힌다. */
+.cme .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
   background: color-mix(in srgb, var(--accent) 34%, transparent);
 }
 
