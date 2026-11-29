@@ -296,13 +296,13 @@ var imageIDSplit = regexp.MustCompile(`,|<br/>`)
 // shellQuote는 PHP escapeshellarg처럼 감싼다(오류 문구의 명령 줄).
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
-// imageCmdFail은 docker image 명령이 실패했을 때 OMV가 던지는 ExecException 문구다.
+// imageCmdFail은 docker image 명령이 실패했을 때 OMV가 던지는 ExecException 문구다(종료 코드 없이 던진다).
 func imageCmdFail(command string, ids []string, output string) string {
 	args := make([]string, len(ids))
 	for i, id := range ids {
 		args[i] = shellQuote(id)
 	}
-	return fmt.Sprintf("Failed to execute command 'export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin; export LANG=C.UTF-8; export LANGUAGE=; docker image %s %s 2>&1' with exit code '1': %s",
+	return fmt.Sprintf("Failed to execute command 'export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin; export LANG=C.UTF-8; export LANGUAGE=; docker image %s %s 2>&1': %s",
 		command, strings.Join(args, " "), strings.TrimRight(output, "\n"))
 }
 
@@ -500,7 +500,8 @@ func (s *Server) pruneImages(command string) (*bgJob, bool) {
 	var total int64
 	var removed []fakeImage
 	for _, im := range s.images.list {
-		if len(users[im.ID]) > 0 || (!all && im.Repo != "<none>") {
+		// 태그가 없는 이미지(저장소 digest만 남은 것 포함)가 docker의 dangling이다.
+		if len(users[im.ID]) > 0 || (!all && im.tagged()) {
 			continue
 		}
 		removed = append(removed, im)

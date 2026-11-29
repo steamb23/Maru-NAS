@@ -1428,6 +1428,127 @@ export interface ComposeKeyValue {
 }
 
 //////////
+// source: compose_images.go
+
+/**
+ * ComposeImagesResponse는 GET /api/addons/container-manager?view=images의 응답이다. OMV는 이미지마다 레지스트리에
+ * 업데이트를 물어 목록이 오래 걸릴 수 있으므로, 받는 동안에는 그 전에 받은 목록과 Loading을 준다.
+ */
+export interface ComposeImagesResponse extends AddonSources {
+  /**
+   * Images는 저장소, 태그 순서다. Loaded가 false면 빈 목록이다.
+   */
+  images: ComposeImage[];
+  /**
+   * Loaded는 목록을 한 번이라도 받았는지다.
+   */
+  loaded: boolean;
+  /**
+   * Loading은 OMV에서 목록을 받는 중인지다. 받는 동안 화면은 Images(그 전 목록)를 보인다.
+   */
+  loading: boolean;
+  /**
+   * LoadingSince는 지금 받기를 시작한 시각(RFC 3339)이다. Loading일 때만 있다.
+   */
+  loadingSince?: string;
+}
+/**
+ * ComposeImage는 이미지 하나다(OMV Compose.getImages의 한 행: 저장소:태그 하나). 태그 없는 이미지(<none>:<none>)는
+ * OMV가 한 행으로 합치므로 IDs가 여럿일 수 있다.
+ */
+export interface ComposeImage {
+  /**
+   * Repository·Tag는 docker의 REPOSITORY·TAG다. 없으면 "<none>"이다.
+   */
+  repository: string;
+  tag: string;
+  /**
+   * Ref는 태그가 있는 이미지의 "저장소:태그"다. 삭제·상세 정보의 대상이다. 태그가 없으면 비어 있고 IDs의 값으로 다룬다.
+   */
+  ref?: string;
+  /**
+   * PullRef는 다시 받을 참조다(저장소:태그, 또는 digest 하나로 고정한 저장소@digest). 받을 수 없으면 비어 있다.
+   */
+  pullRef?: string;
+  /**
+   * IDs는 이미지 id(sha256:…)다.
+   */
+  ids: string[];
+  /**
+   * Digests는 저장소 digest(sha256:…)다. 레지스트리에서 받지 않은 이미지는 비어 있다.
+   */
+  digests: string[];
+  /**
+   * InUse는 컨테이너(정지한 것 포함)가 이 이미지를 쓰는지다. Projects는 그 컨테이너의 compose 프로젝트 이름이다
+   * (프로젝트 밖의 컨테이너만 쓰면 InUse인데 비어 있다).
+   */
+  inUse: boolean;
+  projects: string[];
+  /**
+   * Update는 레지스트리와 비교한 결과다. current 최신, available 업데이트 있음, na 확인하지 않음(태그 없음, 직접 빌드,
+   * 확인 꺼짐), failed 확인 실패, timeout 시간 초과.
+   */
+  update: 'current' | 'available' | 'na' | 'failed' | 'timeout';
+  /**
+   * Size는 바이트다.
+   */
+  size: number /* int64 */;
+  /**
+   * Created는 이미지를 만든 시각(RFC 3339)이다. 읽지 못하면 비어 있다.
+   */
+  created?: string;
+}
+/**
+ * ComposeImageDetail은 image-inspect 조작의 결과다(docker image inspect).
+ */
+export interface ComposeImageDetail {
+  /**
+   * Parsed는 원문을 읽어 아래 칸을 채웠는지다. false면 Raw만 있다.
+   */
+  parsed: boolean;
+  id: string;
+  repoTags: string[];
+  repoDigests: string[];
+  /**
+   * Created는 RFC 3339 시각이다. 없으면 비어 있다.
+   */
+  created?: string;
+  /**
+   * Platform은 운영체제/아키텍처(/변형)다(linux/amd64 등).
+   */
+  platform: string;
+  /**
+   * Size는 바이트, Layers는 레이어 수다.
+   */
+  size: number /* int64 */;
+  layers: number /* int */;
+  /**
+   * Entrypoint·Command는 실행할 명령과 인자를 공백으로 이은 것이다.
+   */
+  entrypoint: string;
+  command: string;
+  workingDir: string;
+  user: string;
+  /**
+   * Ports는 이미지가 내보내는 포트("80/tcp")다. Volumes는 이미지가 정한 볼륨 경로다.
+   */
+  ports: string[];
+  volumes: string[];
+  env: ComposeKeyValue[];
+  labels: ComposeKeyValue[];
+  /**
+   * Raw는 docker image inspect 원문(JSON)이다.
+   */
+  raw: string;
+}
+/**
+ * ComposeImagePullInput은 image-pull 조작의 입력이다. Refs는 받을 이미지 참조(저장소[:태그][@digest])다.
+ */
+export interface ComposeImagePullInput {
+  refs: string[];
+}
+
+//////////
 // source: errors.go
 
 /**
