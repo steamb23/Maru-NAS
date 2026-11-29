@@ -149,6 +149,43 @@ func TestParseVolumeInspect(t *testing.T) {
 	}
 }
 
+// 프론트의 응답 검사(volumesApi.ts)는 목록 필드가 배열이어야 받으므로 빈 목록도 null이 아니라 []로 보내야 한다.
+func TestVolumeJSONArrays(t *testing.T) {
+	encode := func(v any) string {
+		b, err := json.Marshal(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	for _, raw := range []string{`{"total": 0, "data": []}`, `{"total": 0, "data": null}`} {
+		res, err := ParseVolumes(json.RawMessage(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := encode(res); !strings.Contains(got, `"volumes":[]`) {
+			t.Errorf("%s: %s", raw, got)
+		}
+	}
+	res, err := ParseVolumes(json.RawMessage(`{"total": 1, "data": [{"name": "data", "size": null, "mountpoint": "/x", "driver": "local", "containers": ""}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := encode(res); !strings.Contains(got, `"containers":[]`) || strings.Contains(got, "null") {
+		t.Errorf("unused volume: %s", got)
+	}
+	plain := `[{"CreatedAt": "2026-11-20T00:00:00Z", "Driver": "local", "Labels": null, "Mountpoint": "/x", "Name": "data", "Options": null, "Scope": "local"}]`
+	for _, tc := range []struct {
+		text string
+		cut  bool
+	}{{plain, false}, {plain, true}, {"not json", false}} {
+		got := encode(ParseVolumeInspect(tc.text, tc.cut))
+		if !strings.Contains(got, `"options":[]`) || !strings.Contains(got, `"labels":[]`) {
+			t.Errorf("%q cut=%v: %s", tc.text[:8], tc.cut, got)
+		}
+	}
+}
+
 func TestCheckVolumeInput(t *testing.T) {
 	nfs := api.ComposeVolumeInput{Remote: "nfs", Server: "192.0.2.10", Path: "/export/music", Options: "rw, nfsvers=4.1"}
 	c, ok := checkVolumeInput("music-nfs", nfs)

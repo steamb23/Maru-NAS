@@ -1,6 +1,6 @@
 // 새 볼륨 대화상자(시안 V3): 이름, 드라이버(local 고정), 원격 공유 연결(NFS·CIFS)과 Docker에 넘길 옵션 미리보기.
 // CIFS 비밀번호는 이 대화상자의 상태에만 두고 닫으면 비운다. 미리보기에서는 가린다.
-import { type FormEvent, type ReactNode, useRef, useState } from 'react'
+import { type FormEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
 import type { ComposeVolume } from '../../api/types.gen'
@@ -52,12 +52,20 @@ export function VolumeCreateDialog({ open, existing, onClose, onCreated, onReloa
   const [takenName, setTakenName] = useState<string | null>(null)
   // 열 때와 닫을 때 비운다(비밀번호를 남기지 않는다).
   const [wasOpen, setWasOpen] = useState(open)
+  // session은 열고 닫을 때마다 늘어난다. 닫은 뒤에 끝난 요청의 결과는 새로 연 대화상자에 보이지 않는다.
+  const [session, setSession] = useState(0)
   if (open !== wasOpen) {
     setWasOpen(open)
+    setSession((n) => n + 1)
     setForm(EMPTY_VOLUME_FORM)
+    setSending(false)
     setFailure(null)
     setTakenName(null)
   }
+  const sessionRef = useRef(session)
+  useLayoutEffect(() => {
+    sessionRef.current = session
+  })
 
   const names = existing.map((v) => v.name)
   if (takenName) names.push(takenName)
@@ -69,11 +77,17 @@ export function VolumeCreateDialog({ open, existing, onClose, onCreated, onReloa
     e.preventDefault()
     if (!check.ok || sending) return
     const name = form.name.trim()
+    const mine = sessionRef.current
     setSending(true)
     try {
       await createVolume(name, volumeInput(form))
-      onCreated(name)
+      if (sessionRef.current === mine) onCreated(name)
+      else onReload()
     } catch (err) {
+      if (sessionRef.current !== mine) {
+        onReload()
+        return
+      }
       const code = err instanceof ApiError && err.code ? err.code : 'unknown'
       if (code === 'compose_name_taken') {
         setTakenName(name)
@@ -84,7 +98,7 @@ export function VolumeCreateDialog({ open, existing, onClose, onCreated, onReloa
         setFailure({ name, detail: null, message: t(actionErrorKey(code)) })
       }
     } finally {
-      setSending(false)
+      if (sessionRef.current === mine) setSending(false)
     }
   }
 
