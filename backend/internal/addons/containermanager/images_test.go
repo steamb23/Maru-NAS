@@ -1,0 +1,315 @@
+package containermanager
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"reflect"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"maru/backend/internal/addons"
+	"maru/backend/internal/api"
+)
+
+// imagesList는 Compose.getImages 응답의 합성 값이다(compose.inc 8.2). 태그 없는 이미지는 OMV가 한 행으로 합친다.
+const imagesList = `{"total": 5, "data": [
+  {"id": "sha256:1111111111111111111111111111111111111111111111111111111111111111", "ids": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+   "ref": "example/web:1.0", "pullref": "example/web:1.0", "repo": "example/web", "tag": "1.0",
+   "createat": "2026-11-02 09:14:00 +0000 UTC", "createsince": "4 weeks ago", "size": 57671680,
+   "digest": "sha256:aaaa000000000000000000000000000000000000000000000000000000000000", "status": "AVAILABLE",
+   "virtualsize": 57671680, "inuse": true, "projects": "web,media"},
+  {"id": "sha256:2222222222222222222222222222222222222222222222222222222222222222<br/>sha256:3333333333333333333333333333333333333333333333333333333333333333",
+   "ids": "sha256:2222222222222222222222222222222222222222222222222222222222222222,sha256:3333333333333333333333333333333333333333333333333333333333333333",
+   "ref": "sha256:2222222222222222222222222222222222222222222222222222222222222222,sha256:3333333333333333333333333333333333333333333333333333333333333333",
+   "pullref": "", "repo": "<none>", "tag": "<none>", "createat": "2026-10-01 00:00:00 +0000 UTC", "size": 1048576,
+   "digest": "<none>", "status": "NA", "inuse": false, "projects": ""},
+  {"id": "sha256:4444444444444444444444444444444444444444444444444444444444444444", "ids": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+   "ref": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+   "pullref": "example/media@sha256:bbbb000000000000000000000000000000000000000000000000000000000000",
+   "repo": "example/media", "tag": "<none>", "createat": "bad", "size": 3,
+   "digest": "sha256:bbbb000000000000000000000000000000000000000000000000000000000000", "status": "NA", "inuse": true, "projects": ""},
+  {"id": "sha256:5555555555555555555555555555555555555555555555555555555555555555", "ids": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+   "ref": "registry.example.com:5000/team/tool:1.2", "pullref": "registry.example.com:5000/team/tool:1.2",
+   "repo": "registry.example.com:5000/team/tool", "tag": "1.2", "createat": "2026-09-01 12:00:00 +0000 UTC", "size": 10,
+   "digest": "sha256:cccc000000000000000000000000000000000000000000000000000000000000", "status": "TIMEOUT", "inuse": false, "projects": ""},
+  {"id": "not-an-id; rm -rf /", "repo": "<none>", "tag": "<none>", "status": "NA"}
+]}`
+
+// legacyImages는 ref·pullref·ids·projects가 없는 옛 플러그인의 행이다. id는 "<br>"로, 크기는 단위 문자열로 온다.
+const legacyImages = `{"total": 2, "data": [
+  {"id": "sha256:6666666666666666666666666666666666666666666666666666666666666666", "repo": "example/db", "tag": "16",
+   "createat": "2026-08-01 10:00:00 +0000 UTC", "size": "438MB", "digest": "sha256:dddd000000000000000000000000000000000000000000000000000000000000",
+   "status": "CURRENT", "inuse": "1"},
+  {"id": "sha256:7777777777777777777777777777777777777777777777777777777777777777<br>sha256:8888888888888888888888888888888888888888888888888888888888888888",
+   "repo": "example/old", "tag": "<none>", "createat": 1767225600, "size": 12.5,
+   "digest": "sha256:eeee000000000000000000000000000000000000000000000000000000000000<br/>sha256:ffff000000000000000000000000000000000000000000000000000000000000",
+   "status": "weird", "inuse": false}
+]}`
+
+func id64(c string) string { return "sha256:" + strings.Repeat(c, 64) }
+
+func TestParseImages(t *testing.T) {
+	got, err := ParseImages([]byte(imagesList))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 4 {
+		t.Fatalf("images = %+v", got)
+	}
+	// 저장소, 태그 순서다. 형식이 맞지 않는 id만 있는 행은 버린다.
+	order := []string{got[0].Repository, got[1].Repository, got[2].Repository, got[3].Repository}
+	if want := []string{"<none>", "example/media", "example/web", "registry.example.com:5000/team/tool"}; !reflect.DeepEqual(order, want) {
+		t.Errorf("order = %v", order)
+	}
+	dangling, media, web, tool := got[0], got[1], got[2], got[3]
+	want := api.ComposeImage{
+		Repository: "example/web", Tag: "1.0", Ref: "example/web:1.0", PullRef: "example/web:1.0",
+		IDs: []string{id64("1")}, Digests: []string{"sha256:aaaa" + strings.Repeat("0", 60)},
+		InUse: true, Projects: []string{"media", "web"}, Update: "available", Size: 57671680, Created: "2026-11-02T09:14:00Z",
+	}
+	if !reflect.DeepEqual(web, want) {
+		t.Errorf("web = %+v", web)
+	}
+	if dangling.Ref != "" || dangling.PullRef != "" || !reflect.DeepEqual(dangling.IDs, []string{id64("2"), id64("3")}) ||
+		len(dangling.Digests) != 0 || dangling.Update != "na" || dangling.InUse {
+		t.Errorf("dangling = %+v", dangling)
+	}
+	if media.Ref != "" || media.PullRef != "example/media@sha256:bbbb"+strings.Repeat("0", 60) || media.Created != "" || !media.InUse || len(media.Projects) != 0 {
+		t.Errorf("media = %+v", media)
+	}
+	if tool.Ref != "registry.example.com:5000/team/tool:1.2" || tool.Update != "timeout" {
+		t.Errorf("tool = %+v", tool)
+	}
+}
+
+func TestParseImagesLegacy(t *testing.T) {
+	got, err := ParseImages([]byte(legacyImages))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("images = %+v", got)
+	}
+	db, old := got[0], got[1]
+	if db.Ref != "example/db:16" || db.PullRef != "example/db:16" || !db.InUse || db.Size != 438_000_000 || db.Update != "current" ||
+		!reflect.DeepEqual(db.Projects, []string{}) {
+		t.Errorf("db = %+v", db)
+	}
+	// digest가 둘이면 어느 것으로 받을지 모르므로 받을 수 없다.
+	if old.Ref != "" || old.PullRef != "" || len(old.IDs) != 2 || len(old.Digests) != 2 || old.Update != "na" ||
+		old.Created != "2026-01-01T00:00:00Z" || old.Size != 12 {
+		t.Errorf("old = %+v", old)
+	}
+	if _, err := ParseImages([]byte(`<html>`)); err == nil {
+		t.Error("garbage parsed")
+	}
+}
+
+func TestReferences(t *testing.T) {
+	good := []string{
+		"nginx", "nginx:1.27", "example/web:1.0", "library/redis:7-alpine", "ghcr.io/owner/app:v1.2.3",
+		"registry.example.com:5000/team/tool:1.2", "localhost:5000/a_b/c__d/e-f:latest", "example/media@sha256:" + strings.Repeat("b", 64),
+		"example/web:1.0@sha256:" + strings.Repeat("c", 64), "a" + strings.Repeat("b", 200),
+	}
+	for _, s := range good {
+		if !validReference(s) {
+			t.Errorf("validReference(%q) = false", s)
+		}
+	}
+	bad := []string{
+		"", "Nginx", "example/Web:1", "-v", "--help", "web:", ":1", "web:1:2", "web@sha256:abc", "web:-x", "/web", "web/",
+		"a,b", "web:1<br/>other", "web;rm", "web$(id)", "web`id`", "web|cat", "web&", "web 1", "web\n1", "web:1\x00",
+		"ex..ample/web", "web:" + strings.Repeat("t", 129), strings.Repeat("a", 256),
+	}
+	for _, s := range bad {
+		if validReference(s) {
+			t.Errorf("validReference(%q) = true", s)
+		}
+	}
+	if r, ok := parseReference("registry.example.com:5000/team/tool:1.2"); !ok || r.Name != "registry.example.com:5000/team/tool" || r.Tag != "1.2" {
+		t.Errorf("parse = %+v, %v", r, ok)
+	}
+	for _, s := range []string{id64("a"), strings.Repeat("a", 12), "sha256:" + strings.Repeat("0", 12)} {
+		if !validImageID(s) {
+			t.Errorf("validImageID(%q) = false", s)
+		}
+	}
+	for _, s := range []string{"", strings.Repeat("a", 11), "sha256:" + strings.Repeat("A", 64), "sha512:" + strings.Repeat("a", 64), id64("a") + ",x"} {
+		if validImageID(s) {
+			t.Errorf("validImageID(%q) = true", s)
+		}
+	}
+}
+
+func TestExecOutput(t *testing.T) {
+	cases := map[string]string{
+		"Failed to execute command 'export LANG=C.UTF-8; docker image rm 'example/web:1.0' 2>&1': Error response from daemon: conflict": "Error response from daemon: conflict",
+		"Failed to execute command 'docker image inspect 'x' 2>&1' with exit code '1': Error: No such image: x\nsecond line":            "Error: No such image: x\nsecond line",
+		"Something else": "Something else",
+	}
+	for in, want := range cases {
+		if got := execOutput(in); got != want {
+			t.Errorf("execOutput(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestPrunedImages(t *testing.T) {
+	out := "Deleted Images:\nuntagged: example/cloud:29\nuntagged: example/cloud@sha256:" + strings.Repeat("a", 64) +
+		"\ndeleted: " + id64("1") + "\nDeleted: " + id64("2") + "\nuntagged: bad;name\n\nTotal reclaimed space: 1.2GB\n"
+	refs, ids := prunedImages(out)
+	if !reflect.DeepEqual(refs, []string{"example/cloud:29"}) || !reflect.DeepEqual(ids, []string{id64("1"), id64("2")}) {
+		t.Errorf("refs = %v, ids = %v", refs, ids)
+	}
+}
+
+func TestParseImageInspect(t *testing.T) {
+	text := "docker image inspect 'example/web:1.0'\n\n" + `[{"Id": "` + id64("1") + `", "RepoTags": ["example/web:1.0"],
+	"RepoDigests": ["example/web@sha256:` + strings.Repeat("a", 64) + `"], "Created": "2026-11-02T09:14:00.123Z",
+	"Os": "linux", "Architecture": "arm64", "Variant": "v8", "Size": 1234,
+	"Config": {"User": "1000", "Env": ["PATH=/bin", "TOKEN=fake-not-real"], "Cmd": ["/init", "--serve"], "Entrypoint": null,
+	"WorkingDir": "/app", "ExposedPorts": {"8080/tcp": {}, "53/udp": {}}, "Volumes": {"/config": {}}, "Labels": {"b": "2", "a": "1"}},
+	"RootFS": {"Type": "layers", "Layers": ["sha256:1", "sha256:2"]}}]`
+	d := ParseImageInspect(text, false)
+	if !d.Parsed || d.ID != id64("1") || d.Platform != "linux/arm64/v8" || d.Created != "2026-11-02T09:14:00Z" || d.Layers != 2 ||
+		d.Command != "/init --serve" || d.Entrypoint != "" || !reflect.DeepEqual(d.Ports, []string{"53/udp", "8080/tcp"}) ||
+		!reflect.DeepEqual(d.Volumes, []string{"/config"}) || d.Labels[0].Name != "a" || len(d.Env) != 2 {
+		t.Errorf("detail = %+v", d)
+	}
+	if d := ParseImageInspect(text, true); d.Parsed || d.Raw == "" {
+		t.Errorf("cut detail = %+v", d)
+	}
+}
+
+// stubImages는 Compose.getImagesBg와 Exec.getOutput을 흉내 낸다. release를 닫기 전까지 받기가 끝나지 않는다.
+type stubImages struct {
+	mu      sync.Mutex
+	starts  int
+	release chan struct{}
+	body    string
+	fail    error
+}
+
+func (s *stubImages) Call(ctx context.Context, service, method string, params any) (json.RawMessage, error) {
+	switch service + "." + method {
+	case "Compose.getImagesBg":
+		s.mu.Lock()
+		s.starts++
+		s.mu.Unlock()
+		return json.RawMessage(`"/tmp/bgstatusImages"`), nil
+	case "Exec.getOutput":
+		select {
+		case <-s.release:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.fail != nil {
+			return nil, s.fail
+		}
+		out, _ := json.Marshal(map[string]any{"filename": "/tmp/bgstatusImages", "pos": len(s.body), "output": s.body, "pendingOutput": false, "running": false})
+		return out, nil
+	}
+	return nil, errors.New("unexpected " + service + "." + method)
+}
+
+func (s *stubImages) count() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.starts
+}
+
+func TestImageListLoading(t *testing.T) {
+	rpc := &stubImages{release: make(chan struct{}), body: imagesList}
+	l := newImageList(time.Millisecond)
+	l.Wait = 20 * time.Millisecond
+	ctx := context.Background()
+
+	// 처음에는 목록이 없고 받는 중이다.
+	res, err := l.Fetch(ctx, rpc, false)
+	if err != nil || res.Loaded || !res.Loading || res.LoadingSince == "" || len(res.Images) != 0 {
+		t.Fatalf("first = %+v, %v", res, err)
+	}
+	// 받는 중에 다시 물어도 받기는 하나다.
+	if res, _ := l.Fetch(ctx, rpc, true); !res.Loading || rpc.count() != 1 {
+		t.Fatalf("second = %+v, starts %d", res, rpc.count())
+	}
+	if _, ok := l.find("example/web:1.0"); ok {
+		t.Error("found an image before the list loaded")
+	}
+	close(rpc.release)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		res, err = l.Fetch(ctx, rpc, false)
+		if err == nil && res.Loaded && !res.Loading {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("not loaded: %+v, %v", res, err)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if len(res.Images) != 4 || rpc.count() != 1 {
+		t.Fatalf("loaded = %d images, starts %d", len(res.Images), rpc.count())
+	}
+
+	// 받은 목록에서 대상을 찾는다. 짧은 id도 하나에만 맞으면 목록의 전체 id다.
+	if got, ok := l.find("example/web:1.0"); !ok || got != "example/web:1.0" {
+		t.Errorf("find ref = %q, %v", got, ok)
+	}
+	if got, ok := l.find(strings.Repeat("2", 12)); !ok || got != id64("2") {
+		t.Errorf("find short id = %q, %v", got, ok)
+	}
+	for _, missing := range []string{"example/web:2.0", strings.Repeat("9", 12)} {
+		if _, ok := l.find(missing); ok {
+			t.Errorf("found %q", missing)
+		}
+	}
+
+	// 지운 이미지는 바로 빠지고, Invalidate 뒤의 요청은 그 목록을 주면서 다시 받는다.
+	rpc.release = make(chan struct{})
+	l.forget([]string{"example/web:1.0"}, []string{id64("2")})
+	l.Invalidate()
+	res, err = l.Fetch(ctx, rpc, false)
+	if err != nil || !res.Loaded || !res.Loading || len(res.Images) != 3 || rpc.count() != 2 {
+		t.Fatalf("after invalidate = %+v, %v, starts %d", res, err, rpc.count())
+	}
+	defer close(rpc.release)
+	for _, im := range res.Images {
+		if im.Ref == "example/web:1.0" || (im.Repository == "<none>" && !reflect.DeepEqual(im.IDs, []string{id64("3")})) {
+			t.Errorf("not forgotten: %+v", im)
+		}
+	}
+}
+
+func TestImageListFailure(t *testing.T) {
+	rpc := &stubImages{release: make(chan struct{}), fail: errors.New("omv down")}
+	close(rpc.release)
+	l := newImageList(time.Millisecond)
+	l.Wait = time.Second
+	if _, err := l.Fetch(context.Background(), rpc, false); err == nil {
+		t.Fatal("failure not reported")
+	}
+}
+
+// 조작은 대상의 형식을 검사하고 목록에 없는 대상을 OMV에 보내지 않는다.
+func TestImageTargetRejects(t *testing.T) {
+	l := newImageList(time.Millisecond)
+	images, _ := ParseImages([]byte(imagesList))
+	l.images, l.ok, l.at = images, true, time.Now()
+	for _, target := range []string{
+		"", "example/web", "example/web@sha256:" + strings.Repeat("a", 64), "example/web:1.0;id", "example/web:1.0 x", "$(id)",
+		"example/web:1.0,example/web:2.0", "example/web:1.0<br/>x", "-f", "example/web:9.9", strings.Repeat("9", 64),
+	} {
+		if _, err := imageTarget(l, target); !errors.Is(err, addons.ErrInvalidTarget) {
+			t.Errorf("imageTarget(%q) err = %v", target, err)
+		}
+	}
+	if got, err := imageTarget(l, "sha256:"+strings.Repeat("3", 64)); err != nil || got != id64("3") {
+		t.Errorf("id target = %q, %v", got, err)
+	}
+}

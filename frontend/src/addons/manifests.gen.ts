@@ -426,7 +426,8 @@ export const MANIFESTS = {
         "Compose.getContainerList",
         "Compose.getServicesList",
         "Compose.getStats",
-        "Services.getStatus"
+        "Services.getStatus",
+        "Compose.getImagesBg"
       ],
       "write": [
         "Compose.doCommand",
@@ -566,6 +567,24 @@ export const MANIFESTS = {
       },
       {
         "name": "container-remove",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "image-remove",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "image-inspect",
+        "admin": true
+      },
+      {
+        "name": "image-pull",
+        "admin": true
+      },
+      {
+        "name": "image-prune",
         "admin": true,
         "confirm": true
       }
