@@ -170,7 +170,14 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
       try {
         await deleteProject(p.uuid)
       } catch (err) {
-        await dialogs.alert({ title: t('containerManager.error.deleteFailed', { name: p.name }), message: t(errorMessageKey(err)) })
+        // 지웠지만 OMV가 적용하지 못했으면 지운 것은 그대로이고 적용 대기만 남는다.
+        const notApplied = err instanceof ApiError && err.code === 'compose_not_applied'
+        await dialogs.alert({
+          title: notApplied
+            ? t('containerManager.error.deletedNotApplied', { name: p.name })
+            : t('containerManager.error.deleteFailed', { name: p.name }),
+          message: t(notApplied ? 'containerManager.error.notApplied' : errorMessageKey(err)),
+        })
       } finally {
         projects.refresh()
       }
@@ -356,6 +363,8 @@ function errorMessageKey(err: unknown) {
   switch (code) {
     case 'job_busy':
       return 'containerManager.error.busy' as const
+    case 'config_dirty':
+      return 'actions.error.config_dirty' as const
     case 'action_timeout':
       return 'actions.error.action_timeout' as const
     case 'omv_error':

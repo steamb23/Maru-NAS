@@ -3,6 +3,7 @@ package containermanager
 import (
 	"context"
 	"errors"
+	"log"
 	"net/http"
 	"regexp"
 	"strings"
@@ -155,7 +156,8 @@ func saveFile(cache *addons.SharedCache[api.ComposeProjectsResponse]) func(conte
 }
 
 // deleteFile은 compose 파일을 지우는 조작이다. OMV가 먼저 docker compose down을 끝까지 실행하므로, 다른 작업(compose
-// 명령, 시스템 업데이트의 Docker 재시작)과 겹치지 않게 서버 백그라운드 작업이 진행 중이면 거절한다.
+// 명령, 시스템 업데이트의 Docker 재시작)과 겹치지 않게 서버 백그라운드 작업이 진행 중이면 거절한다. 지운 뒤 compose
+// 모듈을 적용한다(applyCompose).
 func deleteFile(cache *addons.SharedCache[api.ComposeProjectsResponse]) func(context.Context, addons.ActionRequest) error {
 	return func(ctx context.Context, req addons.ActionRequest) error {
 		if req.Jobs != nil && req.Jobs.Busy() {
@@ -165,8 +167,44 @@ func deleteFile(cache *addons.SharedCache[api.ComposeProjectsResponse]) func(con
 			return err
 		}
 		defer cache.Invalidate()
-		_, err := req.RPC.Call(ctx, "Compose", "deleteFile", map[string]string{"uuid": req.Target})
-		return rejected(err)
+		return applyCompose(ctx, req.RPC, "delete", func(ctx context.Context) error {
+			_, err := req.RPC.Call(ctx, "Compose", "deleteFile", map[string]string{"uuid": req.Target})
+			return rejected(err)
+		})
+	}
+}
+
+// applyCompose는 compose 모듈을 적용 대기로 남기는 OMV 호출(change)을 하고 적용까지 한다. Compose.deleteFile(설정 객체
+// 삭제)과 setGlobalEnv(전역 환경 변수 수정)는 compose 모듈을 적용 대기로 표시하고 적용하지 않으므로(compose 플러그인
+// 8.2, 워크벤치에서 해도 같다) 그대로 두면 워크벤치에 적용 대기 알림이 남는다. 새 파일의 setFile은 플러그인이 스스로
+// 적용한다.
+//
+// 흐름은 addons.ApplyChange다: 적용 대기가 이미 있으면(남이 만든 변경) 아무것도 하지 않고 409 config_dirty, 아니면
+// change 뒤에 적용 대기 모듈(이번 변경의 compose)만 배포한다. compose 모듈을 배포하면 salt가 compose 파일을 모두 설정
+// DB의 내용으로 다시 쓰고, compose 설정이 바뀌었으면 Docker를 다시 시작할 수 있다. 그래서 남이 만든 변경을 대신
+// 배포하지 않는다. change가 성공한 뒤 적용이 실패하면 바뀐 내용은 그대로 적용 대기로 남으므로 compose_not_applied다.
+func applyCompose(ctx context.Context, rpc addons.RPCCaller, what string, change func(context.Context) error) error {
+	changed := false
+	err := addons.ApplyChange(ctx, rpc, func(ctx context.Context) (bool, error) {
+		if err := change(ctx); err != nil {
+			return false, err
+		}
+		changed = true
+		return true, nil
+	})
+	if err == nil || !changed {
+		return err
+	}
+	// 적용 실패 문구(salt 출력)에는 compose 파일 내용이 섞일 수 있으므로 종류만 남긴다.
+	reason := "failed"
+	if errors.Is(err, addons.ErrActionTimeout) {
+		reason = "timed out"
+	}
+	log.Printf("container-manager: %s: applying the compose module %s", what, reason)
+	return &addons.ActionError{
+		Status:  http.StatusBadGateway,
+		Code:    api.ErrComposeNotApplied,
+		Message: "the change was made but omv did not apply the compose module",
 	}
 }
 
@@ -183,12 +221,14 @@ func importFile(cache *addons.SharedCache[api.ComposeProjectsResponse]) func(con
 	}
 }
 
-// saveGlobalEnv는 global.env를 저장하는 조작이다.
+// saveGlobalEnv는 global.env를 저장하는 조작이다. 저장한 뒤 compose 모듈을 적용한다(applyCompose).
 func saveGlobalEnv(ctx context.Context, req addons.ActionRequest) error {
 	var in api.ComposeGlobalEnvInput
 	if req.Target != "" || decodeInput(req.Input, &in) != nil || len(in.Body) > maxFileBytes || strings.ContainsRune(in.Body, 0) {
 		return addons.ErrInvalidTarget
 	}
-	_, err := req.RPC.Call(ctx, "Compose", "setGlobalEnv", map[string]any{"enabled": in.Enabled, "globalenv": in.Body})
-	return rejected(err)
+	return applyCompose(ctx, req.RPC, "global-env-save", func(ctx context.Context) error {
+		_, err := req.RPC.Call(ctx, "Compose", "setGlobalEnv", map[string]any{"enabled": in.Enabled, "globalenv": in.Body})
+		return rejected(err)
+	})
 }

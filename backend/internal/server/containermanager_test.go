@@ -282,10 +282,69 @@ func TestComposeDeleteAndImport(t *testing.T) {
 		t.Errorf("imported = %q", f.Body)
 	}
 	wantStatus(t, composeAct(b, "delete", composeDNS, nil), http.StatusNoContent)
-	if slices.ContainsFunc(e.fake.ComposeConfig().Files, func(f omvfake.ComposeFile) bool { return f.UUID == composeDNS }) {
+	if composeHas(e, composeDNS) {
 		t.Error("dns not deleted")
 	}
+	// deleteFile이 남긴 compose 모듈의 적용 대기를 maru가 적용한다(워크벤치에 알림이 남지 않게).
+	if composeDirty(t, e) {
+		t.Error("delete left pending changes")
+	}
 	wantCode(t, composeAct(b, "delete", composeDNS, nil), http.StatusBadRequest, api.ErrBadRequest)
+}
+
+func composeHas(e *env, uuid string) bool {
+	return slices.ContainsFunc(e.fake.ComposeConfig().Files, func(f omvfake.ComposeFile) bool { return f.UUID == uuid })
+}
+
+func composeDirty(t *testing.T, e *env) bool {
+	t.Helper()
+	return len(e.fake.DirtyModules()) > 0
+}
+
+// 지우기·전역 환경 변수 저장은 적용 대기가 이미 있으면 바꾸지 않고, 바꾼 뒤 적용하지 못하면 compose_not_applied다.
+func TestComposeApply(t *testing.T) {
+	e, _ := composeEnv(t)
+	b := e.browser()
+	wantStatus(t, b.login("admin", "admin"), http.StatusOK)
+	env := api.ComposeGlobalEnvInput{Enabled: true, Body: "TZ=Asia/Seoul\n"}
+
+	data := omvfake.DefaultPluginData()
+	data.Dirty = []string{"samba"}
+	e.fake.SetPluginData(data)
+	wantCode(t, composeAct(b, "delete", composeDNS, nil), http.StatusConflict, api.ErrConfigDirty)
+	if !composeHas(e, composeDNS) {
+		t.Error("deleted while dirty")
+	}
+	wantCode(t, composeAct(b, "global-env-save", "", env), http.StatusConflict, api.ErrConfigDirty)
+	if c := e.fake.ComposeConfig(); c.GlobalEnv == env.Body {
+		t.Error("global env saved while dirty")
+	}
+
+	data = omvfake.DefaultPluginData()
+	data.FailApply = true
+	e.fake.SetPluginData(data)
+	wantCode(t, composeAct(b, "delete", composeDNS, nil), http.StatusBadGateway, api.ErrComposeNotApplied)
+	if composeHas(e, composeDNS) {
+		t.Error("dns not deleted")
+	}
+	if !composeDirty(t, e) {
+		t.Error("failed apply should leave the change pending")
+	}
+
+	// 실패한 적용이 남긴 적용 대기를 비우고 다시 저장한다.
+	data.Dirty = nil
+	e.fake.SetPluginData(data)
+	wantCode(t, composeAct(b, "global-env-save", "", env), http.StatusBadGateway, api.ErrComposeNotApplied)
+	if c := e.fake.ComposeConfig(); c.GlobalEnv != env.Body {
+		t.Errorf("global env = %q", c.GlobalEnv)
+	}
+
+	data = omvfake.DefaultPluginData()
+	e.fake.SetPluginData(data)
+	wantStatus(t, composeAct(b, "global-env-save", "", env), http.StatusNoContent)
+	if composeDirty(t, e) {
+		t.Error("global env save left pending changes")
+	}
 }
 
 func TestComposeQueries(t *testing.T) {

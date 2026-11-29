@@ -94,12 +94,24 @@ func (s *Server) handleService(service, method string, params json.RawMessage) (
 		// SetPluginData가 넘긴 맵을 바꾸지 않게 복사한다.
 		s.plugin.ServiceSettings = maps.Clone(s.plugin.ServiceSettings)
 		s.plugin.ServiceSettings[rpc.module] = next
-		if !slices.Contains(s.plugin.Dirty, rpc.module) {
-			s.plugin.Dirty = append(slices.Clone(s.plugin.Dirty), rpc.module)
-		}
+		s.markDirty(rpc.module)
 		return next, nil, true
 	}
 	return nil, nil, false
+}
+
+// DirtyModules는 적용 대기 중인 모듈 이름이다(Config.isDirty가 보는 값).
+func (s *Server) DirtyModules() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.plugin.Dirty)
+}
+
+// markDirty는 모듈을 적용 대기로 표시한다(OMV 모듈의 setDirty). s.mu를 쥔 채로 부른다.
+func (s *Server) markDirty(module string) {
+	if !slices.Contains(s.plugin.Dirty, module) {
+		s.plugin.Dirty = append(slices.Clone(s.plugin.Dirty), module)
+	}
 }
 
 // applyServices는 적용이 끝났을 때 서비스 상태를 설정에 맞춘다. s.mu를 쥔 채로 부른다.

@@ -44,10 +44,11 @@ var Manifest = api.Manifest{
 	Requires: api.Requirements{Admin: true, Plugins: []string{composePlugin}},
 	RPC: api.RPCMethods{
 		// Compose.get은 목록을 받지 못했을 때 공유 폴더가 정해져 있는지만 본다(응답의 다른 값은 쓰지 않는다).
-		// Exec.getOutput·isRunning은 결과를 바로 읽는 조작과 compose 작업 감시자(omvjob)가 부른다.
-		Read: []string{"Compose.get", "Compose.getFileList", "Compose.getFile", "Compose.getGlobalEnv", "Exec.getOutput", "Exec.isRunning"},
+		// Exec.getOutput·isRunning은 결과를 바로 읽는 조작과 compose 작업 감시자(omvjob)가 부른다. Config.isDirty와
+		// Config.applyChangesBg는 지우기·전역 환경 변수 저장이 남긴 적용 대기를 배포한다(files.go의 applyCompose).
+		Read: []string{"Compose.get", "Compose.getFileList", "Compose.getFile", "Compose.getGlobalEnv", "Config.isDirty", "Exec.getOutput", "Exec.isRunning"},
 		// doCommand·doCommandList는 파라미터로 셸 명령을 만든다. 데이터만 읽는 검사·목록·로그도 쓰기로 선언해 조작으로만 부른다.
-		Write: []string{"Compose.doCommand", "Compose.doCommandList", "Compose.setFile", "Compose.deleteFile", "Compose.importChanges", "Compose.setGlobalEnv"},
+		Write: []string{"Compose.doCommand", "Compose.doCommandList", "Compose.setFile", "Compose.deleteFile", "Compose.importChanges", "Compose.setGlobalEnv", "Config.applyChangesBg"},
 	},
 	Actions: manifestActions(),
 }

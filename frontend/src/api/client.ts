@@ -214,6 +214,7 @@ const ERROR_CODES: readonly ErrorCode[] = [
   'power_time_invalid',
   'compose_rejected',
   'compose_name_taken',
+  'compose_not_applied',
 ]
 
 export type RequiredLevel = NonNullable<ErrorResponse['required']>

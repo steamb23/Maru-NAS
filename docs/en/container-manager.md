@@ -70,6 +70,9 @@ The editor's help button opens the table below next to the editor. When saving, 
 - "Reload from file" replaces what OMV has stored with the contents of the compose file on disk. Use it after editing the file on disk directly, for example over SSH. Without reloading, OMV keeps what it has stored, and the next save from the dashboard or the OMV Workbench overwrites your changes on disk.
 - "Delete" first brings the project down, then deletes the compose file, environment file and override, and removes the project from the OMV list. Data folders stay. This can't be undone.
 - Delete doesn't start while another task is running. It waits until Down finishes, so it can take a while.
+- When a project is deleted, OMV leaves a pending compose configuration change (the same happens when you delete it in the OMV Workbench). Container Manager applies this change right after deleting, so no pending changes notice is left in the Workbench. Saving the global environment works the same way.
+- Applying rewrites every compose file from what OMV has stored. If OMV has other configuration changes that haven't been applied, Container Manager doesn't delete or save the global environment, so that it doesn't apply those changes too. Apply or revert them in the OMV Workbench first.
+- If applying fails after deleting or saving, the deletion or saved content stays and the change remains pending. Apply it in the OMV Workbench.
 
 ## Containers and logs
 
@@ -81,6 +84,7 @@ The editor's help button opens the table below next to the editor. When saving, 
 
 - "Global environment" in the sidebar edits OMV's `global.env`. When it's on, every compose project reads this content.
 - Changes apply the next time a project is brought up.
+- Saving applies OMV's compose configuration change right away (the same applying as in [Reloading from file and deleting](#reloading-from-file-and-deleting)).
 
 ## Progress and results of commands
 

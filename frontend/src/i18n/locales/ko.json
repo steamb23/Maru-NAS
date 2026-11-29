@@ -2279,7 +2279,9 @@
     "error": {
       "busy": "다른 작업이 진행 중이라 할 수 없습니다. 지금 작업이 끝난 뒤에 다시 시도하세요.",
       "deleteFailed": "{{name}} 프로젝트를 삭제하지 못했습니다",
-      "importFailed": "{{name}} 프로젝트를 다시 읽지 못했습니다"
+      "importFailed": "{{name}} 프로젝트를 다시 읽지 못했습니다",
+      "deletedNotApplied": "{{name}} 프로젝트를 삭제했지만 OMV에 적용하지 못했습니다",
+      "notApplied": "변경 사항이 OMV에 적용 대기로 남아 있습니다. OMV 워크벤치에서 적용하세요."
     },
     "row": {
       "edit": "편집",
@@ -2371,7 +2373,8 @@
       "applyHint": "바꾼 값은 프로젝트를 다시 올릴 때 적용됩니다",
       "revert": "되돌리기",
       "loadFailed": "전역 환경 변수를 불러오지 못했습니다",
-      "saveFailed": "전역 환경 변수를 저장하지 못했습니다. 잠시 뒤 다시 시도하세요."
+      "saveFailed": "전역 환경 변수를 저장하지 못했습니다. 잠시 뒤 다시 시도하세요.",
+      "notApplied": "전역 환경 변수를 저장했지만 OMV에 적용하지 못했습니다"
     },
     "output": {
       "check": {

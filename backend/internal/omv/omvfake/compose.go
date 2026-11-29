@@ -17,11 +17,13 @@ import (
 //     status("UP,STOPPED,DOWN"), filedate(유닉스 초), build, 컨테이너마다 "<br/>"로 이은 image·svcname·uptime, 포트마다
 //     이은 ports(TCP는 <a href="http://fake-nas.local:포트">로 감싼다). 공유 폴더가 없으면 "Please set shared folder for
 //     file storage."로 실패한다
-//   - Compose.getFile·deleteFile (rpc.common.objectuuid): 없는 uuid면 설정 객체를 찾지 못한 오류다
+//   - Compose.getFile·deleteFile (rpc.common.objectuuid): 없는 uuid면 설정 객체를 찾지 못한 오류다. deleteFile은 실제처럼
+//     compose 모듈을 적용 대기로 남긴다(설정 객체 삭제 알림, 플러그인이 적용하지 않는다)
 //   - Compose.setFile (rpc.compose.setfile): 일곱 필드가 모두 있어야 한다. 새 객체(OMV_CONFIGOBJECT_NEW_UUID)는 이름이
 //     같으면 거절한다. docker compose config 검사를 흉내 내 탭으로 들여 쓴 줄이 있으면 그 줄 번호와 함께 거절한다
 //   - Compose.importChanges: 파일 내용 대신 DiskBody(있으면)로 본문을 바꾼다
-//   - Compose.getGlobalEnv·setGlobalEnv: {enabled, globalenv}
+//   - Compose.getGlobalEnv·setGlobalEnv: {enabled, globalenv}. setGlobalEnv도 compose 모듈을 적용 대기로 남긴다. 새 파일의
+//     setFile은 플러그인이 바로 적용하므로 남기지 않는다
 //   - Compose.doCommand {uuid, command, command2}·doCommandList {uuids(쉼표), command, command2}: 명령을 백그라운드 작업으로
 //     흉내 내고 상태 파일 이름을 돌려준다. 명령이 실패하면(ComposeFail에 있는 프로젝트, config 검사 실패) 출력 끝에
 //     "*** ERROR #1 ***"를 붙인다. doCommand의 config만은 실제처럼 붙이지 않는다. up·down·stop·restart는 작업이 끝나면
@@ -204,6 +206,7 @@ func (s *Server) handleCompose(sess *session, method string, params json.RawMess
 			return nil, e, true
 		}
 		c.Files = slices.Delete(slices.Clone(c.Files), i, i+1)
+		s.markDirty("compose")
 		return nil, nil, true
 	case "importChanges":
 		if c.NoFolder {
@@ -232,6 +235,7 @@ func (s *Server) handleCompose(sess *session, method string, params json.RawMess
 			return nil, noFolder, true
 		}
 		c.GlobalEnvEnabled, c.GlobalEnv = *p.Enabled, *p.GlobalEnv
+		s.markDirty("compose")
 		return nil, nil, true
 	case "doCommand", "doCommandList":
 		res, e := s.composeCommand(method, params)

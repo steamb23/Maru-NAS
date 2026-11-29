@@ -1,6 +1,8 @@
 // 전역 환경 변수(OMV compose 플러그인의 global.env). 켜기와 내용을 함께 저장한다.
+import type { ParseKeys } from 'i18next'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ApiError } from '../../api/client'
 import { IconImage } from '../../icons/IconImage'
 import { fetchGlobalEnv, saveGlobalEnv } from './api'
 import { useLoad } from './useProjects'
@@ -10,6 +12,24 @@ const CodeEditor = lazy(() => import('./CodeEditor').then((m) => ({ default: m.C
 interface Draft {
   enabled: boolean
   body: string
+}
+
+// SaveError는 저장 실패 안내다. notApplied면 저장은 했지만 OMV가 compose 모듈을 적용하지 못해 적용 대기로 남았다.
+interface SaveError {
+  title: ParseKeys
+  body?: ParseKeys
+  level: 'error' | 'warn'
+}
+
+function saveError(err: unknown): SaveError {
+  const code = err instanceof ApiError ? err.code : undefined
+  if (code === 'compose_not_applied') {
+    return { title: 'containerManager.globalEnv.notApplied', body: 'containerManager.error.notApplied', level: 'warn' }
+  }
+  if (code === 'config_dirty') {
+    return { title: 'containerManager.globalEnv.saveFailed', body: 'actions.error.config_dirty', level: 'error' }
+  }
+  return { title: 'containerManager.globalEnv.saveFailed', level: 'error' }
 }
 
 export function GlobalEnvPage({ onDirty }: { onDirty: (dirty: boolean) => void }) {
@@ -32,21 +52,27 @@ export function GlobalEnvPage({ onDirty }: { onDirty: (dirty: boolean) => void }
   useEffect(() => () => onDirty(false), [onDirty])
 
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<SaveError | null>(null)
   const [savedNote, setSavedNote] = useState(false)
   const [cursor, setCursor] = useState({ line: 1, column: 1 })
 
   const save = async () => {
     setSaving(true)
-    setError(false)
+    setError(null)
     const sent = draft
     try {
       await saveGlobalEnv(sent.enabled, sent.body)
       setSaved(sent)
       setSavedNote(true)
       load.reload()
-    } catch {
-      setError(true)
+    } catch (err) {
+      const e = saveError(err)
+      // 적용만 못 했으면 저장은 된 것이다.
+      if (e.level === 'warn') {
+        setSaved(sent)
+        load.reload()
+      }
+      setError(e)
     } finally {
       setSaving(false)
     }
@@ -86,17 +112,18 @@ export function GlobalEnvPage({ onDirty }: { onDirty: (dirty: boolean) => void }
         </span>
       </label>
       {error && (
-        <div className="cmgr-notice error" role="alert">
-          <IconImage name="dialog-error-symbolic" size={16} />
+        <div className={`cmgr-notice ${error.level}`} role="alert">
+          <IconImage name={error.level === 'warn' ? 'dialog-warning-symbolic' : 'dialog-error-symbolic'} size={16} />
           <div className="cmgr-notice-text">
-            <strong>{t('containerManager.globalEnv.saveFailed')}</strong>
+            <strong>{t(error.title)}</strong>
+            {error.body && <span>{t(error.body)}</span>}
           </div>
           <button
             type="button"
             className="cmgr-close"
             aria-label={t('actions.dismiss')}
             title={t('actions.dismiss')}
-            onClick={() => setError(false)}
+            onClick={() => setError(null)}
           >
             <IconImage name="window-close-symbolic" size={12} />
           </button>

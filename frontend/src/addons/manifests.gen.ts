@@ -420,6 +420,7 @@ export const MANIFESTS = {
         "Compose.getFileList",
         "Compose.getFile",
         "Compose.getGlobalEnv",
+        "Config.isDirty",
         "Exec.getOutput",
         "Exec.isRunning"
       ],
@@ -429,7 +430,8 @@ export const MANIFESTS = {
         "Compose.setFile",
         "Compose.deleteFile",
         "Compose.importChanges",
-        "Compose.setGlobalEnv"
+        "Compose.setGlobalEnv",
+        "Config.applyChangesBg"
       ]
     },
     "actions": [

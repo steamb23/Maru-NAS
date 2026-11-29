@@ -2279,7 +2279,9 @@
     "error": {
       "busy": "Another task is running. Try again after it finishes.",
       "deleteFailed": "Couldn't delete {{name}}",
-      "importFailed": "Couldn't reload {{name}}"
+      "importFailed": "Couldn't reload {{name}}",
+      "deletedNotApplied": "Deleted {{name}}, but OMV didn't apply the change",
+      "notApplied": "The change is still pending in OMV. Apply it in the OMV Workbench."
     },
     "row": {
       "edit": "Edit",
@@ -2371,7 +2373,8 @@
       "applyHint": "Changes apply the next time a project is brought up",
       "revert": "Revert",
       "loadFailed": "Couldn't load the global environment",
-      "saveFailed": "Couldn't save the global environment. Try again in a moment."
+      "saveFailed": "Couldn't save the global environment. Try again in a moment.",
+      "notApplied": "Saved the global environment, but OMV didn't apply the change"
     },
     "output": {
       "check": {

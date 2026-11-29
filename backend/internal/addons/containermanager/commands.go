@@ -47,8 +47,8 @@ const (
 	commandTimeout = time.Minute
 	// saveTimeout: 새 파일은 OMV가 설정을 적용(salt)하고, 저장할 때마다 docker compose config로 검사한다.
 	saveTimeout = 5 * time.Minute
-	// deleteTimeout: Compose.deleteFile은 docker compose down이 끝날 때까지 돌아오지 않는다.
-	deleteTimeout = 10 * time.Minute
+	// deleteTimeout: Compose.deleteFile은 docker compose down이 끝날 때까지 돌아오지 않고, 그 뒤 compose 모듈을 적용한다.
+	deleteTimeout = 15 * time.Minute
 	importTimeout = time.Minute
 	queryTimeout  = 2 * time.Minute
 )
