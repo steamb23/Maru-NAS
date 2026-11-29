@@ -3,7 +3,7 @@
 "Container Manager" in "All apps" creates and edits the compose files of the OMV compose plugin (openmediavault-compose from omv-extras), and brings projects up, takes them down, and restarts them. It does the same job as "Services › Compose › Files" in the OMV Workbench, and can also restart projects (`docker compose restart`), which the Workbench can't. Only administrators can use it, and it only appears when the compose plugin is installed.
 
 - The "Containers" app, which shows containers one by one and starts or stops them, is still there. Administrators see an "Open in Container Manager" button in its window, which opens the [containers view](#containers-view) of this app.
-- "Images", "Networks" and "Volumes" in the sidebar are coming soon. For now, view them in the OMV Workbench.
+- "Images", "Networks" and "Volumes" in the sidebar let you view, create and delete Docker images, networks and volumes (see the [images view](#images-view), [networks view](#networks-view) and [volumes view](#volumes-view)).
 - "Open in OMV Workbench" at the bottom of the sidebar opens the same page in the Workbench. It's only shown when the [OMV Workbench address](configuration.md#opening-the-omv-workbench) is set.
 
 ## Project list
