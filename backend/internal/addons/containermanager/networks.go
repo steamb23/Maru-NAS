@@ -31,8 +31,9 @@ import (
 // 종료 코드를 보지 않고 출력만 돌려주는 판도 있어, 성공으로 돌아와도 OMV 캐시를 비우고 목록을 다시 받아 반영됐는지
 // 확인한다. 반영되지 않았으면 OMV가 돌려준 출력을 오류 상세로 보인다.
 //
-// getNetworks는 연결된 컨테이너를 컨테이너 목록 캐시 파일에서 나이 확인 없이 읽으므로, 상태를 바꾸는 조작이 끝나면
-// (실패해도) Compose.clearCacheFiles로 OMV 캐시를 모두 비우고 maru 캐시도 비운다.
+// getNetworks는 연결된 컨테이너를 컨테이너 목록 캐시 파일에서 나이 확인 없이 읽으므로, 목록과 삭제·연결·끊기 전의 확인은
+// Compose.getContainerList를 먼저 불러 오래된 파일을 새로 쓰게 하고, 상태를 바꾸는 조작이 끝나면(실패해도)
+// Compose.clearCacheFiles로 OMV 캐시를 모두 비우고 maru 캐시도 비운다.
 
 // networksSection은 사이드바의 네트워크 구역이다(sections.go). 조작 이름은 network-로 시작한다.
 var networksSection = section{
@@ -142,7 +143,8 @@ func readNetworkContainers(ctx context.Context, rpc addons.RPCCaller) ([]api.Com
 }
 
 // freshNetworks는 대상 확인에 쓰는 목록이다. 세션 사이 캐시가 아니라 그 자리에서 OMV에 묻는다(OMV도 캐시 시간 동안 같은
-// 목록을 줄 수 있어 방금 밖에서 만든 네트워크는 없을 수 있다. 조작 뒤 확인은 clearOMVCache 뒤에 부른다).
+// 목록을 줄 수 있어 방금 밖에서 만든 네트워크는 없을 수 있다. 조작 뒤 확인은 clearOMVCache 뒤에 부른다). 연결된 컨테이너를
+// 확인에 쓰면(삭제, 연결·끊기) 먼저 readNetworkContainers로 컨테이너 목록 캐시 파일을 새로 쓰게 한다.
 func freshNetworks(ctx context.Context, rpc addons.RPCCaller) ([]api.ComposeNetwork, error) {
 	raw, err := rpc.Call(ctx, "Compose", "getNetworks", networkListParams)
 	if err != nil {
@@ -196,9 +198,11 @@ func networkRejected(detail string) error {
 	}
 }
 
-// execFailurePattern은 OMV ExecException의 문구다("Failed to execute command '<명령 줄>' with exit code '<n>': <출력>").
-// 명령 줄은 고정값과 검사한 값으로 만들었으므로 처음 나온 끝 표시가 명령 줄의 끝이다.
-var networkExecFailure = regexp.MustCompile(`(?s)^Failed to execute command '.*?' with exit code '-?[0-9]+': (.*)$`)
+// networkExecFailure는 OMV ExecException의 문구다. 동기 메서드(setNetwork, doNetworkConnect)는 Process::execute가 종료
+// 코드를 넣어 "Failed to execute command '<명령 줄>' with exit code '<n>': <출력>"이고, 백그라운드 메서드(doDockerNetworkCmd)는
+// execBgProc 안에서 종료 코드 없이 던져 "Failed to execute command '<명령 줄>': <출력>"이다. 명령 줄은 고정값과 검사한 값으로
+// 만들었으므로(따옴표 뒤에 ": "가 오지 않는다) 처음 나온 끝 표시가 명령 줄의 끝이다.
+var networkExecFailure = regexp.MustCompile(`(?s)^Failed to execute command '.*?'(?: with exit code '-?[0-9]+')?: (.*)$`)
 
 // dockerOutput은 OMV 예외 문구에서 docker 출력만 떼어 낸다. 모양이 다르면 문구 그대로다.
 func networkDockerOutput(msg string) string {
@@ -273,6 +277,14 @@ func (n networkSection) remove(ctx context.Context, req addons.ActionRequest) er
 	if req.Jobs != nil && req.Jobs.Busy() {
 		return errJobBusy
 	}
+	if !ValidNetworkName(req.Target) {
+		return addons.ErrInvalidTarget
+	}
+	// 정지된 컨테이너의 연결은 컨테이너 목록 캐시 파일에서 오므로 그 파일을 먼저 새로 쓰게 한다. 받지 못하면 연결 확인을
+	// 믿을 수 없으므로 지우지 않는다.
+	if _, err := readNetworkContainers(ctx, req.RPC); err != nil {
+		return err
+	}
 	nw, err := lookupNetwork(ctx, req.RPC, req.Target)
 	if err != nil {
 		return err
@@ -336,16 +348,17 @@ func (n networkSection) connect(attach bool) func(context.Context, addons.Action
 			}
 			ip = addr
 		}
+		// 컨테이너 목록을 먼저 받아 getNetworks가 읽는 컨테이너 목록 캐시 파일을 새로 쓰게 한다(지금 연결 여부 확인).
+		containers, err := readNetworkContainers(ctx, req.RPC)
+		if err != nil {
+			return err
+		}
 		nw, err := lookupNetwork(ctx, req.RPC, req.Target)
 		if err != nil {
 			return err
 		}
 		if nw.Name == "host" || nw.Name == "none" {
 			return addons.ErrInvalidTarget
-		}
-		containers, err := readNetworkContainers(ctx, req.RPC)
-		if err != nil {
-			return err
 		}
 		i := slices.IndexFunc(containers, func(c api.ComposeContainerInfo) bool { return c.Name == in.Container })
 		if i < 0 || !ValidContainerName(containers[i].Name) {

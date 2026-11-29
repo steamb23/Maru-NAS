@@ -159,6 +159,12 @@ func TestNetworkDockerOutput(t *testing.T) {
 	if got := networkDockerOutput(msg); got != "Error response from daemon: -o parent interface was not found on the host: eht0\nsecond line" {
 		t.Errorf("output = %q", got)
 	}
+	// 백그라운드 메서드(doDockerNetworkCmd)는 execBgProc 안에서 종료 코드 없이 던진다.
+	bg := "Failed to execute command 'export LC_ALL=C.UTF-8; export LANGUAGE=; docker network rm media_net 2>&1': " +
+		"Error response from daemon: error while removing network: network media_net id 0123 has active endpoints"
+	if got := networkDockerOutput(bg); got != "Error response from daemon: error while removing network: network media_net id 0123 has active endpoints" {
+		t.Errorf("background = %q", got)
+	}
 	if got := networkDockerOutput("Invalid RPC parameters."); got != "Invalid RPC parameters." {
 		t.Errorf("plain = %q", got)
 	}
@@ -280,9 +286,14 @@ func TestNetworkCreateParams(t *testing.T) {
 type networkTestCaller struct {
 	c   *omv.Client
 	sid string
+	// before가 있으면 호출마다 보내기 전에 부른다(조작 도중 상태가 바뀌는 경우를 흉내 낸다).
+	before func(service, method string)
 }
 
 func (c networkTestCaller) Call(ctx context.Context, service, method string, params any) (json.RawMessage, error) {
+	if c.before != nil {
+		c.before(service, method)
+	}
 	res, err := c.c.Call(ctx, omv.Request{SessionID: c.sid, Service: service, Method: method, Params: params, NoTouch: true})
 	return res.Result, err
 }
@@ -314,7 +325,7 @@ func newNetworkTestEnv(t *testing.T) *networkTestEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := &networkTestEnv{t: t, fake: fake, rpc: networkTestCaller{client, lr.SessionID}}
+	e := &networkTestEnv{t: t, fake: fake, rpc: networkTestCaller{c: client, sid: lr.SessionID}}
 	e.impl = newNetworksSection(sectionEnv{Poll: time.Millisecond, InvalidateAll: func() { e.invalidated++ }})
 	return e
 }
@@ -359,6 +370,27 @@ func (e *networkTestEnv) calls(method string) []string {
 		}
 	}
 	return out
+}
+
+// methodsSince는 가짜 OMV가 mark번째 호출 뒤로 받은 Compose 호출의 메서드 이름이다.
+func (e *networkTestEnv) methodsSince(mark int) []string {
+	var out []string
+	for _, c := range e.fake.Calls()[mark:] {
+		if c.Service == "Compose" {
+			out = append(out, c.Method)
+		}
+	}
+	return out
+}
+
+// checkListOrder는 조작이 쓰기 메서드 write 전에 getContainerList를 getNetworks보다 먼저 불렀는지 본다
+// (getNetworks는 정지된 컨테이너의 연결을 컨테이너 목록 캐시 파일에서 나이 확인 없이 읽는다).
+func checkListOrder(t *testing.T, methods []string, write string) {
+	t.Helper()
+	c, n, w := slices.Index(methods, "getContainerList"), slices.Index(methods, "getNetworks"), slices.Index(methods, write)
+	if c < 0 || n < 0 || w < 0 || c > n || n > w {
+		t.Errorf("calls = %v", methods)
+	}
 }
 
 func networkActionCode(err error) string {
@@ -505,9 +537,11 @@ func TestNetworkRemove(t *testing.T) {
 		t.Errorf("busy: %v", err)
 	}
 	clears := len(e.calls("clearCacheFiles"))
+	mark := len(e.fake.Calls())
 	if err := e.run("network-remove", "media_net", nil, false); err != nil {
 		t.Fatal(err)
 	}
+	checkListOrder(t, e.methodsSince(mark), "doDockerNetworkCmd")
 	if _, ok := e.network("media_net"); ok {
 		t.Error("media_net survived")
 	}
@@ -519,6 +553,46 @@ func TestNetworkRemove(t *testing.T) {
 	}
 }
 
+// docker가 rm을 거절하면(목록을 받은 뒤 rm 전에 실행 중인 컨테이너가 연결된 경우) docker 출력만 상세로 보이고 명령 줄은
+// 붙이지 않는다.
+func TestNetworkRemoveRejectedByDocker(t *testing.T) {
+	e := newNetworkTestEnv(t)
+	plain := e.rpc
+	e.rpc.before = func(service, method string) {
+		if service != "Compose" || method != "doDockerNetworkCmd" {
+			return
+		}
+		params := map[string]string{"command": "connect", "name": "media_net", "container": "web", "ipaddress": ""}
+		if _, err := plain.Call(context.Background(), "Compose", "doNetworkConnect", params); err != nil {
+			t.Errorf("connect web: %v", err)
+		}
+	}
+	clears := len(e.calls("clearCacheFiles"))
+	err := e.run("network-remove", "media_net", nil, false)
+	var ae *addons.ActionError
+	if !errors.As(err, &ae) || ae.Status != http.StatusUnprocessableEntity || ae.Code != api.ErrComposeRejected {
+		t.Fatalf("err = %v", err)
+	}
+	if !strings.HasPrefix(ae.Detail, "Error response from daemon: error while removing network: network media_net id ") ||
+		!strings.HasSuffix(ae.Detail, " has active endpoints") {
+		t.Errorf("detail = %q", ae.Detail)
+	}
+	for _, leak := range []string{"Failed to execute", "docker network rm", "export ", "2>&1"} {
+		if strings.Contains(ae.Detail, leak) {
+			t.Errorf("detail has %q: %q", leak, ae.Detail)
+		}
+	}
+	if strings.Contains(err.Error(), "active endpoints") {
+		t.Errorf("error text has the docker output: %v", err)
+	}
+	if _, ok := e.network("media_net"); !ok {
+		t.Error("media_net was removed")
+	}
+	if len(e.calls("clearCacheFiles")) <= clears || e.invalidated == 0 {
+		t.Error("remove did not clear the caches")
+	}
+}
+
 func TestNetworkConnect(t *testing.T) {
 	e := newNetworkTestEnv(t)
 	connect := func(network, container, ip string) error {
@@ -527,9 +601,11 @@ func TestNetworkConnect(t *testing.T) {
 	disconnect := func(network, container string) error {
 		return e.run("network-disconnect", network, api.ComposeNetworkConnectInput{Container: container}, false)
 	}
+	mark := len(e.fake.Calls())
 	if err := connect("media_net", "db", "10.91.1.50"); err != nil {
 		t.Fatal(err)
 	}
+	checkListOrder(t, e.methodsSince(mark), "doNetworkConnect")
 	n, _ := e.network("media_net")
 	if len(n.Members) != 1 || n.Members[0].Name != "db" || n.Members[0].IPAddress != "10.91.1.50" {
 		t.Errorf("media_net = %+v", n)
@@ -652,7 +728,7 @@ func TestNetworkViewNeedsAdmin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = readNetworkView(context.Background(), networkTestCaller{e.rpc.c, lr.SessionID})
+	_, err = readNetworkView(context.Background(), networkTestCaller{c: e.rpc.c, sid: lr.SessionID})
 	if omv.HTTPStatus(err) != http.StatusForbidden {
 		t.Errorf("user: %v", err)
 	}
