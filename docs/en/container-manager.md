@@ -127,7 +127,52 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 - In the Environment and Raw tabs, values whose names contain `PASSWORD`, `SECRET`, `TOKEN`, `API_KEY` and so on are hidden; "Show hidden values" reveals them. They're only hidden on screen, so copied text contains the original values. The dashboard doesn't store the details.
 - If the output is larger than 1 MiB, it isn't split into tables and only the beginning of the raw output is shown.
 
-<!-- Images view: replace this line with the "## Images view" section. -->
+## Images view
+
+"Images" in the sidebar shows the Docker images on the NAS in one table, and pulls and deletes images.
+
+- The table shows the image (repository and tag), usage, update, size and creation date. When the table area is narrow, the created, update and usage columns are hidden in that order.
+- Usage shows the projects that use the image; click a name to open the editor for that project. Images used by stopped containers are in use too. If no container uses an image, it's "Unused".
+- Update is the result of the compose plugin comparing the image with the registry (up to date, update available, not checked, check failed, check timed out).
+- Click a column header to sort by that column, filter with "All", "In use", "Unused" and "Updates available" in the toolbar, and find by repository, tag, project or ID in the search box.
+- Turn on "Group" in the toolbar to show the tags of the same repository as one group; untagged images are gathered into one group at the bottom. Filtering and searching still apply while grouped.
+- OMV checks each image against its registry for updates when it builds the list, so with many images or a slow registry the list can take a few minutes to load. Meanwhile the previous list is shown, and the toolbar shows how long it has taken.
+- The list is refreshed when you open the window and after an action here; otherwise the same list is used for 5 minutes. Images pulled or deleted outside the dashboard can show up late, so use "More actions" › "Refresh list" to clear OMV's cache and get the list again.
+- While a compose command, an image pull or a [system update](system-updates.md) is running, pulling, deleting and deleting all are blocked; you can still view details.
+- To tag an image or push it to Docker Hub, use "More actions" › "Open in OMV Workbench" to open the images page in the Workbench. It's only shown when the [OMV Workbench address](configuration.md#opening-the-omv-workbench) is set.
+
+### Pulling images
+
+- Enter an image name (`nginx:latest`, `ghcr.io/example/app:1.0` and so on) in "Pull new image…" in the toolbar and click "Pull" to pull it with `docker image pull`. The name must follow docker's image name rules, and repository names can't contain uppercase letters.
+- Select images in the table and click "Pull" to pull them again under the same name and get the new version. With several images selected, they're pulled one by one; if one fails, the rest are still pulled. Images without a name to pull can't be pulled again.
+- A pull is a server job like a compose command. The window switches to the job view, the pull continues even if you close the window, and you're notified of the result ([Progress and results of commands](#progress-and-results-of-commands)). If pulling one image takes more than 2 hours, the dashboard stops waiting and marks the result as unknown.
+- Pulling a new version doesn't change containers that already exist; they keep using the old image. To switch to the new image, bring the project up again. When the pull finishes, the images view shows buttons that open the projects using the image.
+- After a new version is pulled, the old version stays as an untagged image. To reclaim the space, delete untagged images with [Deleting all images](#deleting-all-images).
+
+### Deleting images
+
+- Select images and click "Delete" in the toolbar, or choose "Delete" in the row's "More actions" or the right-click menu, to delete them with `docker image rm`. If the image has other tags, only the selected tag is removed and the image stays.
+- Images used by containers aren't deleted, even if only stopped containers use them. The confirmation dialog shows the names of the images left out.
+- With several images selected, they're deleted one by one, and if docker refuses any of them, its output is shown.
+- Deleted images can't be restored. To use one again you have to pull it again, and an image that's gone from the registry can't be pulled again.
+
+### Deleting all images
+
+"More actions" › "Delete all images…" in the toolbar, or "Delete all…" in the untagged images group while grouping is on, deletes one of two kinds of images. It deletes them regardless of the selection.
+
+| Choice | What it runs | Images it deletes |
+|---|---|---|
+| Untagged images | `docker image prune --force` | Images without tags that no container uses |
+| All unused images | `docker image prune --all --force` | Every image no container uses, tagged or not |
+
+- The dialog shows the number and size of images counted from the current list. Docker decides which images are actually deleted at that moment.
+- "All unused images" also deletes the images of projects that are down. Bringing such a project up again pulls its images again, so a project whose image is gone from the registry can no longer be brought up.
+- When it finishes, a dialog tells you how many images were deleted and how much space was reclaimed.
+
+### Image details
+
+- "Details" in the row's "More actions" or the right-click menu, or in the toolbar with one image selected, shows the result of `docker image inspect` in Overview (tags, digests, ID, creation date, platform, size and layer count, command, working directory, user, ports, volumes), Environment, Labels and Raw tabs.
+- Values that look like passwords are hidden the same way as in [Logs and details](#logs-and-details). If the output is larger than 1 MiB, only the beginning of the raw output is shown.
 
 <!-- Networks view: replace this line with the "## Networks view" section. -->
 
