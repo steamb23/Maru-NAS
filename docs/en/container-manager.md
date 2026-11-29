@@ -222,7 +222,34 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 - "Details" shows the result of `docker network inspect` in Overview (driver, scope, creation time, internal only, IPv6, IP settings, driver options, running connections, ID), Labels and Raw tabs. You can view them while a task is running.
 - If the output is larger than 1 MiB, it isn't split into tables and only the beginning of the raw output is shown.
 
-<!-- Volumes view: replace this line with the "## Volumes view" section. -->
+## Volumes view
+
+"Volumes" in the sidebar shows the Docker volumes on the NAS in one table, and creates and deletes volumes.
+
+- The table shows the name with the project or "Unnamed volume" below it, the size, the containers using it and the driver. The project is shown when the volume name starts with `<project name>_`. When the table area is narrow, the driver and "Used by" columns are hidden in that order.
+- The size bar is drawn relative to the largest volume, and volumes that no container uses are marked with a warning color. Volumes of unknown size show "—". OMV reuses the size for the cache time in the compose settings, so it can change late.
+- "Used by" includes stopped containers. Click a container name to open the [Containers view](#containers-view).
+- Turn on "Split" in the toolbar to group volumes into "In use", "Unused · Named" and "Unused · Unnamed"; turn it off to see one table. It's on when the window opens, and the largest volumes come first. Find by name, container, driver or project in the search box.
+- While the window is visible, the list is refreshed every 15 seconds. "More actions" › "Refresh list" in the toolbar clears OMV's cache and gets the list right away.
+- "More actions" › "Create bind mount path" opens the same page in the OMV Workbench. It's only shown when the [OMV Workbench address](configuration.md#opening-the-omv-workbench) is set.
+
+### New volume
+
+- "New volume…" creates a volume with the `local` driver. The name must be two or more characters that start with a letter or digit and use only letters, digits, `_`, `.` and `-`, and it can't be the name of an existing volume.
+- Turn on "Connect a remote share" to use a path exported by an NFS server or a CIFS (SMB) share as the volume. The options passed to Docker are shown at the bottom of the dialog. The share is connected when a container uses the volume, so a wrong server address or path still creates the volume, and starting a container that uses it fails.
+- The CIFS password stays in plain text in the volume options and is visible to anyone who can run `docker volume inspect` on the NAS. Use an account only for this volume. The dashboard hides the password in the details and in error output. The password can't contain a comma (`,`).
+- To set driver options or labels, create the volume in the OMV Workbench.
+
+### Deleting volumes
+
+- Select one or more volumes and click "Delete" to delete them with `docker volume rm`. The data in the volume is deleted with it, and this can't be undone.
+- A volume that a container uses can't be deleted even if the container is stopped, so it's left out of the confirmation dialog, which shows the containers using it. Delete those containers first.
+- "More actions" › "Delete all unnamed volumes" deletes every unnamed volume that no container uses with `docker volume prune`. "Delete all…" in the "Unused · Unnamed" group does the same when "Split" is on. Named volumes stay, but Docker versions older than 23 also delete unused named volumes. When it finishes, a dialog tells you how many volumes were deleted and how much space was reclaimed.
+- While a compose command or a [system update](system-updates.md) is running, creating and deleting are blocked.
+
+### Volume details
+
+- "Details" shows the result of `docker volume inspect` in Overview, Options, Labels and Raw tabs. Passwords (`password=`) in the options and the raw output are shown hidden and can't be revealed.
 
 ## Global environment
 
