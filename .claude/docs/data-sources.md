@@ -67,6 +67,11 @@
   - `execBgProc`로 돌아 상태 파일 이름을 돌려준다. 명령이 0이 아닌 값으로 끝나도 작업은 성공으로 끝나고 출력 끝에 `*** ERROR #<종료 코드> ***`를 붙인다(`PHP_EOL` 두 번씩 앞뒤). 서버 백그라운드 작업과 결과를 바로 읽는 조작이 이 표시로 실패를 가린다(`jobs.ComposeFailMarker`)
   - `docker compose config`는 실패해도 `doCommand`가 표시를 붙이지 않으므로, 파일 검사는 uuid 하나로 `Compose.doCommandList{uuids, command, command2}`를 부른다
 - 컨테이너 보기(컨테이너 관리자): 목록 `Compose.getContainerList`(admin, `docker container ls --all`, 포트는 `<br/>`로 잇고 `:::`를 `:`로 바꿔 링크로 감싼 HTML, `execurl`에 cterm HMAC), 프로젝트·서비스 `Compose.getServicesList`(admin, 공유 폴더가 없으면 예외), 통계 `Compose.getStats`(admin, 실행 중인 컨테이너만). 세 목록은 compose 설정의 캐시 시간(기본 60초) 동안 파일에 둔 값을 주고, `Compose.clearCacheFiles`(admin)가 모두 지운다. 조작은 위 `doContainerCommand`(`start`·`stop`·`restart`·`pause`·`unpause`·`rm`·`logs`·`inspect`, 대상 없이 실시간 CPU·메모리의 `stats --no-stream --format`(통계 캐시를 거치지 않는다), `command2`는 빈 문자열이면 `array_filter`로 빠진다. "명령 보이기"가 켜져 있으면 출력 앞에 명령 줄이 붙는다)와 `Compose.doPrune{command}`(admin, `container prune` 등 enum, `--force`를 붙인다)
+<!-- 이미지 보기(컨테이너 관리자): 이 줄을 그 보기가 쓰는 RPC의 항목으로 바꾼다. -->
+
+<!-- 네트워크 보기(컨테이너 관리자): 이 줄을 그 보기가 쓰는 RPC의 항목으로 바꾼다. -->
+
+<!-- 볼륨 보기(컨테이너 관리자): 이 줄을 그 보기가 쓰는 RPC의 항목으로 바꾼다. -->
 - compose 파일 저장·만들기: `Compose.setFile`(admin, `rpc.compose.setfile`: `name`, `description`, `body`, `showenv`, `env`, `showoverride`, `override` 일곱 필드 모두 필수. 스키마 밖의 `uuid`는 고칠 파일의 uuid, 새 파일이면 새 객체 uuid). 저장할 때마다 자리 표시자(`CHANGE_TO_COMPOSE_DATA_PATH`, `${{ sf:"…" }}` 등)를 바꾸고 `docker compose config`로 검사해 실패하면 예외를 던진다(문구에 환경 변수 값이 들어 있을 수 있다). 이름은 비지 않았는지만 본다. 새 파일이면 설정을 적용(salt)하므로 몇 초 걸린다
   - 지우기 `Compose.deleteFile{uuid}`는 `docker compose down`을 끝까지 실행한 뒤 파일과 설정 객체를 지운다(동기, 오래 걸릴 수 있다). `Compose.importChanges{uuid}`는 디스크의 파일 내용을 설정 DB로 읽는다. `Compose.setGlobalEnv{enabled, globalenv}`는 `global.env`를 바로 쓴다
   - 적용 대기: compose 모듈(`engined/module/compose.inc`의 `bindListeners`)은 `conf.service.compose.file`의 만들기·지우기, `conf.service.compose`·`.globalenv`의 수정 등에 `setDirty`한다. 새 파일의 `setFile`(과 폴더가 없는 파일의 저장)만 `Config.applyChanges{modules: [compose], force: true}`를 스스로 부르고, `deleteFile`·`setGlobalEnv`는 적용 대기를 남긴다. 기존 파일의 저장은 파일을 직접 쓰고 수정 알림에는 리스너가 없어 적용 대기가 생기지 않는다. compose 모듈을 배포하면 salt(`deploy/compose`)가 모든 compose 파일·`global.env`를 설정 DB로 다시 쓰고 `daemon.json`이 바뀌면 Docker를 다시 시작한다

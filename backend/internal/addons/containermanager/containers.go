@@ -66,6 +66,9 @@ type containerViews struct {
 	list  *addons.SharedCache[api.ComposeContainersResponse]
 	stats *addons.SharedCache[api.ComposeContainerStatsResponse]
 	live  *addons.SharedCache[api.ComposeContainerStatsResponse]
+	// more는 이미지·네트워크·볼륨 구역의 캐시를 비운다(sections.go). 컨테이너 조작·정리·새로 고침은 그 목록(사용 여부,
+	// 연결된 컨테이너)도 바꾸므로 함께 비운다. 없으면 nil이다.
+	more func()
 }
 
 func newContainerViews() containerViews {
@@ -80,6 +83,9 @@ func (v containerViews) invalidate() {
 	v.list.Invalidate()
 	v.stats.Invalidate()
 	v.live.Invalidate()
+	if v.more != nil {
+		v.more()
+	}
 }
 
 // containerNamePattern은 docker 컨테이너 이름 형식이다([a-zA-Z0-9][a-zA-Z0-9_.-]). '-'로 시작하는 값(옵션으로 읽힘),

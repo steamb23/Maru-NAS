@@ -2,9 +2,10 @@
 // "컨테이너 관리자에서 열기"는 컨테이너 보기를 창을 열기 전에 남기고 창이 읽는다. 창 상태에 앱별 내용을 두지 않으므로 모듈
 // 저장소에 둔다(시스템 업데이트의 packages/nav.ts와 같다).
 import { create } from 'zustand'
+import type { SectionKind } from './section'
 
 // NavSection은 사이드바 구역으로 여는 요청이다.
-export type NavSection = 'containers'
+export type NavSection = 'containers' | SectionKind
 
 interface ContainerManagerNav {
   // jobId는 작업 보기에서 보일 작업이다. section이 있으면 쓰지 않는다.

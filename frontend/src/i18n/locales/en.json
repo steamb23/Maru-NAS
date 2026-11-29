@@ -2159,7 +2159,6 @@
       "images": "Images",
       "networks": "Networks",
       "volumes": "Volumes",
-      "soon": "Coming soon",
       "globalEnv": "Global environment",
       "workbench": "Open in OMV Workbench"
     },
@@ -2555,6 +2554,15 @@
       "loading": "Getting the details",
       "failed": "Couldn't get the details",
       "reload": "Reload"
+    },
+    "images": {
+      "loading": "Loading images…"
+    },
+    "networks": {
+      "loading": "Loading networks…"
+    },
+    "volumes": {
+      "loading": "Loading volumes…"
     }
   }
 }

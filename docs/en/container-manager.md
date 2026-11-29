@@ -127,6 +127,12 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 - In the Environment and Raw tabs, values whose names contain `PASSWORD`, `SECRET`, `TOKEN`, `API_KEY` and so on are hidden; "Show hidden values" reveals them. They're only hidden on screen, so copied text contains the original values. The dashboard doesn't store the details.
 - If the output is larger than 1 MiB, it isn't split into tables and only the beginning of the raw output is shown.
 
+<!-- Images view: replace this line with the "## Images view" section. -->
+
+<!-- Networks view: replace this line with the "## Networks view" section. -->
+
+<!-- Volumes view: replace this line with the "## Volumes view" section. -->
+
 ## Global environment
 
 - "Global environment" in the sidebar edits OMV's `global.env`. When it's on, every compose project reads this content.

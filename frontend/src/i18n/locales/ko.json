@@ -2159,7 +2159,6 @@
       "images": "이미지",
       "networks": "네트워크",
       "volumes": "볼륨",
-      "soon": "준비 중",
       "globalEnv": "전역 환경 변수",
       "workbench": "OMV 워크벤치에서 열기"
     },
@@ -2555,6 +2554,15 @@
       "loading": "상세 정보를 받는 중입니다",
       "failed": "상세 정보를 받지 못했습니다",
       "reload": "다시 받기"
+    },
+    "images": {
+      "loading": "이미지 목록을 불러오는 중…"
+    },
+    "networks": {
+      "loading": "네트워크 목록을 불러오는 중…"
+    },
+    "volumes": {
+      "loading": "볼륨 목록을 불러오는 중…"
     }
   }
 }
