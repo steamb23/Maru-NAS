@@ -21,7 +21,8 @@ import (
 //     ExecException 문구("Failed to execute command '…' with exit code '1': <출력>")로 예외를 던진다. SetNetworkSilent를
 //     켜면 실패해도 예외 없이 출력만 돌려준다(종료 코드를 보지 않는 플러그인 흉내)
 //   - Compose.doNetworkConnect {command, name, container, ipaddress}: docker network connect·disconnect. setNetwork와
-//     같은 방식으로 실패를 알린다. 연결은 가짜 네트워크 상태에만 남고 getContainerList의 network 칸은 바꾸지 않는다
+//     같은 방식으로 실패를 알린다. 연결은 가짜 네트워크 상태에 남고, getContainerList의 network 칸도 docker처럼 그 연결을
+//     따른다(containerNetworks)
 //   - Compose.doDockerNetworkCmd {command, name}: rm·inspect를 흉내 낸 백그라운드 작업. 실패하면 작업이 실패하고,
 //     Exec.isRunning이 종료 코드가 없는 ExecException 문구("Failed to execute command '…': <출력>")로 예외를 던진다
 //     (compose.inc는 execBgProc 안에서 종료 코드 없이 던진다)
@@ -142,6 +143,26 @@ func (s *Server) findNetwork(name string) (fakeNetwork, bool) {
 type fakeNetworkMember struct {
 	Name, IP string
 	Running  bool
+}
+
+// containerNetworks는 getContainerList의 network 칸이다(docker container ls의 Networks처럼 쉼표로 잇는다). 컨테이너의
+// Networks에서 disconnect로 끊은 것을 빼고 connect로 더한 것을 이름 순서로 붙인다(networkMembers와 같은 규칙).
+// s.mu를 쥔 채로 부른다.
+func (s *Server) containerNetworks(c fakeContainer) string {
+	var out []string
+	for _, n := range strings.Split(c.Networks, ",") {
+		if n = strings.TrimSpace(n); n != "" && !s.networks.cut[n][c.Name] && !slices.Contains(out, n) {
+			out = append(out, n)
+		}
+	}
+	var linked []string
+	for n, members := range s.networks.links {
+		if _, ok := members[c.Name]; ok && !slices.Contains(out, n) {
+			linked = append(linked, n)
+		}
+	}
+	slices.Sort(linked)
+	return strings.Join(append(out, linked...), ",")
 }
 
 // networkMembers는 네트워크 n에 연결된 컨테이너다(이름 순서). s.mu를 쥔 채로 부른다.

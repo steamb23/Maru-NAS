@@ -2885,6 +2885,7 @@
       },
       "removing": "Deleting…",
       "prune": "Delete all unnamed volumes",
+      "pruning": "Deleting unnamed volumes…",
       "bindPath": "Create bind mount path",
       "empty": {
         "title": "No volumes"
@@ -2913,6 +2914,7 @@
         "none": "There were no volumes to delete."
       },
       "pruneFailed": "Couldn't delete unnamed volumes",
+      "rejected": "Docker refused the command.",
       "create": {
         "title": "New volume",
         "name": "Name",

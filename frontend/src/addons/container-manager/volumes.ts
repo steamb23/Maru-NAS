@@ -1,6 +1,9 @@
 // 볼륨 보기(시안 V2)의 계산: 프로젝트 추정, 사용 여부로 나누기, 찾기·정렬, 크기 막대, 요약, 새 볼륨 입력 검사와 Docker에
 // 넘길 옵션, 정리 대상·결과. DOM에 의존하지 않아 node 환경에서 테스트한다.
+import type { ParseKeys } from 'i18next'
 import type { ComposeProject, ComposeVolume, ComposeVolumeInput } from '../../api/types.gen'
+import { actionErrorKey } from '../common/actionErrors'
+import type { ActionErrorCode } from '../common/actionState'
 
 // VolumeAction은 볼륨 구역의 조작이다. 백엔드 volumes.go의 Decls와 같은 이름이어야 한다.
 export type VolumeAction = 'volume-create' | 'volume-remove' | 'volume-inspect' | 'volume-prune'
@@ -163,6 +166,12 @@ export function sortVolumes<T extends Pick<ComposeVolume, 'name' | 'size' | 'con
 // pruneTargets는 docker volume prune(Docker 23 이상)이 지울 것으로 짐작하는 볼륨이다: 쓰는 컨테이너가 없는 이름 없는 볼륨.
 export function pruneTargets<T extends Info>(list: readonly T[]): T[] {
   return list.filter((v) => volumeGroup(v) === 'unusedAnonymous')
+}
+
+// volumeErrorKey는 볼륨 삭제·정리가 실패한 이유의 문구다. docker가 거절했으면(compose_rejected) 화면이 docker 출력을
+// 함께 보인다.
+export function volumeErrorKey(code: ActionErrorCode): ParseKeys {
+  return code === 'compose_rejected' ? 'containerManager.volumes.rejected' : actionErrorKey(code)
 }
 
 // PruneResult는 docker volume prune의 결과 요약이다.

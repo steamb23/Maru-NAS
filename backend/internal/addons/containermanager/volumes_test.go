@@ -328,6 +328,8 @@ func TestVolumeExecOutput(t *testing.T) {
 type volumeRPC struct {
 	client *omv.Client
 	sid    string
+	// after가 있으면 성공한 응답을 그 반환값으로 바꾼다(OMV가 다르게 답하는 경우를 흉내 낸다).
+	after func(service, method string, res json.RawMessage) json.RawMessage
 }
 
 func (r volumeRPC) Call(ctx context.Context, service, method string, params any) (json.RawMessage, error) {
@@ -338,6 +340,9 @@ func (r volumeRPC) Call(ctx context.Context, service, method string, params any)
 	res, err := r.client.Call(ctx, omv.Request{SessionID: r.sid, Service: service, Method: method, Params: params, NoTouch: true})
 	if err != nil {
 		return nil, fmt.Errorf("rpc %s: %w", name, err)
+	}
+	if r.after != nil {
+		return r.after(service, method, res.Result), nil
 	}
 	return res.Result, nil
 }
@@ -479,12 +484,34 @@ func TestVolumeRemove(t *testing.T) {
 	if len(e.calls("clearCacheFiles")) != 1 {
 		t.Error("remove did not clear the OMV cache")
 	}
-	// 쓰는 컨테이너가 있으면(정지된 컨테이너 포함) docker가 거절한다.
-	if err := e.run("volume-remove", "dns_config", nil); !errors.Is(err, addons.ErrActionFailed) {
-		t.Errorf("in use: %v", err)
-	}
+	// 쓰는 컨테이너가 있으면(정지된 컨테이너 포함) docker가 거절하고, 상세에는 명령 줄을 뗀 docker 출력만 담는다.
+	err := e.run("volume-remove", "dns_config", nil)
+	checkVolumeRejected(t, err, "remove dns_config: volume is in use - [")
 	if !slices.Contains(e.fake.VolumeNames(), "dns_config") {
 		t.Error("in-use volume removed")
+	}
+	if len(e.calls("clearCacheFiles")) != 2 {
+		t.Error("failed remove did not clear the OMV cache")
+	}
+}
+
+// checkVolumeRejected는 err가 docker 출력(want를 담은)을 Detail에만 둔 422 compose_rejected인지 본다.
+func checkVolumeRejected(t *testing.T, err error, want string) {
+	t.Helper()
+	var ae *addons.ActionError
+	if !errors.As(err, &ae) || ae.Status != http.StatusUnprocessableEntity || ae.Code != api.ErrComposeRejected {
+		t.Fatalf("err = %v", err)
+	}
+	if !strings.HasPrefix(ae.Detail, "Error response from daemon: ") || !strings.Contains(ae.Detail, want) {
+		t.Errorf("detail = %q", ae.Detail)
+	}
+	for _, leak := range []string{"Failed to execute", "docker volume", "export ", "2>&1"} {
+		if strings.Contains(ae.Detail, leak) {
+			t.Errorf("detail has %q: %q", leak, ae.Detail)
+		}
+	}
+	if strings.Contains(err.Error(), "Error response") {
+		t.Errorf("error text has the docker output: %v", err)
 	}
 }
 
@@ -501,8 +528,14 @@ func TestVolumeTargetsChecked(t *testing.T) {
 	if n := len(e.calls("doDockerVolumeCmd")); n != 0 {
 		t.Errorf("doDockerVolumeCmd called %d times", n)
 	}
-	if err := e.run("volume-prune", "x", nil); !errors.Is(err, addons.ErrInvalidTarget) {
-		t.Errorf("prune target: %v", err)
+	// 정리는 대상 unused만 받는다(빈 대상을 쓰는 다른 조작과 잠금을 함께 쓰지 않게).
+	for _, target := range []string{"", "x", "Unused", "unused "} {
+		if err := e.run("volume-prune", target, nil); !errors.Is(err, addons.ErrInvalidTarget) {
+			t.Errorf("prune target %q: %v", target, err)
+		}
+	}
+	if n := len(e.calls("doPrune")); n != 0 {
+		t.Errorf("doPrune called %d times", n)
 	}
 }
 
@@ -512,6 +545,9 @@ func TestVolumeJobBusy(t *testing.T) {
 		req := addons.ActionRequest{Admin: true, RPC: e.rpc, Jobs: busyJobs{}}
 		if action == "volume-remove" {
 			req.Target = "old-photos"
+		}
+		if action == "volume-prune" {
+			req.Target = pruneUnusedTarget
 		}
 		if action == "volume-create" {
 			req.Target, req.Input = "new-vol", json.RawMessage(`{"remote": ""}`)
@@ -583,7 +619,7 @@ func TestVolumeInspectQuotedPassword(t *testing.T) {
 func TestVolumePrune(t *testing.T) {
 	e := newVolumeEnv(t, "admin")
 	before := e.list(false)
-	out, err := e.query("volume-prune", "")
+	out, err := e.query("volume-prune", "unused")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -705,5 +741,28 @@ func TestVolumeCacheSharedWithContainers(t *testing.T) {
 	}
 	if v, _ := volumeByName(e.list(false), "backup-cifs"); len(v.Containers) != 0 {
 		t.Errorf("after container remove = %+v", v)
+	}
+}
+
+// docker가 정리를 하지 않으면(OMV가 출력 읽기에서 ExecException을 던짐) docker 출력만 상세로 보이고, 캐시는 비운다.
+func TestVolumePruneRejected(t *testing.T) {
+	e := newVolumeEnv(t, "admin")
+	const fail = "Failed to execute command 'export PATH=/bin:/usr/bin; export LANG=C.UTF-8; docker volume prune --force 2>&1': " +
+		"Error response from daemon: a prune operation is already running"
+	e.rpc.after = func(service, method string, res json.RawMessage) json.RawMessage {
+		if service != "Compose" || method != "doPrune" {
+			return res
+		}
+		b, _ := json.Marshal(e.fake.StartBg(fail))
+		return b
+	}
+	before := e.fake.VolumeNames()
+	_, err := e.query("volume-prune", "unused")
+	checkVolumeRejected(t, err, "a prune operation is already running")
+	if !slices.Equal(e.fake.VolumeNames(), before) {
+		t.Error("volumes changed")
+	}
+	if len(e.calls("clearCacheFiles")) != 1 {
+		t.Error("failed prune did not clear the OMV cache")
 	}
 }

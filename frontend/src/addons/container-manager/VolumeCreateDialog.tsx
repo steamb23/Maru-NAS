@@ -1,5 +1,6 @@
 // 새 볼륨 대화상자(시안 V3): 이름, 드라이버(local 고정), 원격 공유 연결(NFS·CIFS)과 Docker에 넘길 옵션 미리보기.
 // CIFS 비밀번호는 이 대화상자의 상태에만 두고 닫으면 비운다. 미리보기에서는 가린다.
+import type { ParseKeys } from 'i18next'
 import { type FormEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
@@ -39,8 +40,9 @@ interface Props {
   onReload: () => void
 }
 
-// Failure는 만들지 못한 이유다. detail은 docker가 남긴 출력(비밀번호는 서버가 가림)이다.
-type Failure = { name: string; detail: string | null; message: string | null }
+// Failure는 만들지 못한 이유다. detail은 docker가 남긴 출력(비밀번호는 서버가 가림), message는 docker 출력이 없는 실패의
+// 문구 키다(그릴 때 번역해 언어를 바꾸면 바로 바뀐다).
+type Failure = { name: string; detail: string | null; message: ParseKeys | null }
 
 export function VolumeCreateDialog({ open, existing, onClose, onCreated, onReload }: Props) {
   const { t } = useTranslation()
@@ -95,7 +97,7 @@ export function VolumeCreateDialog({ open, existing, onClose, onCreated, onReloa
       } else if (code === 'compose_rejected') {
         setFailure({ name, detail: (err instanceof ApiError && err.detail) || null, message: null })
       } else {
-        setFailure({ name, detail: null, message: t(actionErrorKey(code)) })
+        setFailure({ name, detail: null, message: actionErrorKey(code) })
       }
     } finally {
       if (sessionRef.current === mine) setSending(false)
@@ -145,7 +147,7 @@ export function VolumeCreateDialog({ open, existing, onClose, onCreated, onReloa
             </span>
           </div>
           {failure.message ? (
-            <p className="cmgr-hint">{failure.message}</p>
+            <p className="cmgr-hint">{t(failure.message)}</p>
           ) : (
             <pre className="cmgr-output selectable cmgr-vol-output" tabIndex={0}>
               {failure.detail ?? t('containerManager.volumes.create.failed.noOutput')}

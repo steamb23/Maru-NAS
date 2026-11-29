@@ -242,7 +242,7 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 
 ### Deleting volumes
 
-- Select one or more volumes and click "Delete" to delete them with `docker volume rm`. The data in the volume is deleted with it, and this can't be undone.
+- Select one or more volumes and click "Delete" to delete them with `docker volume rm`. The data in the volume is deleted with it, and this can't be undone. For volumes that fail, the reason and Docker's output are shown below the row.
 - A volume that a container uses can't be deleted even if the container is stopped, so it's left out of the confirmation dialog, which shows the containers using it. Delete those containers first.
 - "More actions" › "Delete all unnamed volumes" deletes every unnamed volume that no container uses with `docker volume prune`. "Delete all…" in the "Unused · Unnamed" group does the same when "Split" is on. Named volumes stay, but Docker versions older than 23 also delete unused named volumes. When it finishes, a dialog tells you how many volumes were deleted and how much space was reclaimed.
 - While a compose command or a [system update](system-updates.md) is running, creating and deleting are blocked.
