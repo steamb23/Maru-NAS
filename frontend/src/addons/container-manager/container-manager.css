@@ -1656,3 +1656,157 @@
 }
 
 /* 볼륨 보기(VolumesPage.tsx). 이 줄 바로 아래에 볼륨 보기의 규칙을 둔다. */
+.cmgr-vol-table .cmgr-col-name .cmgr-ellipsis {
+  display: block;
+  max-width: 220px;
+}
+
+/* 크기 칸: 수와 막대. 막대는 가장 큰 볼륨 기준이고, 쓰지 않는 볼륨은 경고색이다. */
+.cmgr-vol-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cmgr-vol-size-text {
+  min-width: 64px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cmgr-vol-meter {
+  flex: none;
+  width: 96px;
+}
+
+/* 쓰는 컨테이너 이름은 컨테이너 보기로 가는 링크처럼 보인다. */
+.cmgr-vol-link {
+  max-width: 160px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cmgr-vol-link:hover {
+  text-decoration: underline;
+}
+
+/* 나누기를 켰을 때의 묶음 줄 */
+.cmgr-table tbody tr.cmgr-vol-group td,
+.cmgr-table tbody tr.cmgr-vol-group:hover td {
+  padding-top: 10px;
+  background: var(--hover-bg);
+}
+
+.cmgr-vol-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+
+.cmgr-vol-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px 2px 2px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cmgr-vol-group-toggle:hover {
+  background: var(--window-bg);
+}
+
+.cmgr-vol-chevron {
+  transition: rotate 0.15s ease-out;
+}
+
+.cmgr-vol-group-toggle[aria-expanded='true'] .cmgr-vol-chevron {
+  rotate: 90deg;
+}
+
+:root[data-animations='off'] .cmgr-vol-chevron {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmgr-vol-chevron {
+    transition: none;
+  }
+}
+
+/* 표 영역이 좁으면 드라이버, 쓰는 컨테이너, 크기 막대 순서로 숨겨 행 끝 단추가 늘 보이게 한다(컨테이너 표와 같다). */
+.cmgr-vol-wrap {
+  container-type: inline-size;
+}
+
+@container (max-width: 760px) {
+  .cmgr-vol-table .cmgr-vol-col-driver {
+    display: none;
+  }
+}
+
+@container (max-width: 600px) {
+  .cmgr-vol-table .cmgr-vol-col-containers {
+    display: none;
+  }
+}
+
+@container (max-width: 440px) {
+  .cmgr-vol-table .cmgr-vol-meter {
+    display: none;
+  }
+}
+
+/* 새 볼륨 대화상자 */
+.cmgr-vol-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cmgr-vol-remote {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 24px;
+}
+
+.cmgr-vol-kinds {
+  align-self: flex-start;
+}
+
+.cmgr-vol-preview {
+  min-height: 1.5em;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--hover-bg);
+  color: var(--text);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cmgr-vol-output {
+  max-height: 220px;
+}
