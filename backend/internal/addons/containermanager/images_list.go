@@ -26,6 +26,9 @@ import (
 //     버리고, 끝난 뒤의 다음 요청이 다시 받는다(조작이 이어져도 레지스트리 확인이 겹쳐 돌지 않게)
 //   - 목록 요청(Fetch)은 받은 목록이 imageListTTL 안이면 바로 주고, 아니면 받기를 시작해 imageFetchWait까지만 기다린다.
 //     그 안에 끝나지 않으면 그 전 목록(없으면 빈 목록)과 Loading을 준다. 화면은 받는 동안 짧게 다시 묻는다
+//   - 기다린 받기가 조작 전에 시작한 것이면(결과를 버렸거나 낡은 목록으로 두었으면) 그 요청이 자기 세션으로 새 받기를
+//     시작하고 Loading을 준다. 그러지 않으면 화면이 낡은 목록을 받는 중 표시 없이 오래 보인다
+//   - 받기가 실패하면 목록이 없을 때만 오류다. 목록이 있으면 로그만 남기고 그 목록을 준다(다음 요청이 다시 받는다)
 //   - 조작 뒤의 Invalidate는 목록을 버리지 않고 오래된 것으로 표시한다(다음 요청이 다시 받는다). 지운 이미지는 조작이
 //     목록에서 바로 뺀다(삭제, 모두 지우기)
 
@@ -96,7 +99,14 @@ func (l *imageList) Fetch(ctx context.Context, rpc addons.RPCCaller, refresh boo
 	defer l.mu.Unlock()
 	select {
 	case <-load.done:
-		if load.err != nil {
+		switch {
+		case load.gen != l.gen:
+			// 받는 동안 조작이 있었다. 그 결과(실패 포함)는 낡았으므로 이 요청의 세션으로 다시 받기 시작한다. 응답은
+			// Loading이라 화면이 짧게 다시 묻는다.
+			if l.inflight == nil {
+				l.start(rpc)
+			}
+		case load.err != nil && !l.ok:
 			return api.ComposeImagesResponse{}, load.err
 		}
 	default:
@@ -340,8 +350,9 @@ func ParseImages(raw []byte) ([]api.ComposeImage, error) {
 	return out, nil
 }
 
-// mergeImage는 같은 저장소:태그의 행 b를 a에 합친다. id·digest·프로젝트는 겹치지 않게 모으고, 크기는 더하고, 만든 시각은
-// 최근 것을 둔다. 받을 참조가 서로 다르면 어느 것으로 받을지 모르므로 비운다.
+// mergeImage는 같은 저장소:태그의 행 b를 a에 합친다. id·digest·프로젝트는 겹치지 않게 모으고, 크기는 OMV getImages처럼
+// 가장 큰 값을 두고(그래서 id가 둘 이상인 행의 크기는 하한이다), 만든 시각은 최근 것을 둔다. 받을 참조가 서로 다르면 어느
+// 것으로 받을지 모르므로 비운다.
 func mergeImage(a *api.ComposeImage, b api.ComposeImage) {
 	for _, id := range b.IDs {
 		if !slices.Contains(a.IDs, id) {
@@ -360,7 +371,7 @@ func mergeImage(a *api.ComposeImage, b api.ComposeImage) {
 	}
 	slices.Sort(a.Projects)
 	a.InUse = a.InUse || b.InUse
-	a.Size += b.Size
+	a.Size = max(a.Size, b.Size)
 	if b.Created > a.Created {
 		a.Created = b.Created
 	}
