@@ -22,7 +22,8 @@ import (
 // 요청 하나(브라우저 제한 시간, 조작 제한 시간) 안에 끝난다고 볼 수 없다. 그래서
 //
 //   - 목록은 Compose.getImagesBg(OMV 백그라운드 작업)로 받고, 요청과 떨어진 고루틴이 imageLoadTimeout까지 끝까지 읽는다.
-//     받는 중인 작업은 하나뿐이고 모든 세션이 함께 기다린다(처음 요청한 세션으로 부른다)
+//     받는 중인 작업은 하나뿐이고 모든 세션이 함께 기다린다(처음 요청한 세션으로 부른다). 받는 동안 조작이 있으면 그 결과는
+//     버리고, 끝난 뒤의 다음 요청이 다시 받는다(조작이 이어져도 레지스트리 확인이 겹쳐 돌지 않게)
 //   - 목록 요청(Fetch)은 받은 목록이 imageListTTL 안이면 바로 주고, 아니면 받기를 시작해 imageFetchWait까지만 기다린다.
 //     그 안에 끝나지 않으면 그 전 목록(없으면 빈 목록)과 Loading을 준다. 화면은 받는 동안 짧게 다시 묻는다
 //   - 조작 뒤의 Invalidate는 목록을 버리지 않고 오래된 것으로 표시한다(다음 요청이 다시 받는다). 지운 이미지는 조작이
@@ -78,7 +79,7 @@ func (l *imageList) Fetch(ctx context.Context, rpc addons.RPCCaller, refresh boo
 		return res, nil
 	}
 	load := l.inflight
-	if load == nil || load.gen != l.gen {
+	if load == nil {
 		load = l.start(rpc)
 	}
 	l.mu.Unlock()

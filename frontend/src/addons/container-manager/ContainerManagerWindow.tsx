@@ -581,7 +581,11 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
           output={output.output}
           waiting={output.waiting}
           projects={list}
-          onBack={() => setShowJob(false)}
+          onBack={() => {
+            setShowJob(false)
+            // 이미지 받기 작업은 이미지 보기로 돌아간다(알림에서 열었으면 아래 화면이 다른 곳일 수 있다).
+            if (job?.kind === 'image-pull' && base.kind !== 'images') void leave({ kind: 'images' })
+          }}
           onEdit={(p) => {
             setShowJob(false)
             if (base.kind === 'edit' && base.uuid === p.uuid) return

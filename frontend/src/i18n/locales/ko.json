@@ -173,7 +173,7 @@
           "jobTimeout": "작업이 너무 오래 끝나지 않았습니다. OMV 워크벤치에서 확인하세요.",
           "composeFailed": "명령이 오류로 끝난 프로젝트가 있습니다. 출력에서 이유를 확인하세요.",
           "startFailed": "OMV가 명령을 시작하지 않았습니다. 잠시 뒤 다시 시도하세요.",
-          "imagePullFailed": "받지 못한 이미지가 있습니다. 출력에서 이유를 확인하세요."
+          "imagePullFailed": "받지 못한 이미지가 있습니다. 이미지 이름과 레지스트리에 접속할 수 있는지 확인하세요."
         },
         "compose": {
           "succeeded": "{{names}}",
@@ -2161,8 +2161,8 @@
         "succeeded": "이미지를 받았습니다",
         "failed": "받지 못한 이미지가 있습니다",
         "unknown": "이미지 받기 결과를 알 수 없습니다",
-        "failedNames_one": "받지 못한 이미지: {{names}}. 출력의 오류를 확인하세요.",
-        "failedNames_other": "받지 못한 이미지: {{names}}. 출력의 오류를 확인하세요."
+        "failedNames_one": "받지 못한 이미지: {{names}}",
+        "failedNames_other": "받지 못한 이미지: {{names}}"
       },
       "images_one": "이미지 {{count}}개",
       "images_other": "이미지 {{count}}개"
