@@ -1,4 +1,5 @@
 // 이미지 보기의 계산(거르기, 찾기, 정렬, 묶기, 삭제 대상, 참조 검사). DOM에 의존하지 않아 node 환경에서 테스트한다.
+import type { ParseKeys } from 'i18next'
 import type { ComposeImage } from '../../api/types.gen'
 
 // WORKBENCH_IMAGES_ROUTE는 OMV 워크벤치의 compose 이미지 페이지다(태그 붙이기, Docker Hub로 올리기는 거기서 한다).
@@ -21,6 +22,15 @@ export const DEFAULT_IMAGE_SORT: ImageSort = { key: 'name', dir: 'asc' }
 export function nextImageSort(sort: ImageSort, key: ImageSortKey): ImageSort {
   if (sort.key === key) return { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' }
   return { key, dir: key === 'size' || key === 'created' ? 'desc' : 'asc' }
+}
+
+// UPDATE_LABELS는 업데이트 칸과 상세 정보의 업데이트 확인 상태 문구다.
+export const UPDATE_LABELS: Record<ComposeImage['update'], ParseKeys> = {
+  current: 'containerManager.images.update.current',
+  available: 'containerManager.images.update.available',
+  na: 'containerManager.images.update.na',
+  failed: 'containerManager.images.update.failed',
+  timeout: 'containerManager.images.update.timeout',
 }
 
 const NONE = '<none>'
@@ -232,6 +242,21 @@ export type PruneMode = 'dangling' | 'all'
 // 행은 OMV가 사용 여부를 합치므로 실제로는 그 일부만 지워질 수 있다.
 export function pruneCandidates(list: readonly ComposeImage[], mode: PruneMode): ComposeImage[] {
   return list.filter((im) => !im.inUse && (mode === 'all' || isDangling(im)))
+}
+
+// pruneTotal은 지울 이미지 수와 크기다. 태그 없는 이미지를 합친 행은 id마다 세고, 같은 이미지에 붙은 여러 태그는 한 번만 센다.
+export function pruneTotal(targets: readonly ComposeImage[]): { count: number; size: number } {
+  const seen = new Set<string>()
+  let count = 0
+  let size = 0
+  for (const im of targets) {
+    const fresh = im.ids.filter((id) => !seen.has(id))
+    if (im.ids.length > 0 && fresh.length === 0) continue
+    for (const id of fresh) seen.add(id)
+    count += Math.max(fresh.length, 1)
+    size += im.size
+  }
+  return { count, size }
 }
 
 export interface PruneResult {

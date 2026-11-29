@@ -12,6 +12,7 @@ import {
   nextImageSort,
   pruneCandidates,
   pruneResult,
+  pruneTotal,
   pullRefs,
   referenceError,
   removePlan,
@@ -117,6 +118,15 @@ describe('이미지 표', () => {
     const out = `Deleted Images:\nuntagged: example/web:0.9\nuntagged: example/web@${id('c')}\ndeleted: ${id('2')}\ndeleted: ${id('4')}\n\nTotal reclaimed space: 1.2GB\n`
     expect(pruneResult(out)).toEqual({ deleted: 2, untagged: 2, reclaimed: '1.2GB' })
     expect(pruneResult('Total reclaimed space: 0B\n')).toEqual({ deleted: 0, untagged: 0, reclaimed: '0B' })
+  })
+
+  it('모두 지우기 수: 합친 태그 없는 행은 id마다, 같은 이미지의 다른 태그는 한 번만 센다', () => {
+    const a = image({ ref: '', repository: '<none>', tag: '<none>', ids: [id('7'), id('8')], size: 30 })
+    const b = image({ tag: '1.0', ref: 'example/x:1.0', ids: [id('9')], size: 50 })
+    const c = image({ tag: 'stable', ref: 'example/x:stable', ids: [id('9')], size: 50 })
+    expect(pruneTotal([a, b, c])).toEqual({ count: 3, size: 80 })
+    expect(pruneTotal([image({ ids: [], size: 5 })])).toEqual({ count: 1, size: 5 })
+    expect(pruneTotal([])).toEqual({ count: 0, size: 0 })
   })
 
   it('다시 받기는 받을 참조가 있는 이미지만, 쓰는 프로젝트는 받기 전 목록에서 찾는다', () => {

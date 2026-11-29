@@ -1326,6 +1326,119 @@
 }
 
 /* 이미지 보기(ImagesPage.tsx). 이 줄 바로 아래에 이미지 보기의 규칙을 둔다. */
+/* 이름 칸: 저장소 경로는 흐리게, 마지막 이름은 진하게, 태그는 작은 칩으로 한 줄에 두고 길면 줄임표로 자른다. */
+.cmgr-img-name {
+  display: block;
+  max-width: 300px;
+}
+
+.cmgr-img-name > .cmgr-name,
+.cmgr-img-name > .cmgr-sub {
+  display: inline;
+}
+
+.cmgr-img-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--hover-bg);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.cmgr-img-tag.none {
+  color: var(--text-muted);
+}
+
+.cmgr-img-count {
+  margin-left: 6px;
+}
+
+/* 사용 칸의 프로젝트 이름은 누르면 그 프로젝트 편집기로 간다. */
+.cmgr-img-project {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cmgr-img-project:hover {
+  text-decoration: underline;
+}
+
+.cmgr-img-update {
+  color: var(--accent);
+}
+
+.cmgr-img-table .cmgr-img-col-created {
+  white-space: nowrap;
+}
+
+/* 묶기: 묶음 머리 줄은 옅은 바탕으로, 묶음 안의 행은 이름 칸을 들여 쓴다. */
+.cmgr-table tbody tr.cmgr-img-group td {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.cmgr-table tbody tr.cmgr-img-group:hover td {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.cmgr-img-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.cmgr-img-member .cmgr-col-name {
+  padding-left: 26px;
+}
+
+/* 모두 지우기 대화상자의 종류 고르기. 명령은 오른쪽에 흐리게 둔다. */
+.cmgr-img-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cmgr-img-mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.cmgr-img-mode > .cmgr-mono {
+  margin-left: auto;
+}
+
+/* 표 영역이 좁으면 만든 때, 업데이트, 사용 순서로 칸을 숨겨 행 끝 단추가 늘 보이게 한다(컨테이너 표와 같은 방식). */
+.cmgr-img-wrap {
+  container-type: inline-size;
+}
+
+@container (max-width: 760px) {
+  .cmgr-img-table .cmgr-img-col-created {
+    display: none;
+  }
+}
+
+@container (max-width: 640px) {
+  .cmgr-img-table .cmgr-img-col-update {
+    display: none;
+  }
+}
+
+@container (max-width: 520px) {
+  .cmgr-img-table .cmgr-img-col-usage {
+    display: none;
+  }
+}
+
 
 /* 네트워크 보기(NetworksPage.tsx). 이 줄 바로 아래에 네트워크 보기의 규칙을 둔다. */
 
