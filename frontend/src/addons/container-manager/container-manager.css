@@ -1441,5 +1441,218 @@
 
 
 /* 네트워크 보기(NetworksPage.tsx). 이 줄 바로 아래에 네트워크 보기의 규칙을 둔다. */
+.cmgr-net-table .cmgr-col-name .cmgr-ellipsis {
+  display: block;
+  max-width: 200px;
+}
+
+.cmgr-net-col-driver .cmgr-ellipsis {
+  max-width: 140px;
+}
+
+.cmgr-net-col-subnet .cmgr-ellipsis {
+  max-width: 200px;
+}
+
+.cmgr-net-col-members .cmgr-ellipsis {
+  max-width: 220px;
+}
+
+/* 펼치기 단추. 펼치면 삼각형이 아래를 본다. */
+.cmgr-net-expand .symbolic-icon,
+.cmgr-net-disclosure .symbolic-icon {
+  transition: transform 0.15s ease;
+}
+
+.cmgr-net-expand[aria-expanded='true'] .symbolic-icon,
+.cmgr-net-disclosure[aria-expanded='true'] .symbolic-icon {
+  transform: rotate(90deg);
+}
+
+:root[data-animations='off'] .cmgr-net-expand .symbolic-icon,
+:root[data-animations='off'] .cmgr-net-disclosure .symbolic-icon {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmgr-net-expand .symbolic-icon,
+  .cmgr-net-disclosure .symbolic-icon {
+    transition: none;
+  }
+}
+
+.cmgr-net-unused {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--hover-bg);
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* 펼친 행과 그 아래 연결된 컨테이너 줄은 한 덩어리로 보인다. */
+.cmgr-table tbody tr.cmgr-net-open td,
+.cmgr-table tbody tr.cmgr-net-open + .cmgr-row-error td {
+  border-bottom: none;
+}
+
+.cmgr-table tbody tr.cmgr-net-detail td {
+  padding-top: 0;
+}
+
+.cmgr-table tbody tr.cmgr-net-detail:hover td {
+  background: none;
+}
+
+.cmgr-net-members {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0 0 4px 64px;
+}
+
+.cmgr-net-member-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmgr-net-member {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+
+.cmgr-net-member .status-dot {
+  flex: none;
+}
+
+.cmgr-net-member-name {
+  max-width: 200px;
+  font-weight: 600;
+}
+
+.cmgr-net-member-state,
+.cmgr-net-member-ip {
+  white-space: nowrap;
+}
+
+.cmgr-net-failure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* 모두 지우기 확인의 경고 한 줄, 삭제할 수 없는 네트워크 목록. */
+.cmgr-net-warn {
+  display: block;
+  margin-top: 8px;
+  color: light-dark(#8a5300, #ffd8a0);
+}
+
+.cmgr-net-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* 새 네트워크·컨테이너 연결 대화상자 */
+.cmgr-net-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cmgr-net-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+}
+
+.cmgr-net-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.cmgr-net-disclosure {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cmgr-net-advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 20px;
+}
+
+.cmgr-net-failed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cmgr-net-output {
+  max-height: 260px;
+  margin: 0;
+  overflow: auto;
+}
+
+.cmgr-net-ipam {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+
+@media (max-width: 480px) {
+  .cmgr-net-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 표 영역이 좁으면 드라이버, 서브넷 순서로 칸을 숨겨 행 끝 단추가 늘 보이게 한다(컨테이너 표와 같이 표 영역 너비 기준). */
+.cmgr-net-wrap {
+  container-type: inline-size;
+}
+
+@container (max-width: 760px) {
+  .cmgr-net-table .cmgr-net-col-driver {
+    display: none;
+  }
+}
+
+@container (max-width: 600px) {
+  .cmgr-net-table .cmgr-net-col-subnet {
+    display: none;
+  }
+
+  .cmgr-net-members {
+    padding-left: 8px;
+  }
+}
 
 /* 볼륨 보기(VolumesPage.tsx). 이 줄 바로 아래에 볼륨 보기의 규칙을 둔다. */
