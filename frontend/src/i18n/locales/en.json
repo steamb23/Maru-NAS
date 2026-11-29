@@ -2165,6 +2165,8 @@
     "toolbar": {
       "label": "Project commands",
       "new": "New project",
+      "edit": "Edit",
+      "editOne": "Select a single project to edit it",
       "more": "More commands",
       "refresh": "Refresh list"
     },

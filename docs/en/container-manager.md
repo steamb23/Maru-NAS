@@ -11,7 +11,7 @@
 - Each compose file is one project. The table shows the name and description, the state (number of running and stopped containers), services and images, ports, and when the file was modified.
 - Clicking a port opens it in a new tab. The host is the same one the OMV Workbench uses for port links (the host name of the URL in the compose settings, or the NAS's fully qualified host name). Ports published only on loopback and UDP ports have no link.
 - The list refreshes every 10 seconds while the window is visible. It also refreshes right after a command finishes, and when you click the refresh button in the toolbar.
-- Click a row to select it, and double-click it to open the editor. The row's "More actions" button or the right-click menu offers commands, Check file, Containers, Logs, Reload from file, and Delete.
+- Click a row to select it, and double-click it to open the editor. When a single project is selected, "Edit" in the toolbar also opens it. The row's "More actions" button or the right-click menu offers commands, Check file, Containers, Logs, Reload from file, and Delete.
 - If no shared folder is set in the compose settings, a notice appears instead of the list. Choose a shared folder in the compose settings of the OMV Workbench first.
 
 ## Commands

@@ -1,4 +1,4 @@
-// 프로젝트 표(시안 A1): 도구 막대(새 프로젝트, 고른 프로젝트의 명령, 찾기)와 compose 파일마다 한 행.
+// 프로젝트 표(시안 A1): 도구 막대(새 프로젝트, 고른 프로젝트 하나의 편집, 고른 프로젝트의 명령, 찾기)와 compose 파일마다 한 행.
 // 행을 누르면 고르고, 행 끝 단추·우클릭 메뉴로 그 프로젝트 하나를 다룬다.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -171,6 +171,8 @@ export function ProjectsPage(p: Props) {
   }
 
   const commandsOff = p.busy || selected.length === 0
+  // 편집기는 프로젝트 하나만 열므로 하나를 골랐을 때만 연다. 진행 중인 작업이 있어도 편집은 막지 않는다(행 메뉴와 같다).
+  const editTarget = selected.length === 1 ? selected[0] : null
 
   return (
     <div className="cmgr-page">
@@ -202,6 +204,17 @@ export function ProjectsPage(p: Props) {
         <button type="button" className="cmgr-tool" disabled={data?.configured === false} onClick={p.onNew}>
           <IconImage name="list-add-symbolic" size={16} />
           {t('containerManager.toolbar.new')}
+        </button>
+        <button
+          type="button"
+          className="cmgr-tool"
+          aria-label={t('containerManager.toolbar.edit')}
+          title={t(editTarget ? 'containerManager.toolbar.edit' : 'containerManager.toolbar.editOne')}
+          disabled={!editTarget}
+          onClick={() => editTarget && p.onEdit(editTarget)}
+        >
+          <IconImage name="document-edit-symbolic" size={16} />
+          <span className="cmgr-tool-label">{t('containerManager.toolbar.edit')}</span>
         </button>
         <span className="cmgr-sep" />
         {MAIN_COMMANDS.map((c) => (
