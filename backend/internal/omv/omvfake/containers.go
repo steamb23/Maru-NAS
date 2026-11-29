@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -26,8 +27,8 @@ import (
 //     컨테이너를 지운다. 나머지 값은 출력만 흉내 낸다
 //   - Compose.clearCacheFiles: 가짜 OMV에는 캐시가 없으므로 아무것도 하지 않는다(호출 기록만 남는다)
 //   - Compose.doContainerCommand {command, command2, id}: 실제 OMV처럼 파라미터를 검사하지 않고 docker 명령을 흉내 낸
-//     백그라운드 작업을 시작한다. start·stop·restart·pause·unpause·rm은 끝나면 상태를 바꾸고, logs·inspect는 출력을
-//     준다. 없는 컨테이너, FailContainers, 상태에 맞지 않는 명령(실행 중인 컨테이너 rm 등)은 작업이 실패한다
+//     백그라운드 작업을 시작한다. start·stop·restart·pause·unpause·rm은 끝나면 상태를 바꾸고, logs·inspect·stats(대상
+//     없이 모든 실행 중인 컨테이너)는 출력을 준다. 없는 컨테이너, FailContainers, 상태에 맞지 않는 명령(실행 중인 컨테이너 rm 등)은 작업이 실패한다
 //
 // 컨테이너는 두 곳에서 온다: PluginData.Containers(프로젝트 밖, Compose.getContainers와 같다)와 compose 프로젝트
 // (State가 있는 파일의 서비스마다 "<프로젝트>-<서비스>-1"). 프로젝트 컨테이너 하나만 바꾼 상태는 ComposeConfig의
@@ -340,6 +341,9 @@ func (s *Server) containerCommand(params json.RawMessage) string {
 		ID       string `json:"id"`
 	}
 	json.Unmarshal(params, &p)
+	if p.Command == "stats" {
+		return s.dockerStats(p.Command2, p.ID)
+	}
 	fail := func(msg string) string {
 		return s.startBg("docker "+p.Command+" "+p.ID+": Error response from daemon: "+msg, nil)
 	}
@@ -383,6 +387,65 @@ func (s *Server) containerCommand(params json.RawMessage) string {
 		return fail("unknown command")
 	}
 	return s.startJob(&bgJob{chunks: []string{p.ID + "\n"}, polls: s.bgPolls, onDone: func() { s.setContainerStatus(p.ID, next) }})
+}
+
+// dockerStats는 doContainerCommand의 docker stats(모든 실행 중인 컨테이너)를 흉내 낸다. --no-stream --format "<형식>"만
+// 받고 형식의 {{.ID}}·{{.Name}}·{{.CPUPerc}}·{{.MemUsage}}·{{.MemPerc}}·{{.NetIO}}·{{.BlockIO}}·{{.PIDs}}를 docker처럼 단위를
+// 붙여 채운다. 값은 이름과 지금 시각(2초 단위)에서 만들어 실시간 보기에서 바뀌는 것이 보이게 한다. FailStats면 실패한다.
+// s.mu를 쥔 채로 부른다.
+func (s *Server) dockerStats(args, id string) string {
+	if s.plugin.FailStats {
+		return s.startBg("docker stats: fake failure", nil)
+	}
+	format, ok := strings.CutPrefix(args, "--no-stream --format ")
+	if !ok || id != "" || len(format) < 2 || format[0] != '"' || format[len(format)-1] != '"' {
+		return s.startBg("docker stats "+args+" "+id+`: fake supports only --no-stream --format "..." for all containers`, nil)
+	}
+	format = format[1 : len(format)-1]
+	tick := s.Now().Unix() / 2
+	var out strings.Builder
+	for _, c := range s.containersNow() {
+		if stateOf(c.Status) != "running" {
+			continue
+		}
+		h := sha256.Sum256([]byte("fake-stats:" + c.Name))
+		v := sha256.Sum256([]byte(fmt.Sprintf("fake-stats:%s:%d", c.Name, tick)))
+		n := func(b [32]byte, i int) uint64 { return binary.BigEndian.Uint64(b[i*8 : i*8+8]) }
+		memLim := float64(8 << 30)
+		memUse := float64((n(h, 1)%900+20)<<20 + (n(v, 1)%64)<<20)
+		cpu := float64(n(h, 0)%2500) / 100 * (0.4 + float64(n(v, 0)%120)/100)
+		netIn, netOut := float64(n(h, 2)%500<<20+n(v, 2)%(1<<20)), float64(n(h, 3)%200<<20+n(v, 3)%(1<<19))
+		r := strings.NewReplacer(
+			"{{.ID}}", containerID(c.Name)[:12],
+			"{{.Name}}", c.Name,
+			"{{.CPUPerc}}", fmt.Sprintf("%.2f%%", cpu),
+			"{{.MemUsage}}", binarySize(memUse)+" / "+binarySize(memLim),
+			"{{.MemPerc}}", fmt.Sprintf("%.2f%%", memUse*100/memLim),
+			"{{.NetIO}}", decimalSize(netIn)+" / "+decimalSize(netOut),
+			"{{.BlockIO}}", decimalSize(float64(n(h, 2)%300<<20))+" / "+decimalSize(float64(n(h, 3)%100<<20)),
+			"{{.PIDs}}", fmt.Sprint(n(h, 1)%40+1),
+		)
+		out.WriteString(r.Replace(format) + "\n")
+	}
+	return s.startJob(&bgJob{chunks: []string{out.String()}, polls: s.bgPolls})
+}
+
+// binarySize는 docker의 units.BytesSize(1024 단위, 유효 숫자 4자리)다. decimalSize는 units.HumanSize(1000 단위, 3자리)다.
+func binarySize(v float64) string {
+	return dockerSize(v, 1024, []string{"B", "KiB", "MiB", "GiB", "TiB"}, 4)
+}
+
+func decimalSize(v float64) string {
+	return dockerSize(v, 1000, []string{"B", "kB", "MB", "GB", "TB"}, 3)
+}
+
+func dockerSize(v, base float64, units []string, prec int) string {
+	i := 0
+	for v >= base && i < len(units)-1 {
+		v /= base
+		i++
+	}
+	return strconv.FormatFloat(v, 'g', prec, 64) + units[i]
 }
 
 // containerLogs는 docker logs --timestamps의 합성 출력이다. 비밀번호처럼 보이는 줄을 하나 넣는다(화면에서 가리는지 확인).

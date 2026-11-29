@@ -205,6 +205,12 @@ export function fetchContainerStats(signal: AbortSignal, refresh: boolean): Prom
   return fetchAddon(ADDON_ID, isStatsResponse, { query: { view: 'container-stats' }, signal, refresh })
 }
 
+// fetchLiveStats는 실시간 갱신의 CPU·메모리다. OMV의 통계 캐시(기본 60초)를 거치지 않고 서버가 docker stats를 바로
+// 실행하므로 한 번에 2초 남짓 걸린다. 결과는 백엔드가 세션 사이에 잠깐 함께 쓴다.
+export function fetchLiveStats(signal: AbortSignal): Promise<ComposeContainerStatsResponse> {
+  return runAddonQuery(ADDON_ID, 'container-stats-live', '', isStatsResponse, { signal })
+}
+
 // runContainerCommand는 컨테이너 하나에 docker 명령을 실행하고 끝날 때까지 기다린다.
 export function runContainerCommand(cmd: ContainerCommand, name: string): Promise<void> {
   return runAddonAction(ADDON_ID, cmd, name)

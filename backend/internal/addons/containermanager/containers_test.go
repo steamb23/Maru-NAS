@@ -3,6 +3,7 @@ package containermanager
 import (
 	"encoding/json"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -126,6 +127,48 @@ func TestParseStats(t *testing.T) {
 	}
 	if !reflect.DeepEqual(res.Stats, want) {
 		t.Errorf("stats = %+v", res.Stats)
+	}
+}
+
+func TestParseLiveStats(t *testing.T) {
+	// compose 설정의 "명령 보이기"를 켜면 명령줄이 앞에 붙는다(Podman이면 export도). 형식의 쉼표로 칸 수가 맞아도
+	// 이름 칸이 {{.Name}}이라 버린다. 막 시작한 컨테이너는 docker가 "--"를 준다.
+	out := "export DOCKER_HOST=unix:///run/podman/podman.sock; docker stats " + liveStatsArgs + "\n\n" +
+		"aaaa,web-app-1,12.50%,640MiB / 8GiB,7.81%,1.05MB / 2.05kB,4.1kB / 0B,12\n" +
+		"bbbb,/db,0.00%,100MiB / 8GiB,1.22%,0B / 0B,0B / 0B,3\n" +
+		"cccc,starting,--,-- / --,--,-- / --,-- / --,--\n" +
+		"dddd,bad name,1%,1MiB / 1MiB,1%,0B / 0B,0B / 0B,1\n"
+	res := ParseLiveStats(out, false)
+	want := []api.ComposeContainerStats{
+		{Name: "db", MemoryUsed: 104857600, MemoryLimit: 8589934592, PIDs: 3},
+		{Name: "starting"},
+		{Name: "web-app-1", CPU: 12.5, MemoryUsed: 671088640, MemoryLimit: 8589934592, NetIn: 1101004, NetOut: 2099, BlockIn: 4198, PIDs: 12},
+	}
+	if !reflect.DeepEqual(res.Stats, want) {
+		t.Errorf("stats = %+v", res.Stats)
+	}
+	if !slices.Equal(res.Sources, []string{Source}) {
+		t.Errorf("sources = %v", res.Sources)
+	}
+
+	// 잘린 출력의 마지막 줄은 버린다.
+	cut := ParseLiveStats("aaaa,web,1%,1MiB / 2MiB,1%,0B / 0B,0B / 0B,1\nbbbb,db,2%,1MiB / 2Mi", true)
+	if len(cut.Stats) != 1 || cut.Stats[0].Name != "web" {
+		t.Errorf("cut stats = %+v", cut.Stats)
+	}
+	if empty := ParseLiveStats("", false); empty.Stats == nil || len(empty.Stats) != 0 {
+		t.Errorf("empty stats = %#v", empty.Stats)
+	}
+}
+
+// omvBytes는 compose 플러그인 getStats의 단위 변환과 같아야 한다(켜고 끌 때 값이 같게).
+func TestOMVBytes(t *testing.T) {
+	for in, want := range map[string]int64{
+		"0B": 0, " 512KiB": 524288, "1.5GiB ": 1610612736, "2kB": 2048, "3MB": 3145728, "1TiB": 1 << 40, "--": 0, "": 0, "7B": 7,
+	} {
+		if got := omvBytes(in); got != want {
+			t.Errorf("omvBytes(%q) = %d, want %d", in, got, want)
+		}
 	}
 }
 

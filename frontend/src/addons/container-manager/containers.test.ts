@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ComposeContainerInfo, ComposeContainerStats } from '../../api/types.gen'
+import type { ConnectionStatus } from '../common/sharedPoll'
 import {
   type ContainerCommand,
   CONTAINER_COMMANDS,
@@ -18,6 +19,7 @@ import {
   sortContainers,
   splitTimestamp,
   statsMap,
+  pickStats,
 } from './containers'
 import { logPieces, portLabel } from './projects'
 
@@ -176,5 +178,32 @@ describe('logs and secrets', () => {
     expect(portLabel({ published: 7000, target: 7000, protocol: 'tcp', addresses: [], count: 3 })).toBe('7000-7002→7000-7002/tcp')
     expect(portLabel({ published: 0, target: 9000, protocol: 'udp', addresses: [], count: 2 })).toBe('9000-9001/udp')
     expect(portLabel({ published: 8080, target: 80, protocol: 'tcp', addresses: [] })).toBe('8080→80/tcp')
+  })
+})
+
+describe('pickStats', () => {
+  type Source = { data: string | null; status: ConnectionStatus }
+  const cached: Source = { data: 'cached', status: 'ok' }
+  const loading: Source = { data: null, status: 'loading' }
+
+  it('uses the cached poller while live is off', () => {
+    expect(pickStats<Source>(false, cached, { data: 'live', status: 'ok' })).toBe(cached)
+  })
+
+  it('uses live values once they arrive', () => {
+    const fresh: Source = { data: 'live', status: 'ok' }
+    expect(pickStats(true, cached, fresh)).toBe(fresh)
+  })
+
+  it('keeps the cached values until the first live response', () => {
+    expect(pickStats(true, cached, loading)).toEqual({ data: 'cached', status: 'ok' })
+    expect(pickStats<Source>(true, { data: null, status: 'loading' }, loading)).toEqual(loading)
+  })
+
+  it('reports a failed live request over the cached values', () => {
+    expect(pickStats<Source>(true, cached, { data: null, status: 'disconnected' })).toEqual({
+      data: 'cached',
+      status: 'disconnected',
+    })
   })
 })

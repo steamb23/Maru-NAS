@@ -360,6 +360,18 @@
   padding: 0;
 }
 
+/* CPU·메모리 실시간 갱신 토글. 켜져 있으면 강조색으로 칠해 계속 docker stats가 돈다는 것을 보인다. */
+.cmgr-live {
+  margin-right: 6px;
+}
+
+.cmgr-live[aria-pressed='true'],
+.cmgr-live[aria-pressed='true']:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .cmgr-sep {
   flex: none;
   width: 1px;

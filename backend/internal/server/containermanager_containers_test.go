@@ -290,6 +290,66 @@ func TestContainerQueries(t *testing.T) {
 	}
 }
 
+// 실시간 CPU·메모리는 doContainerCommand의 docker stats를 고정 인자로 실행해 읽는다. 주기 조작이라 같은 빈 대상의
+// 조작을 막지 않고, 성공한 호출은 조작 기록에 남기지 않는다.
+func TestContainerLiveStats(t *testing.T) {
+	e, _ := composeEnv(t)
+	b := e.browser()
+	wantStatus(t, b.login("admin", "admin"), http.StatusOK)
+
+	rec := composeAct(b, "container-stats-live", "", nil)
+	wantStatus(t, rec, http.StatusOK)
+	if rec.Header().Get("Cache-Control") != "no-store" {
+		t.Errorf("cache-control = %q", rec.Header().Get("Cache-Control"))
+	}
+	res := decode[api.ComposeContainerStatsResponse](t, rec)
+	i := slices.IndexFunc(res.Stats, func(s api.ComposeContainerStats) bool { return s.Name == "web" })
+	if i < 0 || res.Stats[i].MemoryLimit != 8<<30 || res.Stats[i].MemoryUsed <= 0 || res.Stats[i].PIDs <= 0 {
+		t.Fatalf("stats = %+v", res.Stats)
+	}
+	if slices.ContainsFunc(res.Stats, func(s api.ComposeContainerStats) bool { return s.Name == "backup" }) {
+		t.Errorf("stopped container in live stats: %+v", res.Stats)
+	}
+	var params []string
+	for _, c := range e.fake.Calls() {
+		if c.Service == "Compose" && c.Method == "doContainerCommand" {
+			params = append(params, string(c.Params))
+		}
+	}
+	if len(params) != 1 || !strings.Contains(params[0], `"command":"stats"`) || !strings.Contains(params[0], `"id":""`) {
+		t.Errorf("doContainerCommand params = %v", params)
+	}
+	if countCalls(e, "Compose", "getStats") != 0 {
+		t.Error("live stats used the cached getStats")
+	}
+	if strings.Contains(e.logs.String(), "action=container-stats-live") {
+		t.Errorf("successful polled action was logged: %q", e.logs.String())
+	}
+
+	// 대상은 받지 않는다.
+	wantCode(t, composeAct(b, "container-stats-live", "web", nil), http.StatusBadRequest, api.ErrBadRequest)
+
+	// 진행 중이어도 같은 빈 대상의 새로 고침은 409를 받지 않는다. 새로 고침이 보관한 값을 버리므로 다음 호출은 OMV
+	// 작업을 새로 시작하고 기다린다.
+	wantStatus(t, composeAct(b, "refresh", "", nil), http.StatusNoContent)
+	before := countCalls(e, "Compose", "doContainerCommand")
+	e.fake.SetBgPolls(100000)
+	done := make(chan int, 1)
+	go func() { done <- composeAct(b, "container-stats-live", "", nil).Code }()
+	waitUntil(t, "live stats start", func() bool { return countCalls(e, "Compose", "doContainerCommand") > before })
+	wantStatus(t, composeAct(b, "refresh", "", nil), http.StatusNoContent)
+	e.fake.DropBg()
+	if code := <-done; code == http.StatusOK {
+		t.Errorf("dropped live stats = %d", code)
+	}
+	e.fake.SetBgPolls(omvfake.DefaultBgPolls)
+
+	// 실패는 기록한다.
+	if !strings.Contains(e.logs.String(), `action=container-stats-live target="" result=`) {
+		t.Errorf("failed polled action was not logged: %q", e.logs.String())
+	}
+}
+
 // 캐시 지우기가 없는 옛 플러그인에서도 새로 고침은 성공한다.
 func TestContainerRefreshWithoutCache(t *testing.T) {
 	e, _ := composeEnv(t)

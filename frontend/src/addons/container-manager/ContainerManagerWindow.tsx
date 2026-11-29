@@ -66,7 +66,11 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
   // 컨테이너 목록·CPU·메모리는 컨테이너 보기가 보일 때만 받는다(OMV가 프로젝트마다 docker 명령을 실행한다).
   const containersShown = active && base.kind === 'containers'
   const containers = useContainerList(containersShown)
-  const stats = useContainerStats(containersShown)
+  // CPU·메모리 실시간 갱신. 켜 둔 동안 NAS가 docker stats를 계속 실행하므로 창마다 꺼진 채로 연다. 창이 좁아 CPU·메모리
+  // 열이 숨은 동안에는 CPU·메모리를 받지 않는다.
+  const [liveStats, setLiveStats] = useState(false)
+  const [statsShown, setStatsShown] = useState(true)
+  const stats = useContainerStats(containersShown && statsShown, liveStats)
   // 지금 화면에 저장하지 않은 변경이 있는지. 화면이 알린다(편집기, 전역 환경 변수).
   const dirtyRef = useRef(false)
   const setDirty = useCallback((dirty: boolean) => {
@@ -460,6 +464,9 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
             data={containers.data}
             stats={stats.data}
             statsStatus={stats.status}
+            liveStats={liveStats}
+            onToggleLiveStats={() => setLiveStats((v) => !v)}
+            onStatsShown={setStatsShown}
             disconnected={containers.status === 'disconnected'}
             refreshing={containers.refreshing}
             current={current}

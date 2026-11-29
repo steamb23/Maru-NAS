@@ -110,6 +110,7 @@
   - `Target`은 브라우저가 보낸 값이다. OMV에 넘기기 전에 애드온이 형식과 존재를 검사하고, 잘못되면 `ErrInvalidTarget`
   - OMV 파라미터는 고정값과 검사한 대상으로 애드온이 만든다. 브라우저가 보낸 다른 값은 넘기지 않는다
   - `Input`(바이트 상한, 기본 0)을 켠 조작만 본문의 `input`(JSON 객체)을 받는다. 대상 하나로 나타낼 수 없는 값(컨테이너 관리자의 compose 파일 본문, 고른 프로젝트 목록)을 받는 조작만 켜고, 애드온이 모르는 필드를 거부하며 읽고(`DisallowUnknownFields`) 필드마다 검사한 뒤 OMV 파라미터를 직접 만든다. 켜지 않은 조작에 `input`이 있거나, 객체가 아니거나, 상한을 넘으면 400이다. 입력에는 비밀 값(환경 변수 파일)이 들어 있을 수 있으므로 오류 문구·로그에 넣지 않는다
+  - `Polled`(기본 false)는 화면이 켜 둔 동안 주기적으로 부르는 읽기 조작이다(`Query`만, `validateActions`가 검사. 컨테이너 관리자의 `container-stats-live`). 결과를 `SharedCache`로 세션 사이에 함께 쓰므로 조작 잠금(`inflight`)을 잡지 않고(같은 빈 대상의 새로 고침·정리가 몇 초마다 409를 받지 않게), 성공한 호출은 감사 로그에 남기지 않는다(실패는 남긴다). OMV 상태를 바꾸는 조작에는 켜지 않는다
   - 시작하지 않고 거절할 이유가 있으면 `*ActionError{Status, Code}`(예: 409 `config_dirty`). 화면에 보일 설명은 `Detail`(응답의 `detail`, 컨테이너 관리자의 `compose_rejected`)에 담는다. `Detail`은 `Error()`에 들어가지 않아 서버 로그에 남지 않는다
   - `RPC`는 그 애드온이 선언한 읽기·쓰기를 부를 수 있다(`updatelastaccess=false`)
   - `Jobs`(`addons.JobStarter`)는 요청한 세션으로 서버 백그라운드 작업을 시작한다(`internal/jobs`). 시작하고 바로 돌아오며 작업은 서버가 끝까지 지켜본다. 세션 ID를 애드온에 넘기지 않으려고 세션에 묶인 시작기를 준다. 거절은 `*ActionError`(409 `job_busy`·`apt_locked`·`config_dirty`). `Busy()`는 작업이 진행 중인지다(apt 잠금을 함께 쓰는 조작이 겹치지 않게 거절할 때)
@@ -121,7 +122,7 @@
 |---|---|
 | 애드온·조작 없음 | 404 |
 | capability 없음, 조작의 `admin`인데 관리자가 아님 | 403 `admin_required` / `plugin_missing` (OMV에 보내지 않음) |
-| 같은 (애드온, 대상)에 진행 중인 조작 | 409 `action_busy` |
+| 같은 (애드온, 대상)에 진행 중인 조작(`Polled` 조작은 잠그지 않음) | 409 `action_busy` |
 | 잘못된 대상 | 400 `bad_request` |
 | `ActionError` | 그 상태와 코드 |
 | 백그라운드 작업 실패 | 502 `action_failed` |
@@ -130,7 +131,7 @@
 | 그 밖의 OMV 오류 | 502 `omv_error` |
 
 - 브라우저 연결이 끊겨도 백엔드는 `Timeout`까지 기다린다. OMV 쪽 작업은 어차피 계속 돌므로, 끝날 때까지 진행 중 표시를 유지해 같은 조작이 겹치지 않게 한다
-- 로그는 `user/addon/action/target/result`만 남긴다. OMV 오류 메시지는 별도 줄로 남기고 브라우저에 넘기지 않는다(trace는 클라이언트가 버린다)
+- 로그는 `user/addon/action/target/result`만 남긴다(`Polled` 조작은 실패만). OMV 오류 메시지는 별도 줄로 남기고 브라우저에 넘기지 않는다(trace는 클라이언트가 버린다)
 - 프론트(`addons/common/`)
   - 상태: `actionState.ts`(대상별 running → settling → 해제 또는 error, 확인은 한 번에 하나). 성공한 대상은 새 현황 응답(`settle`)까지 잠가 둔다. `settle`에 결과 판정(`SettleCheck`)을 넘기면 결과 상태에 이른 대상만 풀고, 이르지 않아도 `SETTLE_TIMEOUT_MS`(15초)가 지나면 푼다
   - 실행: `useAddonActions(id, onDone)`. manifest의 `confirm`이면 확인을 열고, 아니면 바로 실행한다. 성공·실패 모두 `onDone`(보통 `refresh`)을 부른다
@@ -322,11 +323,13 @@ compose 플러그인의 Files 탭(compose 파일)이 하는 일을 대시보드�
   - `delete`(확인): `Compose.deleteFile`은 `docker compose down`이 끝날 때까지 돌아오지 않으므로 시간 제한 15분이고, 작업이 진행 중이면 409 `job_busy`. `import`(확인): `Compose.importChanges`(디스크 파일 → 설정 DB, 워크벤치의 "Sync changes from file"). `global-env-save`: `Compose.setGlobalEnv{enabled, globalenv}`
   - `deleteFile`·`setGlobalEnv`는 compose 모듈을 적용 대기로 남기고 적용하지 않는다(워크벤치에서 해도 같다). 그래서 둘은 `addons.ApplyChange`로 감싼다(`files.go`의 `applyCompose`): 적용 대기가 이미 있으면 바꾸지 않고 409 `config_dirty`, 아니면 바꾼 뒤 `Config.applyChangesBg({modules: [], force: false})`로 이번 변경만 배포한다. compose 모듈 배포는 compose 파일을 모두 설정 DB로 다시 쓰고 compose 설정이 바뀌었으면 Docker를 다시 시작할 수 있어 남의 변경을 대신 배포하지 않는다. 바꾼 뒤 적용이 실패하면 502 `compose_not_applied`(바뀐 내용은 적용 대기로 남음, 로그에는 실패 종류만). 새 파일의 `setFile`은 플러그인이 compose 모듈을 스스로 적용(`force`)하므로 감싸지 않는다
 - 결과를 바로 읽는 조작(`query.go`, `Query`, 시간 제한 2분): `check`는 `Compose.doCommandList{uuids: <uuid 하나>, command: config, command2: --quiet}`(doCommand는 config 실패에 실패 표시를 붙이지 않는다), `ps`는 `doCommand ps --all`, `logs`는 `doCommand logs --no-color --timestamps --tail 500`. `ReadBg`로 끝까지 읽고(검사·목록 256KiB, 로그 2MiB) 출력 끝의 `jobs.ComposeFailMarker`로 종료 코드를 가린 뒤 지운다. 출력은 서버가 기록·캐시하지 않는다. 같은 대상의 조작이 도는 중이면 `action_busy`이고 프론트(`api.ts`의 `runOutput`)가 1초마다 다시 묻는다(StrictMode의 두 번 실행도 이 경우다)
-- 컨테이너 보기(`containers.go`): 데이터 `?view=containers`는 `Compose.getContainerList`(`docker container ls --all`)에 `Compose.getServicesList`(프로젝트마다 `docker compose ps`)의 프로젝트·서비스를 컨테이너 이름으로 붙인다(앞쪽에는 프로젝트가 없다). 행의 `execurl`(cterm HMAC)은 파서에서 버리고, 포트는 프로젝트 표와 같은 `ComposePort`로 읽는다(범위는 `count`). `getServicesList`가 실패하면 공유 폴더가 없을 때(`noComposeFolder`)만 그대로 두고, 아니면 `failedSources`에 `omv-compose-services`를 담는다. 목록이 비었을 때만 `Services.getStatus`로 Docker가 도는지 본다(`runtimeStopped`). `?view=container-stats`는 `Compose.getStats`(`docker stats --no-stream`, 실행 중인 컨테이너만)이며 둘 다 `SharedCache` 5초다. 창은 컨테이너 구역이 보일 때만 10초·20초마다 받는다
+- 컨테이너 보기(`containers.go`): 데이터 `?view=containers`는 `Compose.getContainerList`(`docker container ls --all`)에 `Compose.getServicesList`(프로젝트마다 `docker compose ps`)의 프로젝트·서비스를 컨테이너 이름으로 붙인다(앞쪽에는 프로젝트가 없다). 행의 `execurl`(cterm HMAC)은 파서에서 버리고, 포트는 프로젝트 표와 같은 `ComposePort`로 읽는다(범위는 `count`). `getServicesList`가 실패하면 공유 폴더가 없을 때(`noComposeFolder`)만 그대로 두고, 아니면 `failedSources`에 `omv-compose-services`를 담는다. 목록이 비었을 때만 `Services.getStatus`로 Docker가 도는지 본다(`runtimeStopped`). `?view=container-stats`는 `Compose.getStats`(`docker stats --no-stream`, 실행 중인 컨테이너만)이며 둘 다 `SharedCache` 5초다. 창은 컨테이너 구역이 보이고 CPU·메모리 열이 보일 때만(통계) 10초·20초마다 받는다
   - compose 플러그인은 목록·통계를 compose 설정의 캐시 시간(기본 60초) 동안 파일에 두고 같은 값을 준다. 상태를 바꾸는 조작과 정리, `refresh`가 끝나면(실패해도) `Compose.clearCacheFiles`(모든 캐시, `WithoutCancel` + 15초, 없는 메서드의 404는 무시)와 `SharedCache` 무효화를 한다. compose 명령(`doCommand`)은 이 캐시를 지우지 않으므로 창이 작업이 끝날 때 `refresh`를 부른 뒤 다시 받는다
   - 조작(`containerCommands` 표, 프론트 `containers.ts`의 `CONTAINER_COMMANDS`와 같아야 한다): `Compose.doContainerCommand{command: 고정값, command2: "", id: 이름}` → `WaitBg`(2분). 이 메서드는 이스케이프하지 않고 셸 명령을 만들므로(`data-sources.md`의 "조작에 쓴 출처") 대상은 `ValidContainerName`(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$`)과 지금 OMV 목록에 있는지 확인한 이름만 보낸다. `rm`은 `-f` 없이 보내 docker가 실행 중인 컨테이너를 거절한다. 서버 백그라운드 작업이 돌면 409 `job_busy`(프론트는 로그·상세 정보만 남기고 막는다)
   - 결과를 바로 읽는 조작: `container-logs`는 `doContainerCommand logs --timestamps --tail 500`(2MiB), `container-inspect`는 `inspect`(1MiB)를 `ReadBg`로 읽는다. `ParseInspect`는 "명령 보이기"가 붙인 머리 줄을 건너뛰고(`inspectJSON`), 잘렸거나 읽지 못하면 원문(`raw`)만 준다. 환경 변수 값이 들어 있으므로 서버는 출력을 기록·캐시하지 않고 화면이 비밀 값처럼 보이는 것을 가린다. `container-prune`(확인)은 `Compose.doPrune{command: "container prune"}`(OMV가 `--force`를 붙인다, 5분)이고 작업 중이면 409 `job_busy`다
-  - 대상이 빈 조작(`refresh`, `container-prune`, `create`, `global-env-save`, compose 명령)은 조작 잠금 키가 같아 동시에 부르면 뒤쪽이 409 `action_busy`다
+  - 실시간 CPU·메모리(`container-stats-live`, `Polled`): `getStats`는 compose 설정의 통계 캐시 시간 동안 같은 값을 주고 그 캐시만 지우는 RPC가 없어서(`clearCacheFiles`는 프로젝트 목록 캐시까지 지워 목록마다 `docker compose ps`를 다시 돌게 한다), `doContainerCommand{command: "stats", command2: liveStatsArgs, id: ""}`로 `docker stats --no-stream --format "…"`(getStats와 같은 형식, 형식은 큰따옴표로 감싸 셸 중괄호 확장을 막는다)를 실행하고 `ReadBg`(256KiB)로 읽는다. 대상은 받지 않고 브라우저 값은 명령에 들어가지 않는다. `ParseLiveStats`는 칸이 8개이고 이름이 `ValidContainerName`인 줄만 읽어 "명령 보이기"의 머리 줄을 버리고, 단위는 `omvBytes`(getStats의 `convertToBytes`와 같이 k·m·g·t·p를 1024 거듭제곱으로)로 바꿔 켜고 끌 때 값이 같다. 결과는 `SharedCache` 2초(`liveTTL`)로 세션 사이에 함께 쓴다. `doContainerCommand`는 부를 때마다 OMV의 컨테이너 목록 캐시만 지운다
+    - 프론트는 도구 막대의 "실시간" 토글(창마다 꺼진 채로 연다)이 켜지면 `useContainerStats`가 `getStats` 폴러 대신 실시간 폴러를 응답 뒤 3초마다 돌린다(`usePageVisible`로 탭이 보일 때만). 첫 실시간 값이 오기 전에는 받아 둔 값을 보인다(`pickStats`). CPU·메모리 열은 표 영역의 컨테이너 쿼리가 숨기므로 `ContainersPage`가 표 영역 크기가 바뀔 때 열 머리가 그려지는지 보고(`ResizeObserver`), 숨으면 토글을 숨기고 창이 통계 요청을 멈춘다
+  - 대상이 빈 조작(`refresh`, `container-prune`, `create`, `global-env-save`, compose 명령)은 조작 잠금 키가 같아 동시에 부르면 뒤쪽이 409 `action_busy`다(`container-stats-live`는 잠그지 않는다)
   - 프론트: `ContainersPage.tsx`(표·도구 막대·행 메뉴), `containers.ts`(상태 배지, 조작 가능 상태, 거르기·정렬, 정리 결과 읽기), `useContainers.ts`(공유 폴러 두 개, 고른 컨테이너를 차례로 실행하고 끝나면 한 번 다시 받는 `useContainerOps`, 목록이 `reachedAfter` 상태가 되면 행 진행 표시를 푼다), `InspectDialog.tsx`(개요·환경 변수·라벨·원문). 확인 문구는 `CONTAINER_CONFIRMS`이고 manifest의 `Confirm`과 같아야 한다(`labels.test.ts`)
 - 창(`src/addons/container-manager/`): `ContainerManagerWindow.tsx`가 기본 보기(프로젝트, 컨테이너, 전역 환경 변수, 편집기)와 그 위에 덮는 작업 보기(`JobPage.tsx`)를 바꾼다. 작업은 `addons/common/useJobs`의 `useJobs`·`useJobOutput`·`useKeepAlive`를 시스템 업데이트와 함께 쓰고, 알림의 "열기"·"출력 보기"는 `nav.ts`의 `showJob`으로 그 작업을 연다. 확인 문구는 `labels.ts`의 `CONFIRMS`이고 manifest의 `Confirm`과 같아야 한다(`labels.test.ts`)
   - 프로젝트 표(`ProjectsPage.tsx`)의 열 정렬은 `projects.ts`의 `sortProjects`(기본은 상태순: `stateRank`가 `stateBadges`에서 모두 실행 중·일부 실행 중·정지됨·내려감·선택 서비스만 순위를 구함, 같은 값은 이름 오름차순, 값 없는 행은 방향과 무관하게 뒤)다. 정렬 상태는 편집기에 다녀와도 남게 `ContainerManagerWindow`가 가지며 저장하지 않는다. 여러 프로젝트 명령은 받은 목록(백엔드의 이름 순서)에서 고른 프로젝트를 보내므로 표의 정렬과 상관없이 이름 순서로 실행한다(상태순은 10초마다 바뀔 수 있다)

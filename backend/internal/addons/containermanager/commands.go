@@ -67,7 +67,7 @@ const (
 
 // manifestActions는 manifest의 조작 선언이다. 모두 관리자 전용이다.
 func manifestActions() []api.ActionDecl {
-	out := make([]api.ActionDecl, 0, len(commands)+len(containerCommands)+12)
+	out := make([]api.ActionDecl, 0, len(commands)+len(containerCommands)+13)
 	for _, c := range commands {
 		out = append(out, api.ActionDecl{Name: c.Name, Admin: true, Confirm: c.Confirm})
 	}
@@ -84,6 +84,7 @@ func manifestActions() []api.ActionDecl {
 		api.ActionDecl{Name: "container-logs", Admin: true},
 		api.ActionDecl{Name: "container-inspect", Admin: true},
 		api.ActionDecl{Name: "container-prune", Admin: true, Confirm: true},
+		api.ActionDecl{Name: "container-stats-live", Admin: true},
 	)
 	for _, c := range containerCommands {
 		out = append(out, api.ActionDecl{Name: c.Name, Admin: true, Confirm: c.Confirm})
@@ -93,7 +94,7 @@ func manifestActions() []api.ActionDecl {
 
 // actions는 조작의 구현이다. 목록을 바꾸는 조작은 끝나면(실패해도) 목록 캐시를 비운다.
 func actions(cache *addons.SharedCache[api.ComposeProjectsResponse], views containerViews, poll time.Duration) map[string]addons.Action {
-	m := make(map[string]addons.Action, len(commands)+len(containerCommands)+12)
+	m := make(map[string]addons.Action, len(commands)+len(containerCommands)+13)
 	for _, c := range commands {
 		m[c.Name] = addons.Action{Timeout: commandTimeout, Input: commandInputLimit, Query: startCommand(c, cache)}
 	}
@@ -109,6 +110,7 @@ func actions(cache *addons.SharedCache[api.ComposeProjectsResponse], views conta
 	m["container-logs"] = addons.Action{Timeout: queryTimeout, Query: readContainerLogs(poll)}
 	m["container-inspect"] = addons.Action{Timeout: queryTimeout, Query: inspectContainer(poll)}
 	m["container-prune"] = addons.Action{Timeout: pruneTimeout, Query: pruneContainers(views, cache, poll)}
+	m["container-stats-live"] = addons.Action{Timeout: liveTimeout, Query: readLiveStats(views, poll), Polled: true}
 	for _, c := range containerCommands {
 		m[c.Name] = addons.Action{Timeout: containerTimeout, Run: runContainer(c, views, cache, poll)}
 	}

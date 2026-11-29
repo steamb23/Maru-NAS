@@ -12,15 +12,18 @@ import {
   start,
 } from '../common/actionState'
 import { createSharedPoll } from '../common/sharedPoll'
+import { usePageVisible } from '../common/usePageVisible'
 import { type PolledData, usePolledData } from '../common/usePolledData'
-import { fetchContainerStats, fetchContainers, runContainerCommand } from './api'
-import { type ContainerCommand, reachedAfter } from './containers'
+import { fetchContainerStats, fetchContainers, fetchLiveStats, runContainerCommand } from './api'
+import { type ContainerCommand, pickStats, reachedAfter } from './containers'
 
 // 목록은 OMV가 docker container ls와 프로젝트마다 docker compose ps를 실행해 만들고, compose 설정의 캐시 시간(기본 60초)
 // 동안 같은 값을 준다. 조작·새로 고침은 캐시를 비우고 바로 다시 받는다.
 export const CONTAINERS_POLL_INTERVAL_MS = 10_000
 // CPU·메모리(docker stats --no-stream)는 몇 초 걸리고 OMV가 같은 시간 캐시하므로 더 드물게 본다.
 export const STATS_POLL_INTERVAL_MS = 20_000
+// 실시간 갱신은 응답을 받고 이만큼 쉰 뒤 다시 묻는다. 요청 하나가 docker stats(2초 남짓)를 기다리므로 값은 5초쯤마다 바뀐다.
+export const LIVE_STATS_INTERVAL_MS = 3_000
 // 프로젝트가 많으면 docker compose ps가 오래 걸리므로 기본보다 길게 기다린다.
 const FETCH_TIMEOUT_MS = 30_000
 
@@ -34,12 +37,22 @@ const statsPoll = createSharedPoll({
   timeoutMs: FETCH_TIMEOUT_MS,
 })
 
+const liveStatsPoll = createSharedPoll({
+  fetch: (signal) => fetchLiveStats(signal),
+  timeoutMs: FETCH_TIMEOUT_MS,
+})
+
 export function useContainerList(active: boolean): PolledData<ComposeContainersResponse> {
   return usePolledData(containersPoll, active, CONTAINERS_POLL_INTERVAL_MS)
 }
 
-export function useContainerStats(active: boolean): PolledData<ComposeContainerStatsResponse> {
-  return usePolledData(statsPoll, active, STATS_POLL_INTERVAL_MS)
+// useContainerStats는 CPU·메모리다. live면 OMV 캐시를 거치지 않는 실시간 값을 짧은 주기로 받고(탭이 보이는 동안만),
+// 아니면 OMV가 캐시한 값을 드물게 받는다. 둘 중 하나만 요청한다.
+export function useContainerStats(active: boolean, live: boolean): PolledData<ComposeContainerStatsResponse> {
+  const visible = usePageVisible()
+  const cached = usePolledData(statsPoll, active && !live, STATS_POLL_INTERVAL_MS)
+  const fresh = usePolledData(liveStatsPoll, active && live && visible, LIVE_STATS_INTERVAL_MS)
+  return pickStats(live, cached, fresh)
 }
 
 export interface ContainerOps {

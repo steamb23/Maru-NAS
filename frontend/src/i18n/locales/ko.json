@@ -2453,6 +2453,9 @@
       "statsLoading": "CPU·메모리를 받는 중",
       "statsFailed": "CPU·메모리를 받지 못했습니다.",
       "statsRetry": "다시 받기",
+      "liveStats": "실시간",
+      "liveStatsLabel": "CPU·메모리 실시간 갱신",
+      "liveStatsHint": "CPU·메모리를 몇 초마다 새로 받습니다(docker stats)",
       "servicesFailed": "프로젝트 정보를 받지 못해 프로젝트 이름이 빠져 있습니다.",
       "command": {
         "start": "시작",

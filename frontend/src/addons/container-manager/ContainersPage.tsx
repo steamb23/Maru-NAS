@@ -1,7 +1,7 @@
 // 컨테이너 표(시안 K1): 도구 막대(고른 컨테이너의 시작·정지·다시 시작, 하나를 골랐을 때의 로그·상세 정보, 더 보기, 상태로
 // 거르기, 찾기)와 컨테이너마다 한 행. 프로젝트 표와 같은 문법이다: 행을 누르면 고르고, 행 끝 단추·우클릭 메뉴로 그 컨테이너
 // 하나를 다룬다. CPU·메모리는 목록과 따로 받아 받는 동안 칸에 표시만 한다.
-import { type ReactNode, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type {
   ComposeContainerInfo,
@@ -52,6 +52,11 @@ interface Props {
   data: ComposeContainersResponse | null
   stats: ComposeContainerStatsResponse | null
   statsStatus: ConnectionStatus
+  // liveStats는 CPU·메모리 실시간 갱신이 켜져 있는지다.
+  liveStats: boolean
+  onToggleLiveStats: () => void
+  // onStatsShown은 표의 CPU·메모리 열이 보이는지가 바뀔 때 부른다(좁으면 숨는다). 숨은 동안은 CPU·메모리를 받지 않는다.
+  onStatsShown: (shown: boolean) => void
   disconnected: boolean
   refreshing: boolean
   // current는 진행 중인 compose 작업, other는 진행 중인 다른 서버 작업(시스템 업데이트)이다. 그동안 상태를 바꾸는 조작은
@@ -195,6 +200,28 @@ export function ContainersPage(p: Props) {
     },
   })
 
+  // CPU·메모리 열은 표 영역 너비의 컨테이너 쿼리가 숨긴다(CSS). 기준을 두 곳에 두지 않도록 표 영역 크기가 바뀔 때마다
+  // 열 머리가 그려지는지 본다. 열이 숨으면 실시간 갱신 토글도 숨기고 창에 알려 CPU·메모리 요청을 멈춘다.
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [statsShown, setStatsShown] = useState(true)
+  const hasTable = containers.length > 0
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current
+    if (!wrap) return
+    const check = () => {
+      const head = wrap.querySelector('th.cmgr-num')
+      setStatsShown(!head || getComputedStyle(head).display !== 'none')
+    }
+    check()
+    const observer = new ResizeObserver(check)
+    observer.observe(wrap)
+    return () => observer.disconnect()
+  }, [hasTable])
+  const { onStatsShown } = p
+  useEffect(() => {
+    onStatsShown(statsShown)
+  }, [onStatsShown, statsShown])
+
   // 도구 막대의 더 보기 메뉴. 단추 아래에 연다.
   const moreRef = useRef<HTMLButtonElement>(null)
   const openMore = (viaKeyboard: boolean) => {
@@ -303,6 +330,19 @@ export function ContainersPage(p: Props) {
           <span className="cmgr-selcount">{t('containerManager.projects.selected', { count: selected.length })}</span>
         )}
         <span className="cmgr-spacer" />
+        {statsShown && (
+          <button
+            type="button"
+            className="cmgr-tool cmgr-live"
+            aria-pressed={p.liveStats}
+            aria-label={t('containerManager.containers.liveStatsLabel')}
+            title={t('containerManager.containers.liveStatsHint')}
+            onClick={p.onToggleLiveStats}
+          >
+            <IconImage name="utilities-system-monitor-symbolic" size={16} />
+            <span className="cmgr-tool-label">{t('containerManager.containers.liveStats')}</span>
+          </button>
+        )}
         <div className="cmgr-segments" role="group" aria-label={t('containerManager.containers.filter.label')}>
           {FILTERS.map((f) => (
             <button
@@ -360,7 +400,7 @@ export function ContainersPage(p: Props) {
         </div>
       )}
       {containers.length > 0 && (
-        <div className={`cmgr-table-wrap cmgr-containers-wrap${p.disconnected ? ' dim' : ''}`}>
+        <div ref={wrapRef} className={`cmgr-table-wrap cmgr-containers-wrap${p.disconnected ? ' dim' : ''}`}>
           <table className="cmgr-table cmgr-containers">
             <thead>
               <tr>

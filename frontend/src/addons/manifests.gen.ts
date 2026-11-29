@@ -538,6 +538,10 @@ export const MANIFESTS = {
         "confirm": true
       },
       {
+        "name": "container-stats-live",
+        "admin": true
+      },
+      {
         "name": "container-start",
         "admin": true
       },

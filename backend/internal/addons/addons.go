@@ -84,6 +84,10 @@ type Action struct {
 	// 보낸 값이므로 애드온이 자기 형식으로 엄격하게 읽고 검사한 뒤 OMV 파라미터를 직접 만든다(그대로 넘기지 않는다).
 	// 입력에는 비밀 값(환경 변수 파일)이 들어 있을 수 있으므로 오류·로그에 넣지 않는다.
 	Input int
+	// Polled는 화면이 켜 둔 동안 주기적으로 부르는 읽기 조작이다(Query만, 컨테이너 관리자의 실시간 CPU·메모리).
+	// 결과를 SharedCache로 세션 사이에 함께 쓰므로 같은 대상의 조작 잠금을 잡지 않고(다른 조작이 409를 받지 않게),
+	// 성공한 호출은 조작 기록(로그)에 남기지 않는다(실패만 남긴다). OMV 상태를 바꾸는 조작에는 켜지 않는다.
+	Polled bool
 }
 
 // DefaultActionTimeout은 Action.Timeout이 0일 때 쓰는 시간이다.
@@ -360,6 +364,9 @@ func validateActions(a Addon) error {
 		}
 		if act.Run != nil && act.Query != nil {
 			return fmt.Errorf("action %q has both Run and Query", d.Name)
+		}
+		if act.Polled && act.Query == nil {
+			return fmt.Errorf("action %q: polled actions must be queries", d.Name)
 		}
 		if act.Input < 0 || act.Input > MaxActionInput {
 			return fmt.Errorf("action %q: input limit must be 0..%d bytes", d.Name, MaxActionInput)

@@ -1,6 +1,7 @@
 // 컨테이너 보기(시안 K1)의 계산: 상태 표시, 조작할 수 있는지, 찾기·거르기·정렬, CPU·메모리, 정리 결과, 상세 정보의 비밀 값.
 // DOM에 의존하지 않아 node 환경에서 테스트한다.
 import type { ComposeContainerInfo, ComposeContainerStats } from '../../api/types.gen'
+import type { ConnectionStatus } from '../common/sharedPoll'
 
 // CONTAINER_COMMANDS는 컨테이너 하나에 실행하는 조작과 그 docker 명령이다. 백엔드 container-manager의 표
 // (containers.go의 containerCommands)와 같은 이름이어야 한다. 명령은 단추의 title로 보인다.
@@ -132,6 +133,20 @@ export type StatsMap = ReadonlyMap<string, ComposeContainerStats>
 
 export function statsMap(stats: readonly ComposeContainerStats[] | undefined): StatsMap {
   return new Map((stats ?? []).map((s) => [s.name, s]))
+}
+
+// StatsSource는 CPU·메모리를 받는 폴러 하나의 상태다(usePolledData의 결과).
+export interface StatsSource {
+  data: unknown
+  status: ConnectionStatus
+}
+
+// pickStats는 CPU·메모리를 보일 폴러를 고른다. 실시간(live)이면 실시간 폴러이고, 그 첫 값이 오기 전에는 OMV가 캐시한
+// 값을 대신 보인다(켜는 순간 칸이 비지 않게). 실시간 요청이 실패하면 실패를 알린다.
+export function pickStats<P extends StatsSource>(live: boolean, cached: P, fresh: P): P {
+  if (!live) return cached
+  if (fresh.data !== null || cached.data === null) return fresh
+  return { ...fresh, data: cached.data, status: fresh.status === 'loading' ? cached.status : fresh.status }
 }
 
 // ContainerSortKey는 표에서 정렬할 수 있는 열이다.

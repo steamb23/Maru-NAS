@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"regexp"
 	"slices"
@@ -60,21 +61,25 @@ const (
 )
 
 // containerViews는 컨테이너 보기의 캐시다. 목록·통계는 사용자와 무관하므로 세션 사이에 cacheTTL 동안 함께 쓴다.
+// live는 실시간 CPU·메모리(container-stats-live)이고 liveTTL 동안만 함께 쓴다.
 type containerViews struct {
 	list  *addons.SharedCache[api.ComposeContainersResponse]
 	stats *addons.SharedCache[api.ComposeContainerStatsResponse]
+	live  *addons.SharedCache[api.ComposeContainerStatsResponse]
 }
 
 func newContainerViews() containerViews {
 	return containerViews{
 		list:  addons.NewSharedCache[api.ComposeContainersResponse](cacheTTL, fetchTimeout),
 		stats: addons.NewSharedCache[api.ComposeContainerStatsResponse](cacheTTL, fetchTimeout),
+		live:  addons.NewSharedCache[api.ComposeContainerStatsResponse](liveTTL, liveTimeout),
 	}
 }
 
 func (v containerViews) invalidate() {
 	v.list.Invalidate()
 	v.stats.Invalidate()
+	v.live.Invalidate()
 }
 
 // containerNamePattern은 docker 컨테이너 이름 형식이다([a-zA-Z0-9][a-zA-Z0-9_.-]). '-'로 시작하는 값(옵션으로 읽힘),
@@ -359,6 +364,116 @@ func readStats(ctx context.Context, rpc addons.RPCCaller) (api.ComposeContainerS
 		return api.ComposeContainerStatsResponse{}, err
 	}
 	return ParseStats(raw)
+}
+
+// 실시간 CPU·메모리(container-stats-live). Compose.getStats는 compose 설정의 통계 캐시 시간(기본 60초) 동안 같은 값을
+// 주고, 그 캐시만 지우는 RPC가 없다(clearCacheFiles는 프로젝트 목록 캐시까지 모두 지워 목록마다 docker compose ps를
+// 다시 돌게 한다). 그래서 실시간 보기는 Compose.doContainerCommand로 docker stats --no-stream을 직접 실행하고 출력을
+// getStats와 같은 형식·단위로 읽는다. doContainerCommand는 부를 때마다 OMV의 컨테이너 목록 캐시를 지운다(docker container
+// ls를 다시 돌 뿐 프로젝트·서비스 캐시는 그대로다).
+const (
+	// liveStatsArgs는 docker stats의 인자다(고정값). 형식은 compose 플러그인 getStats의 --format과 같다. doContainerCommand가
+	// 셸에서 이스케이프 없이 실행하므로 형식을 큰따옴표로 감싼다(중괄호 확장 방지).
+	liveStatsArgs = `--no-stream --format "{{.ID}},{{.Name}},{{.CPUPerc}},{{.MemUsage}},{{.MemPerc}},{{.NetIO}},{{.BlockIO}},{{.PIDs}}"`
+	// liveStatsLimit은 docker stats 출력의 상한이다(컨테이너 하나가 한 줄, 100바이트 남짓).
+	liveStatsLimit = 256 << 10
+	// liveTTL은 실시간 값을 세션 사이에 함께 쓰는 시간이다. 창 여럿이 켜 두어도 docker stats는 이 간격보다 자주 돌지 않는다.
+	liveTTL = 2 * time.Second
+	// liveTimeout은 docker stats 한 번을 기다리는 시간이다(보통 2초 남짓, 컨테이너가 많거나 바쁘면 더 걸린다).
+	liveTimeout = 30 * time.Second
+)
+
+// readLiveStats는 실행 중인 컨테이너의 지금 CPU·메모리다(docker stats --no-stream). 대상은 받지 않고 브라우저 값은 명령에
+// 들어가지 않는다. 결과는 liveTTL 동안 세션 사이에 함께 쓴다.
+func readLiveStats(views containerViews, poll time.Duration) queryFunc {
+	return func(ctx context.Context, req addons.ActionRequest) (any, error) {
+		if req.Target != "" {
+			return nil, addons.ErrInvalidTarget
+		}
+		return views.live.Get(ctx, false, func(ctx context.Context) (api.ComposeContainerStatsResponse, error) {
+			var filename string
+			params := map[string]string{"command": "stats", "command2": liveStatsArgs, "id": ""}
+			if err := addons.CallInto(ctx, req.RPC, "Compose", "doContainerCommand", params, &filename); err != nil {
+				return api.ComposeContainerStatsResponse{}, err
+			}
+			text, cut, err := addons.ReadBg(ctx, req.RPC, filename, poll, liveStatsLimit)
+			if err != nil {
+				if omvRefused(err) {
+					return api.ComposeContainerStatsResponse{}, fmt.Errorf("%w: %w", addons.ErrActionFailed, err)
+				}
+				return api.ComposeContainerStatsResponse{}, err
+			}
+			return ParseLiveStats(text, cut), nil
+		})
+	}
+}
+
+// ParseLiveStats는 docker stats --format(liveStatsArgs) 출력을 getStats와 같은 응답으로 읽는다. 이름 순서다. compose 설정의
+// "명령 보이기"를 켜면 OMV가 출력 앞에 명령줄을 붙이므로, 칸 수가 맞지 않거나 이름이 컨테이너 이름 형식이 아닌 줄은
+// 버린다. cut이면 마지막 줄은 잘렸을 수 있어 버린다.
+func ParseLiveStats(text string, cut bool) api.ComposeContainerStatsResponse {
+	res := api.ComposeContainerStatsResponse{
+		AddonSources: api.AddonSources{Sources: []string{Source}},
+		Stats:        []api.ComposeContainerStats{},
+	}
+	lines := strings.Split(text, "\n")
+	if cut && len(lines) > 0 {
+		lines = lines[:len(lines)-1]
+	}
+	for _, line := range lines {
+		f := strings.Split(strings.TrimSpace(line), ",")
+		if len(f) != 8 {
+			continue
+		}
+		name := strings.TrimPrefix(strings.TrimSpace(f[1]), "/")
+		if !ValidContainerName(name) {
+			continue
+		}
+		memUse, memLim := omvBytePair(f[3])
+		netIn, netOut := omvBytePair(f[5])
+		blockIn, blockOut := omvBytePair(f[6])
+		res.Stats = append(res.Stats, api.ComposeContainerStats{
+			Name: name, CPU: phpFloat(strings.ReplaceAll(f[2], "%", "")), MemoryUsed: memUse, MemoryLimit: memLim,
+			NetIn: netIn, NetOut: netOut, BlockIn: blockIn, BlockOut: blockOut, PIDs: int(phpFloat(f[7])),
+		})
+	}
+	slices.SortFunc(res.Stats, func(a, b api.ComposeContainerStats) int { return strings.Compare(a.Name, b.Name) })
+	return res
+}
+
+// omvBytePair는 "12.5MiB / 7.6GiB" 같은 docker stats 칸 하나를 두 값으로 읽는다.
+func omvBytePair(s string) (int64, int64) {
+	a, b, _ := strings.Cut(s, "/")
+	return omvBytes(a), omvBytes(b)
+}
+
+// omvBytes는 compose 플러그인 getStats의 convertToBytes와 같다. 앞의 숫자에 단위 글자(k, m, g, t, p 순서로 처음 찾은
+// 것)의 1024 거듭제곱을 곱한다. docker의 10진 단위(kB, MB)도 1024로 보지만, 켜고 끌 때 값이 달라지지 않게 그대로 따른다.
+func omvBytes(s string) int64 {
+	l := strings.ToLower(strings.TrimSpace(s))
+	level := 1.0
+	for i, unit := range []string{"k", "m", "g", "t", "p"} {
+		if strings.Contains(l, unit) {
+			level = math.Pow(1024, float64(i+1))
+			break
+		}
+	}
+	return int64(phpFloat(l) * level)
+}
+
+// phpFloat은 PHP floatval처럼 앞쪽의 숫자만 읽는다(숫자가 없으면 0, docker가 막 시작한 컨테이너에 주는 "--"도 0).
+func phpFloat(s string) float64 {
+	s = strings.TrimSpace(s)
+	end := 0
+	for end < len(s) && (s[end] >= '0' && s[end] <= '9' || s[end] == '.' || (end == 0 && (s[end] == '-' || s[end] == '+'))) {
+		end++
+	}
+	for ; end > 0; end-- {
+		if v, err := strconv.ParseFloat(s[:end], 64); err == nil {
+			return v
+		}
+	}
+	return 0
 }
 
 // findContainer는 name이 지금 목록에 있는 컨테이너인지 확인한다. 대상 확인에는 세션 사이 캐시가 아니라 OMV에 묻는다

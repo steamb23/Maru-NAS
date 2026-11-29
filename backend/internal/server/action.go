@@ -21,8 +21,8 @@ const maxActionBodyBytes = 4 << 10
 // 결과를 돌려주는 Query는 그 결과를 JSON 200으로 답한다.
 //
 // capability(역할, 플러그인)와 조작의 admin 조건을 먼저 확인하고, 같은 (애드온, 대상)에 진행 중인
-// 조작이 있으면 거절한다. 조작은 브라우저 연결이 끊겨도 Timeout까지 계속 기다린다. OMV 쪽 작업은
-// 어차피 계속 돌므로, 끝날 때까지 진행 중 표시를 유지해 같은 조작이 겹치지 않게 하기 위해서다.
+// 조작이 있으면 거절한다(주기 조작 Action.Polled는 잠그지 않는다). 조작은 브라우저 연결이 끊겨도 Timeout까지 계속
+// 기다린다. OMV 쪽 작업은 어차피 계속 돌므로, 끝날 때까지 진행 중 표시를 유지해 같은 조작이 겹치지 않게 하기 위해서다.
 func (h *handler) addonAction(w http.ResponseWriter, r *http.Request, s auth.Session) {
 	id, name := r.PathValue("id"), r.PathValue("action")
 	reg := h.addons()
@@ -56,12 +56,16 @@ func (h *handler) addonAction(w http.ResponseWriter, r *http.Request, s auth.Ses
 		return
 	}
 
-	key := id + "\x00" + req.Target
-	if !h.actions.start(key) {
-		writeError(w, http.StatusConflict, api.ErrActionBusy, "action already in progress")
-		return
+	// 주기 조작(Polled)은 결과를 세션 사이에 함께 쓰는 읽기라 잠그지 않는다. 같은 빈 대상을 쓰는 새로 고침·지우기가
+	// 몇 초마다 409를 받지 않게 하기 위해서다.
+	if !act.Polled {
+		key := id + "\x00" + req.Target
+		if !h.actions.start(key) {
+			writeError(w, http.StatusConflict, api.ErrActionBusy, "action already in progress")
+			return
+		}
+		defer h.actions.done(key)
 	}
-	defer h.actions.done(key)
 
 	timeout := act.Timeout
 	if timeout <= 0 {
@@ -82,8 +86,10 @@ func (h *handler) addonAction(w http.ResponseWriter, r *http.Request, s auth.Ses
 	}
 
 	result, ae := actionOutcome(ctx, err, caller)
-	// 대상은 브라우저가 보낸 값이므로 %q로 남긴다(로그 줄 바꿈 주입 방지).
-	log.Printf("action: user=%q addon=%s action=%s target=%q result=%s", s.Username, id, name, req.Target, result)
+	// 대상은 브라우저가 보낸 값이므로 %q로 남긴다(로그 줄 바꿈 주입 방지). 주기 조작은 몇 초마다 불리므로 실패만 남긴다.
+	if !act.Polled || result != "ok" {
+		log.Printf("action: user=%q addon=%s action=%s target=%q result=%s", s.Username, id, name, req.Target, result)
+	}
 	if err != nil {
 		log.Printf("action %s/%s: %v", id, name, err)
 	}

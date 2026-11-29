@@ -233,6 +233,12 @@ func TestNewRegistryActions(t *testing.T) {
 			act.Query = func(context.Context, ActionRequest) (any, error) { return nil, nil }
 			a.Actions["start"] = act
 		}),
+		"polled run": addon("a", func(a *Addon) {
+			withAction("start")(a)
+			act := a.Actions["start"]
+			act.Polled = true
+			a.Actions["start"] = act
+		}),
 		"undeclared implementation": addon("a", func(a *Addon) {
 			withAction("start")(a)
 			a.Actions["stop"] = Action{Run: func(context.Context, ActionRequest) error { return nil }}

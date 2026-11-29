@@ -26,7 +26,7 @@ OMV SSH 설정의 추가 옵션에 `AuthenticationMethods publickey,keyboard-int
 
 ## 컨테이너 관리자
 
-1단계(compose 플러그인 Files 탭: 프로젝트 표, 구문 강조 편집기, 만들기·저장·삭제·파일에서 다시 읽기, 전역 환경 변수, compose 명령과 다시 시작, 파일 검사·컨테이너 목록·로그)와 컨테이너 보기(모든 컨테이너 표, CPU·메모리, 시작·정지·다시 시작·일시 정지·재개·삭제, 로그, 상세 정보, 정지된 컨테이너 모두 지우기)는 만들었습니다(`docs/en/container-manager.md`, 설계는 `.claude/docs/addons.md`의 "컨테이너 관리자"). 다음 단계는 워크벤치의 compose 플러그인 화면을 이 앱의 사이드바로 점진적으로 흡수하는 일입니다. 시안(A1 사이드바, B·C 배치, 범위표 R)은 Design 캔버스에 있습니다.
+1단계(compose 플러그인 Files 탭: 프로젝트 표, 구문 강조 편집기, 만들기·저장·삭제·파일에서 다시 읽기, 전역 환경 변수, compose 명령과 다시 시작, 파일 검사·컨테이너 목록·로그)와 컨테이너 보기(모든 컨테이너 표, CPU·메모리와 그 실시간 갱신, 시작·정지·다시 시작·일시 정지·재개·삭제, 로그, 상세 정보, 정지된 컨테이너 모두 지우기)는 만들었습니다(`docs/en/container-manager.md`, 설계는 `.claude/docs/addons.md`의 "컨테이너 관리자"). 다음 단계는 워크벤치의 compose 플러그인 화면을 이 앱의 사이드바로 점진적으로 흡수하는 일입니다. 시안(A1 사이드바, B·C 배치, 범위표 R)은 Design 캔버스에 있습니다.
 
 - **이미지·네트워크·볼륨 보기**: 사이드바에 "준비 중"으로 둔 구역(`ContainerManagerWindow.tsx`의 `SOON`)을 채웁니다. 구역마다 기본 보기(`Base`)에 종류를 더하고, 표 부품(`tableParts.tsx`)·도구 막대·행 메뉴·출력 대화상자(`OutputDialog.tsx`)·`useLoad`를 프로젝트·컨테이너 보기와 함께 씁니다. 후보 RPC(모두 admin)는 `getImages`·`doDockerImageCmd`, `getNetworks`·`doDockerNetworkCmd`·`setNetwork`·`doNetworkConnect`, `getVolumes`·`doDockerVolumeCmd`·`setVolume`이고 목록마다 `…Bg` 판이 있습니다. 목록이 compose 플러그인의 캐시를 거치면 조작 뒤 `clearCacheFiles`를 부릅니다(컨테이너 보기와 같습니다).
     - 이 메서드들도 파라미터를 검사하지 않고 셸 명령을 만드는 것이 있으므로(`data-sources.md`의 "조작에 쓴 출처") 명령은 고정값, 이름·id는 형식 검사와 지금 목록에 있는지 확인한 값만 보냅니다(컨테이너 보기와 같습니다). 지우는 조작(이미지·볼륨·네트워크 삭제, 나머지 `doPrune`)은 확인을 받고, 오래 걸리면 서버 백그라운드 작업(`jobs.KindCompose` 또는 새 종류)으로 돌립니다.
