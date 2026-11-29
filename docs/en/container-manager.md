@@ -86,16 +86,19 @@ The editor's help button opens the table below next to the editor. When saving, 
 
 - Commands run on the server. When you start a command, the window switches to the task view, which shows each project's progress (waiting, running, done, failed), exit code, time taken, and the output as it comes in.
 - Closing the window or signing out doesn't stop the command. The dashboard watches it to the end and notifies the administrator who started it. "View output" in the result notification opens the task view in this window.
-- If the command fails, the names of the failed projects appear and error lines in the output are highlighted. "Edit <name>" opens the editor for the failed project right away.
+- A command on several projects uses the session of a signed-in administrator to start each next project. While no administrator is signed in, it only finishes the current project, and the remaining projects start when an administrator signs in again ("Waiting").
+- If the command fails, the names of the failed projects appear and error lines in the output are highlighted. The "Edit …" button with the failed project's name opens that project's editor right away.
 - When the window is closed, the running command appears under "Background tasks" at the top of the notification center.
 - While a command is running and the window is visible (not minimized, and the browser tab isn't hidden), your session doesn't expire.
 - Only one server task runs at a time. Checking for and installing updates in [System updates](system-updates.md) and compose commands don't overlap, so if another task is running, you can start a command after it finishes.
-- How long result notifications are kept, how many are kept, and what happens while no administrator is signed in work the same as in System updates ([Progress and results](system-updates.md#progress-and-results), [Limitations](system-updates.md#limitations)).
+- How long result notifications are kept, how many are kept, and how to dismiss them work the same as in System updates ([Progress and results](system-updates.md#progress-and-results)).
 
 ## Limitations
 
-- Container Manager has been checked with Docker. Using the compose plugin with Podman hasn't been checked.
-- After 2 hours, the dashboard stops waiting for a command and marks the result as unknown. It may still be running on the server, so check the project states.
+- Container Manager is built on the behavior of compose plugin 8.2. With older plugins, some features (such as Check file) may not work.
+- It is built for Docker. Using the compose plugin with Podman hasn't been checked.
+- While no administrator is signed in, the dashboard can't receive the output. If the NAS restarts in the meantime, the result is unknown and projects that hadn't started are skipped. Check the actual state in the project list.
+- If the command for one project hasn't finished after 2 hours, the dashboard stops waiting and marks the result as unknown. It may still be running on the server, so check the project states.
 - If you open the same task in the notification panel of the OMV Workbench and watch it to the end, the dashboard can't read the result, so the result may become unknown or part of the output may be missing.
 - OMV builds the list by running `docker compose` for each project, so with many projects the first load can take a few seconds.
 - Projects created in the Workbench have no naming rules, so the list can show names you can't create in the dashboard (with uppercase letters, for example). You can still edit these projects and run commands on them.

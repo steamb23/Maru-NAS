@@ -313,7 +313,7 @@
 
 #### 컨테이너 관리자 (`container-manager`)
 
-compose 플러그인의 Files 탭(compose 파일)이 하는 일을 대시보드에서 한다. 창은 사이드바(시안 A1, Design 캔버스 "컨테이너 관리자 시안") + 프로젝트 표 + 구문 강조 편집기이고, 사이드바의 컨테이너·이미지·네트워크·볼륨은 "준비 중"으로 둔 다음 단계 자리다(`roadmap.md`의 "컨테이너 관리자"). 컨테이너를 하나씩 다루는 `containers` 애드온은 그대로 둔다. 사용자 문서는 `docs/ko/container-manager.md`.
+compose 플러그인의 Files 탭(compose 파일)이 하는 일을 대시보드에서 한다. 창은 사이드바(Design 캔버스에 그린 컨테이너 관리자 시안의 A1, 주소는 메모리 `compose-manager-design-drafts`) + 프로젝트 표 + 구문 강조 편집기이고, 사이드바의 컨테이너·이미지·네트워크·볼륨은 "준비 중"으로 둔 다음 단계 자리다(`roadmap.md`의 "컨테이너 관리자"). 컨테이너를 하나씩 다루는 `containers` 애드온은 그대로 둔다. 사용자 문서는 `docs/ko/container-manager.md`.
 
 - 모든 것을 compose 플러그인 RPC로 한다. Docker·Podman 소켓과 compose 폴더(`/docker/compose` 등)의 파일을 직접 읽거나 쓰지 않는다(OMV가 설정 DB로 파일을 다시 만든다). Files 탭 RPC가 모두 관리자 전용이라 애드온도 관리자 전용이다
 - 데이터(`GET /api/addons/container-manager`): 프로젝트 목록(`Compose.getFileList`, `{start: 0, limit: null}`)은 OMV가 프로젝트마다 `docker compose ps`를 실행해 만들므로 `addons.SharedCache`로 세션 사이에 5초 함께 쓰고 창은 10초마다 받는다. 이름 순서, 포트 링크 호스트(`linkHost`: compose 설정의 URL 호스트 이름, 없으면 FQDN)를 담는다. 공유 폴더가 정해지지 않으면 OMV가 예외를 던지므로 `Compose.get`의 `sharedfolderref`가 비었을 때만 `configured: false`로 답한다. `?file=<uuid>`(파일 내용)와 `?view=global-env`는 비밀 값이 있을 수 있어 캐시하지 않는다
