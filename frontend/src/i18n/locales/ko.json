@@ -2421,7 +2421,6 @@
       "summary_other": "컨테이너 {{count}}개 · 실행 중 {{running}}",
       "toolbar": "컨테이너 조작",
       "outside": "OMV 프로젝트 밖",
-      "search": "이름·이미지·프로젝트 찾기",
       "searchLabel": "컨테이너 찾기",
       "selectAll": "보이는 컨테이너 모두 고르기",
       "noMatch": "찾는 컨테이너가 없습니다.",

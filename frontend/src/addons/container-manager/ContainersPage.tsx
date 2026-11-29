@@ -315,7 +315,7 @@ export function ContainersPage(p: Props) {
           <input
             type="search"
             value={query}
-            placeholder={t('containerManager.containers.search')}
+            placeholder={t('containerManager.containers.searchLabel')}
             aria-label={t('containerManager.containers.searchLabel')}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -354,7 +354,7 @@ export function ContainersPage(p: Props) {
         </div>
       )}
       {containers.length > 0 && (
-        <div className={`cmgr-table-wrap${p.disconnected ? ' dim' : ''}`}>
+        <div className={`cmgr-table-wrap cmgr-containers-wrap${p.disconnected ? ' dim' : ''}`}>
           <table className="cmgr-table cmgr-containers">
             <thead>
               <tr>
@@ -418,8 +418,10 @@ export function ContainersPage(p: Props) {
                     }
                   >
                     <td className="cmgr-col-name">
-                      <div className="cmgr-name">{c.name}</div>
-                      <div className="cmgr-sub">
+                      <div className="cmgr-name cmgr-ellipsis" title={c.name}>
+                        {c.name}
+                      </div>
+                      <div className="cmgr-sub cmgr-ellipsis">
                         {c.project
                           ? [c.project, c.service].filter(Boolean).join(' · ')
                           : t('containerManager.containers.outside')}
@@ -430,7 +432,7 @@ export function ContainersPage(p: Props) {
                         {badge.level !== 'none' && <span className={`status-dot ${badge.level}`} aria-hidden="true" />}
                         {t(`containerManager.containers.state.${badge.kind}`)}
                       </span>
-                      <div className="cmgr-sub cmgr-nowrap" title={c.status}>
+                      <div className="cmgr-sub cmgr-ellipsis cmgr-status" title={c.status}>
                         {c.status}
                       </div>
                     </td>
@@ -473,11 +475,11 @@ export function ContainersPage(p: Props) {
                           const url = portURL(port, host)
                           const key = `${port.published}/${port.target}/${port.protocol}`
                           return url ? (
-                            <a key={key} className="cmgr-port" href={url} target="_blank" rel="noreferrer">
+                            <a key={key} className="cmgr-port cmgr-ellipsis" href={url} target="_blank" rel="noreferrer" title={label}>
                               {label}
                             </a>
                           ) : (
-                            <span key={key} className="cmgr-sub cmgr-mono">
+                            <span key={key} className="cmgr-sub cmgr-mono cmgr-ellipsis" title={label}>
                               {label}
                             </span>
                           )

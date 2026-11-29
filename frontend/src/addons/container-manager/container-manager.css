@@ -1227,8 +1227,23 @@
   flex-direction: row-reverse;
 }
 
+/* 긴 값(이름, docker 상태 문구, 이미지, 포트)은 한 줄에서 줄임표로 자르고 전체는 title로 보인다. 칸이 내용을 따라
+   늘어 행 끝 단추가 표 밖으로 밀리지 않게 한다. */
+.cmgr-containers .cmgr-col-name .cmgr-ellipsis {
+  display: block;
+  max-width: 180px;
+}
+
+.cmgr-containers .cmgr-status {
+  max-width: 130px;
+}
+
 .cmgr-col-image .cmgr-ellipsis {
-  max-width: 200px;
+  max-width: 160px;
+}
+
+.cmgr-containers .cmgr-col-ports .cmgr-ellipsis {
+  max-width: 130px;
 }
 
 /* 행 아래 줄의 실패 문구. 위 행과 한 덩어리로 보이게 위 칸의 경계선을 지운다. */
@@ -1244,19 +1259,27 @@
   background: none;
 }
 
-/* 좁은 창에서는 이미지·포트 칸을 숨겨 CPU·메모리와 행 끝 단추가 보이게 한다. */
-.sidebar-layout.narrow .cmgr-containers .cmgr-col-image,
-.sidebar-layout.narrow .cmgr-containers .cmgr-col-ports {
-  display: none;
+/* 표 영역이 좁으면 이미지, 포트, CPU·메모리 순서로 칸을 숨겨 행 끝 단추가 늘 보이게 한다. 기준은 창이 아니라 표 영역의
+   너비이므로 사이드바가 보이는지와 관계없다. 값은 위 줄임표 너비로 칸이 가장 넓을 때 잰 표 너비다. */
+.cmgr-containers-wrap {
+  container-type: inline-size;
 }
 
-@container (max-width: 520px) {
-  .cmgr-containers .cmgr-num {
+@container (max-width: 940px) {
+  .cmgr-containers .cmgr-col-image {
     display: none;
   }
+}
 
-  .cmgr-segments {
-    order: 10;
+@container (max-width: 750px) {
+  .cmgr-containers .cmgr-col-ports {
+    display: none;
+  }
+}
+
+@container (max-width: 590px) {
+  .cmgr-containers .cmgr-num {
+    display: none;
   }
 }
 

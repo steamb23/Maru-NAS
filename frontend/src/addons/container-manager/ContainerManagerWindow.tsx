@@ -224,23 +224,24 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
       danger: true,
     })
     if (!ok) return
+    let result: { title: string; message: string }
     try {
-      const out = await pruneContainers()
-      const res = pruneResult(out.output)
-      await dialogs.alert({
+      const res = pruneResult((await pruneContainers()).output)
+      result = {
         title: t('containerManager.containers.pruneDone.title'),
         message:
           res.count > 0
             ? t('containerManager.containers.pruneDone.body', { count: res.count, space: res.reclaimed ?? '0B' })
             : t('containerManager.containers.pruneDone.none'),
-      })
+      }
     } catch (err) {
-      await dialogs.alert({ title: t('containerManager.containers.pruneFailed'), message: t(errorMessageKey(err)) })
-    } finally {
-      containers.refresh()
-      stats.refresh()
-      projects.refresh()
+      result = { title: t('containerManager.containers.pruneFailed'), message: t(errorMessageKey(err)) }
     }
+    // 결과 대화상자를 닫기 전에 목록이 바뀌어 있게 먼저 다시 받는다(실패해도 일부를 지웠을 수 있다).
+    containers.refresh()
+    stats.refresh()
+    projects.refresh()
+    await dialogs.alert(result)
   }, [dialogs, t, containers, stats, projects])
 
   // 다른 화면으로 가기 전에 저장하지 않은 변경을 버릴지 묻는다.

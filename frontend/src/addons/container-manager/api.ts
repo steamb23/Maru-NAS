@@ -212,7 +212,7 @@ export function runContainerCommand(cmd: ContainerCommand, name: string): Promis
 
 // inspectContainer는 컨테이너 하나의 상세 정보(docker inspect)다. 환경 변수 값이 들어 있으므로 화면 밖에 두지 않는다.
 export function inspectContainer(name: string, signal?: AbortSignal): Promise<ComposeContainerDetail> {
-  return runAddonQuery(ADDON_ID, 'container-inspect', name, isDetail, { signal })
+  return retryBusy(() => runAddonQuery(ADDON_ID, 'container-inspect', name, isDetail, { signal }), signal)
 }
 
 // pruneContainers는 정지된 컨테이너를 모두 지운다(docker container prune).
@@ -280,14 +280,19 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
-export async function runOutput(kind: OutputKind, uuid: string, signal?: AbortSignal): Promise<ComposeOutput> {
+// retryBusy는 결과를 읽는 조작을 부르고, 같은 대상의 조작이 서버에서 아직 진행 중이면(action_busy) 다시 부른다.
+async function retryBusy<T>(run: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await runAddonQuery(ADDON_ID, kind, uuid, isOutput, { signal })
+      return await run()
     } catch (err) {
       const busy = err instanceof ApiError && err.code === 'action_busy'
       if (!busy || attempt >= BUSY_RETRY_MAX || signal?.aborted) throw err
       await delay(BUSY_RETRY_MS, signal)
     }
   }
+}
+
+export function runOutput(kind: OutputKind, uuid: string, signal?: AbortSignal): Promise<ComposeOutput> {
+  return retryBusy(() => runAddonQuery(ADDON_ID, kind, uuid, isOutput, { signal }), signal)
 }

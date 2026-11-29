@@ -117,7 +117,7 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 ### Deleting all stopped containers
 
 - "More actions" › "Delete all stopped containers" in the toolbar deletes every container that isn't running with `docker container prune --force`. It deletes all of them regardless of the selection, including containers created outside projects. Volumes and images stay.
-- When it finishes, a notification tells you how many containers were deleted and how much space was reclaimed.
+- When it finishes, a dialog tells you how many containers were deleted and how much space was reclaimed.
 
 ### Logs and details
 
