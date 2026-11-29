@@ -1,7 +1,7 @@
 // 이미지 구역 페이지(section.ts, 시안 I1·I2·I3): 도구 막대(새 이미지 받기, 고른 이미지 받기·삭제·상세 정보, 더 보기, 사용으로
 // 거르기, 묶기, 찾기)와 이미지마다 한 행. 묶기를 켜면 같은 저장소의 태그를 한 묶음으로, 태그 없는 이미지를 따로 한 묶음으로
 // 보인다. 목록은 OMV가 레지스트리를 확인하는 동안 오래 걸릴 수 있어 그 전 목록을 보이며 받는다(imagesData.ts).
-import type { ParseKeys } from 'i18next'
+import type { ParseKeys, TFunction } from 'i18next'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, fetchJobs } from '../../api/client'
@@ -43,6 +43,7 @@ import {
   removePlan,
   shortDigest,
   shortId,
+  sizeIsLowerBound,
   sortImages,
   usersOf,
 } from './images'
@@ -130,7 +131,13 @@ export function ImagesPage(p: SectionPageProps) {
       return
     }
     const s = imageSummary(images)
-    const parts = [t('containerManager.images.summary', { count: s.count, size: formatBytes(s.size, lang) })]
+    const size = formatBytes(s.size, lang)
+    const parts = [
+      t('containerManager.images.summary', {
+        count: s.count,
+        size: s.sizeAtLeast ? t('containerManager.images.sizeAtLeast', { size }) : size,
+      }),
+    ]
     if (s.updates > 0) parts.push(t('containerManager.images.summaryUpdates', { count: s.updates }))
     onInfo({ count: s.count, summary: parts.join(' · ') })
   }, [data, images, onInfo, t, lang])
@@ -733,10 +740,10 @@ function ImageRow({ image: im, selected, handlers, projects, onToggle, onProject
   const label = imageLabel(im)
   const sub = parts.tag
     ? im.ids[0]
-      ? `ID ${shortId(im.ids[0])}`
+      ? t('containerManager.images.subId', { id: shortId(im.ids[0]) })
       : ''
     : im.digests[0]
-      ? `digest ${shortDigest(im.digests[0])}`
+      ? t('containerManager.images.subDigest', { digest: shortDigest(im.digests[0]) })
       : im.ids.map(shortId).join(', ')
   const dot = UPDATE_DOTS[im.update]
   return (
@@ -805,7 +812,7 @@ function ImageRow({ image: im, selected, handlers, projects, onToggle, onProject
           </span>
         )}
       </td>
-      <td className="cmgr-num cmgr-mono">{formatBytes(im.size, lang)}</td>
+      <td className="cmgr-num cmgr-mono">{sizeText(im.size, sizeIsLowerBound(im), t, lang)}</td>
       <td className="cmgr-img-col-created">{im.created ? formatDate(im.created, lang) : <span className="cmgr-sub">—</span>}</td>
       <td className="tight">
         <span className="row-actions">
@@ -864,7 +871,7 @@ function GroupRows(p: {
         <td className="cmgr-img-col-update">
           {g.updates > 0 && <span className="badge cmgr-img-update">{t('containerManager.images.groupUpdates', { count: g.updates })}</span>}
         </td>
-        <td className="cmgr-num cmgr-mono">{formatBytes(g.size, lang)}</td>
+        <td className="cmgr-num cmgr-mono">{sizeText(g.size, g.sizeAtLeast, t, lang)}</td>
         <td className="cmgr-img-col-created" />
         <td className="tight" />
       </tr>
@@ -873,6 +880,12 @@ function GroupRows(p: {
       ))}
     </>
   )
+}
+
+// sizeText는 크기 칸의 문구다. atLeast면 하한으로 보인다(태그 없는 이미지를 합친 행).
+function sizeText(size: number, atLeast: boolean, t: TFunction, lang: string): string {
+  const s = formatBytes(size, lang)
+  return atLeast ? t('containerManager.images.sizeAtLeast', { size: s }) : s
 }
 
 // formatDate는 만든 날짜다(시각은 상세 정보에서 본다).

@@ -132,6 +132,7 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 "Images" in the sidebar shows the Docker images on the NAS in one table, and pulls and deletes images.
 
 - The table shows the image (repository and tag), usage, update, size and creation date. When the table area is narrow, the created, update and usage columns are hidden in that order.
+- When several untagged images are gathered into one row, that row's size is the size of the largest of them and is shown with "≥". Totals that include such a row are shown with "≥" too.
 - Usage shows the projects that use the image; click a name to open the editor for that project. Images used by stopped containers are in use too. If no container uses an image, it's "Unused".
 - Update is the result of the compose plugin comparing the image with the registry (up to date, update available, not checked, check failed, check timed out).
 - Click a column header to sort by that column, filter with "All", "In use", "Unused" and "Updates available" in the toolbar, and find by repository, tag, project or ID in the search box.

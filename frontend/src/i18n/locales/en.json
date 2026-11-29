@@ -2606,6 +2606,9 @@
       "groupUpdates_other": "{{count}} updates",
       "sizeLayers_one": "{{size}} · {{count}} layer",
       "sizeLayers_other": "{{size}} · {{count}} layers",
+      "sizeAtLeast": "≥ {{size}}",
+      "subId": "ID {{id}}",
+      "subDigest": "digest {{digest}}",
       "filter": {
         "label": "Filter by usage",
         "all": "All",

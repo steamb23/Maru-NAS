@@ -44,7 +44,10 @@ export function ImagePruneDialog({ mode, images, onCancel, onConfirm }: Props) {
   const targets = pruneCandidates(images, picked)
   const names = targets.slice(0, MAX_NAMES).map(imageLabel)
   const more = targets.length - names.length
-  const { count, size } = pruneTotal(targets)
+  const { count, size, sizeAtLeast } = pruneTotal(targets)
+  const sizeText = sizeAtLeast
+    ? t('containerManager.images.sizeAtLeast', { size: formatBytes(size, lang) })
+    : formatBytes(size, lang)
 
   return (
     <Modal
@@ -77,7 +80,7 @@ export function ImagePruneDialog({ mode, images, onCancel, onConfirm }: Props) {
         </div>
         <p>
           {targets.length > 0
-            ? t('containerManager.images.prune.count', { count, size: formatBytes(size, lang) })
+            ? t('containerManager.images.prune.count', { count, size: sizeText })
             : t('containerManager.images.prune.none')}
         </p>
         {names.length > 0 && (
