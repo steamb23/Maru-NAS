@@ -175,7 +175,52 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 - "Details" in the row's "More actions" or the right-click menu, or in the toolbar with one image selected, shows the result of `docker image inspect` in Overview (tags, digests, ID, creation date, platform, size and layer count, command, working directory, user, ports, volumes), Environment, Labels and Raw tabs.
 - Values that look like passwords are hidden the same way as in [Logs and details](#logs-and-details). If the output is larger than 1 MiB, only the beginning of the raw output is shown.
 
-<!-- Networks view: replace this line with the "## Networks view" section. -->
+## Networks view
+
+"Networks" in the sidebar shows the Docker networks on the NAS in one table, creates and deletes networks, and connects containers to them and disconnects them.
+
+- The table shows the name, the driver (for macvlan and ipvlan, the parent interface and mode below it), the subnet and gateway, and the number and names of connected containers. When the table area is narrow, the driver and subnet columns are hidden in that order.
+- `bridge`, `host` and `none`, which Docker always keeps, are marked "Built-in". You can't select or delete them.
+- If a name starts with a compose project name and `_` (such as `<project>_default`), the network is assumed to come from that project, which is shown below the name, and "Edit project" in the row menu opens that project's editor. This guess is based on the name only, so it can be wrong.
+- Networks with no connected containers are marked "Unused". Filter with "All", "In use" and "Unused" in the toolbar, and find by name, driver, subnet or connected container name in the search box.
+- Click the triangle at the left of a row to see each connected container with its state and its IP on that network. Stopped containers have no IP.
+- While the window is visible, the list is refreshed every 15 seconds. "More actions" › "Refresh list" in the toolbar clears OMV's cache and gets the list right away. If the [OMV Workbench address](configuration.md#opening-the-omv-workbench) is set, "Open in OMV Workbench" in the same menu opens the networks page of the Workbench.
+- While a compose command or a [system update](system-updates.md) is running, creating, deleting, connecting, disconnecting and deleting all are blocked; you can still view details.
+- If the Docker service is stopped, a notice is shown instead of the list.
+
+### New network
+
+- In "New network…", set the name and driver and click "Create". The driver is one of `bridge`, `macvlan` and `ipvlan`. `overlay`, which needs Swarm, can't be created.
+- With "Internal only" on a `bridge` network, its containers can't communicate outside the NAS.
+- `macvlan` and `ipvlan` need a parent interface. Pick one of the devices OMV reports, or type a device name that isn't in the list, such as a VLAN device (`eth0.20`). If you leave the mode empty, Docker's default is used (`bridge` for macvlan, `l2` for ipvlan).
+- "Advanced IP settings" sets the IPv4 subnet, gateway, IP range, auxiliary addresses (`name=IP` pairs separated by commas) and the IPv6 subnet and gateway. Leave them empty to let Docker choose. The gateway, IP range and auxiliary addresses must be inside the subnet.
+- If an entry doesn't follow the rules, the reason is shown below that field and the network can't be created. If Docker refuses (a subnet that overlaps another network, a parent interface that doesn't exist and so on), Docker's output is shown, and "Edit input" takes you back to what you entered.
+
+> [!WARNING]
+> Containers on a macvlan or ipvlan network join the LAN directly. Match the subnet and IP range to the LAN, but keep them clear of the range your router's DHCP hands out and of other devices' addresses. If they overlap, addresses conflict with devices on the LAN. Also, these containers and the NAS itself can't reach each other by default.
+
+- Networks written in a compose file are created by compose when the project is brought up. A network shared by several projects can be created here and referred to with `external: true` in the compose files.
+
+### Connecting and disconnecting containers
+
+- Choose the container to connect from "Connect container…" in the expanded row or the row menu. Containers that are already connected aren't listed, and containers that use the `host` or `none` network can't be chosen. Containers can't be connected to the `host` and `none` networks.
+- On a network with a subnet you set yourself, you can give the container a fixed IPv4 address. Leave it empty to let Docker choose; the built-in `bridge` network doesn't accept fixed addresses.
+- "Disconnect" in the expanded row disconnects right away without asking. A running container immediately loses what it was doing over that network.
+- Connections made or removed here aren't written to the compose file. When the project is brought up again and its containers are recreated, they go back to the compose file's settings, so write connections you want to keep under `networks:` in the compose file.
+- If Docker refuses, its output is shown in the dialog or below that container's line.
+
+### Deleting networks
+
+- Select one or more networks and click "Delete"; after you confirm, they're deleted one by one with `docker network rm`. For networks that fail, the reason and Docker's output are shown below the row.
+- A network with connected containers can't be deleted, even if only stopped containers are connected. Disconnect the containers first, or for a project's network, bring the project down.
+- "More actions" › "Delete all unused networks" in the toolbar deletes every unused network except the built-in ones with `docker network prune --force`. It deletes them regardless of the selection, and the confirmation dialog shows the networks that are expected to be deleted.
+- Deleting all also deletes networks that only stopped containers are connected to. Those containers may not start until the network exists again. For a project's containers, the network is created again when you bring the project up.
+- When deleting all finishes, a dialog lists the deleted networks. Deleting and deleting all can't be undone.
+
+### Network details
+
+- "Details" shows the result of `docker network inspect` in Overview (driver, scope, creation time, internal only, IPv6, IP settings, driver options, running connections, ID), Labels and Raw tabs. You can view them while a task is running.
+- If the output is larger than 1 MiB, it isn't split into tables and only the beginning of the raw output is shown.
 
 <!-- Volumes view: replace this line with the "## Volumes view" section. -->
 
