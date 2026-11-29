@@ -286,6 +286,39 @@ func TestImageListLoading(t *testing.T) {
 	}
 }
 
+// 받는 동안 조작이 이어져도 받기는 겹치지 않는다. 그 결과는 버리고 끝난 뒤의 요청이 한 번 다시 받는다.
+func TestImageListSingleLoad(t *testing.T) {
+	rpc := &stubImages{release: make(chan struct{}), body: imagesList}
+	l := newImageList(time.Millisecond)
+	l.Wait = time.Millisecond
+	ctx := context.Background()
+	for range 5 {
+		l.Fetch(ctx, rpc, false)
+		l.Invalidate()
+	}
+	if rpc.count() != 1 {
+		t.Fatalf("starts = %d during one load", rpc.count())
+	}
+	close(rpc.release)
+	l.Wait = time.Second
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		res, err := l.Fetch(ctx, rpc, false)
+		if err == nil && res.Loaded && !res.Loading {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("not loaded: %+v, %v", res, err)
+		}
+	}
+	// 그 결과는 받는 동안의 조작 전 것이므로 다음 요청이 한 번만 다시 받는다.
+	l.Fetch(ctx, rpc, false)
+	l.Fetch(ctx, rpc, false)
+	if rpc.count() != 2 {
+		t.Errorf("starts = %d, want 2", rpc.count())
+	}
+}
+
 func TestImageListFailure(t *testing.T) {
 	rpc := &stubImages{release: make(chan struct{}), fail: errors.New("omv down")}
 	close(rpc.release)

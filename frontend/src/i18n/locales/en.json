@@ -173,7 +173,7 @@
           "jobTimeout": "The task didn't finish for too long. Check it in the OMV Workbench.",
           "composeFailed": "A command ended with an error in some projects. Check the output for the reason.",
           "startFailed": "OMV did not start the command. Try again in a moment.",
-          "imagePullFailed": "Some images couldn't be pulled. Check the output for the reason."
+          "imagePullFailed": "Some images couldn't be pulled. Check the image names and that the registry is reachable."
         },
         "compose": {
           "succeeded": "{{names}}",
@@ -2161,8 +2161,8 @@
         "succeeded": "Images pulled",
         "failed": "Some images were not pulled",
         "unknown": "Result of pulling images is unknown",
-        "failedNames_one": "Couldn't pull {{names}}. Check the errors in the output.",
-        "failedNames_other": "Couldn't pull {{names}}. Check the errors in the output."
+        "failedNames_one": "Couldn't pull: {{names}}",
+        "failedNames_other": "Couldn't pull: {{names}}"
       },
       "images_one": "{{count}} image",
       "images_other": "{{count}} images"
