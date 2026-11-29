@@ -2626,7 +2626,7 @@
       "usage": {
         "used": "사용 중",
         "unused": "사용 안 함",
-        "outside": "프로젝트 밖 컨테이너"
+        "outside": "프로젝트 밖"
       },
       "update": {
         "current": "최신",
@@ -2949,6 +2949,7 @@
         }
       },
       "inspect": {
+        "sizeUnknown": "모름",
         "tabs": {
           "overview": "개요",
           "options": "옵션",

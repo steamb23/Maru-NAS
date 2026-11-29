@@ -161,7 +161,12 @@ function Overview({ d, volume }: { d: ComposeVolumeDetail; volume: ComposeVolume
     { label: 'containerManager.volumes.inspect.fields.created', value: d.created ? formatDateTime(d.created, lang) : none },
     {
       label: 'containerManager.volumes.inspect.fields.size',
-      value: volume?.size !== undefined ? formatBytes(volume.size, lang) : none,
+      value:
+        volume?.size !== undefined ? (
+          formatBytes(volume.size, lang)
+        ) : (
+          <span className="cmgr-sub">{t('containerManager.volumes.inspect.sizeUnknown')}</span>
+        ),
     },
     {
       label: 'containerManager.volumes.inspect.fields.containers',

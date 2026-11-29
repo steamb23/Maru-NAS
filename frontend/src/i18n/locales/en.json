@@ -2626,7 +2626,7 @@
       "usage": {
         "used": "In use",
         "unused": "Unused",
-        "outside": "Containers outside projects"
+        "outside": "Outside projects"
       },
       "update": {
         "current": "Up to date",
@@ -2949,6 +2949,7 @@
         }
       },
       "inspect": {
+        "sizeUnknown": "Unknown",
         "tabs": {
           "overview": "Overview",
           "options": "Options",
