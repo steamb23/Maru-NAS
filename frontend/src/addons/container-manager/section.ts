@@ -29,6 +29,9 @@ export interface SectionPageProps {
   workbench: boolean
   // projects는 compose 프로젝트 목록이다(이름으로 프로젝트를 찾아 편집기로 갈 때).
   projects: readonly ComposeProject[]
+  // jobEndSeq는 창의 작업(compose 명령, 이미지 받기)이 끝나 창이 OMV·maru 캐시를 비운 뒤마다 오르는 수다(누가 시작한
+  // 작업이든). 구역은 이 값이 바뀌면 목록을 다시 받는다. 작업이 끝난 것만 보고 바로 받으면 캐시를 비우기 전의 목록이 올 수 있다.
+  jobEndSeq: number
   // onInfo는 사이드바의 수와 머리글 요약을 알린다. 목록을 받지 못했으면 null이다. 바뀌지 않는 함수이고 같은 값이면
   // 아무 일도 하지 않으므로 목록이 바뀔 때마다 effect에서 불러도 된다. 아래 함수들도 바뀌지 않는다(onShowJob은 진행 중인
   // 작업이 바뀔 때만).

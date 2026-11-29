@@ -102,6 +102,26 @@ func TestImagesList(t *testing.T) {
 	}
 }
 
+// Docker가 돌지 않으면 getImages는 실제 OMV처럼 오류 없이 빈 목록을 준다.
+func TestImagesDockerStopped(t *testing.T) {
+	s := New(DefaultUsers(), 0)
+	d := DefaultPluginData()
+	for i := range d.Services {
+		if d.Services[i].Name == "Docker" {
+			d.Services[i].Running = false
+		}
+	}
+	s.SetPluginData(d)
+	sid := login(t, s, "admin")
+	if rows := imageRows(t, s, sid); len(rows) != 0 {
+		t.Errorf("rows = %v", rows)
+	}
+	out, fail, _ := bgRun(t, s, sid, call(t, s, sid, "Compose", "getImagesBg", map[string]any{"start": 0, "limit": nil}))
+	if fail != "" || strings.TrimSpace(out) != `{"data":[],"total":0}` {
+		t.Errorf("getImagesBg = %q, %q", out, fail)
+	}
+}
+
 func TestImagesBgCold(t *testing.T) {
 	s := New(DefaultUsers(), 0)
 	s.SetImagesColdPolls(5)

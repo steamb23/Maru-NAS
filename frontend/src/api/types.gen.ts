@@ -1436,6 +1436,11 @@ export interface ComposeKeyValue {
  */
 export interface ComposeImagesResponse extends AddonSources {
   /**
+   * RuntimeStopped는 받은 목록이 비었고 Docker(compose 플러그인이 Podman을 쓰면 Podman) 서비스가 돌지 않는다는 뜻이다.
+   * 이미지가 하나라도 있으면 확인하지 않으므로 false다.
+   */
+  runtimeStopped: boolean;
+  /**
    * Images는 저장소, 태그 순서다. Loaded가 false면 빈 목록이다.
    */
   images: ComposeImage[];

@@ -199,13 +199,16 @@ func TestParseImageInspect(t *testing.T) {
 	}
 }
 
-// stubImages는 Compose.getImagesBg와 Exec.getOutput을 흉내 낸다. release를 닫기 전까지 받기가 끝나지 않는다.
+// stubImages는 Compose.getImagesBg와 Exec.getOutput, Services.getStatus를 흉내 낸다. release를 닫기 전까지 받기가 끝나지
+// 않는다(값을 하나 보낼 때마다 출력 읽기 하나가 끝난다). stopped면 Docker가 정지됨이다.
 type stubImages struct {
-	mu      sync.Mutex
-	starts  int
-	release chan struct{}
-	body    string
-	fail    error
+	mu       sync.Mutex
+	starts   int
+	statuses int
+	release  chan struct{}
+	body     string
+	fail     error
+	stopped  bool
 }
 
 func (s *stubImages) Call(ctx context.Context, service, method string, params any) (json.RawMessage, error) {
@@ -215,6 +218,11 @@ func (s *stubImages) Call(ctx context.Context, service, method string, params an
 		s.starts++
 		s.mu.Unlock()
 		return json.RawMessage(`"/tmp/bgstatusImages"`), nil
+	case "Services.getStatus":
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.statuses++
+		return json.Marshal(map[string]any{"total": 1, "data": []map[string]any{{"name": "Docker", "enabled": true, "running": !s.stopped}}})
 	case "Exec.getOutput":
 		select {
 		case <-s.release:
@@ -236,6 +244,59 @@ func (s *stubImages) count() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.starts
+}
+
+func (s *stubImages) statusCount() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.statuses
+}
+
+// set은 다음 받기의 결과를 바꾼다.
+func (s *stubImages) set(body string, fail error, stopped bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.body, s.fail, s.stopped = body, fail, stopped
+}
+
+// testClock은 테스트가 옮기는 시계다(받기 고루틴도 읽는다).
+type testClock struct {
+	mu  sync.Mutex
+	now time.Time
+}
+
+func newTestClock() *testClock {
+	return &testClock{now: time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)}
+}
+
+func (c *testClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+func (c *testClock) Add(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(d)
+}
+
+// waitIdle은 받는 중인 받기가 끝날 때까지 기다린다.
+func waitIdle(t *testing.T, l *imageList) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		l.mu.Lock()
+		busy := l.inflight != nil
+		l.mu.Unlock()
+		if !busy {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("load did not end")
+		}
+		time.Sleep(time.Millisecond)
+	}
 }
 
 func TestImageListLoading(t *testing.T) {
@@ -350,6 +411,105 @@ func TestImageListFailure(t *testing.T) {
 	res, err := l.Fetch(context.Background(), rpc, false)
 	if err != nil || !res.Loaded || res.Loading || len(res.Images) != len(images) || rpc.count() != 2 {
 		t.Fatalf("with list = %+v, %v, starts %d", res, err, rpc.count())
+	}
+}
+
+// 목록이 없을 때 요청이 기다리지 않는 사이에 받기가 실패해도 다음 요청이 그 오류를 받는다. RetryAfter 동안은 새로 받지
+// 않고(같은 실패를 되풀이하지 않게), 그 뒤의 요청이나 새로 고침, 조작 뒤의 요청이 다시 받는다.
+func TestImageListSlowFailure(t *testing.T) {
+	rpc := &stubImages{release: make(chan struct{}), fail: errors.New("bg process died")}
+	clock := newTestClock()
+	l := newImageList(time.Millisecond)
+	l.Now = clock.Now
+	l.Wait = 20 * time.Millisecond
+	ctx := context.Background()
+
+	if res, err := l.Fetch(ctx, rpc, false); err != nil || !res.Loading {
+		t.Fatalf("first = %+v, %v", res, err)
+	}
+	// 기다리는 요청이 없을 때 받기가 실패한다. 다음 요청들(다른 세션 포함)은 새로 받지 않고 그 오류를 받는다.
+	rpc.release <- struct{}{}
+	waitIdle(t, l)
+	for i := range 2 {
+		if res, err := l.Fetch(ctx, rpc, false); err == nil || rpc.count() != 1 {
+			t.Fatalf("fetch %d after failure = %+v, %v, starts %d", i, res, err, rpc.count())
+		}
+	}
+	// 다시 묻는 간격(화면은 실패한 뒤 10초)이 지나면 그 요청이 새로 받는다.
+	clock.Add(l.RetryAfter)
+	if res, err := l.Fetch(ctx, rpc, false); err != nil || !res.Loading || rpc.count() != 2 {
+		t.Fatalf("retry = %+v, %v, starts %d", res, err, rpc.count())
+	}
+
+	// 새로 고침은 간격 안에도 새로 받는다.
+	rpc.release <- struct{}{}
+	waitIdle(t, l)
+	if _, err := l.Fetch(ctx, rpc, false); err == nil {
+		t.Fatal("second failure not reported")
+	}
+	if res, err := l.Fetch(ctx, rpc, true); err != nil || !res.Loading || rpc.count() != 3 {
+		t.Fatalf("refresh = %+v, %v, starts %d", res, err, rpc.count())
+	}
+	// 조작 뒤(Invalidate)의 요청도 새로 받는다.
+	rpc.release <- struct{}{}
+	waitIdle(t, l)
+	l.Invalidate()
+	if res, err := l.Fetch(ctx, rpc, false); err != nil || !res.Loading || rpc.count() != 4 {
+		t.Fatalf("after invalidate = %+v, %v, starts %d", res, err, rpc.count())
+	}
+
+	// 받으면 오류는 남지 않는다.
+	rpc.set(imagesList, nil, false)
+	rpc.release <- struct{}{}
+	waitIdle(t, l)
+	res, err := l.Fetch(ctx, rpc, false)
+	if err != nil || !res.Loaded || res.Loading || len(res.Images) != 4 || rpc.count() != 4 {
+		t.Fatalf("loaded = %+v, %v, starts %d", res, err, rpc.count())
+	}
+}
+
+// Docker가 돌지 않아 빈 목록을 받으면 runtimeStopped로 알리고, 그 목록은 짧게만(StoppedTTL) 쓴다. 이미지가 있으면 Docker
+// 상태를 묻지 않는다.
+func TestImageListRuntimeStopped(t *testing.T) {
+	rpc := &stubImages{release: make(chan struct{}), body: `{"total": 0, "data": []}`, stopped: true}
+	close(rpc.release)
+	clock := newTestClock()
+	l := newImageList(time.Millisecond)
+	l.Now = clock.Now
+	l.Wait = 5 * time.Second
+	ctx := context.Background()
+
+	res, err := l.Fetch(ctx, rpc, false)
+	if err != nil || !res.Loaded || res.Loading || !res.RuntimeStopped || len(res.Images) != 0 || rpc.statusCount() != 1 {
+		t.Fatalf("stopped = %+v, %v, status calls %d", res, err, rpc.statusCount())
+	}
+	clock.Add(l.StoppedTTL - time.Second)
+	if res, _ := l.Fetch(ctx, rpc, false); !res.RuntimeStopped || rpc.count() != 1 {
+		t.Fatalf("within stopped TTL = %+v, starts %d", res, rpc.count())
+	}
+	// StoppedTTL이 지나면(TTL 안이어도) 다시 받는다. Docker가 돌고 이미지가 있다.
+	clock.Add(time.Second)
+	rpc.set(imagesList, nil, false)
+	res, err = l.Fetch(ctx, rpc, false)
+	if err != nil || !res.Loaded || res.Loading || res.RuntimeStopped || len(res.Images) != 4 || rpc.count() != 2 || rpc.statusCount() != 1 {
+		t.Fatalf("running = %+v, %v, starts %d, status calls %d", res, err, rpc.count(), rpc.statusCount())
+	}
+	// 이미지가 있는 목록은 TTL 동안 쓴다.
+	clock.Add(l.StoppedTTL)
+	if l.Fetch(ctx, rpc, false); rpc.count() != 2 {
+		t.Fatalf("starts = %d within TTL", rpc.count())
+	}
+
+	// Docker가 돌면서 이미지가 없으면 runtimeStopped가 아니고 TTL 동안 쓴다.
+	rpc.set(`{"total": 0, "data": []}`, nil, false)
+	l.Invalidate()
+	res, err = l.Fetch(ctx, rpc, false)
+	if err != nil || !res.Loaded || res.RuntimeStopped || len(res.Images) != 0 || rpc.count() != 3 || rpc.statusCount() != 2 {
+		t.Fatalf("empty = %+v, %v, starts %d, status calls %d", res, err, rpc.count(), rpc.statusCount())
+	}
+	clock.Add(l.StoppedTTL)
+	if l.Fetch(ctx, rpc, false); rpc.count() != 3 {
+		t.Fatalf("starts = %d for an empty running list", rpc.count())
 	}
 }
 

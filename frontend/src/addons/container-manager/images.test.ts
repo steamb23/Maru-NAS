@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { ComposeImage } from '../../api/types.gen'
+import type { ComposeImage, ComposeImagesResponse } from '../../api/types.gen'
 import {
   DEFAULT_IMAGE_SORT,
   groupImages,
   imageKey,
   imageLabel,
+  imageListView,
   imageSummary,
   matchFilter,
   matchImage,
@@ -20,6 +21,7 @@ import {
   sizeIsLowerBound,
   sortImages,
   usersOf,
+  withoutLoading,
 } from './images'
 
 const id = (c: string) => `sha256:${c.repeat(64)}`
@@ -193,5 +195,42 @@ describe('이미지 참조 검사', () => {
     expect(referenceError('example/Web:1')).toBe('uppercase')
     expect(referenceError('ghcr.io/Owner/App:v1')).toBe('uppercase')
     expect(referenceError('a'.repeat(256))).toBe('tooLong')
+  })
+})
+
+describe('목록 상태', () => {
+  const response = (over: Partial<ComposeImagesResponse>): ComposeImagesResponse => ({
+    sources: ['omv-compose'],
+    runtimeStopped: false,
+    images: [],
+    loaded: true,
+    loading: false,
+    ...over,
+  })
+  const firstLoad = response({ loaded: false, loading: true, loadingSince: '2026-11-30T09:00:00Z' })
+
+  it('목록을 받은 적 없이 요청이 실패하면 받는 중이던 응답이 남아 있어도 받지 못함이다', () => {
+    expect(imageListView(null, 'loading')).toBe('loading')
+    expect(imageListView(firstLoad, 'ok')).toBe('loading')
+    expect(imageListView(firstLoad, 'disconnected')).toBe('failed')
+    expect(imageListView(null, 'disconnected')).toBe('failed')
+  })
+
+  it('받은 목록이 있으면 요청이 실패해도 목록을 보인다', () => {
+    expect(imageListView(response({ images: [web] }), 'disconnected')).toBe('table')
+    expect(imageListView(response({ images: [web], loading: true }), 'ok')).toBe('table')
+  })
+
+  it('목록이 비었으면 Docker가 도는지에 따라 정지 안내나 빈 목록이다', () => {
+    expect(imageListView(response({ runtimeStopped: true }), 'ok')).toBe('stopped')
+    expect(imageListView(response({ runtimeStopped: true, loading: true }), 'ok')).toBe('stopped')
+    expect(imageListView(response({}), 'ok')).toBe('empty')
+  })
+
+  it('요청이 실패하면 받는 중 표시를 뗀다', () => {
+    expect(withoutLoading(firstLoad)).toEqual({ ...firstLoad, loading: false, loadingSince: undefined })
+    const idle = response({ images: [web] })
+    expect(withoutLoading(idle)).toBe(idle)
+    expect(withoutLoading(null)).toBeNull()
   })
 })

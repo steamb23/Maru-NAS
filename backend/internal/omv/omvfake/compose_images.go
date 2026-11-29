@@ -16,7 +16,8 @@ import (
 //     합친다. 행마다 id·digest("<br/>"로 이음), ids(쉼표), ref(태그가 있으면 저장소:태그, 없으면 ids), pullref(태그 또는
 //     digest 하나로 고정한 참조, 없으면 빈 값), repo·tag, createat(docker CreatedAt), createsince, size·virtualsize(바이트),
 //     status(CURRENT, AVAILABLE, NA, FAILED, TIMEOUT), inuse(정지한 것을 포함해 컨테이너가 쓰는지), projects(그 컨테이너의
-//     compose 프로젝트, 쉼표). 사용 여부는 지금 있는 가짜 컨테이너(containersNow)의 이미지로 정한다
+//     compose 프로젝트, 쉼표). 사용 여부는 지금 있는 가짜 컨테이너(containersNow)의 이미지로 정한다. 실제 OMV처럼
+//     Services.getStatus의 Docker가 정지됨이면 오류 없이 빈 목록을 준다(docker image ls가 실패해도 파이프가 0으로 끝난다)
 //   - Compose.getImagesBg: getImages를 백그라운드 작업으로 돌리고 결과 JSON을 출력으로 준다. OMV 이미지 캐시가 빈 뒤
 //     (처음, 또는 Compose.clearCacheFiles·doPrune·doDockerImageCmd 뒤) 첫 목록은 레지스트리 확인을 흉내 내 ImagesColdPolls번
 //     더 running을 답한다
@@ -214,6 +215,16 @@ func (s *Server) imageRows() []map[string]any {
 	return rows
 }
 
+// dockerStopped는 Services.getStatus의 Docker 서비스가 정지됨인지다. s.mu를 쥔 채로 부른다.
+func (s *Server) dockerStopped() bool {
+	for _, st := range s.plugin.Services {
+		if st.Name == "Docker" {
+			return !st.Running
+		}
+	}
+	return false
+}
+
 // imagesCold는 이번 목록 읽기 전에 OMV 이미지 캐시가 비었는지다. 지난 목록 읽기 뒤에 캐시를 비우는 호출이 있었는지(또는 처음
 // 읽는지) 호출 기록에서 찾는다. 기록의 마지막은 지금 호출이다. s.mu를 쥔 채로 부른다.
 func (s *Server) imagesCold() bool {
@@ -250,7 +261,10 @@ func (s *Server) handleImages(sess *session, method string, params json.RawMessa
 		if json.Unmarshal(params, &p) != nil || p.Start == nil {
 			return nil, errStatus(http.StatusInternalServerError, "Invalid RPC parameters."), true
 		}
-		rows := s.imageRows()
+		rows := []map[string]any{}
+		if !s.dockerStopped() {
+			rows = s.imageRows()
+		}
 		res := map[string]any{"total": len(rows), "data": rows}
 		if method == "getImages" {
 			return res, nil, true

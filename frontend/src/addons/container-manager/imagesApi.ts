@@ -35,6 +35,7 @@ export function isImagesResponse(v: unknown): v is ComposeImagesResponse {
   return (
     isObj(v) &&
     hasAddonSources(v) &&
+    isBool(v.runtimeStopped) &&
     isArrayOf(v.images, isImage) &&
     isBool(v.loaded) &&
     isBool(v.loading) &&
