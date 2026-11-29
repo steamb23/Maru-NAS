@@ -2453,9 +2453,7 @@
       "statsLoading": "Getting CPU and memory",
       "statsFailed": "Couldn't get CPU and memory.",
       "statsRetry": "Try again",
-      "liveStats": "Live",
-      "liveStatsLabel": "Live CPU and memory",
-      "liveStatsHint": "Update CPU and memory every few seconds (docker stats)",
+      "liveStats": "Live CPU and memory",
       "servicesFailed": "Couldn't get project information, so project names are missing.",
       "command": {
         "start": "Start",

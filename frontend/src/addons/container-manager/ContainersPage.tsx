@@ -52,7 +52,7 @@ interface Props {
   data: ComposeContainersResponse | null
   stats: ComposeContainerStatsResponse | null
   statsStatus: ConnectionStatus
-  // liveStats는 CPU·메모리 실시간 갱신이 켜져 있는지다.
+  // liveStats는 CPU·메모리 실시간 갱신이 켜져 있는지다. 더 보기 메뉴의 체크 항목으로 켜고 끈다.
   liveStats: boolean
   onToggleLiveStats: () => void
   // onStatsShown은 표의 CPU·메모리 열이 보이는지가 바뀔 때 부른다(좁으면 숨는다). 숨은 동안은 CPU·메모리를 받지 않는다.
@@ -201,7 +201,7 @@ export function ContainersPage(p: Props) {
   })
 
   // CPU·메모리 열은 표 영역 너비의 컨테이너 쿼리가 숨긴다(CSS). 기준을 두 곳에 두지 않도록 표 영역 크기가 바뀔 때마다
-  // 열 머리가 그려지는지 본다. 열이 숨으면 실시간 갱신 토글도 숨기고 창에 알려 CPU·메모리 요청을 멈춘다.
+  // 열 머리가 그려지는지 본다. 열이 숨으면 더 보기 메뉴에서 실시간 갱신 항목을 빼고 창에 알려 CPU·메모리 요청을 멈춘다.
   const wrapRef = useRef<HTMLDivElement>(null)
   const [statsShown, setStatsShown] = useState(true)
   const hasTable = containers.length > 0
@@ -249,6 +249,18 @@ export function ContainersPage(p: Props) {
         disabled: p.refreshing,
         onSelect: p.onRefresh,
       },
+      ...(statsShown
+        ? [
+            {
+              kind: 'action' as const,
+              id: 'live-stats',
+              labelKey: 'containerManager.containers.liveStats' as const,
+              detail: 'docker stats',
+              checked: p.liveStats,
+              onSelect: p.onToggleLiveStats,
+            },
+          ]
+        : []),
     ]
     useContextMenuStore.getState().openAt({ x: r.left, y: r.bottom + 4 }, items, viaKeyboard)
   }
@@ -330,19 +342,6 @@ export function ContainersPage(p: Props) {
           <span className="cmgr-selcount">{t('containerManager.projects.selected', { count: selected.length })}</span>
         )}
         <span className="cmgr-spacer" />
-        {statsShown && (
-          <button
-            type="button"
-            className="cmgr-tool cmgr-live"
-            aria-pressed={p.liveStats}
-            aria-label={t('containerManager.containers.liveStatsLabel')}
-            title={t('containerManager.containers.liveStatsHint')}
-            onClick={p.onToggleLiveStats}
-          >
-            <IconImage name="utilities-system-monitor-symbolic" size={16} />
-            <span className="cmgr-tool-label">{t('containerManager.containers.liveStats')}</span>
-          </button>
-        )}
         <div className="cmgr-segments" role="group" aria-label={t('containerManager.containers.filter.label')}>
           {FILTERS.map((f) => (
             <button
