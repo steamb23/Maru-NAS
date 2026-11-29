@@ -1549,6 +1549,185 @@ export interface ComposeImagePullInput {
 }
 
 //////////
+// source: compose_networks.go
+
+/**
+ * ComposeNetworksResponse는 GET /api/addons/container-manager?view=networks의 응답이다(docker network ls와 inspect).
+ */
+export interface ComposeNetworksResponse extends AddonSources {
+  /**
+   * RuntimeStopped는 목록이 비었고 Docker(compose 플러그인이 Podman을 쓰면 Podman) 서비스가 돌지 않는다는 뜻이다.
+   * Docker는 기본 네트워크(bridge, host, none)를 늘 두므로 목록이 빈 것은 Docker가 답하지 않은 것이다.
+   */
+  runtimeStopped: boolean;
+  /**
+   * Networks는 이름 순서다.
+   */
+  networks: ComposeNetwork[];
+  /**
+   * Containers는 지금 있는 모든 컨테이너다(이름 순서, 컨테이너 연결 대화상자의 고르기 목록). 컨테이너 목록을 받지
+   * 못했으면 비어 있다.
+   */
+  containers: ComposeNetworkContainer[];
+}
+/**
+ * ComposeNetwork는 docker 네트워크 하나다(Compose.getNetworks의 한 행).
+ */
+export interface ComposeNetwork {
+  name: string;
+  driver: string;
+  /**
+   * Subnets·Gateways는 IPAM 설정의 서브넷·게이트웨이다(IPv4 다음 IPv6가 올 수 있다). 없으면 비어 있다.
+   */
+  subnets: string[];
+  gateways: string[];
+  /**
+   * Parent는 macvlan·ipvlan의 상위 인터페이스, Mode는 그 모드다. 없으면 비어 있다.
+   */
+  parent?: string;
+  mode?: string;
+  /**
+   * Builtin은 Docker가 늘 두는 기본 네트워크(bridge, host, none)인지다. 지울 수 없다.
+   */
+  builtin: boolean;
+  /**
+   * Members는 이 네트워크에 연결된 컨테이너다(정지된 컨테이너 포함, 이름 순서).
+   */
+  members: ComposeNetworkMember[];
+}
+/**
+ * ComposeNetworkMember는 네트워크에 연결된 컨테이너 하나다.
+ */
+export interface ComposeNetworkMember {
+  name: string;
+  /**
+   * IPAddress는 그 네트워크에서 받은 IPv4 주소다(실행 중일 때만). 없으면 비어 있다.
+   */
+  ipAddress?: string;
+  /**
+   * State는 컨테이너 목록의 상태다(ComposeContainerInfo.State). 목록에서 찾지 못하면 unknown이다.
+   */
+  state: 'running' | 'paused' | 'restarting' | 'exited' | 'created' | 'dead' | 'removing' | 'unknown';
+}
+/**
+ * ComposeNetworkContainer는 연결할 컨테이너를 고르는 목록의 한 항목이다.
+ */
+export interface ComposeNetworkContainer {
+  name: string;
+  state: 'running' | 'paused' | 'restarting' | 'exited' | 'created' | 'dead' | 'removing' | 'unknown';
+  /**
+   * Networks는 컨테이너가 붙은 네트워크 이름이다(host 네트워크면 host).
+   */
+  networks: string[];
+}
+/**
+ * ComposeNetworkInterfacesResponse는 GET /api/addons/container-manager?view=networks&interfaces=1의 응답이다
+ * (macvlan·ipvlan의 상위 인터페이스로 고를 수 있는 장치, Compose.enumerateNetworkList).
+ */
+export interface ComposeNetworkInterfacesResponse {
+  /**
+   * Interfaces는 장치 이름이다(이름 순서, lo 제외).
+   */
+  interfaces: string[];
+}
+/**
+ * ComposeNetworkInput은 network-create 조작의 입력이다(새 네트워크의 이름은 조작 대상). 빈 문자열은 docker 기본값이다.
+ */
+export interface ComposeNetworkInput {
+  driver: 'bridge' | 'macvlan' | 'ipvlan';
+  /**
+   * Parent·Mode는 macvlan·ipvlan에서만 쓴다. Mode는 macvlan이면 bridge·private·vepa·passthru, ipvlan이면 l2·l3다.
+   */
+  parent: string;
+  mode: string;
+  /**
+   * Internal은 bridge에서만 쓴다(바깥과 통하지 않는 네트워크).
+   */
+  internal: boolean;
+  /**
+   * Subnet·Gateway·IPRange는 IPv4 IPAM 설정이다. Gateway·IPRange는 Subnet 안에 있어야 한다.
+   */
+  subnet: string;
+  gateway: string;
+  ipRange: string;
+  /**
+   * IPv6을 켜면 Subnet6·Gateway6을 줄 수 있다.
+   */
+  ipv6: boolean;
+  subnet6: string;
+  gateway6: string;
+  /**
+   * AuxAddresses는 "이름=IP"를 쉼표로 이은 보조 주소다. IP는 서브넷 안에 있어야 한다.
+   */
+  auxAddresses: string;
+}
+/**
+ * ComposeNetworkConnectInput은 network-connect·network-disconnect 조작의 입력이다(네트워크 이름은 조작 대상).
+ */
+export interface ComposeNetworkConnectInput {
+  container: string;
+  /**
+   * IPAddress는 연결할 때 줄 고정 IPv4 주소다(선택, 네트워크의 서브넷 안). 끊을 때는 비워야 한다.
+   */
+  ipAddress: string;
+}
+/**
+ * ComposeNetworkDetail은 상세 정보(network-inspect) 조작의 결과다(docker network inspect).
+ */
+export interface ComposeNetworkDetail {
+  /**
+   * Parsed는 원문을 읽어 아래 칸을 채웠는지다. false면 Raw만 있다.
+   */
+  parsed: boolean;
+  id: string;
+  name: string;
+  driver: string;
+  scope: string;
+  /**
+   * Created는 RFC 3339 시각이다. 없으면 비어 있다.
+   */
+  created?: string;
+  internal: boolean;
+  attachable: boolean;
+  ipv6: boolean;
+  /**
+   * IPAM은 IPAM 설정이다(서브넷마다 하나).
+   */
+  ipam: ComposeNetworkIPAM[];
+  /**
+   * Options는 드라이버 옵션(parent, macvlan_mode 등), Labels는 라벨이다(이름 순서).
+   */
+  options: ComposeKeyValue[];
+  labels: ComposeKeyValue[];
+  /**
+   * Endpoints는 실행 중인 컨테이너의 연결이다(이름 순서). 정지된 컨테이너는 없다.
+   */
+  endpoints: ComposeNetworkEndpoint[];
+  raw: string;
+}
+/**
+ * ComposeNetworkIPAM은 IPAM 설정 하나다.
+ */
+export interface ComposeNetworkIPAM {
+  subnet: string;
+  gateway?: string;
+  ipRange?: string;
+  /**
+   * AuxAddresses는 보조 주소다(이름 순서).
+   */
+  auxAddresses: ComposeKeyValue[];
+}
+/**
+ * ComposeNetworkEndpoint는 실행 중인 컨테이너 하나의 연결이다. 주소는 접두사 길이가 붙은 값(172.18.0.2/16)이다.
+ */
+export interface ComposeNetworkEndpoint {
+  name: string;
+  ipv4Address?: string;
+  ipv6Address?: string;
+  macAddress?: string;
+}
+
+//////////
 // source: errors.go
 
 /**
