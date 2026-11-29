@@ -19,6 +19,9 @@ func TestDockerOutput(t *testing.T) {
 		"Failed to execute command 'docker volume create --opt 'o=password=a2>&1'\\'': b' 'v' 2>&1' with exit code '1': boom": "boom",
 		// 리디렉션이 없는 명령 줄.
 		"Failed to execute command 'docker network rm 'n'': Error response from daemon: busy": "Error response from daemon: busy",
+		// 리디렉션이 없을 때 값 안의 "': "(escapeshellarg 꼴 '\'': )에서 멈추면 비밀번호 뒷부분이 남으므로 뒤에서부터 찾는다.
+		"Failed to execute command 'docker volume create --opt 'o=password=ab'\\'': SECRET' 'v'' with exit code '1': boom": "boom",
+		"Failed to execute command 'docker volume create --opt 'o=password=ab'\\'': SECRET' 'v'': boom":                    "boom",
 		"Something else": "Something else",
 		"":               "",
 	}
