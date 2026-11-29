@@ -33,6 +33,7 @@ import {
   groupImages,
   imageKey,
   imageLabel,
+  imageListView,
   imageSummary,
   matchFilter,
   matchImage,
@@ -50,6 +51,7 @@ import {
 import { pruneImages, pullImages, removeImage } from './imagesApi'
 import { useImageList, useNow } from './imagesData'
 import { composeJobHeading } from './jobs'
+import { WORKBENCH_SETTINGS_ROUTE } from './projects'
 import type { SectionPageProps } from './section'
 import { HeaderCheck, RunningBar, SortHeader } from './tableParts'
 
@@ -75,7 +77,8 @@ interface PullWatch {
   users: string[]
 }
 
-// 받기 작업이 진행 중인 작업으로 보이지 않을 때 결과를 직접 확인하는 간격과, 작업을 찾지 못해도 기다리는 횟수.
+// 받기 작업이 진행 중인 작업으로 보이지 않을 때 결과를 직접 확인하는 간격과, 작업을 찾지 못하거나 작업 목록을 받지 못해도
+// 기다리는 횟수.
 const WATCH_FIRST_MS = 1_000
 const WATCH_RETRY_MS = 5_000
 const WATCH_MISSING_TRIES = 12
@@ -123,11 +126,14 @@ export function ImagesPage(p: SectionPageProps) {
   const selected = useMemo(() => images.filter((im) => picked.has(imageKey(im))), [images, picked])
   const one = selected.length === 1 ? selected[0] : null
 
-  // 사이드바의 수와 머리글 요약(개수, 크기 합계, 업데이트 수).
+  const disconnected = list.status === 'disconnected'
+
+  // 사이드바의 수와 머리글 요약(개수, 크기 합계, 업데이트 수). 목록을 받지 못한 채 요청이 실패했을 때만 지운다(받는 중에는
+  // 마지막 값을 남긴다).
   const { onInfo } = p
   useEffect(() => {
     if (!data?.loaded) {
-      onInfo(null)
+      if (disconnected) onInfo(null)
       return
     }
     const s = imageSummary(images)
@@ -140,14 +146,23 @@ export function ImagesPage(p: SectionPageProps) {
     ]
     if (s.updates > 0) parts.push(t('containerManager.images.summaryUpdates', { count: s.updates }))
     onInfo({ count: s.count, summary: parts.join(' · ') })
-  }, [data, images, onInfo, t, lang])
+  }, [data, images, disconnected, onInfo, t, lang])
 
-  // 받기 작업이 끝나면 목록을 새로 받고 결과를 보인다. 창이 진행 중인 작업으로 보이는 동안은 기다리고, 아니면(시작 직후,
-  // 끝난 뒤) 작업 목록에서 결과를 직접 확인한다.
+  // 창의 작업이 끝나 창이 캐시를 비우면(누가 시작했든) 목록을 새로 받는다. 사용 중·업데이트 상태가 바뀌었을 수 있다.
   const reloadList = list.refresh
-  const runningId = p.current?.kind === 'image-pull' ? p.current.id : null
+  const seenJobEnd = useRef(p.jobEndSeq)
   useEffect(() => {
-    if (!watch || runningId === watch.id) return
+    if (p.jobEndSeq === seenJobEnd.current) return
+    seenJobEnd.current = p.jobEndSeq
+    reloadList()
+  }, [p.jobEndSeq, reloadList])
+
+  // 이 페이지가 시작한 받기 작업이 끝나면 목록을 새로 받고 결과를 보인다. 창이 진행 중인 작업으로 보이는 동안은 기다리고,
+  // 아니면(시작 직후, 끝난 뒤) 작업 목록에서 결과를 직접 확인한다. 창이 보이지 않는 동안은 묻지 않는다.
+  const runningId = p.current?.kind === 'image-pull' ? p.current.id : null
+  const active = p.active
+  useEffect(() => {
+    if (!active || !watch || runningId === watch.id) return
     let stopped = false
     let missing = 0
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -168,6 +183,10 @@ export function ImagesPage(p: SectionPageProps) {
         }
       } catch {
         if (stopped) return
+        if (++missing >= WATCH_MISSING_TRIES) {
+          setWatch(null)
+          return
+        }
       }
       timer = setTimeout(() => void check(), WATCH_RETRY_MS)
     }
@@ -176,12 +195,12 @@ export function ImagesPage(p: SectionPageProps) {
       stopped = true
       clearTimeout(timer)
     }
-  }, [watch, runningId, reloadList])
+  }, [active, watch, runningId, reloadList])
 
   // 서버 작업이 도는 동안, 연결이 끊긴 동안, 조작을 보내는 동안에는 상태를 바꾸는 조작을 막는다.
   const jobBusy = p.current !== null || p.other !== null
-  const disconnected = list.status === 'disconnected'
   const opsOff = jobBusy || disconnected || working
+  const view = imageListView(data, list.status)
 
   const toggle = (key: string) =>
     setPicked((s) => {
@@ -439,7 +458,7 @@ export function ImagesPage(p: SectionPageProps) {
     useContextMenuStore.getState().openAt({ x: r.left, y: r.bottom + 4 }, items, viaKeyboard)
   }
 
-  const now = useNow(data?.loading === true)
+  const now = useNow(active && data?.loading === true)
   const loadingFor = data?.loadingSince ? Math.max(0, Math.round((now - Date.parse(data.loadingSince)) / 1000)) : 0
   const loadingText = t('containerManager.images.loadingFor', { elapsed: formatElapsed(loadingFor, lang) })
   const canPullSelected = pullRefs(selected).length > 0
@@ -460,23 +479,39 @@ export function ImagesPage(p: SectionPageProps) {
   })
 
   let body: ReactNode
-  if (!data?.loaded) {
-    body =
-      list.status === 'disconnected' && !data?.loading ? (
-        <div className="cmgr-empty">
-          <IconImage name="dialog-error-symbolic" size={32} />
-          <p className="cmgr-empty-title">{t('containerManager.images.loadFailed')}</p>
-          <button type="button" className="addon-button" onClick={list.reload}>
-            {t('containerManager.inspect.reload')}
+  if (view === 'failed') {
+    // 서버는 실패한 받기의 오류를 잠깐 그대로 주므로 새로 고침으로 다시 받기를 시작한다.
+    body = (
+      <div className="cmgr-empty">
+        <IconImage name="dialog-error-symbolic" size={32} />
+        <p className="cmgr-empty-title">{t('containerManager.images.loadFailed')}</p>
+        <button type="button" className="addon-button" disabled={list.refreshing} onClick={list.refresh}>
+          {t('containerManager.inspect.reload')}
+        </button>
+      </div>
+    )
+  } else if (view === 'loading') {
+    body = (
+      <div className="cmgr-empty" role="status">
+        <span className="cmgr-spinner" aria-hidden="true" />
+        <p className="cmgr-empty-body">{data?.loading ? loadingText : t('containerManager.images.loading')}</p>
+      </div>
+    )
+  } else if (view === 'stopped') {
+    body = (
+      <div className="cmgr-empty">
+        <IconImage name="dialog-warning-symbolic" size={32} />
+        <p className="cmgr-empty-title">{t('containerManager.containers.runtimeStopped.title')}</p>
+        <p className="cmgr-empty-body">{t('containerManager.containers.runtimeStopped.body')}</p>
+        {p.workbench && (
+          <button type="button" className="addon-button" onClick={() => openWorkbenchRoute(WORKBENCH_SETTINGS_ROUTE)}>
+            {t('containerManager.containers.runtimeStopped.action')}
+            <IconImage name="external-link-symbolic" size={14} />
           </button>
-        </div>
-      ) : (
-        <div className="cmgr-empty" role="status">
-          <span className="cmgr-spinner" aria-hidden="true" />
-          <p className="cmgr-empty-body">{data?.loading ? loadingText : t('containerManager.images.loading')}</p>
-        </div>
-      )
-  } else if (images.length === 0) {
+        )}
+      </div>
+    )
+  } else if (view === 'empty') {
     body = (
       <div className="cmgr-empty">
         <IconImage name="media-optical-symbolic" size={32} />
@@ -571,7 +606,14 @@ export function ImagesPage(p: SectionPageProps) {
         </div>
       )}
       <div className="cmgr-toolbar" role="toolbar" aria-label={t('containerManager.images.toolbar')}>
-        <button type="button" className="cmgr-tool" disabled={opsOff} onClick={() => setPullOpen(true)}>
+        <button
+          type="button"
+          className="cmgr-tool"
+          title={t('containerManager.images.pullNew')}
+          aria-label={t('containerManager.images.pullNew')}
+          disabled={opsOff || view === 'stopped'}
+          onClick={() => setPullOpen(true)}
+        >
           <IconImage name="list-add-symbolic" size={16} />
           <span className="cmgr-tool-label">{t('containerManager.images.pullNew')}</span>
         </button>
@@ -647,6 +689,8 @@ export function ImagesPage(p: SectionPageProps) {
         <button
           type="button"
           className={`cmgr-tool${grouped ? ' pressed' : ''}`}
+          title={t('containerManager.images.groupLabel')}
+          aria-label={t('containerManager.images.groupLabel')}
           aria-pressed={grouped}
           onClick={() => setGrouped((v) => !v)}
         >

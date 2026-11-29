@@ -117,9 +117,10 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
   if (started !== null && job?.id === started) setStarted(null)
 
   // 진행 중이던 작업이 끝나면 프로젝트 목록을 다시 받는다. 컨테이너 목록은 OMV 캐시를 비운 뒤 다시 받는다(compose 명령은
-  // 컨테이너 목록 캐시를 지우지 않는다).
+  // 컨테이너 목록 캐시를 지우지 않는다). 캐시를 비운 뒤 jobEndSeq를 올려 구역 페이지도 다시 받게 한다.
   const [lastCurrent, setLastCurrent] = useState<string | null>(null)
   const [jobEnded, setJobEnded] = useState(0)
+  const [jobEndSeq, setJobEndSeq] = useState(0)
   if ((current?.id ?? null) !== lastCurrent) {
     if (lastCurrent && !current) {
       projects.refresh()
@@ -127,20 +128,19 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
     }
     setLastCurrent(current?.id ?? null)
   }
-  const refreshContainers = () => {
-    void refreshCaches().then(() => {
+  const refreshContainers = () =>
+    refreshCaches().then(() => {
       containers.refresh()
       stats.refresh()
       projects.refresh()
     })
-  }
   // effect는 작업이 끝난 때만 부르므로 마지막에 그린 함수를 ref로 읽는다.
   const refreshRef = useRef(refreshContainers)
   useLayoutEffect(() => {
     refreshRef.current = refreshContainers
   })
   useEffect(() => {
-    if (jobEnded > 0) refreshRef.current()
+    if (jobEnded > 0) void refreshRef.current().then(() => setJobEndSeq((n) => n + 1))
   }, [jobEnded])
   const output = useJobOutput(showJob && !pending ? job : null, active, jobsData.refresh)
   // 창이 보일 때만 세션을 유지한다(packages 창과 같다).
@@ -436,6 +436,7 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
         other={other}
         workbench={workbench}
         projects={list}
+        jobEndSeq={jobEndSeq}
         onInfo={onSectionInfo[kind]}
         onJobStarted={onSectionJob}
         onShowJob={onSectionShowJob}

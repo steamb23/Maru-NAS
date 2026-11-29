@@ -2585,6 +2585,7 @@
       "openProjectNamed": "{{name}} 프로젝트 열기",
       "refresh": "목록 새로 고침",
       "group": "묶기",
+      "groupLabel": "저장소별로 묶기",
       "searchLabel": "이미지 찾기",
       "selectAll": "보이는 이미지 모두 고르기",
       "untagged": "이름 없는 이미지",

@@ -4,13 +4,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ComposeImagesResponse } from '../../api/types.gen'
 import type { ConnectionStatus } from '../common/usePolledData'
+import { withoutLoading } from './images'
 import { fetchImages } from './imagesApi'
 
 // 받는 중이면 이만큼 뒤에 다시 묻는다(서버가 한 요청을 5초까지 붙잡는다).
 export const IMAGES_LOADING_POLL_MS = 2_000
 // 받은 목록은 서버가 함께 쓰고 조작 뒤에 다시 받으므로 드물게 본다.
 export const IMAGES_IDLE_POLL_MS = 60_000
-// 요청이 실패하면 이만큼 뒤에 다시 묻는다.
+// Docker가 돌지 않아 목록이 비었으면 다시 돌기 시작한 것을 곧 보이게 네트워크·볼륨 보기처럼 묻는다.
+export const IMAGES_STOPPED_POLL_MS = 15_000
+// 요청이 실패하면 이만큼 뒤에 다시 묻는다. 서버는 받기가 실패한 뒤 이보다 짧은 동안(imageRetryAfter) 같은 오류를 주므로
+// 이 요청이 다시 받기를 시작한다.
 const RETRY_MS = 10_000
 const FETCH_TIMEOUT_MS = 20_000
 const REFRESH_TIMEOUT_MS = 60_000
@@ -20,7 +24,7 @@ export interface ImageList {
   status: ConnectionStatus
   // refreshing은 새로 고침 요청이 진행 중인지다.
   refreshing: boolean
-  // refresh는 받은 지 얼마 안 된 목록도 다시 받는다(OMV 캐시는 부르는 쪽이 먼저 비운다).
+  // refresh는 받은 지 얼마 안 된 목록도, 방금 받기가 실패했어도 다시 받는다(OMV 캐시는 부르는 쪽이 먼저 비운다).
   refresh: () => void
   // reload는 지금 바로 한 번 묻는다(조작 뒤. 서버가 목록을 다시 받기 시작한다).
   reload: () => void
@@ -57,9 +61,10 @@ export function useImageList(active: boolean): ImageList {
         if (stopped) return
         setData(res)
         setStatus('ok')
-        next = res.loading ? IMAGES_LOADING_POLL_MS : IMAGES_IDLE_POLL_MS
+        next = res.loading ? IMAGES_LOADING_POLL_MS : res.runtimeStopped ? IMAGES_STOPPED_POLL_MS : IMAGES_IDLE_POLL_MS
       } catch {
         if (stopped) return
+        setData(withoutLoading)
         setStatus('disconnected')
       } finally {
         clearTimeout(limit)

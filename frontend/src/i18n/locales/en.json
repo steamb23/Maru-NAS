@@ -2585,6 +2585,7 @@
       "openProjectNamed": "Open project {{name}}",
       "refresh": "Refresh list",
       "group": "Group",
+      "groupLabel": "Group by repository",
       "searchLabel": "Find images",
       "selectAll": "Select all shown images",
       "untagged": "Unnamed image",

@@ -9,6 +9,7 @@ import (
 
 	"maru/backend/internal/api"
 	"maru/backend/internal/jobs"
+	"maru/backend/internal/omv/omvfake"
 )
 
 // getImages는 이미지 목록이다. 가짜 OMV의 목록은 금방 끝나므로 받는 중이 아닐 때까지 묻는다.
@@ -100,6 +101,30 @@ func TestImageList(t *testing.T) {
 	wantStatus(t, u.do(http.MethodGet, "/api/addons/container-manager?view=images", nil), http.StatusForbidden)
 	if rec := composeAct(u, "image-remove", "example/cloud:29", nil); rec.Code != http.StatusForbidden {
 		t.Errorf("user remove = %d", rec.Code)
+	}
+}
+
+// Docker가 돌지 않으면 OMV는 빈 목록을 준다. 그때는 runtimeStopped로 알리고, Docker가 다시 돌면 이미지가 보인다.
+func TestImageListRuntimeStopped(t *testing.T) {
+	e, _ := composeEnv(t)
+	b := e.browser()
+	wantStatus(t, b.login("admin", "admin"), http.StatusOK)
+	docker := func(running bool) {
+		d := omvfake.DefaultPluginData()
+		for i := range d.Services {
+			if d.Services[i].Name == "Docker" {
+				d.Services[i].Running = running
+			}
+		}
+		e.fake.SetPluginData(d)
+	}
+	docker(false)
+	if res := getImages(t, b, false); !res.RuntimeStopped || len(res.Images) != 0 {
+		t.Errorf("stopped = %+v", res)
+	}
+	docker(true)
+	if res := getImages(t, b, true); res.RuntimeStopped || len(res.Images) < 10 {
+		t.Errorf("running = %+v", res)
 	}
 }
 

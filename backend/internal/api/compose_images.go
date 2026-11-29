@@ -6,6 +6,9 @@ package api
 // 업데이트를 물어 목록이 오래 걸릴 수 있으므로, 받는 동안에는 그 전에 받은 목록과 Loading을 준다.
 type ComposeImagesResponse struct {
 	AddonSources `tstype:",extends"`
+	// RuntimeStopped는 받은 목록이 비었고 Docker(compose 플러그인이 Podman을 쓰면 Podman) 서비스가 돌지 않는다는 뜻이다.
+	// 이미지가 하나라도 있으면 확인하지 않으므로 false다.
+	RuntimeStopped bool `json:"runtimeStopped"`
 	// Images는 저장소, 태그 순서다. Loaded가 false면 빈 목록이다.
 	Images []ComposeImage `json:"images"`
 	// Loaded는 목록을 한 번이라도 받았는지다.

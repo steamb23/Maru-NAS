@@ -1,6 +1,7 @@
 // 이미지 보기의 계산(거르기, 찾기, 정렬, 묶기, 삭제 대상, 참조 검사). DOM에 의존하지 않아 node 환경에서 테스트한다.
 import type { ParseKeys } from 'i18next'
-import type { ComposeImage } from '../../api/types.gen'
+import type { ComposeImage, ComposeImagesResponse } from '../../api/types.gen'
+import type { ConnectionStatus } from '../common/usePolledData'
 
 // WORKBENCH_IMAGES_ROUTE는 OMV 워크벤치의 compose 이미지 페이지다(태그 붙이기, Docker Hub로 올리기는 거기서 한다).
 export const WORKBENCH_IMAGES_ROUTE = 'services/compose/images'
@@ -37,6 +38,25 @@ export const UPDATE_LABELS: Record<ComposeImage['update'], ParseKeys> = {
 }
 
 const NONE = '<none>'
+
+// ImageListView는 이미지 보기 본문에 그릴 것이다(받는 중, 받지 못함, Docker 정지 안내, 빈 목록, 표).
+export type ImageListView = 'loading' | 'failed' | 'stopped' | 'empty' | 'table'
+
+// imageListView는 목록 응답과 요청 상태로 본문을 고른다. 목록을 받은 적이 없는데 요청이 실패하면(서버가 받기 실패를
+// 알렸거나 연결이 끊김) 그 전 응답이 받는 중이었어도 받지 못함이다. 목록이 비었으면 Docker가 도는지에 따라 고른다.
+export function imageListView(
+  data: Pick<ComposeImagesResponse, 'loaded' | 'images' | 'runtimeStopped'> | null,
+  status: ConnectionStatus,
+): ImageListView {
+  if (!data?.loaded) return status === 'disconnected' ? 'failed' : 'loading'
+  if (data.images.length > 0) return 'table'
+  return data.runtimeStopped ? 'stopped' : 'empty'
+}
+
+// withoutLoading은 요청이 실패했을 때 남겨 둘 응답이다. 서버가 아직 받는 중인지 모르므로 받는 중 표시(경과 시간)를 뗀다.
+export function withoutLoading(data: ComposeImagesResponse | null): ComposeImagesResponse | null {
+  return data?.loading ? { ...data, loading: false, loadingSince: undefined } : data
+}
 
 // imageKey는 행의 키다. OMV는 저장소:태그마다 한 행이므로 그 값이 행마다 다르다.
 export function imageKey(im: Pick<ComposeImage, 'repository' | 'tag'>): string {
