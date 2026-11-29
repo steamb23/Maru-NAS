@@ -1,5 +1,6 @@
 // 프로젝트 표(시안 A1): 도구 막대(새 프로젝트, 고른 프로젝트 하나의 편집, 고른 프로젝트의 명령, 찾기)와 compose 파일마다 한 행.
-// 행을 누르면 고르고, 행 끝 단추·우클릭 메뉴로 그 프로젝트 하나를 다룬다.
+// 행을 누르면 고르고, 행 끝 단추·우클릭 메뉴로 그 프로젝트 하나를 다룬다. 열 머리글을 누르면 그 열로 정렬한다.
+// 정렬은 보이는 순서만 바꾸며, 여러 프로젝트에 보내는 명령은 정렬과 상관없이 이름 순서(받은 목록 순서)다.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ComposeProject, ComposeProjectsResponse, Job } from '../../api/types.gen'
@@ -14,12 +15,16 @@ import type { OutputKind } from './api'
 import { type ComposeCommand, composeJobHeading, stepProgress } from './jobs'
 import { COMMAND_ARGS, COMMAND_ICONS, COMMAND_LABELS, type StartError } from './labels'
 import {
+  type ProjectSort,
+  type ProjectSortKey,
   WORKBENCH_SETTINGS_ROUTE,
   commandEnabled,
   matchProject,
+  nextProjectSort,
   portLabel,
   portURL,
   servicesSummary,
+  sortProjects,
   stateBadges,
 } from './projects'
 
@@ -42,6 +47,9 @@ interface Props {
   busy: boolean
   startError: StartError | null
   workbench: boolean
+  // 표의 정렬. 편집기에 다녀와도 남도록 창이 가진다.
+  sort: ProjectSort
+  onSort: (sort: ProjectSort) => void
   onDismissError: () => void
   onRefresh: () => void
   onNew: () => void
@@ -55,13 +63,21 @@ interface Props {
 
 export function ProjectsPage(p: Props) {
   const { t } = useTranslation()
-  const { data } = p
+  const lang = useLanguage()
+  const { data, sort } = p
   const projects = useMemo(() => data?.projects ?? [], [data])
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
-  // 목록에서 사라진 프로젝트는 고른 것에서 뺀다.
+  // 목록에서 사라진 프로젝트는 고른 것에서 뺀다. 받은 목록(이름 순서)에서 고르므로 명령은 정렬과 상관없이 이름 순서다.
   const selected = useMemo(() => projects.filter((x) => picked.has(x.uuid)), [projects, picked])
-  const shown = useMemo(() => projects.filter((x) => matchProject(x, query)), [projects, query])
+  const collator = useMemo(() => new Intl.Collator(lang, { sensitivity: 'base', numeric: true }), [lang])
+  const shown = useMemo(
+    () => sortProjects(projects.filter((x) => matchProject(x, query)), sort, collator.compare),
+    [projects, query, sort, collator],
+  )
+  const sortHeader = (key: ProjectSortKey, label: string, className?: string) => (
+    <SortHeader key={key} sortKey={key} label={label} className={className} sort={sort} onSort={p.onSort} />
+  )
   const host = data?.linkHost || location.hostname
 
   const toggle = (uuid: string) =>
@@ -294,11 +310,11 @@ export function ProjectsPage(p: Props) {
                     onChange={toggleAll}
                   />
                 </th>
-                <th className="cmgr-col-name">{t('containerManager.columns.name')}</th>
-                <th>{t('containerManager.columns.state')}</th>
-                <th>{t('containerManager.columns.services')}</th>
-                <th>{t('containerManager.columns.ports')}</th>
-                <th className="cmgr-col-modified">{t('containerManager.columns.modified')}</th>
+                {sortHeader('name', t('containerManager.columns.name'), 'cmgr-col-name')}
+                {sortHeader('state', t('containerManager.columns.state'))}
+                {sortHeader('services', t('containerManager.columns.services'))}
+                {sortHeader('ports', t('containerManager.columns.ports'))}
+                {sortHeader('modified', t('containerManager.columns.modified'), 'cmgr-col-modified')}
                 <th className="tight">
                   <span className="cmgr-visually-hidden">{t('containerManager.columns.actions')}</span>
                 </th>
@@ -326,6 +342,29 @@ export function ProjectsPage(p: Props) {
         </div>
       )}
     </div>
+  )
+}
+
+// SortHeader는 정렬할 수 있는 열 머리글이다. 누르면 그 열로 정렬하고, 같은 열을 다시 누르면 방향을 바꾼다.
+function SortHeader(p: {
+  sortKey: ProjectSortKey
+  label: string
+  className?: string
+  sort: ProjectSort
+  onSort: (sort: ProjectSort) => void
+}) {
+  const active = p.sort.key === p.sortKey
+  return (
+    <th className={p.className} aria-sort={active ? (p.sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+      <button
+        type="button"
+        className={`cmgr-sort-button${active ? ' sorted' : ''}`}
+        onClick={() => p.onSort(nextProjectSort(p.sort, p.sortKey))}
+      >
+        {p.label}
+        {active && <span className={`cmgr-sort ${p.sort.dir}`} aria-hidden="true" />}
+      </button>
+    </th>
   )
 }
 

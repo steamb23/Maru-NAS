@@ -10,6 +10,7 @@
 
 - Each compose file is one project. The table shows the name and description, the state (number of running and stopped containers), services and images, ports, and when the file was modified.
 - Clicking a port opens it in a new tab. The host is the same one the OMV Workbench uses for port links (the host name of the URL in the compose settings, or the NAS's fully qualified host name). Ports published only on loopback and UDP ports have no link.
+- Click a column header (Name, State, Services · Images, Ports, Modified) to sort by that column, and click it again to reverse the order. When the window opens, the table is sorted by state so running projects come first (all running, partly running, stopped, down, then optional services only). Projects with the same value are in name order, and projects without containers, ports or a modified time stay at the bottom in either direction. The sort is kept until you close the window.
 - The list refreshes every 10 seconds while the window is visible. It also refreshes right after a command finishes, and when you click the refresh button in the toolbar.
 - Click a row to select it, and double-click it to open the editor. When a single project is selected, "Edit" in the toolbar also opens it. The row's "More actions" button or the right-click menu offers commands, Check file, Containers, Logs, Reload from file, and Delete.
 - If no shared folder is set in the compose settings, a notice appears instead of the list. Choose a shared folder in the compose settings of the OMV Workbench first.
@@ -32,7 +33,7 @@ Select one or more projects, then choose a command in the toolbar. Hovering over
 - The commands that remove leftover containers and the build commands are under "More commands". Build commands are only available when every selected project uses `build` in its compose file.
 - Restart stops the containers and starts them again. If you changed the compose file, run Up instead of Restart to apply the change.
 - Down removes the containers and the default network. Volumes and data folders stay, and Up creates the containers again.
-- When you select several projects, they run one at a time in table order (by name), not in the order you selected them. If the command fails in one project, the remaining projects still run.
+- When you select several projects, they run one at a time in name order, regardless of the order you selected them in or how the table is sorted. If the command fails in one project, the remaining projects still run.
 
 ## Editor
 

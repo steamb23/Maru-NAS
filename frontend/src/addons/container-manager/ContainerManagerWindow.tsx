@@ -23,7 +23,7 @@ import { deleteProject, importProject, startCommand } from './api'
 import type { ComposeCommand } from './jobs'
 import { COMMAND_LABELS, CONFIRMS, type StartError } from './labels'
 import { useContainerManagerNav } from './nav'
-import { WORKBENCH_FILES_ROUTE, composeJobs, pickComposeJob } from './projects'
+import { DEFAULT_PROJECT_SORT, type ProjectSort, WORKBENCH_FILES_ROUTE, composeJobs, pickComposeJob } from './projects'
 import { useProjects } from './useProjects'
 
 // 사이드바를 덮어 여는 배치로 바꾸는 창 너비.
@@ -53,6 +53,8 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
   const workbench = useCapabilitiesStore((s) => Boolean(s.caps?.workbenchUrl))
 
   const [base, setBase] = useState<Base>({ kind: 'projects' })
+  // 프로젝트 표의 정렬. 표 페이지는 편집기로 갈 때 사라지므로 창이 가진다(창을 닫으면 기본 정렬로 돌아간다).
+  const [sort, setSort] = useState<ProjectSort>(DEFAULT_PROJECT_SORT)
   // 지금 화면에 저장하지 않은 변경이 있는지. 화면이 알린다(편집기, 전역 환경 변수).
   const dirtyRef = useRef(false)
   const setDirty = useCallback((dirty: boolean) => {
@@ -299,6 +301,8 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
             busy={busy}
             startError={startError}
             workbench={workbench}
+            sort={sort}
+            onSort={setSort}
             onDismissError={() => setStartError(null)}
             onRefresh={projects.refresh}
             onNew={() => setNewOpen(true)}

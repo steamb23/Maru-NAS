@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ComposeProject, Job, JobsResponse } from '../../api/types.gen'
 import {
+  DEFAULT_PROJECT_SORT,
   commandEnabled,
   composeJobs,
   dirtyDraft,
@@ -11,13 +12,16 @@ import {
   maskSecrets,
   matchProject,
   nameTaken,
+  nextProjectSort,
   pickComposeJob,
   portLabel,
   portURL,
   rejectMark,
   servicesSummary,
+  sortProjects,
   splitLogPrefix,
   stateBadges,
+  stateRank,
   stepSeconds,
   validDescription,
   validName,
@@ -191,5 +195,68 @@ describe('컨테이너 관리자', () => {
     expect(pieces.map((p) => p.text).join('')).toBe(text)
     expect(pieces.filter((p) => p.kind === 'prefix').map((p) => p.text)).toEqual(['web-1  | ', 'web-1  | '])
     expect(pieces.filter((p) => p.kind === 'secret').map((p) => p.text)).toEqual(['hunter2'])
+  })
+
+  it('stateRank는 모두 실행 중, 일부 실행 중, 정지됨, 내려감, 선택 서비스만 순서다', () => {
+    const up = { service: 'a', image: 'a', status: 'Up 1 minute' }
+    const exited = { service: 'b', image: 'b', status: 'Exited (0) 1 hour ago' }
+    expect(stateRank(project({ containers: [up] }))).toBe(0)
+    expect(stateRank(project({ containers: [up, exited] }))).toBe(1)
+    expect(stateRank(project({ containers: [exited] }))).toBe(2)
+    expect(stateRank(project({ states: ['down'], containers: [] }))).toBe(3)
+    expect(stateRank(project({ states: [], containers: [] }))).toBe(4)
+  })
+
+  it('nextProjectSort는 같은 열이면 방향을 바꾸고 다른 열이면 그 열의 기본 방향이다', () => {
+    expect(DEFAULT_PROJECT_SORT).toEqual({ key: 'state', dir: 'asc' })
+    expect(nextProjectSort(DEFAULT_PROJECT_SORT, 'state')).toEqual({ key: 'state', dir: 'desc' })
+    expect(nextProjectSort({ key: 'state', dir: 'desc' }, 'state')).toEqual({ key: 'state', dir: 'asc' })
+    expect(nextProjectSort(DEFAULT_PROJECT_SORT, 'name')).toEqual({ key: 'name', dir: 'asc' })
+    expect(nextProjectSort(DEFAULT_PROJECT_SORT, 'modified')).toEqual({ key: 'modified', dir: 'desc' })
+  })
+
+  describe('sortProjects', () => {
+    const compare = new Intl.Collator('en', { sensitivity: 'base', numeric: true }).compare
+    const up = (service: string, image = `example/${service}:1`) => ({ service, image, status: 'Up 1 minute' })
+    const exited = (service: string) => ({ service, image: `example/${service}:1`, status: 'Exited (0) 1 hour ago' })
+    const port = (published: number, target = 80) => ({ published, target, protocol: 'tcp', addresses: [] })
+    const list = [
+      project({ uuid: 'u1', name: 'flaky', states: ['down'], containers: [], fileDate: '2026-11-23T12:00:00Z' }),
+      project({ uuid: 'u2', name: 'media', containers: [up('media')], ports: [port(8096, 8096)], fileDate: '2026-11-28T03:00:00Z' }),
+      project({ uuid: 'u3', name: 'dns', containers: [exited('dns')], ports: [port(53, 53)], fileDate: '2026-11-25T19:00:00Z' }),
+      project({ uuid: 'u4', name: 'cloud', containers: [up('app'), up('db')], ports: [port(8080), port(0, 3306)] }),
+      project({ uuid: 'u5', name: 'builder', states: ['down'], containers: [], fileDate: '2026-11-24T16:00:00Z' }),
+      project({ uuid: 'u6', name: 'web10', containers: [up('web'), exited('worker')] }),
+      project({ uuid: 'u7', name: 'web9', containers: [up('web')] }),
+    ]
+    const names = (sort: Parameters<typeof sortProjects>[1]) => sortProjects(list, sort, compare).map((p) => p.name)
+
+    it('기본 정렬은 실행 중인 프로젝트가 위이고 같은 상태는 이름 순서다', () => {
+      expect(names(DEFAULT_PROJECT_SORT)).toEqual(['cloud', 'media', 'web9', 'web10', 'dns', 'builder', 'flaky'])
+    })
+
+    it('방향은 기준 값에만 적용하고 같은 값은 언제나 이름 오름차순이다', () => {
+      expect(names({ key: 'state', dir: 'desc' })).toEqual(['builder', 'flaky', 'dns', 'web10', 'cloud', 'media', 'web9'])
+    })
+
+    it('이름은 화면 언어의 숫자 순서로 비교한다', () => {
+      expect(names({ key: 'name', dir: 'asc' })).toEqual(['builder', 'cloud', 'dns', 'flaky', 'media', 'web9', 'web10'])
+      expect(names({ key: 'name', dir: 'desc' })).toEqual(['web10', 'web9', 'media', 'flaky', 'dns', 'cloud', 'builder'])
+    })
+
+    it('값이 없는 행은 방향과 무관하게 뒤에 둔다', () => {
+      expect(names({ key: 'services', dir: 'asc' })).toEqual(['cloud', 'dns', 'media', 'web9', 'web10', 'builder', 'flaky'])
+      expect(names({ key: 'services', dir: 'desc' })).toEqual(['web10', 'web9', 'media', 'dns', 'cloud', 'builder', 'flaky'])
+      expect(names({ key: 'ports', dir: 'asc' })).toEqual(['dns', 'cloud', 'media', 'builder', 'flaky', 'web9', 'web10'])
+      expect(names({ key: 'ports', dir: 'desc' })).toEqual(['media', 'cloud', 'dns', 'builder', 'flaky', 'web9', 'web10'])
+      expect(names({ key: 'modified', dir: 'desc' })).toEqual(['media', 'dns', 'builder', 'flaky', 'cloud', 'web9', 'web10'])
+      expect(names({ key: 'modified', dir: 'asc' })).toEqual(['flaky', 'builder', 'dns', 'media', 'cloud', 'web9', 'web10'])
+    })
+
+    it('받은 목록을 바꾸지 않는다', () => {
+      const before = list.map((p) => p.name)
+      sortProjects(list, { key: 'name', dir: 'desc' }, compare)
+      expect(list.map((p) => p.name)).toEqual(before)
+    })
   })
 })

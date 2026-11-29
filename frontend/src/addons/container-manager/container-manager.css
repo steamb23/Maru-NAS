@@ -445,6 +445,43 @@
   white-space: nowrap;
 }
 
+/* 정렬할 수 있는 열 머리글. 글자만 단추로 두고, 정렬 중인 열은 진하게 보이며 방향 삼각형을 붙인다. */
+.cmgr-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cmgr-sort-button:hover,
+.cmgr-sort-button.sorted {
+  color: var(--text);
+}
+
+.cmgr-sort-button.sorted {
+  font-weight: 600;
+}
+
+.cmgr-sort {
+  width: 0;
+  height: 0;
+  border-right: 4px solid transparent;
+  border-left: 4px solid transparent;
+}
+
+.cmgr-sort.asc {
+  border-bottom: 5px solid currentColor;
+}
+
+.cmgr-sort.desc {
+  border-top: 5px solid currentColor;
+}
+
 .cmgr-table td {
   padding: 8px 10px;
   border-bottom: 1px solid var(--window-border);

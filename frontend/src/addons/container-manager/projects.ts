@@ -60,6 +60,91 @@ export function matchProject(p: ComposeProject, query: string): boolean {
   return fields.some((f) => f.toLowerCase().includes(q))
 }
 
+// ProjectSortKey는 표에서 정렬할 수 있는 열이다.
+export type ProjectSortKey = 'name' | 'state' | 'services' | 'ports' | 'modified'
+export type SortDir = 'asc' | 'desc'
+
+export interface ProjectSort {
+  key: ProjectSortKey
+  dir: SortDir
+}
+
+// DEFAULT_PROJECT_SORT는 창을 열 때의 정렬이다. 실행 중인 프로젝트가 위에 온다.
+export const DEFAULT_PROJECT_SORT: ProjectSort = { key: 'state', dir: 'asc' }
+
+// nextProjectSort는 열 머리글을 눌렀을 때의 정렬이다. 같은 열이면 방향을 바꾸고, 다른 열이면 그 열의 기본 방향이다
+// (수정 시각은 최근 것부터, 나머지는 오름차순).
+export function nextProjectSort(cur: ProjectSort, key: ProjectSortKey): ProjectSort {
+  if (cur.key === key) return { key, dir: cur.dir === 'asc' ? 'desc' : 'asc' }
+  return { key, dir: key === 'modified' ? 'desc' : 'asc' }
+}
+
+// stateRank는 상태 정렬의 순위다. 모두 실행 중, 일부 실행 중, 모두 정지됨, 내려감, 선택 서비스만 순서다.
+// 표의 상태 칸(stateBadges)에서 구하므로 보이는 것과 어긋나지 않는다.
+export function stateRank(p: Pick<ComposeProject, 'states' | 'containers'>): number {
+  const kinds = stateBadges(p).map((b) => b.kind)
+  if (kinds.includes('running')) return kinds.includes('stopped') ? 1 : 0
+  if (kinds.includes('stopped')) return 2
+  return kinds.includes('down') ? 3 : 4
+}
+
+// portNumber는 포트 정렬의 값이다. 표의 포트 칸에 처음 보이는 포트(열었으면 호스트 포트, 아니면 컨테이너 포트)다.
+function portNumber(p: Pick<ComposeProject, 'ports'>): number | null {
+  const first = p.ports[0]
+  if (!first) return null
+  return first.published > 0 ? first.published : first.target
+}
+
+function fileTime(p: Pick<ComposeProject, 'fileDate'>): number | null {
+  const ms = p.fileDate ? Date.parse(p.fileDate) : NaN
+  return Number.isNaN(ms) ? null : ms
+}
+
+// sortProjects는 sort로 정렬한 새 목록이다. 방향은 기준 값에만 적용하고, 같으면 언제나 이름 오름차순이다(10초마다
+// 다시 받아도 같은 값의 행이 자리를 바꾸지 않게). 값이 없는 행(컨테이너·포트·수정 시각 없음)은 방향과 무관하게 뒤에 둔다.
+// compare는 글자 비교(화면 언어의 Intl.Collator)다.
+export function sortProjects(
+  list: readonly ComposeProject[],
+  sort: ProjectSort,
+  compare: (a: string, b: string) => number,
+): ComposeProject[] {
+  const sign = sort.dir === 'asc' ? 1 : -1
+  // 정렬 값. null은 값이 없음이다.
+  const value = (p: ComposeProject): string | number | null => {
+    switch (sort.key) {
+      case 'name':
+        return p.name
+      case 'state':
+        return stateRank(p)
+      case 'services': {
+        const s = servicesSummary(p).services
+        return s.length > 0 ? s.join(', ') : null
+      }
+      case 'ports':
+        return portNumber(p)
+      case 'modified':
+        return fileTime(p)
+    }
+  }
+  // 화면 언어로 같은 이름(대소문자만 다름)이면 코드 단위 순서, 그다음 uuid로 순서를 고정한다.
+  const raw = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0)
+  const byName = (a: ComposeProject, b: ComposeProject) => compare(a.name, b.name) || raw(a.name, b.name) || raw(a.uuid, b.uuid)
+  const keyed = list.map((p) => ({ p, v: value(p) }))
+  keyed.sort((a, b) => {
+    if (sort.key !== 'name') {
+      if (a.v === null || b.v === null) {
+        if (a.v !== b.v) return a.v === null ? 1 : -1
+      } else {
+        const c = typeof a.v === 'number' && typeof b.v === 'number' ? a.v - b.v : compare(String(a.v), String(b.v))
+        if (c !== 0) return sign * c
+      }
+      return byName(a.p, b.p)
+    }
+    return sign * byName(a.p, b.p)
+  })
+  return keyed.map((x) => x.p)
+}
+
 // NAME_PATTERN은 새 프로젝트 이름이다(백엔드 containermanager.ValidName과 같다). 폴더와 compose 프로젝트 이름이 된다.
 const NAME_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/
 
