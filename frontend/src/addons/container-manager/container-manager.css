@@ -1454,8 +1454,14 @@
   max-width: 200px;
 }
 
+/* 연결된 컨테이너 칸은 남는 너비만 쓰고 넘치면 말줄임한다. 최대 너비로 버티면 표가 표 영역보다 넓어져 행 끝 단추가 잘린다. */
+.cmgr-net-table .cmgr-net-col-members {
+  width: 100%;
+  max-width: 0;
+}
+
 .cmgr-net-col-members .cmgr-ellipsis {
-  max-width: 220px;
+  display: block;
 }
 
 /* 펼치기 단추. 펼치면 삼각형이 아래를 본다. */
@@ -1678,6 +1684,11 @@
 .cmgr-vol-meter {
   flex: none;
   width: 96px;
+}
+
+/* 채움은 span이므로 블록으로 바꿔야 너비·높이가 적용된다. */
+.cmgr-vol-meter .meter-fill {
+  display: block;
 }
 
 /* 쓰는 컨테이너 이름은 컨테이너 보기로 가는 링크처럼 보인다. */
