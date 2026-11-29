@@ -8,6 +8,9 @@ type ComposeProjectsResponse struct {
 	// Configured는 compose 플러그인 설정에 파일을 둘 공유 폴더가 정해져 있는지다. false면 OMV가 목록을 주지 않으므로
 	// Projects는 비어 있다(OMV 워크벤치의 compose 설정에서 정한다).
 	Configured bool `json:"configured"`
+	// LinkHost는 포트 링크에 쓸 호스트다. OMV가 워크벤치의 포트 링크에 쓰는 값(compose 설정의 URL 호스트 이름, 없으면
+	// NAS의 FQDN)이며 TCP 포트가 하나도 없으면 비어 있다.
+	LinkHost string `json:"linkHost,omitempty"`
 	// Projects는 이름 순서다.
 	Projects []ComposeProject `json:"projects"`
 }

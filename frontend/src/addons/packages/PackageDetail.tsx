@@ -7,7 +7,8 @@ import { Modal } from '../../shell/Modal'
 import { openWorkbenchRoute } from '../../shell/launchApp'
 import { formatBytes } from '../common/format'
 import { type ChangelogProblem, changelogProblem, parseDescription } from './detail'
-import { changelogRoute, formatElapsed } from './packages'
+import { formatElapsed } from '../common/jobOutput'
+import { changelogRoute } from './packages'
 import { type Load, usePackageChangelog, usePackageDescription } from './usePackages'
 
 // 경과 시간을 다시 그리는 간격과, 기다린 시간을 보이기 시작하는 때.

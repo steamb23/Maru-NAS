@@ -16,6 +16,8 @@ interface ItemBase {
   disabled?: boolean
   // 항목 오른쪽에 흐리게 붙이는 짧은 설명(비활성 이유 등)
   detailKey?: ParseKeys
+  // detailKey 대신 그대로 보이는 설명(번역하지 않는 명령 이름 등). detailKey가 있으면 쓰지 않는다.
+  detail?: string
 }
 
 export interface ContextMenuAction extends ItemBase {

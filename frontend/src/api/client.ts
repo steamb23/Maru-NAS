@@ -212,6 +212,8 @@ const ERROR_CODES: readonly ErrorCode[] = [
   'addon_purge_full',
   'backend_unavailable',
   'power_time_invalid',
+  'compose_rejected',
+  'compose_name_taken',
 ]
 
 export type RequiredLevel = NonNullable<ErrorResponse['required']>
@@ -223,7 +225,8 @@ export class ApiError extends Error {
   readonly retryAfterSeconds?: number
   // required는 security_required일 때 거쳐야 하는 보안 강화 모드의 단계다.
   readonly required?: RequiredLevel
-  // reason, detail은 addon_invalid일 때 패키지를 받지 않은 이유 코드와 영어 설명이다(관리자 화면).
+  // reason, detail은 addon_invalid일 때 패키지를 받지 않은 이유 코드와 영어 설명이다(관리자 화면). detail은
+  // compose_rejected일 때 OMV가 compose 파일을 저장하지 않은 이유(docker compose의 문구)이기도 하다.
   readonly reason?: string
   readonly detail?: string
   // addonCode, addonMessage는 패키지 백엔드가 준 오류 코드와 문구다(addon_error). 문구는 서버가 정리한 것이며 그 패키지의
@@ -259,6 +262,9 @@ interface ApiErrorExtra {
   addonMessage?: string
 }
 
+// DETAIL_MAX는 오류 설명(detail)의 상한(글자)이다. compose 검사 문구(서버 상한 16KiB)가 들어간다.
+const DETAIL_MAX = 16 * 1024
+
 // ADDON_MESSAGE_MAX는 패키지 백엔드 오류 문구의 상한(글자)이다. 서버(addonpkg.Translate)와 같다.
 const ADDON_MESSAGE_MAX = 300
 
@@ -287,7 +293,7 @@ async function toApiError(path: string, res: Response): Promise<ApiError> {
       if (isNum(body.retryAfterSeconds) && body.retryAfterSeconds > 0) retryAfter = body.retryAfterSeconds
       if (isOneOf(body.required, ['password', 'twoFactor'] as const)) required = body.required
       if (isStr(body.reason) && /^[a-z_]{1,40}$/.test(body.reason)) extra.reason = body.reason
-      if (isStr(body.detail)) extra.detail = body.detail.slice(0, 1000)
+      if (isStr(body.detail)) extra.detail = body.detail.slice(0, DETAIL_MAX)
       if (isStr(body.addonCode) && /^[a-z][a-z0-9_]{0,31}$/.test(body.addonCode)) extra.addonCode = body.addonCode
       if (body.code === 'addon_error' && isStr(body.error) && body.error !== '') {
         extra.addonMessage = Array.from(body.error).slice(0, ADDON_MESSAGE_MAX).join('')
@@ -460,6 +466,8 @@ export async function fetchAddon<T>(
 
 export interface RunAddonActionOptions {
   signal?: AbortSignal
+  // input은 조작의 입력이다(JSON 객체). 백엔드에서 입력을 받겠다고 밝힌 조작(addons.Action.Input)만 받는다.
+  input?: Record<string, unknown>
 }
 
 // runAddonAction은 애드온 조작 하나를 실행하고 끝날 때까지 기다린다(POST /api/addons/{id}/actions/{action}).
@@ -470,7 +478,7 @@ export async function runAddonAction(
   target: string,
   opts: RunAddonActionOptions = {},
 ): Promise<void> {
-  const body: ActionRequest = { target }
+  const body: ActionRequest = opts.input ? { target, input: opts.input } : { target }
   await request('POST', `/addons/${encodeURIComponent(id)}/actions/${encodeURIComponent(action)}`, {
     body,
     signal: opts.signal,
@@ -486,7 +494,7 @@ export async function runAddonQuery<T>(
   guard: (v: unknown) => v is T,
   opts: RunAddonActionOptions = {},
 ): Promise<T> {
-  const body: ActionRequest = { target }
+  const body: ActionRequest = opts.input ? { target, input: opts.input } : { target }
   const path = `/addons/${encodeURIComponent(id)}/actions/${encodeURIComponent(action)}`
   const data = await postJSON(path, { body, signal: opts.signal })
   if (!guard(data)) {

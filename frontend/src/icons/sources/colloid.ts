@@ -14,6 +14,12 @@ import externalLink from '@colloid/actions/symbolic/external-link-symbolic.svg?u
 import goNext from '@colloid/actions/symbolic/go-next-symbolic.svg?url'
 import goPrevious from '@colloid/actions/symbolic/go-previous-symbolic.svg?url'
 import goUp from '@colloid/actions/symbolic/go-up-symbolic.svg?url'
+import goDown from '@colloid/actions/symbolic/go-down-symbolic.svg?url'
+import networkWiredSymbolic from '@colloid/devices/symbolic/network-wired-symbolic.svg?url'
+import mediaOpticalSymbolic from '@colloid/devices/symbolic/media-optical-symbolic.svg?url'
+import textXGenericSymbolic from '@colloid/mimetypes/symbolic/text-x-generic-symbolic.svg?url'
+import dialogQuestion from '@colloid/status/symbolic/dialog-question-symbolic.svg?url'
+import applicationsEngineeringSymbolic from '@colloid/categories/symbolic/applications-engineering-symbolic.svg?url'
 import hamburgerMenu from '@colloid/actions/symbolic/hamburger-menu-symbolic.svg?url'
 import helpAbout from '@colloid/actions/symbolic/help-about-symbolic.svg?url'
 import listAdd from '@colloid/actions/symbolic/list-add-symbolic.svg?url'
@@ -168,6 +174,12 @@ export const COLLOID_ICONS = {
   'go-previous-symbolic': { url: goPrevious, kind: 'symbolic' },
   'go-next-symbolic': { url: goNext, kind: 'symbolic' },
   'go-up-symbolic': { url: goUp, kind: 'symbolic' },
+  'go-down-symbolic': { url: goDown, kind: 'symbolic' },
+  'network-wired-symbolic': { url: networkWiredSymbolic, kind: 'symbolic' },
+  'media-optical-symbolic': { url: mediaOpticalSymbolic, kind: 'symbolic' },
+  'text-x-generic-symbolic': { url: textXGenericSymbolic, kind: 'symbolic' },
+  'dialog-question-symbolic': { url: dialogQuestion, kind: 'symbolic' },
+  'applications-engineering-symbolic': { url: applicationsEngineeringSymbolic, kind: 'symbolic' },
   'document-properties-symbolic': { url: documentProperties, kind: 'symbolic' },
   'process-stop-symbolic': { url: processStop, kind: 'symbolic' },
   'drive-harddisk-symbolic': { url: driveHarddiskSymbolic, kind: 'symbolic' },

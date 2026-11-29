@@ -17,23 +17,14 @@ import { openWorkbenchRoute } from '../../shell/launchApp'
 import { useCapabilitiesStore } from '../capabilities'
 import { type ActionErrorCode, isBusy } from '../common/actionState'
 import { formatBytes, formatTime } from '../common/format'
+import { type OutputBuffer, elapsedSeconds, formatElapsed } from '../common/jobOutput'
 import { useAddonActions } from '../common/useAddonActions'
+import { useJobOutput, useJobs, useKeepAlive } from '../common/useJobs'
 import type { WindowViewProps } from '../types'
 import { PackageDetail } from './PackageDetail'
 import { usePackagesNav } from './nav'
-import {
-  type OutputBuffer,
-  UPDATE_SETTINGS_ROUTE,
-  aptJobs,
-  elapsedSeconds,
-  formatElapsed,
-  jobHeading,
-  jobReason,
-  pickJob,
-  startError,
-  totalSize,
-} from './packages'
-import { useJobOutput, useJobs, useKeepAlive, usePackages } from './usePackages'
+import { UPDATE_SETTINGS_ROUTE, aptJobs, jobHeading, jobReason, pickJob, startError, totalSize } from './packages'
+import { usePackages } from './usePackages'
 
 type Tab = 'list' | 'job'
 

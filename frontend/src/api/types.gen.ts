@@ -1113,6 +1113,11 @@ export interface ComposeProjectsResponse extends AddonSources {
    */
   configured: boolean;
   /**
+   * LinkHost는 포트 링크에 쓸 호스트다. OMV가 워크벤치의 포트 링크에 쓰는 값(compose 설정의 URL 호스트 이름, 없으면
+   * NAS의 FQDN)이며 TCP 포트가 하나도 없으면 비어 있다.
+   */
+  linkHost?: string;
+  /**
    * Projects는 이름 순서다.
    */
   projects: ComposeProject[];

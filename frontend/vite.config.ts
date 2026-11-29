@@ -9,6 +9,9 @@ const fromHere = (p: string) => fileURLToPath(new URL(p, import.meta.url))
 const vendorIcons = fromHere('../vendor/icons')
 const sdkSrc = fromHere('../sdk/js/src')
 const locales = fromHere('src/i18n/locales')
+// 시작할 때 받는 vendor 청크에 넣지 않고 쓰는 보기의 지연 청크에 남기는 패키지(node_modules 아래 첫 경로 조각).
+// 웹 터미널(xterm.js), 인증 앱 QR(uqr), 컨테이너 관리자 편집기(CodeMirror와 그 의존성)다.
+const LAZY_PACKAGES = ['@xterm', 'uqr', '@codemirror', '@lezer', '@marijn', 'crelt', 'style-mod', 'w3c-keyname']
 
 // Colloid의 일부 SVG(external-link-symbolic 등)는 루트 <svg>에 xmlns가 없어 브라우저가 이미지로 읽지 못한다.
 // 그러면 mask-image가 비어 아이콘이 보이지 않는다. 원본(서브모듈)은 고치지 않고, ?url로 불러올 때만
@@ -100,10 +103,10 @@ export default defineConfig(({ mode }) => {
       rolldownOptions: {
         output: {
           // 라이브러리(React, i18next 등)를 앱 코드와 다른 청크로 나눈다. 진입 청크 하나가 500KB 경고 기준을
-          // 넘지 않게 하려는 것이며 내려받는 총량은 같다. 터미널 창에서만 쓰는 xterm.js와 인증 앱 등록 대화상자에서만
-          // 쓰는 QR 라이브러리(uqr)는 빼서 그 보기의 지연 청크에 남긴다(열지 않으면 내려받지 않는다).
+          // 넘지 않게 하려는 것이며 내려받는 총량은 같다. 한 보기에서만 쓰는 라이브러리(LAZY_PACKAGES)는 빼서 그 보기의
+          // 지연 청크에 남긴다(열지 않으면 내려받지 않는다).
           codeSplitting: {
-            groups: [{ name: 'vendor', test: /node_modules[\\/](?!@xterm[\\/]|uqr[\\/])/ }],
+            groups: [{ name: 'vendor', test: new RegExp(`node_modules[\\\\/](?!(?:${LAZY_PACKAGES.join('|')})[\\\\/])`) }],
           },
         },
       },

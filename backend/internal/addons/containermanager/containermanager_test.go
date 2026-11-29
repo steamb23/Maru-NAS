@@ -31,7 +31,7 @@ func TestParseFileList(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !res.Configured || len(res.Projects) != 3 {
+	if !res.Configured || len(res.Projects) != 3 || res.LinkHost != "nas.example.com" {
 		t.Fatalf("res = %+v", res)
 	}
 	names := []string{res.Projects[0].Name, res.Projects[1].Name, res.Projects[2].Name}
@@ -180,6 +180,20 @@ func TestActionsMatchManifest(t *testing.T) {
 	for _, name := range []string{"delete", "import", "check", "logs", "ps"} {
 		if acts[name].Input != 0 {
 			t.Errorf("%s takes input", name)
+		}
+	}
+}
+
+func TestLinkHost(t *testing.T) {
+	for in, want := range map[string]string{
+		`<a href="http://nas.example.com:8080" target="_blank">8080->80/tcp</a>`: "nas.example.com",
+		`<a href="http://[fd00::1]:80" target="_blank">80/tcp</a>`:               "[fd00::1]",
+		`<a href="http://bad host:80">80/tcp</a>`:                                "",
+		`<a href="http://-bad:80">80/tcp</a>`:                                    "",
+		`53->53/udp [0.0.0.0]`:                                                   "",
+	} {
+		if got := linkHost(in); got != want {
+			t.Errorf("linkHost(%q) = %q, want %q", in, got, want)
 		}
 	}
 }

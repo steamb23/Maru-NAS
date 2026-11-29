@@ -1,0 +1,1109 @@
+/* 컨테이너 관리자 창(시안 A1, E2, T, M). 창을 꽉 채우는 앱형 창이라 .addon-window를 쓰지 않는다.
+   접두사는 cmgr-다. CodeMirror가 cm-* 클래스(.cm-editor, .cm-search 등)를 쓰므로 겹치지 않게 했다.
+   편집기 안쪽(CodeMirror)은 .cme 아래에서만 고친다. */
+
+.cmgr-root {
+  position: relative;
+  display: flex;
+  container-type: inline-size;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  font-size: 13px;
+}
+
+.cmgr-base {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cmgr-base[hidden],
+.cmgr-editor-slot[hidden] {
+  display: none;
+}
+
+.cmgr-window {
+  --sidebar-width: 200px;
+}
+
+.cmgr-window .sidebar-header {
+  padding: 14px 16px 8px;
+}
+
+.cmgr-window .sidebar-title {
+  font-size: 18px;
+}
+
+/* 사이드바 */
+.cmgr-count {
+  min-width: 18px;
+  margin-left: auto;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--hover-bg);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.cmgr-soon {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.cmgr-soon:hover,
+.cmgr-soon:active {
+  background: none;
+}
+
+.cmgr-soon-tag {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--hover-bg);
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.cmgr-nav-sep {
+  flex: none;
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--window-border);
+}
+
+.cmgr-nav-spacer {
+  flex: 1;
+}
+
+.cmgr-nav-link {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* 공통 */
+.cmgr-sub {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cmgr-mono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.cmgr-spacer {
+  flex: 1;
+}
+
+.cmgr-nowrap {
+  white-space: nowrap;
+}
+
+.cmgr-ellipsis {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmgr-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cmgr-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cmgr-hint.error,
+.cmgr-field-error {
+  color: light-dark(#b42318, #ffb4ab);
+  font-size: 12px;
+}
+
+.cmgr-field-error {
+  margin: 0;
+}
+
+.addon-button.cmgr-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cmgr-spinner {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--text-muted) 35%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: cmgr-spin 0.8s linear infinite;
+}
+
+@keyframes cmgr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cmgr-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.cmgr-close:hover {
+  background: var(--hover-bg);
+}
+
+.cmgr-close:active {
+  background: var(--press-bg);
+}
+
+/* 안내 띠 */
+.cmgr-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.cmgr-notice.error {
+  background: light-dark(#fde8e8, #4a2224);
+  color: light-dark(#b42318, #ffb4ab);
+}
+
+.cmgr-notice.warn {
+  background: light-dark(#fff4e0, #47381c);
+  color: light-dark(#8a5300, #ffd8a0);
+}
+
+.cmgr-notice.ok {
+  background: light-dark(#e6f4ea, #1e3a26);
+  color: light-dark(#1e6b34, #a8dab5);
+}
+
+.cmgr-notice-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.cmgr-notice-text > span {
+  font-size: 12px;
+}
+
+.cmgr-reject {
+  max-height: 160px;
+  margin: 4px 0 0;
+  overflow: auto;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.cmgr-during {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin: 0 16px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-size: 13px;
+}
+
+.cmgr-during-title {
+  font-weight: 600;
+}
+
+.cmgr-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.cmgr-empty-title {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cmgr-empty-body {
+  max-width: 380px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.cmgr-empty .addon-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 프로젝트 화면 */
+.cmgr-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.cmgr-page > .cmgr-notice,
+.cmgr-banner {
+  margin: 0 16px;
+}
+
+.cmgr-toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 0 16px 8px;
+  border-bottom: 1px solid var(--window-border);
+}
+
+.cmgr-tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: scale var(--press-out);
+}
+
+.cmgr-tool:hover,
+.cmgr-tool.pressed {
+  background: var(--hover-bg);
+}
+
+.cmgr-tool:active:not(:disabled) {
+  background: var(--press-bg);
+  scale: var(--press-scale);
+  transition-duration: var(--press-in);
+}
+
+.cmgr-tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.cmgr-tool:disabled:hover {
+  background: none;
+}
+
+.cmgr-tool.icon {
+  justify-content: center;
+  width: 30px;
+  padding: 0;
+}
+
+.cmgr-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--window-border);
+}
+
+.cmgr-selcount {
+  padding: 0 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cmgr-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 200px;
+  height: 30px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--window-border);
+  border-radius: 6px;
+  background: var(--window-bg);
+  color: var(--text-muted);
+}
+
+.cmgr-search:focus-within {
+  border-color: var(--accent);
+}
+
+.cmgr-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+/* 좁은 창에서는 명령 단추의 이름을 숨기고 아이콘만 남긴다(title·aria-label은 남는다). */
+.sidebar-layout.narrow .cmgr-toolbar .cmgr-tool-label {
+  display: none;
+}
+
+.sidebar-layout.narrow .cmgr-search {
+  width: 100%;
+}
+
+.cmgr-table-wrap {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 8px;
+  overflow: auto;
+}
+
+.cmgr-table-wrap.dim {
+  opacity: 0.6;
+}
+
+.cmgr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.cmgr-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--window-border);
+  background: var(--window-bg);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.cmgr-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--window-border);
+  vertical-align: top;
+}
+
+.cmgr-table tbody tr {
+  cursor: default;
+}
+
+.cmgr-table tbody tr:hover td {
+  background: var(--hover-bg);
+}
+
+.cmgr-table tbody tr.sel td {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.cmgr-table tbody tr.sel:hover td {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.cmgr-table .tight {
+  width: 1%;
+  padding-right: 0;
+}
+
+.cmgr-table td.tight .row-actions {
+  padding-right: 6px;
+}
+
+.cmgr-check {
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+
+.cmgr-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.cmgr-states {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cmgr-states.row {
+  flex-direction: row;
+  gap: 12px;
+}
+
+.cmgr-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.cmgr-port {
+  color: var(--accent);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cmgr-port:hover {
+  text-decoration: underline;
+}
+
+.cmgr-nomatch {
+  margin: 24px 0;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.cmgr-confirm-targets {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* 편집기·작업 보기(창 전체) */
+.cmgr-editor-page,
+.cmgr-job-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cmgr-editor-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--window-border);
+}
+
+.cmgr-editor-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cmgr-saved {
+  color: light-dark(#1e6b34, #a8dab5);
+}
+
+.cmgr-editor-main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.cmgr-editor-main.with-help {
+  grid-template-columns: minmax(0, 1fr) 260px;
+}
+
+.cmgr-editor-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 16px;
+}
+
+.cmgr-fields {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.cmgr-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cmgr-form .cmgr-hint {
+  margin-top: -4px;
+}
+
+.cmgr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.cmgr-input {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--window-border);
+  border-radius: 6px;
+  background: var(--window-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.cmgr-input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.cmgr-input[aria-invalid='true'] {
+  border-color: light-dark(#d93025, #ff8a80);
+}
+
+.cmgr-input:disabled {
+  background: var(--hover-bg);
+  color: var(--text-muted);
+}
+
+.cmgr-filetabs-row {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 4px;
+  border-bottom: 1px solid var(--window-border);
+}
+
+.cmgr-filetabs-row .cmgr-tool {
+  margin-bottom: 4px;
+}
+
+.cmgr-filetabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.cmgr-filetab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -1px;
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cmgr-filetab:hover {
+  color: var(--text);
+}
+
+.cmgr-filetab[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cmgr-dirty {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.cmgr-editor-box {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 120px;
+  overflow: hidden;
+  border: 1px solid var(--window-border);
+  border-radius: 8px;
+  background: light-dark(#f6f7f9, #1b1e22);
+}
+
+.cmgr-editor-box:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.cmgr-editor-box.off {
+  opacity: 0.7;
+}
+
+.cmgr-editor-slot {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cmgr-editor-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cmgr-job-foot {
+  padding: 10px 16px;
+  border-top: 1px solid var(--window-border);
+}
+
+.cmgr-status-line {
+  font-variant-numeric: tabular-nums;
+}
+
+.cmgr-kbd {
+  padding: 0 4px;
+  border: 1px solid var(--window-border);
+  border-radius: 4px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+
+/* 도움말(필요할 때만 연다) */
+.cmgr-help {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border-left: 1px solid var(--window-border);
+  background: var(--titlebar-bg);
+}
+
+.cmgr-help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cmgr-help-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cmgr-help-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.cmgr-help-list dt {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cmgr-help-list dd {
+  margin: 2px 0 0;
+}
+
+/* 좁은 창에서는 도움말을 편집기 아래로 내린다. */
+@container (max-width: 640px) {
+  .cmgr-editor-main.with-help {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .cmgr-help {
+    max-height: 200px;
+    border-top: 1px solid var(--window-border);
+    border-left: none;
+  }
+}
+
+/* 전역 환경 변수 */
+.cmgr-env-page {
+  padding: 0 16px 12px;
+}
+
+.cmgr-switch-row {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.cmgr-switch-row > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cmgr-switch-label {
+  font-weight: 600;
+}
+
+/* 작업 보기 */
+.cmgr-job-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 12px 16px;
+}
+
+.cmgr-busy {
+  flex: none;
+}
+
+.cmgr-busy .meter-fill {
+  width: 30%;
+  background: var(--accent);
+  animation: cmgr-busy 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes cmgr-busy {
+  from {
+    translate: 0;
+  }
+
+  to {
+    translate: 233%;
+  }
+}
+
+.cmgr-steps {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 160px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.cmgr-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cmgr-step.succeeded .symbolic-icon {
+  color: #2e9e4f;
+}
+
+.cmgr-step.failed .symbolic-icon {
+  color: #d93025;
+}
+
+.cmgr-step.unknown .symbolic-icon {
+  color: #e8a317;
+}
+
+.cmgr-step.pending,
+.cmgr-step.skipped {
+  color: var(--text-muted);
+}
+
+.cmgr-output-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.cmgr-output-title {
+  font-weight: 600;
+}
+
+.cmgr-output {
+  flex: 1;
+  min-height: 80px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--window-border);
+  border-radius: 8px;
+  background: light-dark(#f3f4f6, #1b1e22);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.cmgr-output .dim {
+  color: var(--text-muted);
+}
+
+.cmgr-output .err {
+  color: light-dark(#b42318, #ff8a80);
+  font-weight: 600;
+}
+
+/* 출력 대화상자 */
+.cmgr-output-dialog .modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cmgr-output-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.cmgr-secret {
+  border-radius: 3px;
+  background: var(--hover-bg);
+  color: var(--text-muted);
+}
+
+.cmgr-secret.shown {
+  color: inherit;
+}
+
+/* CodeMirror(CodeEditor.tsx). 기본 테마 규칙(.ͼ1 .cm-*)보다 명시도를 높여 덮는다. */
+.cme {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cme .cm-editor {
+  flex: 1;
+  min-height: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.cme .cm-editor.cm-focused {
+  outline: none;
+}
+
+.cme .cm-editor .cm-scroller {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.cme .cm-editor .cm-content {
+  caret-color: var(--text);
+}
+
+.cme .cm-editor .cm-cursor {
+  border-left-color: var(--text);
+}
+
+.cme .cm-editor .cm-gutters {
+  border-right: 1px solid var(--window-border);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.cme .cm-editor .cm-activeLine {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.cme .cm-editor .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--text);
+}
+
+.cme .cm-editor .cm-selectionBackground,
+.cme .cm-editor .cm-content ::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.cme .cm-editor.cm-focused .cm-selectionBackground {
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+.cme .cm-editor .cm-selectionMatch {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.cme .cm-editor .cm-searchMatch {
+  outline: 1px solid color-mix(in srgb, #e8a317 70%, transparent);
+  background: color-mix(in srgb, #e8a317 22%, transparent);
+}
+
+.cme .cm-editor .cm-searchMatch-selected {
+  background: color-mix(in srgb, #e8a317 45%, transparent);
+}
+
+.cme .cm-editor.cm-focused .cm-matchingBracket {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.cme .cm-editor .cm-panels {
+  border-color: var(--window-border);
+  background: var(--titlebar-bg);
+  color: var(--text);
+}
+
+.cme .cm-editor .cm-panel.cm-search {
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+}
+
+.cme .cm-editor .cm-textfield {
+  border: 1px solid var(--window-border);
+  border-radius: 4px;
+  background: var(--window-bg);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.cme .cm-editor .cm-button {
+  border: 1px solid var(--window-border);
+  border-radius: 4px;
+  background: var(--window-bg);
+  background-image: none;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.cme .cm-editor .cm-button:active {
+  background: var(--press-bg);
+  background-image: none;
+}
+
+.cme .cm-editor .cm-panel.cm-search [name='close'] {
+  color: var(--text-muted);
+}
+
+/* 구문 강조 색(E2) */
+.cme-key {
+  color: light-dark(#0b5cad, #8cc4ff);
+}
+
+.cme-str {
+  color: light-dark(#1e7d3c, #9ad6a8);
+}
+
+.cme-num {
+  color: light-dark(#a35f00, #f5b54a);
+}
+
+.cme-com {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.cme-meta {
+  color: light-dark(#8a3ffc, #c4a5ff);
+}
+
+.cme-var {
+  color: light-dark(#b04a00, #ffb07a);
+}
+
+.cme-ph,
+.cme-ph * {
+  color: light-dark(#8a3ffc, #c4a5ff);
+  font-weight: 600;
+}
+
+.cme-errline {
+  background: color-mix(in srgb, #d93025 14%, transparent);
+}
+
+:root[data-animations='off'] .cmgr-spinner,
+:root[data-animations='off'] .cmgr-busy .meter-fill {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmgr-busy .meter-fill {
+    animation: none;
+  }
+
+  .cmgr-spinner {
+    animation-duration: 2.4s;
+  }
+}

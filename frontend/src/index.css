@@ -67,6 +67,7 @@
 /* 애드온: 공통 다음에 애드온별(알파벳순). 공용 클래스의 주인이 쓰는 쪽보다 앞에 온다(containers → services). */
 @import './addons/AddonUnavailable.css';
 @import './addons/common/common.css';
+@import './addons/container-manager/container-manager.css';
 @import './addons/containers/containers.css';
 @import './addons/network/network.css';
 @import './addons/packages/packages.css';

@@ -1247,7 +1247,8 @@
         "xterm": "Draws the screen of the web terminal.",
         "goX": "SSH client of the web terminal, compiled into the backend.",
         "websocket": "WebSocket connection of the web terminal, compiled into the backend.",
-        "uqr": "Draws the QR code for setting up an authenticator app."
+        "uqr": "Draws the QR code for setting up an authenticator app.",
+        "codemirror": "Draws the compose file editor in Container Manager."
       }
     },
     "common": {
@@ -2118,7 +2119,292 @@
         "failed": "Some projects did not build",
         "unknown": "Result of building is unknown"
       },
-      "step": "{{label}} ({{n}}/{{total}})"
+      "step": "{{label}} ({{n}}/{{total}})",
+      "title": "Task",
+      "none": "No tasks have run yet.",
+      "starting": "Starting the task",
+      "projects_one": "{{count}} project",
+      "projects_other": "{{count}} projects",
+      "failedNames_one": "The command failed in {{names}}. Check the errors in the output.",
+      "failedNames_other": "The command failed in {{names}}. Check the errors in the output.",
+      "reason": {
+        "startFailed": "OMV couldn't start the command. Try again in a moment.",
+        "jobFailed": "The task failed. Check the output and try again in a moment.",
+        "jobLost": "Couldn't read the result. The OMV Workbench may have read it first, so check the project states.",
+        "jobReboot": "The system restarted during the task. Check the project states.",
+        "jobTimeout": "The task didn't finish in time, so Maru NAS stopped waiting. It may still be running on the server."
+      },
+      "stepState": {
+        "pending": "Waiting",
+        "running": "Running",
+        "succeeded": "Done",
+        "failed": "Failed",
+        "unknown": "Unknown",
+        "skipped": "Skipped"
+      },
+      "exitCode": "Exit code {{code}}",
+      "output": "Output",
+      "copy": "Copy output",
+      "edit": "Edit {{name}}",
+      "close": "Close",
+      "started": "Started {{start}} · {{owner}} · {{elapsed}}",
+      "ended": "Finished {{end}} · started by {{owner}} · took {{elapsed}}",
+      "background": "The task keeps running on the server if you close the window. You'll get a notification when it finishes."
+    },
+    "nav": {
+      "label": "Sections",
+      "projects": "Projects",
+      "containers": "Containers",
+      "images": "Images",
+      "networks": "Networks",
+      "volumes": "Volumes",
+      "soon": "Coming soon",
+      "globalEnv": "Global environment",
+      "workbench": "Open in OMV Workbench"
+    },
+    "toolbar": {
+      "label": "Project commands",
+      "new": "New project",
+      "more": "More commands",
+      "refresh": "Refresh list"
+    },
+    "command": {
+      "up": "Up",
+      "upOrphans": "Up (remove leftover containers)",
+      "down": "Down",
+      "downOrphans": "Down (remove leftover containers)",
+      "pull": "Pull images",
+      "restart": "Restart",
+      "stop": "Stop",
+      "build": "Build",
+      "buildPull": "Pull and build",
+      "buildNocache": "Build without cache",
+      "buildOnly": "Only projects that build",
+      "busy": "Another task is running"
+    },
+    "projects": {
+      "summary_one": "{{count}} compose file",
+      "summary_other": "{{count}} compose files",
+      "search": "Find by name, description, image",
+      "searchLabel": "Find projects",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "selectAll": "Select all shown projects",
+      "select": "Select {{name}}",
+      "build": "Build",
+      "moreImages_one": "{{image}} and {{count}} more",
+      "moreImages_other": "{{image}} and {{count}} more",
+      "morePorts_one": "{{count}} more",
+      "morePorts_other": "{{count}} more",
+      "noContainers": "No containers",
+      "noMatch": "No projects match."
+    },
+    "columns": {
+      "name": "Name",
+      "state": "State",
+      "services": "Services · Images",
+      "ports": "Ports",
+      "modified": "Modified",
+      "actions": "Actions"
+    },
+    "state": {
+      "running": "Running: {{count}}",
+      "stopped": "Stopped: {{count}}",
+      "down": "Down",
+      "optional": "Optional services only"
+    },
+    "empty": {
+      "title": "No compose files",
+      "body": "Compose files you create with New project appear here."
+    },
+    "notConfigured": {
+      "title": "No shared folder for compose files",
+      "body": "Choose a shared folder in the compose settings of the OMV Workbench first. You can't create projects until then.",
+      "action": "Open compose settings"
+    },
+    "during": {
+      "view": "View output",
+      "owner": "Started by {{owner}}",
+      "other": "You can run commands after the System Updates task started by {{owner}} finishes"
+    },
+    "start": {
+      "busy": {
+        "title": "A task is already running",
+        "body": "Try again after the current task finishes."
+      },
+      "failed": {
+        "title": "Couldn't start the task",
+        "body": "Maru NAS may not have reached OMV. Try again in a moment."
+      }
+    },
+    "confirm": {
+      "targets": "Projects: {{names}}",
+      "down": {
+        "one": "Bring down {{name}}?",
+        "many_one": "Bring down {{count}} project?",
+        "many_other": "Bring down {{count}} projects?",
+        "body": "Removes the containers and the default network. Volumes and data folders stay, and Up creates the containers again."
+      },
+      "downOrphans": {
+        "body": "Removes the containers and the default network, and also leftover containers that are no longer in the compose file. Volumes and data folders stay."
+      },
+      "restart": {
+        "one": "Restart {{name}}?",
+        "many_one": "Restart {{count}} project?",
+        "many_other": "Restart {{count}} projects?",
+        "body": "Stops and starts the containers again, so services are briefly unavailable. If you changed the compose file, run Up instead to apply it."
+      },
+      "stop": {
+        "one": "Stop {{name}}?",
+        "many_one": "Stop {{count}} project?",
+        "many_other": "Stop {{count}} projects?",
+        "body": "Stops the containers without removing them. Restart or Up starts them again."
+      },
+      "delete": {
+        "title": "Delete {{name}}?",
+        "body": "Brings the project down, deletes the compose file, environment file and override, and removes it from the OMV list. Data folders stay. This can't be undone.",
+        "action": "Delete"
+      },
+      "import": {
+        "title": "Reload {{name}} from its file?",
+        "body": "Replaces what OMV has stored with the contents of the compose file on disk. Use this after editing the file on disk directly.",
+        "action": "Reload"
+      }
+    },
+    "leave": {
+      "title": "Discard unsaved changes?",
+      "body": "Your edits on this screen won't be saved.",
+      "action": "Discard"
+    },
+    "error": {
+      "busy": "Another task is running. Try again after it finishes.",
+      "deleteFailed": "Couldn't delete {{name}}",
+      "importFailed": "Couldn't reload {{name}}"
+    },
+    "row": {
+      "edit": "Edit",
+      "more": "More actions",
+      "check": "Check file",
+      "ps": "Containers",
+      "logs": "Logs",
+      "import": "Reload from file",
+      "delete": "Delete"
+    },
+    "editor": {
+      "titleEdit": "Edit {{name}}",
+      "titleNew": "New project",
+      "dirty": "Unsaved changes",
+      "saved": "Saved",
+      "name": "Name",
+      "description": "Description",
+      "descriptionInvalid": "Use a single line of up to 512 bytes.",
+      "files": "Files",
+      "tabs": {
+        "body": "compose.yml",
+        "env": "Environment (.env)",
+        "override": "override"
+      },
+      "changed": "Changed",
+      "find": "Find",
+      "findHint": "Find and replace (Ctrl+F)",
+      "help": "Help",
+      "cursor": "Line {{line}}, column {{column}}",
+      "langYaml": "YAML",
+      "langEnv": "Environment",
+      "tabHint": "inserts 2 spaces",
+      "cancel": "Cancel",
+      "check": "Check",
+      "checkDirty": "Save first to check",
+      "save": "Save",
+      "saveUp": "Save and up",
+      "create": "Create",
+      "createUp": "Create and up",
+      "saving": "Saving…",
+      "loading": "Loading the compose file",
+      "loadFailed": "Couldn't load the compose file",
+      "retry": "Try again",
+      "rejected": "OMV didn't save the compose file",
+      "gotoLine": "Go to line {{line}}",
+      "nameTaken": "A project with this name already exists.",
+      "saveFailed": "Couldn't save. Try again in a moment.",
+      "editorLabel": "{{file}} contents",
+      "emptyBody": "Fill in the compose file to save it.",
+      "cm": {
+        "find": "Find",
+        "replaceField": "Replace",
+        "next": "next",
+        "previous": "previous",
+        "all": "all",
+        "matchCase": "match case",
+        "regexp": "regexp",
+        "byWord": "by word",
+        "replace": "replace",
+        "replaceAll": "replace all",
+        "close": "close",
+        "currentMatch": "current match",
+        "onLine": "on line",
+        "replacedMatches": "replaced $ matches",
+        "replacedOnLine": "replaced match on line $",
+        "gotoLine": "Go to line",
+        "go": "go",
+        "controlChar": "Control character",
+        "selectionDeleted": "Selection deleted"
+      }
+    },
+    "help": {
+      "title": "Values replaced on save",
+      "close": "Close help",
+      "dataPath": "Path of the data shared folder in the compose settings",
+      "name": "Project name",
+      "sf": "Path of the named shared folder",
+      "uid": "ID of the named user (UID)",
+      "gid": "ID of the named group (GID)",
+      "tz": "Time zone of the NAS",
+      "nfp": "A port, counting up from the number given, that no other compose file uses. It is saved as a number.",
+      "vars": "Values written like ${PUID} are read from this project's environment file and the global environment.",
+      "apply": "Saving leaves running containers as they are. Run Up to apply your changes."
+    },
+    "globalEnv": {
+      "enable": "Use the global environment",
+      "body": "When on, this content is saved as OMV's global.env and every compose project reads it.",
+      "editorLabel": "Global environment contents",
+      "applyHint": "Changes apply the next time a project is brought up",
+      "revert": "Revert",
+      "loadFailed": "Couldn't load the global environment",
+      "saveFailed": "Couldn't save the global environment. Try again in a moment."
+    },
+    "output": {
+      "check": {
+        "title": "Check {{name}}",
+        "ok": "The compose file has no problems.",
+        "failed": "docker compose config reported an error. See the output below."
+      },
+      "ps": {
+        "title": "{{name}} containers"
+      },
+      "logs": {
+        "title": "{{name}} logs",
+        "hint": "Last 500 lines per container, not updated live"
+      },
+      "truncated": "Output was long, so the beginning was cut",
+      "loading": "Getting the result",
+      "failed": "Couldn't get the result",
+      "exitCode": "The command exited with code {{code}}",
+      "empty": "No output.",
+      "close": "Close",
+      "copy": "Copy",
+      "refresh": "Reload",
+      "reveal": "Show hidden values",
+      "hide": "Hide values",
+      "masked": "Hidden value"
+    },
+    "newProject": {
+      "title": "New project",
+      "name": "Name",
+      "nameHint": "Use lowercase letters, digits, - and _ only. It becomes the folder name and can't be changed later.",
+      "nameTaken": "A project with this name already exists.",
+      "description": "Description (optional)",
+      "next": "Open editor"
     }
   }
 }

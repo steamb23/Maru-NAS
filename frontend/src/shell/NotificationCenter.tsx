@@ -1,12 +1,13 @@
 // 알림 센터: 화면 오른쪽에 위에서 작업표시줄 위까지 열리는 패널(시안 B). 서버 알림과 이 탭의 클라이언트 알림을
 // "오늘"·"이전"으로 묶어 최근 것부터 보인다. 열면 모두 읽음이 되고, 열기 전에 읽지 않았던 항목은 열려 있는 동안
 // 표시(점과 굵은 제목)를 남긴다. 바깥 누르기·Esc·알림 버튼으로 닫고, 바탕화면은 막지 않는다.
-import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Job, Notice, NoticeAction } from '../api/types.gen'
 import { formatUptime } from '../addons/common/format'
 import { stepProgress } from '../addons/container-manager/jobs'
-import { elapsedSeconds, jobHeading } from '../addons/packages/packages'
+import { elapsedSeconds } from '../addons/common/jobOutput'
+import { jobHeading } from '../addons/packages/packages'
 import { useLanguage } from '../i18n'
 import { IconImage } from '../icons/IconImage'
 import { type Item, ageText, buildCenter } from '../notifications/items'
@@ -38,9 +39,14 @@ export function NotificationCenter({ onAction }: { onAction: (action: NoticeActi
   const events = useNotificationStore((s) => s.events)
   const fresh = useNotificationStore((s) => s.fresh)
   const tasks = useNotificationStore((s) => s.tasks)
-  // 백그라운드 작업 구역은 시스템 업데이트 창이 닫혀 있을 때만 보인다(창이 열려 있으면 창이 진행을 보인다).
+  // 백그라운드 작업은 그 작업을 보이는 창이 닫혀 있을 때만 보인다(창이 열려 있으면 창이 진행을 보인다). apt 작업은
+  // 시스템 업데이트 창, compose 작업은 컨테이너 관리자 창이다.
   const packagesOpen = useWindowStore((s) => s.windows.some((w) => w.appId === 'packages'))
-  const shownTasks = packagesOpen ? [] : tasks
+  const composeOpen = useWindowStore((s) => s.windows.some((w) => w.appId === 'container-manager'))
+  const shownTasks = useMemo(
+    () => tasks.filter((j) => (j.kind === 'compose' ? !composeOpen : !packagesOpen)),
+    [tasks, composeOpen, packagesOpen],
+  )
   const ctx = useNoticeActionContext()
   const titleId = useId()
   const panelRef = useRef<HTMLElement>(null)

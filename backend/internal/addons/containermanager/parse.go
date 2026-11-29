@@ -60,6 +60,9 @@ func ParseFileList(raw json.RawMessage) (api.ComposeProjectsResponse, error) {
 		Projects:     make([]api.ComposeProject, 0, len(list.Data)),
 	}
 	for _, r := range list.Data {
+		if res.LinkHost == "" {
+			res.LinkHost = linkHost(r.Ports)
+		}
 		p := api.ComposeProject{
 			UUID:        r.UUID,
 			Name:        r.Name,
@@ -130,6 +133,22 @@ var (
 	// portPattern은 태그를 뺀 포트 줄이다(compose.inc의 getPort): [게시 포트->]대상 포트/프로토콜[ [주소]].
 	portPattern = regexp.MustCompile(`^(?:([0-9]+)->)?([0-9]+)/([a-z]+)(?: \[([^\]]*)\])?$`)
 )
+
+var (
+	// hrefPattern은 워크벤치 포트 링크의 호스트다(compose.inc의 getPort: http://<호스트>:<포트>).
+	hrefPattern = regexp.MustCompile(`<a href="http://([^"/]+):[0-9]+"`)
+	// hostPattern은 링크 호스트로 받는 값이다(호스트 이름·IPv4, 또는 대괄호로 감싼 IPv6).
+	hostPattern = regexp.MustCompile(`^(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?|\[[0-9A-Fa-f:.]{2,45}\])$`)
+)
+
+// linkHost는 ports 값의 첫 링크에서 호스트를 읽는다. 형식에 맞지 않으면 빈 문자열이다.
+func linkHost(ports string) string {
+	m := hrefPattern.FindStringSubmatch(ports)
+	if m == nil || !hostPattern.MatchString(m[1]) {
+		return ""
+	}
+	return m[1]
+}
 
 // ParsePorts는 getFileList의 ports 값을 읽는다. 같은 포트·프로토콜을 여러 주소(IPv4, IPv6)에 연 줄은 한 항목으로 묶고,
 // 읽을 수 없는 줄은 버린다. 순서는 처음 나온 순서다.
