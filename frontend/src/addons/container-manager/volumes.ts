@@ -251,6 +251,8 @@ export interface FormCheck {
 const NEW_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{1,127}$/
 const HOST_LABEL = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/
 const IPV6 = /^[0-9A-Fa-f:.]+$/
+// IPV4는 netip.ParseAddr가 읽는 IPv4 주소다(네 칸, 0~255, 앞자리 0 없음).
+const IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/
 const MOUNT_OPTION = /^([A-Za-z0-9_.-]+)(?:=[^\s,"'\\]+)?$/
 const RESERVED_OPTIONS = ['addr', 'username', 'user', 'password', 'pass']
 const SHARE_FORBIDDEN = /["/\\[\]:|<>+=;,*?]/
@@ -264,26 +266,35 @@ const MAX_SHARE = 80
 const MAX_CREDENTIAL = 256
 const MAX_OPTIONS = 1024
 
+// byteLength는 UTF-8 바이트 수다(백엔드는 길이를 바이트로 센다).
+const encoder = new TextEncoder()
+export function byteLength(s: string): number {
+  return encoder.encode(s).length
+}
+
 export function validNewVolumeName(name: string): boolean {
   return NEW_NAME.test(name)
 }
 
-// validServer는 IP 주소나 호스트 이름인지다. IPv6는 모양만 보고 백엔드가 읽어서 확인한다.
+// validServer는 IP 주소나 호스트 이름인지다. IPv6는 모양만 보고 백엔드가 읽어서 확인한다. 마지막 칸이 숫자뿐이면
+// IPv4 주소여야 한다(192.0.2.010, 999.1.1.1은 받지 않는다).
 export function validServer(s: string): boolean {
   if (s === '' || s.length > MAX_SERVER) return false
   if (s.includes(':')) return IPV6.test(s)
-  return s.split('.').every((label) => HOST_LABEL.test(label))
+  const labels = s.split('.')
+  if (/^\d+$/.test(labels[labels.length - 1])) return IPV4.test(s)
+  return labels.every((label) => HOST_LABEL.test(label))
 }
 
 // cleanOptions는 더 넘길 마운트 옵션을 다듬어 쉼표로 잇는다(빈 항목은 버린다). 잘못되면 그 이유다.
 export function cleanOptions(s: string): { value: string; error: FormError | null } {
-  if (s.length > MAX_OPTIONS) return { value: '', error: 'optionsInvalid' }
+  if (byteLength(s) > MAX_OPTIONS) return { value: '', error: 'optionsInvalid' }
   const out: string[] = []
   for (const raw of s.split(',')) {
     const opt = raw.trim()
     if (opt === '') continue
     const m = MOUNT_OPTION.exec(opt)
-    if (!m) return { value: '', error: 'optionsInvalid' }
+    if (!m || CONTROL.test(opt)) return { value: '', error: 'optionsInvalid' }
     if (RESERVED_OPTIONS.includes(m[1].toLowerCase())) return { value: '', error: 'optionsReserved' }
     out.push(opt)
   }
@@ -305,15 +316,15 @@ export function checkVolumeForm(f: VolumeForm, existing: readonly string[]): For
     if (f.kind === 'nfs') {
       const path = f.path.trim()
       if (path === '') ok = false
-      else if (!path.startsWith('/') || path.length > MAX_PATH || CONTROL.test(path)) errors.path = 'pathInvalid'
+      else if (!path.startsWith('/') || byteLength(path) > MAX_PATH || CONTROL.test(path)) errors.path = 'pathInvalid'
     } else {
       const share = f.share.trim()
       if (share === '') ok = false
-      else if (share.length > MAX_SHARE || SHARE_FORBIDDEN.test(share) || CONTROL.test(share)) errors.share = 'shareInvalid'
+      else if (byteLength(share) > MAX_SHARE || SHARE_FORBIDDEN.test(share) || CONTROL.test(share)) errors.share = 'shareInvalid'
       const user = f.username.trim()
-      if (user.length > MAX_CREDENTIAL || user.includes(',') || CONTROL.test(user)) errors.username = 'usernameInvalid'
+      if (byteLength(user) > MAX_CREDENTIAL || user.includes(',') || CONTROL.test(user)) errors.username = 'usernameInvalid'
       if (f.password.includes(',')) errors.password = 'passwordComma'
-      else if (f.password.length > MAX_CREDENTIAL || CONTROL.test(f.password)) errors.password = 'passwordInvalid'
+      else if (byteLength(f.password) > MAX_CREDENTIAL || CONTROL.test(f.password)) errors.password = 'passwordInvalid'
     }
     const opts = cleanOptions(f.options)
     if (opts.error) errors.options = opts.error

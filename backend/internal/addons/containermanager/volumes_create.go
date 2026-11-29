@@ -43,7 +43,8 @@ func ValidNewVolumeName(name string) bool { return newVolumeNamePattern.MatchStr
 // hostLabel은 호스트 이름의 한 칸이다.
 var hostLabel = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
 
-// mountOptionPattern은 더 넘길 마운트 옵션 하나다(이름 또는 이름=값). 값에는 공백·따옴표·역슬래시를 받지 않는다.
+// mountOptionPattern은 더 넘길 마운트 옵션 하나다(이름 또는 이름=값). 값에는 공백·따옴표·역슬래시를 받지 않는다(제어
+// 문자는 cleanMountOptions가 따로 거절한다. Go의 \s는 ASCII 공백뿐이다).
 var mountOptionPattern = regexp.MustCompile(`^([A-Za-z0-9_.-]+)(?:=[^\s,"'\\]+)?$`)
 
 // reservedMountOptions는 따로 받는 칸이 있어 옵션 칸에 쓰지 않는 이름이다(서버 주소, CIFS 계정).
@@ -59,6 +60,7 @@ type volumeCreate struct {
 }
 
 // cleanServer는 원격 공유 서버다. IP 주소는 읽어서 다시 쓴 값, 호스트 이름은 그대로다(영역 지정 IPv6는 받지 않는다).
+// 마지막 칸이 숫자뿐인 호스트 이름은 받지 않는다(192.0.2.010, 999.1.1.1처럼 IP 주소로 읽히지 않은 값).
 func cleanServer(s string) (string, bool) {
 	if addr, err := netip.ParseAddr(s); err == nil {
 		if addr.Zone() != "" {
@@ -69,10 +71,14 @@ func cleanServer(s string) (string, bool) {
 	if s == "" || len(s) > maxServer {
 		return "", false
 	}
-	for _, label := range strings.Split(s, ".") {
+	labels := strings.Split(s, ".")
+	for _, label := range labels {
 		if !hostLabel.MatchString(label) {
 			return "", false
 		}
+	}
+	if tld := labels[len(labels)-1]; strings.Trim(tld, "0123456789") == "" {
+		return "", false
 	}
 	return s, true
 }
@@ -97,7 +103,7 @@ func cleanMountOptions(s string) (string, bool) {
 			continue
 		}
 		m := mountOptionPattern.FindStringSubmatch(opt)
-		if m == nil || slices.Contains(reservedMountOptions, strings.ToLower(m[1])) {
+		if m == nil || strings.ContainsFunc(opt, unicode.IsControl) || slices.Contains(reservedMountOptions, strings.ToLower(m[1])) {
 			return "", false
 		}
 		out = append(out, opt)

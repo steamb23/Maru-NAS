@@ -86,16 +86,41 @@ func shellNames() []string {
 }
 
 func TestMaskPasswords(t *testing.T) {
+	// 글(JSON 원문, docker 출력): 값은 쉼표·따옴표·줄바꿈 앞에서 끝나고 JSON 이스케이프와 쉼표 두 개는 값이다.
 	cases := map[string]string{
-		"addr=192.0.2.20,username=u,password=fake-pass,vers=3.0": "addr=192.0.2.20,username=u,password=******,vers=3.0",
-		"o=addr=x,PASSWORD=a b c":                                "o=addr=x,PASSWORD=******",
-		"pass=xyz,bypass=keep":                                   "pass=******,bypass=keep",
-		`"o": "addr=x,password=ab\"c,vers=3.0"`:                  `"o": "addr=x,password=******,vers=3.0"`,
-		"no secret here":                                         "no secret here",
+		"addr=192.0.2.20,username=u,password=fake-pass,vers=3.0":                    "addr=192.0.2.20,username=u,password=******,vers=3.0",
+		"o=addr=x,PASSWORD=a b c":                                                   "o=addr=x,PASSWORD=******",
+		"pass=xyz,bypass=keep":                                                      "pass=******,bypass=keep",
+		`"o": "addr=x,password=ab\"c,vers=3.0"`:                                     `"o": "addr=x,password=******,vers=3.0"`,
+		`"o": "addr=x,password=ab\\c\"d,vers=3.0"`:                                  `"o": "addr=x,password=******,vers=3.0"`,
+		"password=ab,,cdSECRET,vers=3.0":                                            "password=******,vers=3.0",
+		"password=ab,,,vers=3.0":                                                    "password=******,vers=3.0",
+		"password2=next,vers=3.0":                                                   "password2=******,vers=3.0",
+		"first line password=x\nsecond":                                             "first line password=******\nsecond",
+		`{"password": "SECRET", "Pass":"a\"b", "sftp-pass": "x", "bypass": "keep"}`: `{"password": "******", "Pass":"******", "sftp-pass": "******", "bypass": "keep"}`,
+		"no secret here":                                                            "no secret here",
 	}
 	for in, want := range cases {
 		if got := maskPasswords(in); got != want {
 			t.Errorf("maskPasswords(%q) = %q, want %q", in, got, want)
+		}
+	}
+	// 디코드한 옵션 값: 따옴표·역슬래시·줄바꿈도 값의 글자이고 쉼표 하나에서만 끝난다. 이름이 비밀번호면 값 전체를 가린다.
+	options := []struct{ name, value, want string }{
+		{"o", `addr=192.0.2.30,username=u,password=ab"cdTAILSECRET`, "addr=192.0.2.30,username=u,password=******"},
+		{"o", `addr=x,password=ab\cd"e\,vers=3.0`, "addr=x,password=******,vers=3.0"},
+		{"o", "addr=x,password=ab\nTAIL,vers=3.0", "addr=x,password=******,vers=3.0"},
+		{"o", "addr=x,password=ab,,cdSECRET,vers=3.0", "addr=x,password=******,vers=3.0"},
+		{"o", "pass=xyz,bypass=keep", "pass=******,bypass=keep"},
+		{"password", "SECRET", passwordMask},
+		{"PASS", "SECRET", passwordMask},
+		{"sftp-pass", "SECRET", passwordMask},
+		{"bypass", "keep", "keep"},
+		{"device", "//192.0.2.20/media", "//192.0.2.20/media"},
+	}
+	for _, tc := range options {
+		if got := maskOption(tc.name, tc.value); got != tc.want {
+			t.Errorf("maskOption(%q, %q) = %q, want %q", tc.name, tc.value, got, tc.want)
 		}
 	}
 }
@@ -137,6 +162,29 @@ func TestParseVolumeInspect(t *testing.T) {
 			t.Errorf("detail leaks the password: %s", b)
 		}
 	}
+	// 워크벤치 등에서 만든 볼륨: 쉼표를 두 번 쓴 비밀번호, 이름이 password인 드라이버 옵션, 비밀번호가 든 라벨.
+	other := `[{"CreatedAt": "2026-11-20T00:00:00Z", "Driver": "example/sshfs", "Mountpoint": "/x", "Name": "remote", "Scope": "local",
+  "Labels": {"note": "user=u,password=LABELSECRET", "password": "KEYSECRET2"},
+  "Options": {"o": "addr=192.0.2.20,password=ab,,cdSECRET,vers=3.0", "password": "KEYSECRET", "sshcmd": "u@192.0.2.21:/srv"}}]`
+	d := ParseVolumeInspect(other, false)
+	wantOpts := []api.ComposeKeyValue{
+		{Name: "o", Value: "addr=192.0.2.20,password=******,vers=3.0"},
+		{Name: "password", Value: passwordMask},
+		{Name: "sshcmd", Value: "u@192.0.2.21:/srv"},
+	}
+	if !d.Parsed || !reflect.DeepEqual(d.Options, wantOpts) {
+		t.Errorf("other options = %+v", d.Options)
+	}
+	if !reflect.DeepEqual(d.Labels, []api.ComposeKeyValue{{Name: "note", Value: "user=u,password=******"}, {Name: "password", Value: passwordMask}}) {
+		t.Errorf("other labels = %+v", d.Labels)
+	}
+	b, _ := json.Marshal(d)
+	for _, secret := range []string{"cdSECRET", "KEYSECRET", "LABELSECRET"} {
+		if strings.Contains(string(b), secret) {
+			t.Errorf("detail leaks %s: %s", secret, b)
+		}
+	}
+
 	// 잘렸거나 읽지 못한 출력도 원문의 비밀번호는 가린다.
 	for _, tc := range []struct {
 		text string
@@ -204,6 +252,10 @@ func TestCheckVolumeInput(t *testing.T) {
 	if c, ok := checkVolumeInput("plain", api.ComposeVolumeInput{}); !ok || c.params()["advanced"] != false || c.params()["mounttype"] != "none" {
 		t.Errorf("plain = %+v %v", c, ok)
 	}
+	// 마지막 칸이 숫자가 아닌 호스트 이름은 받는다.
+	if c, ok := checkVolumeInput("host", api.ComposeVolumeInput{Remote: "nfs", Server: "nas01.example.com", Path: "/x"}); !ok || c.options != "addr=nas01.example.com" {
+		t.Errorf("host = %+v %v", c, ok)
+	}
 	// IPv6는 읽어서 다시 쓴 값이다.
 	if c, ok := checkVolumeInput("v6", api.ComposeVolumeInput{Remote: "nfs", Server: "2001:DB8::0:1", Path: "/x"}); !ok || c.options != "addr=2001:db8::1" {
 		t.Errorf("v6 = %+v %v", c, ok)
@@ -234,6 +286,14 @@ func TestCheckVolumeInput(t *testing.T) {
 		"long server":         {Remote: "nfs", Server: strings.Repeat("a.", 130) + "a", Path: "/x"},
 		"long options":        {Remote: "nfs", Server: "192.0.2.1", Path: "/x", Options: strings.Repeat("a", maxMountOption+1)},
 		"cifs share too long": {Remote: "cifs", Server: "192.0.2.1", Share: strings.Repeat("s", maxShare+1)},
+		"server leading zero": {Remote: "nfs", Server: "192.0.2.010", Path: "/x"},
+		"server big octet":    {Remote: "nfs", Server: "999.1.1.1", Path: "/x"},
+		"server three parts":  {Remote: "nfs", Server: "192.0.2", Path: "/x"},
+		"server numeric":      {Remote: "nfs", Server: "12345", Path: "/x"},
+		"option nul":          {Remote: "nfs", Server: "192.0.2.1", Path: "/x", Options: "a=b" + string(rune(0)) + "c"},
+		"option del":          {Remote: "nfs", Server: "192.0.2.1", Path: "/x", Options: "d=e" + string(rune(0x7f))},
+		"option c1":           {Remote: "nfs", Server: "192.0.2.1", Path: "/x", Options: "d=e" + string(rune(0x85)) + "f"},
+		"option vt":           {Remote: "nfs", Server: "192.0.2.1", Path: "/x", Options: "a=b" + string(rune(0x0b)) + "c"},
 	}
 	for name, in := range bad {
 		if _, ok := checkVolumeInput("vol", in); ok {
@@ -494,6 +554,29 @@ func TestVolumeInspect(t *testing.T) {
 	// 상세 정보는 목록을 바꾸지 않으므로 캐시를 비우지 않는다.
 	if len(e.calls("clearCacheFiles")) != 0 {
 		t.Error("inspect cleared the cache")
+	}
+}
+
+// maru로 만든 볼륨의 비밀번호에 따옴표·역슬래시가 있어도 상세 정보의 어느 보기에도 비밀번호 조각이 없다.
+func TestVolumeInspectQuotedPassword(t *testing.T) {
+	e := newVolumeEnv(t, "admin")
+	in := api.ComposeVolumeInput{Remote: "cifs", Server: "192.0.2.30", Share: "media", Username: "u", Password: `ab"c\dTAILSECRET`}
+	if err := e.run("volume-create", "quoted-cifs", in); err != nil {
+		t.Fatal(err)
+	}
+	out, err := e.query("volume-inspect", "quoted-cifs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := out.(api.ComposeVolumeDetail)
+	if !d.Parsed || !slices.Contains(d.Options, api.ComposeKeyValue{Name: "o", Value: "addr=192.0.2.30,username=u,password=" + passwordMask}) {
+		t.Errorf("options = %+v", d.Options)
+	}
+	b, _ := json.Marshal(d)
+	for _, s := range []string{string(b), d.Raw} {
+		if strings.Contains(s, "TAILSECRET") || strings.Contains(s, "dTAIL") {
+			t.Errorf("detail leaks the password: %s", s)
+		}
 	}
 }
 
