@@ -22,7 +22,9 @@ import (
 //     켜면 실패해도 예외 없이 출력만 돌려준다(종료 코드를 보지 않는 플러그인 흉내)
 //   - Compose.doNetworkConnect {command, name, container, ipaddress}: docker network connect·disconnect. setNetwork와
 //     같은 방식으로 실패를 알린다. 연결은 가짜 네트워크 상태에만 남고 getContainerList의 network 칸은 바꾸지 않는다
-//   - Compose.doDockerNetworkCmd {command, name}: rm·inspect를 흉내 낸 백그라운드 작업. 실패하면 작업이 실패한다
+//   - Compose.doDockerNetworkCmd {command, name}: rm·inspect를 흉내 낸 백그라운드 작업. 실패하면 작업이 실패하고,
+//     Exec.isRunning이 종료 코드가 없는 ExecException 문구("Failed to execute command '…': <출력>")로 예외를 던진다
+//     (compose.inc는 execBgProc 안에서 종료 코드 없이 던진다)
 //   - Compose.doPrune의 network prune: 실행 중인 컨테이너가 없는 네트워크(기본 네트워크 제외)를 지운다(docker처럼
 //     정지된 컨테이너만 연결된 네트워크도 지운다)
 //
@@ -224,6 +226,12 @@ func (s *Server) handleNetworks(sess *session, method string, params json.RawMes
 // networkExecFailed는 OMV ExecException의 문구다(Process::execute가 0이 아닌 종료 코드로 던진다).
 func networkExecFailed(cmdLine, output string) string {
 	return fmt.Sprintf("Failed to execute command 'export LC_ALL=C.UTF-8; %s 2>&1' with exit code '1': %s", cmdLine, output)
+}
+
+// networkBgExecFailed는 백그라운드 docker 명령(doDockerNetworkCmd)이 실패했을 때의 ExecException 문구다. compose.inc는
+// execBgProc 안에서 명령 줄과 출력만으로 던지므로 종료 코드가 없다.
+func networkBgExecFailed(cmdLine, output string) string {
+	return fmt.Sprintf("Failed to execute command 'export LC_ALL=C.UTF-8; export LANGUAGE=; %s 2>&1': %s", cmdLine, output)
 }
 
 // networkSyncResult는 동기 docker 명령(setNetwork, doNetworkConnect)의 결과다. 실패면 예외를 던지고, silent면 출력만 준다.
@@ -453,7 +461,7 @@ func (s *Server) networkCommand(params json.RawMessage) string {
 	json.Unmarshal(params, &p)
 	cmd := "docker network " + p.Command + " " + p.Name
 	fail := func(msg string) string {
-		return s.startBg(networkExecFailed(cmd, "Error response from daemon: "+msg), nil)
+		return s.startBg(networkBgExecFailed(cmd, "Error response from daemon: "+msg), nil)
 	}
 	n, ok := s.findNetwork(p.Name)
 	if !ok {

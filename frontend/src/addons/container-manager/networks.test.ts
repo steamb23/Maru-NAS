@@ -142,10 +142,18 @@ describe('모두 지우기', () => {
     net('old', { members: [member('db', 'exited')] }),
     net('live', { members: [member('web'), member('db', 'exited')] }),
     net('paused', { members: [member('p', 'paused')] }),
+    net('unknown', { members: [member('u', 'unknown')] }),
+    net('stale', { members: [member('s', 'exited', '10.91.1.5')] }),
   ]
   it('살아 있는 연결이 없는 네트워크가 대상', () => {
     expect(pruneTargets(list).map((n) => n.name)).toEqual(['lan', 'old'])
     expect(pruneWarnings(list).map((n) => n.name)).toEqual(['old'])
+  })
+  it('상태를 모르거나 IP가 있는 연결은 살아 있는 것으로 본다', () => {
+    // 컨테이너 목록을 받지 못하면 모든 연결이 unknown이다. 실행 중인 컨테이너가 연결된 네트워크를 대상에 넣지 않는다.
+    const unknown = [net('a', { members: [member('web', 'unknown', '10.91.1.2')] }), net('b', { members: [member('db', 'unknown')] })]
+    expect(pruneTargets(unknown)).toEqual([])
+    expect(pruneWarnings(unknown)).toEqual([])
   })
   it('지운 네트워크 이름 읽기', () => {
     expect(prunedNetworks('Deleted Networks:\nlan\nold\n')).toEqual(['lan', 'old'])

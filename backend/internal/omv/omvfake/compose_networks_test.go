@@ -76,6 +76,27 @@ func TestNetworkRPCShapes(t *testing.T) {
 		t.Error("made is missing")
 	}
 
+	// doDockerNetworkCmd는 백그라운드 작업이라 docker가 실패하면 Exec.isRunning이 종료 코드가 없는 ExecException 문구로 알린다.
+	r = call(t, s, sid, "Compose", "doDockerNetworkCmd", map[string]any{"command": "rm", "name": "cloud_default"})
+	var status string
+	if r.status != http.StatusOK || json.Unmarshal(r.result, &status) != nil || status == "" {
+		t.Fatalf("rm = %d %s", r.status, r.err)
+	}
+	for range 20 {
+		if r = call(t, s, sid, "Exec", "isRunning", map[string]any{"filename": status}); r.status != http.StatusOK {
+			break
+		}
+	}
+	const rmFailed = "Failed to execute command 'export LC_ALL=C.UTF-8; export LANGUAGE=; docker network rm cloud_default 2>&1': " +
+		"Error response from daemon: error while removing network: network cloud_default id "
+	if r.status != http.StatusInternalServerError || !strings.HasPrefix(r.err, rmFailed) || !strings.HasSuffix(r.err, " has active endpoints") ||
+		strings.Contains(r.err, "exit code") {
+		t.Errorf("rm in use = %d %q", r.status, r.err)
+	}
+	if _, ok := rows()["cloud_default"]; !ok {
+		t.Error("cloud_default was removed")
+	}
+
 	// 일반 사용자는 거절한다.
 	user := login(t, s, "user")
 	for _, m := range []string{"getNetworks", "setNetwork", "doNetworkConnect", "doDockerNetworkCmd", "enumerateNetworkList"} {

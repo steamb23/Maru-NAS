@@ -158,10 +158,16 @@ export function networkCounts(list: readonly Net[]): { count: number; unused: nu
   return { count: list.length, unused: list.filter(isUnused).length }
 }
 
+// mayBeLive는 docker 연결이 살아 있을 수 있는 컨테이너인지다. 상태를 모르면(컨테이너 목록을 받지 못함) 살아 있는 것으로
+// 보고, IP가 있으면(getNetworks는 실행 중인 컨테이너에만 IP를 붙인다) 상태가 정지여도 살아 있는 것으로 본다.
+function mayBeLive(m: Pick<ComposeNetworkMember, 'state' | 'ipAddress'>): boolean {
+  return isActiveMember(m) || m.state === 'unknown' || !!m.ipAddress
+}
+
 // pruneTargets는 docker network prune이 지울 것으로 보이는 네트워크다. docker는 살아 있는 연결이 없는 네트워크를 지우므로
 // 정지된 컨테이너만 연결된 네트워크도 들어간다.
 export function pruneTargets<T extends Net>(list: readonly T[]): T[] {
-  return list.filter((nw) => !nw.builtin && !nw.members.some(isActiveMember))
+  return list.filter((nw) => !nw.builtin && !nw.members.some(mayBeLive))
 }
 
 // pruneWarnings는 pruneTargets 가운데 정지된 컨테이너가 연결된 네트워크다(지우면 그 컨테이너가 다시 시작하지 못할 수 있다).
