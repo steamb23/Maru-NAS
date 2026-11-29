@@ -186,7 +186,7 @@ func (s *Server) handleContainers(sess *session, method string, params json.RawM
 			data = append(data, map[string]any{
 				"id": containerID(c.Name), "name": c.Name, "image": c.Image, "execurl": fakeExecURL(c.Name),
 				"ports": omvPorts(c.Ports), "mounts": "/srv/fake/" + c.Name + ":/config", "created": "2026-11-26 09:00:00 +0000 UTC",
-				"state": stateOf(c.Status), "status": c.Status, "running": "3 days ago", "command": `"/init"`, "network": c.Networks,
+				"state": stateOf(c.Status), "status": c.Status, "running": "3 days ago", "command": `"/init"`, "network": s.containerNetworks(c),
 			})
 		}
 		return map[string]any{"total": len(data), "data": data}, nil, true

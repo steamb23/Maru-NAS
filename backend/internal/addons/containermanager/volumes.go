@@ -21,8 +21,11 @@ import (
 //     (volumes_create.go)
 //   - volume-remove·volume-inspect: Compose.doDockerVolumeCmd(백그라운드). command·name을 이스케이프하지 않고 셸 명령에
 //     넣으므로 command는 고정값이고, 이름은 형식을 검사한 뒤 그 자리에서 새로 받은 목록에서 찾아 목록의 값을 보낸다
-//   - volume-prune: Compose.doPrune{command: "volume prune"}(백그라운드, OMV가 --force를 붙인다). Docker 23 이상은 쓰는
-//     컨테이너가 없는 이름 없는 볼륨만 지운다
+//   - volume-prune: Compose.doPrune{command: "volume prune"}(백그라운드, OMV가 --force를 붙인다). 대상은
+//     pruneUnusedTarget뿐이다. Docker 23 이상은 쓰는 컨테이너가 없는 이름 없는 볼륨만 지운다
+//
+// docker가 삭제·정리를 하지 않았으면 dockerRejected(422 compose_rejected, Detail에 docker 출력)로 알린다. 상세 정보는 출력에
+// 비밀번호가 있을 수 있어 OMV 문구를 감싸지 않는다.
 //
 // 새로 고침은 컨테이너 보기의 refresh(Compose.clearCacheFiles와 모든 목록 캐시 비우기)를 함께 쓴다.
 
@@ -137,8 +140,8 @@ func afterVolumeChange(ctx context.Context, rpc addons.RPCCaller, env sectionEnv
 //
 // Compose.doDockerVolumeCmd는 파라미터를 검사하지 않고 "docker volume command name"을 이스케이프 없이 셸에서 실행한다.
 // 그래서 command는 고정값이고, 이름은 형식을 검사한 뒤 지금 목록에서 찾은 행의 이름을 보낸다. 쓰는 컨테이너가 있으면
-// (정지된 컨테이너 포함) docker가 거절해 조작이 실패한다. 서버 백그라운드 작업(compose 명령, 시스템 업데이트)이 도는
-// 동안에는 거절한다.
+// (정지된 컨테이너 포함) docker가 거절하며, 그때는 compose_rejected(Detail에 docker 출력)다. 서버 백그라운드 작업
+// (compose 명령, 시스템 업데이트)이 도는 동안에는 거절한다.
 func removeVolume(env sectionEnv) func(context.Context, addons.ActionRequest) error {
 	return func(ctx context.Context, req addons.ActionRequest) error {
 		if req.Jobs != nil && req.Jobs.Busy() {
@@ -154,8 +157,21 @@ func removeVolume(env sectionEnv) func(context.Context, addons.ActionRequest) er
 		if err := addons.CallInto(ctx, req.RPC, "Compose", "doDockerVolumeCmd", params, &filename); err != nil {
 			return err
 		}
-		return addons.WaitBg(ctx, req.RPC, filename, env.Poll)
+		if err := addons.WaitBg(ctx, req.RPC, filename, env.Poll); err != nil {
+			return volumeRejected(err)
+		}
+		return nil
 	}
+}
+
+// volumeRejected는 docker가 하지 않은 삭제·정리를 화면이 docker 출력을 보일 수 있는 오류(compose_rejected)로 바꾼다.
+// 명령 줄(rm은 볼륨 이름, prune은 고정값)은 dockerOutput이 뗀다. OMV가 거절한 것이 아니면(세션 만료, 시간 초과) 오류
+// 그대로다.
+func volumeRejected(err error) error {
+	if !omvRefused(err) {
+		return err
+	}
+	return dockerRejected("docker did not run the volume command", dockerOutput(omvMessage(err)))
 }
 
 // inspectVolume은 볼륨 하나의 상세 정보다(docker volume inspect). 드라이버 옵션에 CIFS 비밀번호가 들어 있을 수 있으므로
@@ -185,10 +201,10 @@ func inspectVolume(poll time.Duration) queryFunc {
 
 // pruneVolumes는 쓰는 컨테이너가 없는 볼륨을 지운다(Compose.doPrune의 volume prune, docker volume prune --force).
 // Docker 23 이상은 이름 없는 볼륨만 지운다. command는 OMV가 스키마(rpc.compose.doprune)의 정해진 값으로만 받는다.
-// 서버 백그라운드 작업이 도는 동안에는 거절한다.
+// 대상은 pruneUnusedTarget뿐이다. 서버 백그라운드 작업이 도는 동안에는 거절한다.
 func pruneVolumes(env sectionEnv) queryFunc {
 	return func(ctx context.Context, req addons.ActionRequest) (any, error) {
-		if req.Target != "" {
+		if req.Target != pruneUnusedTarget {
 			return nil, addons.ErrInvalidTarget
 		}
 		if req.Jobs != nil && req.Jobs.Busy() {
@@ -201,10 +217,7 @@ func pruneVolumes(env sectionEnv) queryFunc {
 		}
 		text, cut, err := addons.ReadBg(ctx, req.RPC, filename, env.Poll, outputLimit)
 		if err != nil {
-			if omvRefused(err) {
-				return nil, fmt.Errorf("%w: %w", addons.ErrActionFailed, err)
-			}
-			return nil, err
+			return nil, volumeRejected(err)
 		}
 		return plainOutput(text, cut), nil
 	}

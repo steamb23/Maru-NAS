@@ -311,7 +311,11 @@ export function NetworksPage(p: SectionPageProps) {
             : t('containerManager.networks.pruneDone.none'),
       }
     } catch (err) {
-      result = { title: t('containerManager.networks.pruneFailed'), message: t(networkErrorKey(err)) }
+      const detail = rejectedDetail(err)
+      result = {
+        title: t('containerManager.networks.pruneFailed'),
+        message: detail ? <pre className="cmgr-reject selectable">{detail.trimEnd()}</pre> : t(networkErrorKey(err)),
+      }
     }
     setRunning(false)
     // 결과 대화상자를 닫기 전에 목록이 바뀌어 있게 먼저 다시 받는다(실패해도 일부를 지웠을 수 있다).
@@ -470,7 +474,10 @@ export function NetworksPage(p: SectionPageProps) {
     />
   )
 
+  // 연결 대화상자의 네트워크가 목록에서 사라지면 대화상자를 닫고 잊는다(같은 이름이 다시 생겨도 저절로 열리지 않게).
+  // 목록을 받기 전(data가 없을 때)에는 그대로 둔다.
   const connectNetwork = connectTo ? (networks.find((n) => n.name === connectTo) ?? null) : null
+  if (connectTo !== null && data && connectNetwork === null) setConnectTo(null)
 
   let body: ReactNode
   if (!data) {

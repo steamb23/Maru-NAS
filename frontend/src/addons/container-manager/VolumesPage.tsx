@@ -12,9 +12,8 @@ import { useContextMenuStore } from '../../shell/contextMenuStore'
 import { useDialogs } from '../../shell/dialogPresets'
 import { openWorkbenchRoute } from '../../shell/launchApp'
 import { useContextMenuTrigger } from '../../shell/useContextMenuTrigger'
-import { actionErrorKey } from '../common/actionErrors'
 import { formatBytes } from '../common/format'
-import { refreshCaches } from './api'
+import { refreshCaches, rejectedDetail } from './api'
 import { WORKBENCH_SETTINGS_ROUTE } from './projects'
 import type { SectionPageProps } from './section'
 import { HeaderCheck, RunningBar, SortHeader } from './tableParts'
@@ -36,6 +35,7 @@ import {
   sizePercent,
   sizeTotals,
   sortVolumes,
+  volumeErrorKey,
   volumeProject,
   volumePruneResult,
   volumeSummary,
@@ -76,6 +76,8 @@ export function VolumesPage(p: SectionPageProps) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const [createOpen, setCreateOpen] = useState(false)
   const [inspectName, setInspectName] = useState<string | null>(null)
+  // pruning은 이름 없는 볼륨 모두 지우기를 보내고 결과를 기다리는 중인지다(몇 분 걸릴 수 있다).
+  const [pruning, setPruning] = useState(false)
 
   const collator = useMemo(() => new Intl.Collator(lang, { sensitivity: 'base', numeric: true }), [lang])
   const projectOf = useCallback((v: ComposeVolume) => volumeProject(v.name, p.projects), [p.projects])
@@ -116,9 +118,9 @@ export function VolumesPage(p: SectionPageProps) {
     }
   }, [onInfo, summary, disconnected, t, lang])
 
-  // 서버 작업이 도는 동안, 연결이 끊긴 동안, 삭제를 보내는 동안에는 상태를 바꾸는 조작을 막는다.
+  // 서버 작업이 도는 동안, 연결이 끊긴 동안, 삭제·모두 지우기를 보내는 동안에는 상태를 바꾸는 조작을 막는다.
   const jobBusy = p.current !== null || p.other !== null
-  const opsOff = jobBusy || disconnected || ops.running
+  const opsOff = jobBusy || disconnected || ops.running || pruning
 
   // rowBusy는 그 행의 삭제가 진행 중이거나 목록이 결과를 보이기를 기다리는 중인지다.
   const rowBusy = (name: string) => {
@@ -222,7 +224,8 @@ export function VolumesPage(p: SectionPageProps) {
       danger: true,
     })
     if (!confirmed) return
-    let result: { title: string; message: string }
+    setPruning(true)
+    let result: { title: string; message: ReactNode }
     try {
       const res = volumePruneResult((await pruneVolumes()).output)
       result = {
@@ -234,7 +237,13 @@ export function VolumesPage(p: SectionPageProps) {
       }
     } catch (err) {
       const code = err instanceof ApiError && err.code ? err.code : 'unknown'
-      result = { title: t('containerManager.volumes.pruneFailed'), message: t(actionErrorKey(code)) }
+      const detail = rejectedDetail(err)
+      result = {
+        title: t('containerManager.volumes.pruneFailed'),
+        message: detail ? <pre className="cmgr-reject selectable">{detail.trimEnd()}</pre> : t(volumeErrorKey(code)),
+      }
+    } finally {
+      setPruning(false)
     }
     // 결과 대화상자를 닫기 전에 목록이 바뀌어 있게 먼저 다시 받는다(실패해도 일부를 지웠을 수 있다).
     refreshList()
@@ -351,6 +360,7 @@ export function VolumesPage(p: SectionPageProps) {
   const row = (v: ComposeVolume) => {
     const st = ops.state.targets[v.name]
     const busy = st?.kind === 'running' || st?.kind === 'settling'
+    const detail = st?.kind === 'error' ? ops.details[v.name] : undefined
     const project = projectOf(v)
     const users = v.containers.slice(0, MAX_CONTAINERS)
     const moreUsers = v.containers.length - users.length
@@ -365,20 +375,23 @@ export function VolumesPage(p: SectionPageProps) {
         onToggle={() => toggle(v.name)}
         error={
           st?.kind === 'error' && (
-            <div className="row-error" role="alert">
-              <span>
-                <strong>{t('actions.failedPrefix', { action: t('containerManager.volumes.command.remove') })}</strong>{' '}
-                {t(actionErrorKey(st.code))}
-              </span>
-              <button
-                type="button"
-                className="row-action-button"
-                title={t('actions.dismiss')}
-                aria-label={t('actions.dismiss')}
-                onClick={() => ops.dismiss(v.name)}
-              >
-                <IconImage name="window-close-symbolic" size={12} />
-              </button>
+            <div role="alert">
+              <div className="row-error">
+                <span>
+                  <strong>{t('actions.failedPrefix', { action: t('containerManager.volumes.command.remove') })}</strong>{' '}
+                  {t(volumeErrorKey(st.code))}
+                </span>
+                <button
+                  type="button"
+                  className="row-action-button"
+                  title={t('actions.dismiss')}
+                  aria-label={t('actions.dismiss')}
+                  onClick={() => ops.dismiss(v.name)}
+                >
+                  <IconImage name="window-close-symbolic" size={12} />
+                </button>
+              </div>
+              {detail && <pre className="cmgr-reject selectable">{detail.trimEnd()}</pre>}
             </div>
           )
         }
@@ -566,8 +579,15 @@ export function VolumesPage(p: SectionPageProps) {
         >
           <IconImage name="view-more-symbolic" size={16} />
         </button>
-        {selected.length > 0 && (
-          <span className="cmgr-selcount">{t('containerManager.projects.selected', { count: selected.length })}</span>
+        {pruning ? (
+          <span className="cmgr-selcount" role="status">
+            <span className="cmgr-spinner small" aria-hidden="true" />
+            {t('containerManager.volumes.pruning')}
+          </span>
+        ) : (
+          selected.length > 0 && (
+            <span className="cmgr-selcount">{t('containerManager.projects.selected', { count: selected.length })}</span>
+          )
         )}
         <span className="cmgr-spacer" />
         <button

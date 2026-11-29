@@ -14,7 +14,7 @@ import type {
   ComposeNetworksResponse,
   ComposeOutput,
 } from '../../api/types.gen'
-import { ADDON_ID, isOutput, retryBusy } from './api'
+import { ADDON_ID, PRUNE_UNUSED_TARGET, isOutput, retryBusy } from './api'
 
 const STATES = ['running', 'paused', 'restarting', 'exited', 'created', 'dead', 'removing', 'unknown'] as const
 
@@ -127,7 +127,7 @@ export function disconnectNetwork(network: string, container: string): Promise<v
 
 // pruneNetworks는 사용하지 않는 네트워크를 모두 지운다(docker network prune).
 export function pruneNetworks(): Promise<ComposeOutput> {
-  return runAddonQuery(ADDON_ID, 'network-prune', '', isOutput)
+  return runAddonQuery(ADDON_ID, 'network-prune', PRUNE_UNUSED_TARGET, isOutput)
 }
 
 // inspectNetwork는 네트워크 하나의 상세 정보(docker network inspect)다.

@@ -27,6 +27,7 @@ import {
   validServer,
   volumeGroup,
   volumeInput,
+  volumeErrorKey,
   volumeProject,
   volumePruneResult,
   volumeSummary,
@@ -156,6 +157,12 @@ describe('이름 없는 볼륨 모두 지우기', () => {
     expect(volumePruneResult(out)).toEqual({ count: 2, reclaimed: '1.8GB' })
     expect(volumePruneResult('Total reclaimed space: 0B\n')).toEqual({ count: 0, reclaimed: '0B' })
     expect(volumePruneResult('')).toEqual({ count: 0, reclaimed: null })
+  })
+
+  it('docker가 거절한 삭제·정리는 따로 알린다', () => {
+    expect(volumeErrorKey('compose_rejected')).toBe('containerManager.volumes.rejected')
+    expect(volumeErrorKey('job_busy')).toBe('actions.error.job_busy')
+    expect(volumeErrorKey('unknown')).toBe('actions.error.unknown')
   })
 })
 

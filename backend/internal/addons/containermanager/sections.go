@@ -48,6 +48,11 @@ type sectionImpl struct {
 // sections는 구역 표다. 순서는 manifest 목록의 순서다.
 var sections = []section{imagesSection, networksSection, volumesSection}
 
+// pruneUnusedTarget은 network-prune·volume-prune이 받는 단 하나의 대상이다. 서버의 조작 잠금 키는 애드온 id와 대상이므로,
+// 빈 대상을 쓰는 조작(compose 명령, 새 프로젝트, 전역 환경 변수 저장, 새로 고침 등)이 몇 분 걸리는 정리와 잠금을 함께
+// 쓰지 않게 따로 둔다(image-prune의 dangling·all과 같다). 두 정리는 같은 키라 동시에 부르면 뒤쪽이 409다.
+const pruneUnusedTarget = "unused"
+
 // withSectionMethods는 base 뒤에 모든 구역의 RPC 메서드를 이어 붙인다(manifest). 여러 구역이 같은 메서드(Compose.doPrune 등)를
 // 선언하거나 base에 이미 있는 메서드를 선언해도 한 번만 넣는다.
 func withSectionMethods(base []string, pick func(section) []string) []string {

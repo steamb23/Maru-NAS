@@ -13,6 +13,7 @@ import {
 } from '../common/actionState'
 import { createSharedPoll } from '../common/sharedPoll'
 import { type PolledData, usePolledData } from '../common/usePolledData'
+import { rejectedDetail } from './api'
 import { fetchVolumes, removeVolume } from './volumesApi'
 
 // 목록은 OMV가 부를 때마다 docker volume ls와 모든 컨테이너의 docker inspect를 실행해 만든다(크기만 OMV가 캐시한다).
@@ -32,6 +33,8 @@ export function useVolumeList(active: boolean): PolledData<ComposeVolumesRespons
 
 export interface VolumeOps {
   state: ActionState
+  // details는 볼륨 이름 → 마지막 삭제를 docker가 거절했을 때의 docker 출력이다. 다시 지우거나 실패 표시를 닫으면 지운다.
+  details: Readonly<Record<string, string>>
   // running은 보낸 요청을 기다리는 중인지다(여럿을 고르면 하나씩 차례로 보낸다).
   running: boolean
   // remove는 고른 볼륨을 차례로 지운다. 모두 끝나면 onDone을 한 번 부른다.
@@ -63,10 +66,21 @@ export function useVolumeOps(onDone: () => void): VolumeOps {
   }, [])
   const [running, setRunning] = useState(false)
   const runningRef = useRef(false)
+  const [details, setDetails] = useState<Readonly<Record<string, string>>>({})
 
   const update = useCallback((fn: (s: ActionState) => ActionState) => {
     stateRef.current = fn(stateRef.current)
     setState(stateRef.current)
+  }, [])
+  // setDetail은 name의 docker 출력을 바꾼다. detail이 없으면 지운다.
+  const setDetail = useCallback((name: string, detail: string | undefined) => {
+    setDetails((d) => {
+      if (detail === undefined && !(name in d)) return d
+      const next = { ...d }
+      if (detail === undefined) delete next[name]
+      else next[name] = detail
+      return next
+    })
   }, [])
 
   const remove = useCallback(
@@ -79,11 +93,13 @@ export function useVolumeOps(onDone: () => void): VolumeOps {
           for (const name of names) {
             if (!mounted.current) return
             update((s) => start(s, name, 'volume-remove'))
+            setDetail(name, undefined)
             try {
               await removeVolume(name)
               update((s) => finish(s, name, null, Date.now()))
             } catch (err) {
               update((s) => finish(s, name, errorCode(err), Date.now()))
+              setDetail(name, rejectedDetail(err))
             }
           }
         } finally {
@@ -95,14 +111,21 @@ export function useVolumeOps(onDone: () => void): VolumeOps {
         }
       })()
     },
-    [update],
+    [update, setDetail],
   )
 
   return {
     state,
+    details,
     running,
     remove,
-    dismiss: useCallback((name: string) => update((s) => dismiss(s, name)), [update]),
+    dismiss: useCallback(
+      (name: string) => {
+        update((s) => dismiss(s, name))
+        setDetail(name, undefined)
+      },
+      [update, setDetail],
+    ),
     settle: useCallback(
       (list: readonly ComposeVolume[]) =>
         update((s) => settle(s, Date.now(), (target) => !list.some((v) => v.name === target))),

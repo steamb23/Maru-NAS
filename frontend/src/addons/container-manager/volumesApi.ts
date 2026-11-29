@@ -9,7 +9,7 @@ import type {
   ComposeVolumeInput,
   ComposeVolumesResponse,
 } from '../../api/types.gen'
-import { ADDON_ID, isOutput, retryBusy } from './api'
+import { ADDON_ID, PRUNE_UNUSED_TARGET, isOutput, retryBusy } from './api'
 
 function isVolume(v: unknown): v is ComposeVolume {
   return (
@@ -55,14 +55,16 @@ export function createVolume(name: string, input: ComposeVolumeInput): Promise<v
   return runAddonAction(ADDON_ID, 'volume-create', name, { input: { ...input } })
 }
 
-// removeVolume은 볼륨 하나를 지우고(docker volume rm) 끝날 때까지 기다린다.
+// removeVolume은 볼륨 하나를 지우고(docker volume rm) 끝날 때까지 기다린다. docker가 거절하면 compose_rejected(detail에
+// 출력)다.
 export function removeVolume(name: string): Promise<void> {
   return runAddonAction(ADDON_ID, 'volume-remove', name)
 }
 
-// pruneVolumes는 쓰는 컨테이너가 없는 이름 없는 볼륨을 모두 지운다(docker volume prune).
+// pruneVolumes는 쓰는 컨테이너가 없는 이름 없는 볼륨을 모두 지운다(docker volume prune). docker가 거절하면
+// compose_rejected(detail에 출력)다.
 export function pruneVolumes(): Promise<ComposeOutput> {
-  return runAddonQuery(ADDON_ID, 'volume-prune', '', isOutput)
+  return runAddonQuery(ADDON_ID, 'volume-prune', PRUNE_UNUSED_TARGET, isOutput)
 }
 
 // inspectVolume은 볼륨 하나의 상세 정보다(docker volume inspect, 비밀번호는 서버가 가림).

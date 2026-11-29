@@ -19,7 +19,8 @@ import (
 // 네트워크 보기(시안 N1 표, N2 행 펼치기, N3 대화상자). 목록은 Compose.getNetworks(docker network ls와 inspect)에
 // Compose.getContainerList의 컨테이너 상태를 이름으로 붙여 만든다. 조작은 새 네트워크(setNetwork), 삭제·상세 정보
 // (doDockerNetworkCmd rm·inspect), 컨테이너 연결·끊기(doNetworkConnect), 사용하지 않는 네트워크 모두 지우기
-// (doPrune network prune)다. 모두 관리자 전용이다.
+// (doPrune network prune, 대상은 pruneUnusedTarget뿐)다. 모두 관리자 전용이다. docker가 만들기·삭제·연결·끊기·정리를
+// 하지 않았으면 dockerRejected(422 compose_rejected, Detail에 docker 출력)로 알린다.
 //
 // doDockerNetworkCmd·doNetworkConnect는 command·name·container·ipaddress를 이스케이프하지 않고 셸 명령에 넣는다. 그래서
 // 명령은 고정값이고, 이름은 형식을 검사한 뒤 그 자리에서 OMV에 새로 물은 목록에서 찾아 목록의 값을 보내며, IP 주소는
@@ -186,6 +187,11 @@ func networkHasMember(nw api.ComposeNetwork, name string) bool {
 	return slices.ContainsFunc(nw.Members, func(m api.ComposeNetworkMember) bool { return m.Name == name })
 }
 
+// networkUsedBy는 컨테이너 목록에 network 칸에 name을 둔 컨테이너(정지된 컨테이너 포함)가 있는지다.
+func networkUsedBy(containers []api.ComposeContainerInfo, name string) bool {
+	return slices.ContainsFunc(containers, func(c api.ComposeContainerInfo) bool { return slices.Contains(c.Networks, name) })
+}
+
 // networkRejected는 docker가 네트워크 조작을 하지 않았다는 오류다. 출력(docker 문구)은 Detail에만 담는다
 // (ActionError.Error()와 서버 로그에는 들어가지 않는다).
 func networkRejected(detail string) error {
@@ -205,8 +211,8 @@ func networkSyncOutput(raw json.RawMessage) string {
 	return ""
 }
 
-// rejectedByOMV는 OMV가 동기 docker 명령을 실패로 알린 예외를 화면이 보일 수 있는 오류로 바꾼다. 세션 만료·연결 실패는
-// 그대로 둔다.
+// rejectedByOMV는 OMV가 docker 명령(동기 실행, 정리의 출력 읽기)을 실패로 알린 예외를 화면이 보일 수 있는 오류로 바꾼다.
+// 세션 만료·연결 실패는 그대로 둔다.
 func networkRejectedByOMV(err error) error {
 	if !omvRefused(err) {
 		return err
@@ -262,7 +268,8 @@ func (n networkSection) remove(ctx context.Context, req addons.ActionRequest) er
 	}
 	// 정지된 컨테이너의 연결은 컨테이너 목록 캐시 파일에서 오므로 그 파일을 먼저 새로 쓰게 한다. 받지 못하면 연결 확인을
 	// 믿을 수 없으므로 지우지 않는다.
-	if _, err := readNetworkContainers(ctx, req.RPC); err != nil {
+	containers, err := readNetworkContainers(ctx, req.RPC)
+	if err != nil {
 		return err
 	}
 	nw, err := lookupNetwork(ctx, req.RPC, req.Target)
@@ -272,7 +279,9 @@ func (n networkSection) remove(ctx context.Context, req addons.ActionRequest) er
 	if nw.Builtin {
 		return addons.ErrInvalidTarget
 	}
-	if len(nw.Members) > 0 {
+	// getNetworks의 containers 키가 없는 판(changelog로 보아 8.1.11 전)은 연결된 컨테이너가 늘 비어 보이므로, 컨테이너
+	// 목록의 network 칸(같은 docker container ls의 Networks)으로도 확인한다.
+	if len(nw.Members) > 0 || networkUsedBy(containers, nw.Name) {
 		return &addons.ActionError{Status: http.StatusConflict, Code: api.ErrComposeRejected, Message: "containers are connected to the network"}
 	}
 	defer n.invalidate(ctx, req.RPC)
@@ -387,9 +396,9 @@ func networkInSubnets(subnets []string, ip netip.Addr) bool {
 }
 
 // prune은 사용하지 않는 네트워크를 모두 지운다(Compose.doPrune의 network prune, docker network prune --force). 기본
-// 네트워크는 docker가 남긴다. 작업 중에는 거절한다.
+// 네트워크는 docker가 남긴다. 대상은 pruneUnusedTarget뿐이다. 작업 중에는 거절한다.
 func (n networkSection) prune(ctx context.Context, req addons.ActionRequest) (any, error) {
-	if req.Target != "" {
+	if req.Target != pruneUnusedTarget {
 		return nil, addons.ErrInvalidTarget
 	}
 	if req.Jobs != nil && req.Jobs.Busy() {
@@ -402,10 +411,7 @@ func (n networkSection) prune(ctx context.Context, req addons.ActionRequest) (an
 	}
 	text, cut, err := addons.ReadBg(ctx, req.RPC, filename, n.env.Poll, outputLimit)
 	if err != nil {
-		if omvRefused(err) {
-			return nil, fmt.Errorf("%w: %w", addons.ErrActionFailed, err)
-		}
-		return nil, err
+		return nil, networkRejectedByOMV(err)
 	}
 	return plainOutput(text, cut), nil
 }

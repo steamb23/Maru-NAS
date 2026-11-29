@@ -59,8 +59,9 @@ func TestContainerList(t *testing.T) {
 	if len(media.Ports) != 1 || !slices.Equal(media.Ports[0].Addresses, []string{"0.0.0.0", "::"}) {
 		t.Errorf("media ports = %+v", media.Ports)
 	}
+	// web은 bridge에 더해 가짜 OMV가 처음부터 lan에 연결해 둔 컨테이너다(network 칸은 docker처럼 연결을 따른다).
 	web, ok := containerByName(res, "web")
-	if !ok || web.Project != "" || web.Health != "healthy" || !slices.Equal(web.Networks, []string{"bridge"}) {
+	if !ok || web.Project != "" || web.Health != "healthy" || !slices.Equal(web.Networks, []string{"bridge", "lan"}) {
 		t.Errorf("web = %+v", web)
 	}
 	if cache, _ := containerByName(res, "cache"); cache.State != "paused" {

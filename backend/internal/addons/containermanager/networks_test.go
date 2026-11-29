@@ -288,6 +288,8 @@ type networkTestCaller struct {
 	sid string
 	// before가 있으면 호출마다 보내기 전에 부른다(조작 도중 상태가 바뀌는 경우를 흉내 낸다).
 	before func(service, method string)
+	// after가 있으면 성공한 응답을 그 반환값으로 바꾼다(다른 판의 플러그인이나 실패를 흉내 낸다).
+	after func(service, method string, res json.RawMessage) json.RawMessage
 }
 
 func (c networkTestCaller) Call(ctx context.Context, service, method string, params any) (json.RawMessage, error) {
@@ -295,6 +297,9 @@ func (c networkTestCaller) Call(ctx context.Context, service, method string, par
 		c.before(service, method)
 	}
 	res, err := c.c.Call(ctx, omv.Request{SessionID: c.sid, Service: service, Method: method, Params: params, NoTouch: true})
+	if err == nil && c.after != nil {
+		return c.after(service, method, res.Result), nil
+	}
 	return res.Result, err
 }
 
@@ -593,6 +598,65 @@ func TestNetworkRemoveRejectedByDocker(t *testing.T) {
 	}
 }
 
+// withoutNetworkMembers는 Compose.getNetworks 행에서 containers 키를 뺀다(그 키가 없는 판의 플러그인).
+func withoutNetworkMembers(t *testing.T) func(service, method string, res json.RawMessage) json.RawMessage {
+	return func(service, method string, res json.RawMessage) json.RawMessage {
+		if service != "Compose" || method != "getNetworks" {
+			return res
+		}
+		var list struct {
+			Total int              `json:"total"`
+			Data  []map[string]any `json:"data"`
+		}
+		if err := json.Unmarshal(res, &list); err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range list.Data {
+			delete(row, "containers")
+		}
+		b, err := json.Marshal(list)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+}
+
+// getNetworks가 연결된 컨테이너를 주지 않아도 컨테이너 목록의 network 칸으로 연결을 보고 지우지 않는다.
+func TestNetworkRemoveWithoutMemberKey(t *testing.T) {
+	e := newNetworkTestEnv(t)
+	e.rpc.after = withoutNetworkMembers(t)
+	if n, _ := e.network("dns_default"); len(n.Members) != 0 {
+		t.Fatalf("dns_default still has members: %+v", n)
+	}
+	// dns_default에는 정지된 컨테이너(dns-dns-1)만, cloud_default에는 실행 중인 컨테이너가 연결돼 있다.
+	for _, name := range []string{"dns_default", "cloud_default"} {
+		err := e.run("network-remove", name, nil, false)
+		var ae *addons.ActionError
+		if !errors.As(err, &ae) || ae.Status != http.StatusConflict || ae.Code != api.ErrComposeRejected || ae.Detail != "" {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if n := len(e.calls("doDockerNetworkCmd")); n != 0 {
+		t.Errorf("doDockerNetworkCmd called %d times", n)
+	}
+	// 끊은 연결은 컨테이너 목록에서도 빠지므로 그 뒤에는 지운다. 끊기는 지금 연결돼 있는지를 getNetworks로 보므로
+	// containers 키가 있는 응답으로 한다.
+	e.rpc.after = nil
+	if err := e.run("network-disconnect", "dns_default", api.ComposeNetworkConnectInput{Container: "dns-dns-1"}, false); err != nil {
+		t.Fatal(err)
+	}
+	e.rpc.after = withoutNetworkMembers(t)
+	for _, name := range []string{"dns_default", "media_net"} {
+		if err := e.run("network-remove", name, nil, false); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		if _, ok := e.network(name); ok {
+			t.Errorf("%s survived", name)
+		}
+	}
+}
+
 func TestNetworkConnect(t *testing.T) {
 	e := newNetworkTestEnv(t)
 	connect := func(network, container, ip string) error {
@@ -691,13 +755,19 @@ func TestNetworkInspectAndPrune(t *testing.T) {
 		t.Errorf("busy inspect: %v", err)
 	}
 
-	if err := e.run("network-prune", "", nil, true); !errors.Is(err, errJobBusy) {
+	if err := e.run("network-prune", "unused", nil, true); !errors.Is(err, errJobBusy) {
 		t.Errorf("busy: %v", err)
 	}
-	if err := e.run("network-prune", "lan", nil, false); !errors.Is(err, addons.ErrInvalidTarget) {
-		t.Errorf("target: %v", err)
+	// 정리는 대상 unused만 받는다(빈 대상을 쓰는 다른 조작과 잠금을 함께 쓰지 않게).
+	for _, target := range []string{"", "lan", "Unused", "unused "} {
+		if err := e.run("network-prune", target, nil, false); !errors.Is(err, addons.ErrInvalidTarget) {
+			t.Errorf("target %q: %v", target, err)
+		}
 	}
-	out, err = e.query("network-prune", "")
+	if n := len(e.calls("doPrune")); n != 0 {
+		t.Errorf("doPrune called %d times", n)
+	}
+	out, err = e.query("network-prune", "unused")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -731,5 +801,34 @@ func TestNetworkViewNeedsAdmin(t *testing.T) {
 	_, err = readNetworkView(context.Background(), networkTestCaller{c: e.rpc.c, sid: lr.SessionID})
 	if omv.HTTPStatus(err) != http.StatusForbidden {
 		t.Errorf("user: %v", err)
+	}
+}
+
+// docker가 정리를 하지 않으면(OMV가 출력 읽기에서 ExecException을 던짐) docker 출력만 상세로 보이고, 캐시는 비운다.
+func TestNetworkPruneRejected(t *testing.T) {
+	e := newNetworkTestEnv(t)
+	const fail = "Failed to execute command 'export PATH=/bin:/usr/bin; export LANG=C.UTF-8; docker network prune --force 2>&1': " +
+		"Error response from daemon: a prune operation is already running"
+	e.rpc.after = func(service, method string, res json.RawMessage) json.RawMessage {
+		if service != "Compose" || method != "doPrune" {
+			return res
+		}
+		b, _ := json.Marshal(e.fake.StartBg(fail))
+		return b
+	}
+	clears := len(e.calls("clearCacheFiles"))
+	_, err := e.query("network-prune", "unused")
+	var ae *addons.ActionError
+	if !errors.As(err, &ae) || ae.Status != http.StatusUnprocessableEntity || ae.Code != api.ErrComposeRejected {
+		t.Fatalf("err = %v", err)
+	}
+	if ae.Detail != "Error response from daemon: a prune operation is already running" || strings.Contains(err.Error(), "prune operation") {
+		t.Errorf("detail = %q, err = %v", ae.Detail, err)
+	}
+	if _, ok := e.network("media_net"); !ok {
+		t.Error("media_net was pruned")
+	}
+	if len(e.calls("clearCacheFiles")) <= clears || e.invalidated == 0 {
+		t.Error("prune did not clear the caches")
 	}
 }
