@@ -71,7 +71,12 @@
   - 조작: `Compose.doDockerImageCmd{command, id}`(admin, `execBgProc`, `id`를 `,`·`<br/>`로 나눠 `escapeshellarg`, 앞뒤로 이미지 캐시를 지운다)의 `rm`·`inspect`·`pull`과 `Compose.doPrune{command: "image prune" | "image prune --all"}`(명령 전에만 모든 캐시를 지운다). `pull` 실패는 `Failed to pull: <refs>`(gettext) 예외이고, `rm`·`inspect` 실패는 종료 코드가 없는 `ExecException`(`Failed to execute command '… 2>&1': <출력>`)이다
   - 쓰지 않는 것: `doTag`, `doHubPush`(워크벤치 링크로 둔다)
 
-<!-- 네트워크 보기(컨테이너 관리자): 이 줄을 그 보기가 쓰는 RPC의 항목으로 바꾼다. -->
+- 네트워크 보기(컨테이너 관리자, compose 플러그인 8.2.7 기준): 목록 `Compose.getNetworks`(admin, 행은 `{name, driver, subnet, gateway, parent, mode, containers}`. 서브넷·게이트웨이는 IPAM 설정마다 `<br>`로 잇고, `containers`는 컨테이너 목록 캐시 파일을 나이 확인 없이 읽어 "이름 (IP)"(실행 중) 또는 이름을 준다. `none`의 드라이버는 `null`), 상위 인터페이스 후보 `Compose.enumerateNetworkList`(admin, `Network.enumerateDevices`에서 `lo`를 뺀 이름 배열)
+  - 만들기 `Compose.setNetwork`(admin, 동기, 인자를 이스케이프한다): `name`, `driver`, `internal`, `parentnetwork`, `macvlanmode`(bridge·private·vepa·passthru), `ipvlanmode`(l2·l3), `ipv6`, `subnet`, `gateway`, `subnet6`, `gateway6`, `iprange`, `auxaddress`(쉼표로 이은 `이름=IP`)를 검사 없이 읽으므로 빈 값까지 모두 보낸다. 8.2.7은 docker가 실패하면 `ExecException`("Failed to execute command '…' with exit code 'n': <출력>")을 던지고, 성공하면 출력 줄 배열을 돌려준다. 옛 판이 종료 코드를 무시할 수 있어 백엔드는 예외 없이 끝나도 목록을 다시 받아 확인한다
+  - 지우기·상세 정보 `Compose.doDockerNetworkCmd`(admin, `{command, name}`, `execBgProc`): `docker network <command> <name>`을 `array_filter`로 이어 이스케이프하지 않고 셸에서 실행한다. 백엔드는 `command`를 `rm`·`inspect` 고정값으로, `name`을 형식 검사와 새 목록 확인을 거친 이름으로만 보낸다. docker가 실패하면 `Exec.isRunning`이 같은 `ExecException` 문구로 예외를 던진다
+  - 연결·끊기 `Compose.doNetworkConnect`(admin, `{command, name, container, ipaddress}`, 동기): `docker network connect|disconnect [--ip=<ipaddress>] <name> <container>`를 이스케이프하지 않고 실행한다. `--ip`는 IPv4만 받으므로 IPv6 고정 주소는 줄 수 없다. 백엔드는 명령을 고정값으로, 이름은 새 목록에서 찾은 값으로, IP는 `netip`로 다시 쓴 값으로만 보낸다. 실패하면 `setNetwork`와 같은 예외다
+  - 정리 `Compose.doPrune{command: "network prune"}`(admin, `--force`를 붙인다)는 `Deleted Networks:` 다음 줄에 지운 이름을 낸다. docker는 살아 있는 연결이 없는 네트워크를 지우므로 정지된 컨테이너만 연결된 네트워크도 지운다
+  - 상태를 바꾼 뒤에는 `Compose.clearCacheFiles`로 목록 캐시를 지운다(getNetworks가 읽는 컨테이너 캐시 파일 포함). Podman 모드는 확인하지 않았다
 
 <!-- 볼륨 보기(컨테이너 관리자): 이 줄을 그 보기가 쓰는 RPC의 항목으로 바꾼다. -->
 - compose 파일 저장·만들기: `Compose.setFile`(admin, `rpc.compose.setfile`: `name`, `description`, `body`, `showenv`, `env`, `showoverride`, `override` 일곱 필드 모두 필수. 스키마 밖의 `uuid`는 고칠 파일의 uuid, 새 파일이면 새 객체 uuid). 저장할 때마다 자리 표시자(`CHANGE_TO_COMPOSE_DATA_PATH`, `${{ sf:"…" }}` 등)를 바꾸고 `docker compose config`로 검사해 실패하면 예외를 던진다(문구에 환경 변수 값이 들어 있을 수 있다). 이름은 비지 않았는지만 본다. 새 파일이면 설정을 적용(salt)하므로 몇 초 걸린다
