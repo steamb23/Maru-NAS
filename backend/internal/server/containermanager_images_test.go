@@ -149,11 +149,11 @@ func TestImageRemove(t *testing.T) {
 		t.Error("removed id still listed")
 	}
 
-	// 컨테이너가 쓰는 이미지는 docker가 거절하고, 그 출력(명령 줄 없이)을 결과로 보인다.
+	// 컨테이너가 쓰는 이미지는 docker가 거절하고, 그 출력(명령 줄 없이)을 detail로 준다.
 	rec = composeAct(b, "image-remove", "example/web:1.0", nil)
-	wantStatus(t, rec, http.StatusOK)
-	if out := decode[api.ComposeOutput](t, rec); out.OK || !strings.HasPrefix(out.Output, "Error response from daemon: conflict") {
-		t.Errorf("remove in use = %+v", out)
+	wantCode(t, rec, http.StatusUnprocessableEntity, api.ErrComposeRejected)
+	if d := decode[api.ErrorResponse](t, rec).Detail; !strings.HasPrefix(d, "Error response from daemon: conflict") {
+		t.Errorf("remove in use detail = %q", d)
 	}
 }
 

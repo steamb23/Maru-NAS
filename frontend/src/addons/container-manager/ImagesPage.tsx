@@ -15,7 +15,7 @@ import { openWorkbenchRoute } from '../../shell/launchApp'
 import { useContextMenuTrigger } from '../../shell/useContextMenuTrigger'
 import { formatBytes } from '../common/format'
 import { formatElapsed } from '../common/jobOutput'
-import { refreshCaches } from './api'
+import { refreshCaches, rejectedDetail } from './api'
 import { ImageInspectDialog } from './ImageInspectDialog'
 import { ImagePruneDialog } from './ImagePruneDialog'
 import { ImagePullDialog } from './ImagePullDialog'
@@ -280,10 +280,9 @@ export function ImagesPage(p: SectionPageProps) {
       for (const [i, x] of plan.targets.entries()) {
         setProgress({ kind: 'remove', n: i + 1, total: plan.targets.length })
         try {
-          const res = await removeImage(x.target)
-          if (!res.ok) failed.push({ label: x.label, output: res.output })
+          await removeImage(x.target)
         } catch (err) {
-          failed.push({ label: x.label, output: t(errorKey(err)) })
+          failed.push({ label: x.label, output: rejectedDetail(err) ?? t(errorKey(err)) })
         }
       }
     } finally {
@@ -309,23 +308,20 @@ export function ImagesPage(p: SectionPageProps) {
     let result: { title: string; message: ReactNode }
     try {
       const res = await pruneImages(mode)
-      if (res.ok) {
-        const r = pruneResult(res.output)
-        result = {
-          title: t('containerManager.images.prune.done'),
-          message:
-            r.deleted > 0
-              ? t('containerManager.images.prune.doneBody', { count: r.deleted, space: r.reclaimed ?? '0B' })
-              : t('containerManager.images.prune.doneNone'),
-        }
-      } else {
-        result = {
-          title: t('containerManager.images.prune.failed'),
-          message: <pre className="cmgr-reject selectable">{res.output.trimEnd()}</pre>,
-        }
+      const r = pruneResult(res.output)
+      result = {
+        title: t('containerManager.images.prune.done'),
+        message:
+          r.deleted > 0
+            ? t('containerManager.images.prune.doneBody', { count: r.deleted, space: r.reclaimed ?? '0B' })
+            : t('containerManager.images.prune.doneNone'),
       }
     } catch (err) {
-      result = { title: t('containerManager.images.prune.failed'), message: t(errorKey(err)) }
+      const detail = rejectedDetail(err)
+      result = {
+        title: t('containerManager.images.prune.failed'),
+        message: detail ? <pre className="cmgr-reject selectable">{detail.trimEnd()}</pre> : t(errorKey(err)),
+      }
     } finally {
       setWorking(false)
       setProgress(null)
@@ -711,6 +707,8 @@ function errorKey(err: unknown): ParseKeys {
       return 'containerManager.images.gone'
     case 'action_timeout':
       return 'actions.error.action_timeout'
+    case 'compose_rejected':
+      return 'actions.error.action_failed'
     case 'omv_error':
     case 'omv_unavailable':
       return 'actions.error.omv_error'

@@ -9,6 +9,7 @@ import type { ComposeNetwork } from '../../api/types.gen'
 import { IconImage } from '../../icons/IconImage'
 import { CopyButton } from '../../shell/CopyButton'
 import { Modal } from '../../shell/Modal'
+import { rejectedDetail } from './api'
 import {
   EMPTY_NETWORK_FORM,
   NETWORK_DRIVERS,
@@ -18,7 +19,6 @@ import {
   type NetworkFieldError,
   type NetworkForm,
   checkNetworkForm,
-  networkErrorDetail,
   networkErrorKey,
   networkInput,
 } from './networks'
@@ -89,7 +89,7 @@ export function NetworkCreateDialog({ open, networks, onCancel, onCreated }: Pro
         setStage({ kind: 'form' })
         return
       }
-      setStage({ kind: 'failed', message: networkErrorKey(err), detail: networkErrorDetail(err) })
+      setStage({ kind: 'failed', message: networkErrorKey(err), detail: rejectedDetail(err) })
     }
   }
 

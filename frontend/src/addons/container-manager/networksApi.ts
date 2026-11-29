@@ -1,6 +1,6 @@
 // 네트워크 보기의 요청(GET ?view=networks, network-* 조작)과 응답 모양 검사.
-import { ApiError, fetchAddon, hasAddonSources, runAddonAction, runAddonQuery } from '../../api/client'
-import { isArrayOf, isBool, isNum, isObj, isOneOf, isOptional, isStr } from '../../api/guards'
+import { fetchAddon, hasAddonSources, runAddonAction, runAddonQuery } from '../../api/client'
+import { isArrayOf, isBool, isObj, isOneOf, isOptional, isStr } from '../../api/guards'
 import type {
   ComposeKeyValue,
   ComposeNetwork,
@@ -14,7 +14,7 @@ import type {
   ComposeNetworksResponse,
   ComposeOutput,
 } from '../../api/types.gen'
-import { ADDON_ID } from './api'
+import { ADDON_ID, isOutput, retryBusy } from './api'
 
 const STATES = ['running', 'paused', 'restarting', 'exited', 'created', 'dead', 'removing', 'unknown'] as const
 
@@ -98,10 +98,6 @@ export function isNetworkDetail(v: unknown): v is ComposeNetworkDetail {
   )
 }
 
-function isOutput(v: unknown): v is ComposeOutput {
-  return isObj(v) && isBool(v.ok) && isOptional(v.exitCode, isNum) && isStr(v.output) && isBool(v.truncated)
-}
-
 export function fetchNetworks(signal: AbortSignal, refresh: boolean): Promise<ComposeNetworksResponse> {
   return fetchAddon(ADDON_ID, isNetworksResponse, { query: { view: 'networks' }, signal, refresh })
 }
@@ -134,34 +130,7 @@ export function pruneNetworks(): Promise<ComposeOutput> {
   return runAddonQuery(ADDON_ID, 'network-prune', '', isOutput)
 }
 
-// 같은 네트워크의 조작(삭제, 연결)이 서버에서 아직 진행 중이면(action_busy) 이만큼 뒤에 다시 묻는다. 백엔드의 결과 읽기 시간
-// 제한(2분)까지만 기다린다.
-const BUSY_RETRY_MS = 1_000
-const BUSY_RETRY_MAX = 120
-
-function delay(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, ms)
-    signal?.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer)
-        reject(signal.reason)
-      },
-      { once: true },
-    )
-  })
-}
-
 // inspectNetwork는 네트워크 하나의 상세 정보(docker network inspect)다.
-export async function inspectNetwork(name: string, signal?: AbortSignal): Promise<ComposeNetworkDetail> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await runAddonQuery(ADDON_ID, 'network-inspect', name, isNetworkDetail, { signal })
-    } catch (err) {
-      const busy = err instanceof ApiError && err.code === 'action_busy'
-      if (!busy || attempt >= BUSY_RETRY_MAX || signal?.aborted) throw err
-      await delay(BUSY_RETRY_MS, signal)
-    }
-  }
+export function inspectNetwork(name: string, signal?: AbortSignal): Promise<ComposeNetworkDetail> {
+  return retryBusy(() => runAddonQuery(ADDON_ID, 'network-inspect', name, isNetworkDetail, { signal }), signal)
 }

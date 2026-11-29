@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../api/client'
 import type { ComposeNetwork, ComposeNetworkMember } from '../../api/types.gen'
 import { needsConfirm } from '../common/actionSpec'
-import { ADDON_ID } from './api'
+import { ADDON_ID, rejectedDetail } from './api'
 import {
   DEFAULT_NETWORK_SORT,
   EMPTY_NETWORK_FORM,
@@ -19,7 +19,6 @@ import {
   matchNetwork,
   matchNetworkFilter,
   networkCounts,
-  networkErrorDetail,
   networkErrorKey,
   networkInput,
   nextNetworkSort,
@@ -351,11 +350,11 @@ describe('실패 문구', () => {
     expect(networkErrorKey(new ApiError(409, 'x', 'compose_rejected'))).toBe('containerManager.networks.failure.inUse')
     const rejected = new ApiError(422, 'x', 'compose_rejected', undefined, undefined, { detail: 'Error response from daemon: …' })
     expect(networkErrorKey(rejected)).toBe('containerManager.networks.failure.rejected')
-    expect(networkErrorDetail(rejected)).toBe('Error response from daemon: …')
+    expect(rejectedDetail(rejected)).toBe('Error response from daemon: …')
     expect(networkErrorKey(new ApiError(409, 'x', 'compose_name_taken'))).toBe('containerManager.networks.errors.taken')
     expect(networkErrorKey(new ApiError(400, 'x', 'bad_request'))).toBe('containerManager.networks.failure.changed')
     expect(networkErrorKey(new ApiError(504, 'x', 'action_timeout'))).toBe('actions.error.action_timeout')
     expect(networkErrorKey(new Error('offline'))).toBe('actions.error.unknown')
-    expect(networkErrorDetail(new ApiError(400, 'x', 'bad_request'))).toBeUndefined()
+    expect(rejectedDetail(new ApiError(400, 'x', 'bad_request'))).toBeUndefined()
   })
 })

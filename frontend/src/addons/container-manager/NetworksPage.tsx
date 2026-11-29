@@ -14,7 +14,7 @@ import { openWorkbenchRoute } from '../../shell/launchApp'
 import { useContextMenuTrigger } from '../../shell/useContextMenuTrigger'
 import { createSharedPoll } from '../common/sharedPoll'
 import { usePolledData } from '../common/usePolledData'
-import { refreshCaches } from './api'
+import { refreshCaches, rejectedDetail } from './api'
 import { NetworkConnectDialog } from './NetworkConnectDialog'
 import { NetworkCreateDialog } from './NetworkCreateDialog'
 import { NetworkInspectDialog } from './NetworkInspectDialog'
@@ -31,7 +31,6 @@ import {
   matchNetwork,
   matchNetworkFilter,
   networkCounts,
-  networkErrorDetail,
   networkErrorKey,
   nextNetworkSort,
   pruneTargets,
@@ -249,7 +248,7 @@ export function NetworksPage(p: SectionPageProps) {
       } catch (err) {
         setRowOps((s) => ({
           ...s,
-          [nw.name]: { kind: 'error', message: networkErrorKey(err), detail: networkErrorDetail(err) },
+          [nw.name]: { kind: 'error', message: networkErrorKey(err), detail: rejectedDetail(err) },
         }))
       }
     }
@@ -267,7 +266,7 @@ export function NetworksPage(p: SectionPageProps) {
       await disconnectNetwork(nw.name, container)
       setMemberOps((s) => without(s, key))
     } catch (err) {
-      setMemberOps((s) => ({ ...s, [key]: { kind: 'error', message: networkErrorKey(err), detail: networkErrorDetail(err) } }))
+      setMemberOps((s) => ({ ...s, [key]: { kind: 'error', message: networkErrorKey(err), detail: rejectedDetail(err) } }))
     }
     setRunning(false)
     list.refresh()

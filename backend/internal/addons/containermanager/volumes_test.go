@@ -309,11 +309,11 @@ func TestCheckVolumeInput(t *testing.T) {
 
 func TestVolumeExecOutput(t *testing.T) {
 	msg := "Failed to execute command 'export LC_ALL=C.UTF-8; docker volume create --driver 'local' --opt 'o=addr=x,password=se'\\''cret' 'v' 2>&1' with exit code '1': Error response from daemon: boom\nsecond line"
-	if got := execOutput(msg); got != "Error response from daemon: boom\nsecond line" {
-		t.Errorf("execOutput = %q", got)
+	if got := dockerOutput(msg); got != "Error response from daemon: boom\nsecond line" {
+		t.Errorf("dockerOutput = %q", got)
 	}
-	if got := execOutput("something else"); got != "something else" {
-		t.Errorf("execOutput = %q", got)
+	if got := dockerOutput("something else"); got != "something else" {
+		t.Errorf("dockerOutput = %q", got)
 	}
 	// 꼴이 다른 문구도 비밀번호(그대로, escapeshellarg 꼴)를 가린다.
 	c := volumeCreate{password: "se'cret"}
