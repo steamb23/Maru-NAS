@@ -1,0 +1,589 @@
+package containermanager
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"maru/backend/internal/addons"
+	"maru/backend/internal/api"
+	"maru/backend/internal/omv"
+	"maru/backend/internal/omv/omvfake"
+)
+
+// volumeList는 Compose.getVolumes 응답의 합성 값이다(compose.inc 8.2.7: docker volume ls에 docker system df의 크기와
+// 마운트한 컨테이너를 붙인 행).
+const volumeList = `{"total": 5, "data": [
+  {"name": "web_data", "size": 1048576, "mountpoint": "/var/lib/docker/volumes/web_data/_data", "driver": "local", "containers": "web-app-1, web-db-1"},
+  {"name": "nfs-share", "size": null, "mountpoint": "/var/lib/docker/volumes/nfs-share/_data", "driver": "local", "containers": ""},
+  {"name": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "size": 0, "mountpoint": "/x", "driver": "local", "containers": "/standalone"},
+  {"name": "", "size": 1, "mountpoint": "", "driver": "local", "containers": ""},
+  {"name": "plugin vol", "size": "12", "mountpoint": "", "driver": "example/plugin", "containers": ["a", "a"]}
+]}`
+
+func TestParseVolumes(t *testing.T) {
+	res, err := ParseVolumes(json.RawMessage(volumeList))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, v := range res.Volumes {
+		names = append(names, v.Name)
+	}
+	want := []string{"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "nfs-share", "plugin vol", "web_data"}
+	if !reflect.DeepEqual(names, want) {
+		t.Fatalf("names = %v", names)
+	}
+	anon, nfs, plugin, web := res.Volumes[0], res.Volumes[1], res.Volumes[2], res.Volumes[3]
+	if !anon.Anonymous || anon.Size == nil || *anon.Size != 0 || !slices.Equal(anon.Containers, []string{"standalone"}) {
+		t.Errorf("anon = %+v", anon)
+	}
+	if nfs.Size != nil || nfs.Anonymous || nfs.Containers == nil || len(nfs.Containers) != 0 {
+		t.Errorf("nfs = %+v", nfs)
+	}
+	if plugin.Size == nil || *plugin.Size != 12 || !slices.Equal(plugin.Containers, []string{"a"}) {
+		t.Errorf("plugin = %+v", plugin)
+	}
+	if web.Size == nil || *web.Size != 1<<20 || !slices.Equal(web.Containers, []string{"web-app-1", "web-db-1"}) || web.Driver != "local" {
+		t.Errorf("web = %+v", web)
+	}
+	if _, err := ParseVolumes(json.RawMessage(`{"data": "x"}`)); err == nil {
+		t.Error("bad list accepted")
+	}
+}
+
+func TestValidVolumeName(t *testing.T) {
+	for _, ok := range []string{"a", "web_data", "music-nfs", "A.b_c-1", strings.Repeat("a", 255)} {
+		if !ValidVolumeName(ok) {
+			t.Errorf("%q rejected", ok)
+		}
+	}
+	for _, bad := range shellNames() {
+		if ValidVolumeName(bad) {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+	if ValidNewVolumeName("a") || !ValidNewVolumeName("ab") || ValidNewVolumeName(strings.Repeat("a", 129)) {
+		t.Error("new volume name length")
+	}
+}
+
+// shellNames는 셸 특수 문자·옵션처럼 읽히는 값이 든 이름이다(doDockerVolumeCmd는 이름을 이스케이프하지 않는다).
+func shellNames() []string {
+	return []string{
+		"", "-f", ".hidden", "_x", "a b", "a;b", "a$(id)", "a`id`", "a|b", "a&b", "a\nb", "a/b", "a'b", `a"b`, "a>b",
+		strings.Repeat("a", 256),
+	}
+}
+
+func TestMaskPasswords(t *testing.T) {
+	cases := map[string]string{
+		"addr=192.0.2.20,username=u,password=fake-pass,vers=3.0": "addr=192.0.2.20,username=u,password=******,vers=3.0",
+		"o=addr=x,PASSWORD=a b c":                                "o=addr=x,PASSWORD=******",
+		"pass=xyz,bypass=keep":                                   "pass=******,bypass=keep",
+		`"o": "addr=x,password=ab\"c,vers=3.0"`:                  `"o": "addr=x,password=******,vers=3.0"`,
+		"no secret here":                                         "no secret here",
+	}
+	for in, want := range cases {
+		if got := maskPasswords(in); got != want {
+			t.Errorf("maskPasswords(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// volumeInspectOutput은 docker volume inspect 출력의 합성 값이다(CIFS 볼륨, 가짜 비밀번호).
+const volumeInspectOutput = `[
+    {
+        "CreatedAt": "2026-11-20T09:00:00+09:00",
+        "Driver": "local",
+        "Labels": {"com.docker.compose.project": "media", "a.label": "x"},
+        "Mountpoint": "/var/lib/docker/volumes/media-cifs/_data",
+        "Name": "media-cifs",
+        "Options": {"type": "cifs", "device": "//192.0.2.20/media", "o": "addr=192.0.2.20,username=fake-user,password=fake-password-not-real,vers=3.0"},
+        "Scope": "local"
+    }
+]
+`
+
+func TestParseVolumeInspect(t *testing.T) {
+	for _, prefix := range []string{"", "docker volume inspect media-cifs\n\n"} {
+		d := ParseVolumeInspect(prefix+volumeInspectOutput, false)
+		if !d.Parsed || d.Name != "media-cifs" || d.Driver != "local" || d.Scope != "local" || d.Created != "2026-11-20T00:00:00Z" ||
+			d.Mountpoint != "/var/lib/docker/volumes/media-cifs/_data" {
+			t.Fatalf("detail = %+v", d)
+		}
+		wantOpts := []api.ComposeKeyValue{
+			{Name: "device", Value: "//192.0.2.20/media"},
+			{Name: "o", Value: "addr=192.0.2.20,username=fake-user,password=******,vers=3.0"},
+			{Name: "type", Value: "cifs"},
+		}
+		if !reflect.DeepEqual(d.Options, wantOpts) {
+			t.Errorf("options = %+v", d.Options)
+		}
+		if !reflect.DeepEqual(d.Labels, []api.ComposeKeyValue{{Name: "a.label", Value: "x"}, {Name: "com.docker.compose.project", Value: "media"}}) {
+			t.Errorf("labels = %+v", d.Labels)
+		}
+		b, _ := json.Marshal(d)
+		if strings.Contains(string(b), "fake-password-not-real") {
+			t.Errorf("detail leaks the password: %s", b)
+		}
+	}
+	// 잘렸거나 읽지 못한 출력도 원문의 비밀번호는 가린다.
+	for _, tc := range []struct {
+		text string
+		cut  bool
+	}{{volumeInspectOutput, true}, {"Error: no such volume", false}, {"[]", false}} {
+		d := ParseVolumeInspect(tc.text, tc.cut)
+		if d.Parsed || d.Raw == "" || d.Options == nil || d.Labels == nil || strings.Contains(d.Raw, "fake-password-not-real") {
+			t.Errorf("%q: %+v", tc.text[:min(len(tc.text), 12)], d)
+		}
+	}
+}
+
+func TestCheckVolumeInput(t *testing.T) {
+	nfs := api.ComposeVolumeInput{Remote: "nfs", Server: "192.0.2.10", Path: "/export/music", Options: "rw, nfsvers=4.1"}
+	c, ok := checkVolumeInput("music-nfs", nfs)
+	if !ok || c.device != ":/export/music" || c.options != "addr=192.0.2.10,rw,nfsvers=4.1" {
+		t.Fatalf("nfs = %+v %v", c, ok)
+	}
+	p := c.params()
+	if p["mounttype"] != "nfs" || p["advanced"] != true || p["driver"] != "local" || p["driveropts"] != "" {
+		t.Errorf("nfs params = %v", p)
+	}
+	cifs := api.ComposeVolumeInput{Remote: "cifs", Server: "nas.example.com", Share: "backup", Username: "maru", Password: "fake pass;$`x", Options: "vers=3.0"}
+	c, ok = checkVolumeInput("backup-cifs", cifs)
+	if !ok || c.device != "//nas.example.com/backup" || c.options != "addr=nas.example.com,username=maru,password=fake pass;$`x,vers=3.0" {
+		t.Fatalf("cifs = %+v %v", c, ok)
+	}
+	if c, ok := checkVolumeInput("plain", api.ComposeVolumeInput{}); !ok || c.params()["advanced"] != false || c.params()["mounttype"] != "none" {
+		t.Errorf("plain = %+v %v", c, ok)
+	}
+	// IPv6는 읽어서 다시 쓴 값이다.
+	if c, ok := checkVolumeInput("v6", api.ComposeVolumeInput{Remote: "nfs", Server: "2001:DB8::0:1", Path: "/x"}); !ok || c.options != "addr=2001:db8::1" {
+		t.Errorf("v6 = %+v %v", c, ok)
+	}
+
+	bad := map[string]api.ComposeVolumeInput{
+		"local with server":   {Server: "192.0.2.1"},
+		"unknown remote":      {Remote: "ceph", Server: "192.0.2.1", Path: "/x"},
+		"empty server":        {Remote: "nfs", Path: "/x"},
+		"server with comma":   {Remote: "nfs", Server: "192.0.2.1,uid=0", Path: "/x"},
+		"server with space":   {Remote: "nfs", Server: "a b", Path: "/x"},
+		"server zone":         {Remote: "nfs", Server: "fe80::1%eth0", Path: "/x"},
+		"relative path":       {Remote: "nfs", Server: "192.0.2.1", Path: "export"},
+		"path control":        {Remote: "nfs", Server: "192.0.2.1", Path: "/x\ny"},
+		"nfs with password":   {Remote: "nfs", Server: "192.0.2.1", Path: "/x", Password: "p"},
+		"cifs no share":       {Remote: "cifs", Server: "192.0.2.1"},
+		"cifs share slash":    {Remote: "cifs", Server: "192.0.2.1", Share: "a/b"},
+		"cifs with path":      {Remote: "cifs", Server: "192.0.2.1", Share: "s", Path: "/x"},
+		"password comma":      {Remote: "cifs", Server: "192.0.2.1", Share: "s", Password: "a,b"},
+		"username comma":      {Remote: "cifs", Server: "192.0.2.1", Share: "s", Username: "a,uid=0"},
+		"password newline":    {Remote: "cifs", Server: "192.0.2.1", Share: "s", Password: "a\nb"},
+		"option space":        {Remote: "nfs", Server: "192.0.2.1", Path: "/x", Options: "rw, a b"},
+		"option quote":        {Remote: "nfs", Server: "192.0.2.1", Path: "/x", Options: "a='b'"},
+		"option addr":         {Remote: "nfs", Server: "192.0.2.1", Path: "/x", Options: "addr=198.51.100.1"},
+		"option password":     {Remote: "cifs", Server: "192.0.2.1", Share: "s", Options: "Password=x"},
+		"option shell":        {Remote: "nfs", Server: "192.0.2.1", Path: "/x", Options: "$(id)"},
+		"long password":       {Remote: "cifs", Server: "192.0.2.1", Share: "s", Password: strings.Repeat("p", maxCredential+1)},
+		"long server":         {Remote: "nfs", Server: strings.Repeat("a.", 130) + "a", Path: "/x"},
+		"long options":        {Remote: "nfs", Server: "192.0.2.1", Path: "/x", Options: strings.Repeat("a", maxMountOption+1)},
+		"cifs share too long": {Remote: "cifs", Server: "192.0.2.1", Share: strings.Repeat("s", maxShare+1)},
+	}
+	for name, in := range bad {
+		if _, ok := checkVolumeInput("vol", in); ok {
+			t.Errorf("%s accepted", name)
+		}
+	}
+	for _, name := range append(shellNames(), "a") {
+		if _, ok := checkVolumeInput(name, api.ComposeVolumeInput{}); ok {
+			t.Errorf("name %q accepted", name)
+		}
+	}
+}
+
+func TestVolumeExecOutput(t *testing.T) {
+	msg := "Failed to execute command 'export LC_ALL=C.UTF-8; docker volume create --driver 'local' --opt 'o=addr=x,password=se'\\''cret' 'v' 2>&1' with exit code '1': Error response from daemon: boom\nsecond line"
+	if got := execOutput(msg); got != "Error response from daemon: boom\nsecond line" {
+		t.Errorf("execOutput = %q", got)
+	}
+	if got := execOutput("something else"); got != "something else" {
+		t.Errorf("execOutput = %q", got)
+	}
+	// 꼴이 다른 문구도 비밀번호(그대로, escapeshellarg 꼴)를 가린다.
+	c := volumeCreate{password: "se'cret"}
+	if got := c.mask("odd: 'o=addr=x,password=se'\\''cret' and se'cret"); strings.Contains(got, "cret") {
+		t.Errorf("mask = %q", got)
+	}
+}
+
+// 가짜 OMV(httptest)와 실제 omv.Client로 볼륨 구역을 시험한다.
+
+// volumeRPC는 omv.Client로 OMV를 부르는 RPCCaller다. 서버의 rpcCaller처럼 manifest의 허용 목록 밖 메서드는 거절한다.
+type volumeRPC struct {
+	client *omv.Client
+	sid    string
+}
+
+func (r volumeRPC) Call(ctx context.Context, service, method string, params any) (json.RawMessage, error) {
+	name := service + "." + method
+	if !slices.Contains(Manifest.RPC.Read, name) && !slices.Contains(Manifest.RPC.Write, name) {
+		return nil, fmt.Errorf("rpc %s: %w", name, addons.ErrRPCNotAllowed)
+	}
+	res, err := r.client.Call(ctx, omv.Request{SessionID: r.sid, Service: service, Method: method, Params: params, NoTouch: true})
+	if err != nil {
+		return nil, fmt.Errorf("rpc %s: %w", name, err)
+	}
+	return res.Result, nil
+}
+
+// busyJobs는 서버 백그라운드 작업이 진행 중인 JobStarter다.
+type busyJobs struct{}
+
+func (busyJobs) Start(context.Context, addons.JobRequest) (string, error) {
+	return "", errors.New("busy")
+}
+func (busyJobs) Busy() bool { return true }
+
+type volumeEnv struct {
+	t     *testing.T
+	fake  *omvfake.Server
+	addon addons.Addon
+	rpc   volumeRPC
+}
+
+func newVolumeEnv(t *testing.T, user string) *volumeEnv {
+	t.Helper()
+	fake := omvfake.New(omvfake.DefaultUsers(), time.Hour)
+	srv := httptest.NewServer(fake)
+	t.Cleanup(srv.Close)
+	client := omv.NewClient(srv.URL, "maru-test")
+	res, err := client.Login(context.Background(), user, user, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &volumeEnv{t: t, fake: fake, addon: NewPoll(time.Millisecond), rpc: volumeRPC{client: client, sid: res.SessionID}}
+}
+
+func (e *volumeEnv) list(refresh bool) api.ComposeVolumesResponse {
+	e.t.Helper()
+	out, err := e.addon.Fetch(context.Background(), addons.Request{Admin: true, Refresh: refresh, Query: url.Values{"view": {"volumes"}}, RPC: e.rpc})
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return out.(api.ComposeVolumesResponse)
+}
+
+func (e *volumeEnv) run(action, target string, input any) error {
+	e.t.Helper()
+	req := addons.ActionRequest{Admin: true, Target: target, RPC: e.rpc}
+	if input != nil {
+		b, err := json.Marshal(input)
+		if err != nil {
+			e.t.Fatal(err)
+		}
+		req.Input = b
+	}
+	a := e.addon.Actions[action]
+	if a.Run != nil {
+		return a.Run(context.Background(), req)
+	}
+	_, err := a.Query(context.Background(), req)
+	return err
+}
+
+func (e *volumeEnv) query(action, target string) (any, error) {
+	e.t.Helper()
+	return e.addon.Actions[action].Query(context.Background(), addons.ActionRequest{Admin: true, Target: target, RPC: e.rpc})
+}
+
+// calls는 가짜 OMV가 받은 Compose.method 호출의 파라미터다.
+func (e *volumeEnv) calls(method string) []map[string]any {
+	var out []map[string]any
+	for _, c := range e.fake.Calls() {
+		if c.Service != "Compose" || c.Method != method {
+			continue
+		}
+		var p map[string]any
+		json.Unmarshal(c.Params, &p)
+		out = append(out, p)
+	}
+	return out
+}
+
+func volumeByName(res api.ComposeVolumesResponse, name string) (api.ComposeVolume, bool) {
+	i := slices.IndexFunc(res.Volumes, func(v api.ComposeVolume) bool { return v.Name == name })
+	if i < 0 {
+		return api.ComposeVolume{}, false
+	}
+	return res.Volumes[i], true
+}
+
+func TestVolumeList(t *testing.T) {
+	e := newVolumeEnv(t, "admin")
+	res := e.list(false)
+	if res.RuntimeStopped || len(res.Volumes) < 8 || !slices.Equal(res.Sources, []string{Source}) {
+		t.Fatalf("res = %+v", res)
+	}
+	db, _ := volumeByName(res, "cloud_db")
+	if !slices.Equal(db.Containers, []string{"cloud-db-1"}) || db.Size == nil {
+		t.Errorf("cloud_db = %+v", db)
+	}
+	// 정지된 컨테이너가 써도 쓰는 볼륨이다.
+	if dns, _ := volumeByName(res, "dns_config"); !slices.Equal(dns.Containers, []string{"dns-dns-1"}) {
+		t.Errorf("dns_config = %+v", dns)
+	}
+	if nfs, _ := volumeByName(res, "music-nfs"); nfs.Size != nil {
+		t.Errorf("music-nfs size = %v", *nfs.Size)
+	}
+	anon := 0
+	for _, v := range res.Volumes {
+		if v.Anonymous {
+			anon++
+		}
+	}
+	if anon != 3 {
+		t.Errorf("anonymous = %d", anon)
+	}
+	// 목록에는 비밀번호가 없다(드라이버 옵션은 상세 정보에만 있다).
+	if b, _ := json.Marshal(res); strings.Contains(string(b), "fake-password-not-real") {
+		t.Errorf("list leaks the password")
+	}
+}
+
+func TestVolumeListNeedsAdmin(t *testing.T) {
+	e := newVolumeEnv(t, "user")
+	if _, err := e.addon.Fetch(context.Background(), addons.Request{Query: url.Values{"view": {"volumes"}}, RPC: e.rpc}); omv.HTTPStatus(err) != http.StatusForbidden {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestVolumeRemove(t *testing.T) {
+	e := newVolumeEnv(t, "admin")
+	e.list(false) // 캐시에 둔다
+	if err := e.run("volume-remove", "old-photos", nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := volumeByName(e.list(false), "old-photos"); ok {
+		t.Error("removed volume still listed (cache not cleared)")
+	}
+	rm := e.calls("doDockerVolumeCmd")
+	if len(rm) != 1 || rm[0]["command"] != "rm" || rm[0]["name"] != "old-photos" || len(rm[0]) != 2 {
+		t.Errorf("params = %v", rm)
+	}
+	if len(e.calls("clearCacheFiles")) != 1 {
+		t.Error("remove did not clear the OMV cache")
+	}
+	// 쓰는 컨테이너가 있으면(정지된 컨테이너 포함) docker가 거절한다.
+	if err := e.run("volume-remove", "dns_config", nil); !errors.Is(err, addons.ErrActionFailed) {
+		t.Errorf("in use: %v", err)
+	}
+	if !slices.Contains(e.fake.VolumeNames(), "dns_config") {
+		t.Error("in-use volume removed")
+	}
+}
+
+// 형식이 틀린 이름, 셸 특수 문자가 든 이름, 목록에 없는 이름은 OMV에 보내지 않는다.
+func TestVolumeTargetsChecked(t *testing.T) {
+	e := newVolumeEnv(t, "admin")
+	for _, name := range append(shellNames(), "missing", "old-photos extra", "old-photos;rm -rf /") {
+		for _, action := range []string{"volume-remove", "volume-inspect"} {
+			if err := e.run(action, name, nil); !errors.Is(err, addons.ErrInvalidTarget) {
+				t.Errorf("%s %q: %v", action, name, err)
+			}
+		}
+	}
+	if n := len(e.calls("doDockerVolumeCmd")); n != 0 {
+		t.Errorf("doDockerVolumeCmd called %d times", n)
+	}
+	if err := e.run("volume-prune", "x", nil); !errors.Is(err, addons.ErrInvalidTarget) {
+		t.Errorf("prune target: %v", err)
+	}
+}
+
+func TestVolumeJobBusy(t *testing.T) {
+	e := newVolumeEnv(t, "admin")
+	for _, action := range []string{"volume-remove", "volume-prune", "volume-create"} {
+		req := addons.ActionRequest{Admin: true, RPC: e.rpc, Jobs: busyJobs{}}
+		if action == "volume-remove" {
+			req.Target = "old-photos"
+		}
+		if action == "volume-create" {
+			req.Target, req.Input = "new-vol", json.RawMessage(`{"remote": ""}`)
+		}
+		a := e.addon.Actions[action]
+		var err error
+		if a.Run != nil {
+			err = a.Run(context.Background(), req)
+		} else {
+			_, err = a.Query(context.Background(), req)
+		}
+		var ae *addons.ActionError
+		if !errors.As(err, &ae) || ae.Code != api.ErrJobBusy {
+			t.Errorf("%s: %v", action, err)
+		}
+	}
+	if len(e.calls("doDockerVolumeCmd"))+len(e.calls("doPrune"))+len(e.calls("setVolume")) != 0 {
+		t.Error("busy action reached OMV")
+	}
+}
+
+func TestVolumeInspect(t *testing.T) {
+	e := newVolumeEnv(t, "admin")
+	out, err := e.query("volume-inspect", "backup-cifs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := out.(api.ComposeVolumeDetail)
+	if !d.Parsed || d.Name != "backup-cifs" || len(d.Options) != 3 {
+		t.Fatalf("detail = %+v", d)
+	}
+	b, _ := json.Marshal(d)
+	if strings.Contains(string(b), "fake-password-not-real") || !strings.Contains(d.Raw, "password="+passwordMask) {
+		t.Errorf("detail = %s", b)
+	}
+	p := e.calls("doDockerVolumeCmd")
+	if len(p) != 1 || p[0]["command"] != "inspect" || p[0]["name"] != "backup-cifs" {
+		t.Errorf("params = %v", p)
+	}
+	// 상세 정보는 목록을 바꾸지 않으므로 캐시를 비우지 않는다.
+	if len(e.calls("clearCacheFiles")) != 0 {
+		t.Error("inspect cleared the cache")
+	}
+}
+
+func TestVolumePrune(t *testing.T) {
+	e := newVolumeEnv(t, "admin")
+	before := e.list(false)
+	out, err := e.query("volume-prune", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := out.(api.ComposeOutput)
+	if !res.OK || !strings.Contains(res.Output, "Deleted Volumes:") || !strings.Contains(res.Output, "Total reclaimed space:") {
+		t.Errorf("output = %+v", res)
+	}
+	if p := e.calls("doPrune"); len(p) != 1 || p[0]["command"] != "volume prune" {
+		t.Errorf("params = %v", p)
+	}
+	after := e.list(false)
+	// 쓰는 컨테이너가 없는 이름 없는 볼륨만 지운다.
+	for _, v := range before.Volumes {
+		_, kept := volumeByName(after, v.Name)
+		if gone := v.Anonymous && len(v.Containers) == 0; gone == kept {
+			t.Errorf("%s: kept %v", v.Name, kept)
+		}
+	}
+}
+
+func TestVolumeCreate(t *testing.T) {
+	e := newVolumeEnv(t, "admin")
+	e.list(false)
+	in := api.ComposeVolumeInput{Remote: "cifs", Server: "192.0.2.30", Share: "media", Username: "fake-user", Password: "fake-password-not-real", Options: "vers=3.0"}
+	if err := e.run("volume-create", "media-cifs", in); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := volumeByName(e.list(false), "media-cifs"); !ok {
+		t.Error("created volume not listed (cache not cleared)")
+	}
+	opts := e.fake.VolumeOptions("media-cifs")
+	want := map[string]string{"type": "cifs", "device": "//192.0.2.30/media", "o": "addr=192.0.2.30,username=fake-user,password=fake-password-not-real,vers=3.0"}
+	if !reflect.DeepEqual(opts, want) {
+		t.Errorf("options = %v", opts)
+	}
+	set := e.calls("setVolume")
+	if len(set) != 1 || set[0]["name"] != "media-cifs" || set[0]["driver"] != "local" || set[0]["advanced"] != true || set[0]["mounttype"] != "cifs" {
+		t.Errorf("params = %v", set)
+	}
+
+	// 로컬 볼륨은 고급 옵션 없이 만든다.
+	if err := e.run("volume-create", "plain-vol", api.ComposeVolumeInput{}); err != nil {
+		t.Fatal(err)
+	}
+	if opts := e.fake.VolumeOptions("plain-vol"); opts != nil {
+		t.Errorf("plain options = %v", opts)
+	}
+
+	// 이미 있는 이름은 OMV에 보내지 않는다(Docker는 같은 이름이면 성공으로 끝난다).
+	calls := len(e.calls("setVolume"))
+	var ae *addons.ActionError
+	if err := e.run("volume-create", "cloud_db", api.ComposeVolumeInput{}); !errors.As(err, &ae) || ae.Code != api.ErrComposeNameTaken {
+		t.Errorf("existing name: %v", err)
+	}
+	if len(e.calls("setVolume")) != calls {
+		t.Error("existing name reached OMV")
+	}
+}
+
+// setVolume은 docker가 실패하면 명령줄(비밀번호 포함)이 든 예외를 던진다. 응답·오류 문구에는 비밀번호가 없다.
+func TestVolumeCreateFailure(t *testing.T) {
+	e := newVolumeEnv(t, "admin")
+	in := api.ComposeVolumeInput{Remote: "cifs", Server: "192.0.2.30", Share: "media", Username: "fake-user", Password: "fake-password-not-real"}
+	err := e.run("volume-create", "fail-cifs", in)
+	var ae *addons.ActionError
+	if !errors.As(err, &ae) || ae.Code != api.ErrComposeRejected || ae.Status != http.StatusUnprocessableEntity {
+		t.Fatalf("err = %v", err)
+	}
+	if !strings.HasPrefix(ae.Detail, "Error response from daemon: create fail-cifs:") || strings.Contains(ae.Detail, "docker volume create") {
+		t.Errorf("detail = %q", ae.Detail)
+	}
+	for _, s := range []string{ae.Detail, ae.Message, err.Error()} {
+		if strings.Contains(s, "fake-password-not-real") {
+			t.Errorf("leaks the password: %q", s)
+		}
+	}
+
+	// 성공을 돌려주고 만들지 않았으면 다시 받은 목록으로 알아챈다.
+	e.fake.SetVolumeFaults(omvfake.VolumeFaults{CreateNoop: true})
+	err = e.run("volume-create", "ghost", in)
+	if !errors.As(err, &ae) || ae.Code != api.ErrComposeRejected || ae.Detail != "ghost" {
+		t.Errorf("noop: %v (%q)", err, ae.Detail)
+	}
+	if n := len(e.calls("clearCacheFiles")); n != 2 {
+		t.Errorf("clearCacheFiles = %d", n)
+	}
+}
+
+// 입력은 엄격하게 읽는다(모르는 칸, 객체가 아닌 값, 잘못된 값은 OMV에 보내지 않는다).
+func TestVolumeCreateInput(t *testing.T) {
+	e := newVolumeEnv(t, "admin")
+	for _, raw := range []string{"", `[]`, `{"remote": "nfs"}`, `{"remote": "", "extra": 1}`, `{"remote": "", "server": "192.0.2.1"}`, `{} {}`} {
+		req := addons.ActionRequest{Admin: true, Target: "new-vol", RPC: e.rpc}
+		if raw != "" {
+			req.Input = json.RawMessage(raw)
+		}
+		if err := e.addon.Actions["volume-create"].Run(context.Background(), req); !errors.Is(err, addons.ErrInvalidTarget) {
+			t.Errorf("%q: %v", raw, err)
+		}
+	}
+	for _, name := range shellNames() {
+		if err := e.run("volume-create", name, api.ComposeVolumeInput{}); !errors.Is(err, addons.ErrInvalidTarget) {
+			t.Errorf("name %q: %v", name, err)
+		}
+	}
+	if n := len(e.calls("setVolume")); n != 0 {
+		t.Errorf("setVolume called %d times", n)
+	}
+}
+
+// 볼륨 조작은 다른 구역의 캐시도 비우고, 컨테이너 조작은 볼륨 캐시를 비운다(쓰는 컨테이너가 바뀐다).
+func TestVolumeCacheSharedWithContainers(t *testing.T) {
+	e := newVolumeEnv(t, "admin")
+	if v, _ := volumeByName(e.list(false), "backup-cifs"); len(v.Containers) != 1 {
+		t.Fatalf("backup-cifs = %+v", v)
+	}
+	if err := e.addon.Actions["container-remove"].Run(context.Background(), addons.ActionRequest{Admin: true, Target: "backup", RPC: e.rpc}); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := volumeByName(e.list(false), "backup-cifs"); len(v.Containers) != 0 {
+		t.Errorf("after container remove = %+v", v)
+	}
+}

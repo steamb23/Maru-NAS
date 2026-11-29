@@ -429,7 +429,8 @@ export const MANIFESTS = {
         "Services.getStatus",
         "Compose.getImagesBg",
         "Compose.getNetworks",
-        "Compose.enumerateNetworkList"
+        "Compose.enumerateNetworkList",
+        "Compose.getVolumes"
       ],
       "write": [
         "Compose.doCommand",
@@ -445,7 +446,9 @@ export const MANIFESTS = {
         "Compose.doDockerImageCmd",
         "Compose.setNetwork",
         "Compose.doNetworkConnect",
-        "Compose.doDockerNetworkCmd"
+        "Compose.doDockerNetworkCmd",
+        "Compose.setVolume",
+        "Compose.doDockerVolumeCmd"
       ]
     },
     "actions": [
@@ -616,6 +619,24 @@ export const MANIFESTS = {
       },
       {
         "name": "network-prune",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "volume-create",
+        "admin": true
+      },
+      {
+        "name": "volume-remove",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "volume-inspect",
+        "admin": true
+      },
+      {
+        "name": "volume-prune",
         "admin": true,
         "confirm": true
       }
