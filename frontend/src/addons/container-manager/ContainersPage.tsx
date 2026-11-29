@@ -127,8 +127,14 @@ export function ContainersPage(p: Props) {
     if (ok.length > 0) p.onCommand(cmd, ok)
   }
 
+  // rowBusy는 그 행의 조작이 진행 중이거나 목록이 결과를 보이기를 기다리는 중인지다. 그동안 같은 행에 다른 조작을 보내지 않는다.
+  const rowBusy = (name: string) => {
+    const kind = ops.state.targets[name]?.kind
+    return kind === 'running' || kind === 'settling'
+  }
+
   const cmdItem = (c: ContainerCommand, targets: ComposeContainerInfo[]): ContextMenuAction => {
-    const can = applicable(c, targets).length > 0
+    const can = applicable(c, targets).some((x) => !rowBusy(x.name))
     return {
       kind: 'action',
       id: c,
@@ -428,10 +434,17 @@ export function ContainersPage(p: Props) {
                       </div>
                     </td>
                     <td>
-                      <span className={`cmgr-state${badge.level === 'warn' || badge.level === 'crit' ? ' level-warn' : ''}`}>
-                        {badge.level !== 'none' && <span className={`status-dot ${badge.level}`} aria-hidden="true" />}
-                        {t(`containerManager.containers.state.${badge.kind}`)}
-                      </span>
+                      {st?.kind === 'running' || st?.kind === 'settling' ? (
+                        <span className="cmgr-state busy" role="status">
+                          <span className="row-actions-spinner" aria-hidden="true" />
+                          {t(CONTAINER_RUNNING_LABELS[st.action as ContainerCommand] ?? 'actions.working')}
+                        </span>
+                      ) : (
+                        <span className={`cmgr-state${badge.level === 'warn' || badge.level === 'crit' ? ' level-warn' : ''}`}>
+                          {badge.level !== 'none' && <span className={`status-dot ${badge.level}`} aria-hidden="true" />}
+                          {t(`containerManager.containers.state.${badge.kind}`)}
+                        </span>
+                      )}
                       <div className="cmgr-sub cmgr-ellipsis cmgr-status" title={c.status}>
                         {c.status}
                       </div>
@@ -490,37 +503,30 @@ export function ContainersPage(p: Props) {
                       </div>
                     </td>
                     <td className="tight">
-                      {st?.kind === 'running' || st?.kind === 'settling' ? (
-                        <span className="row-actions-progress" role="status">
-                          <span className="row-actions-spinner" aria-hidden="true" />
-                          {t(CONTAINER_RUNNING_LABELS[st.action as ContainerCommand] ?? 'actions.working')}
-                        </span>
-                      ) : (
-                        <span className="row-actions">
-                          <button
-                            type="button"
-                            className="row-action-button"
-                            title={t('containerManager.containers.logs')}
-                            aria-label={t('actions.rowLabel', { action: t('containerManager.containers.logs'), name: c.name })}
-                            onClick={() => p.onLogs(c)}
-                          >
-                            <IconImage name="format-justify-left-symbolic" size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            className="row-action-button"
-                            title={t('containerManager.containers.more')}
-                            aria-label={t('actions.rowLabel', { action: t('containerManager.containers.more'), name: c.name })}
-                            aria-haspopup="menu"
-                            onClick={(e) => {
-                              const r = e.currentTarget.getBoundingClientRect()
-                              useContextMenuStore.getState().openAt({ x: r.left, y: r.bottom + 4 }, rowItems(c), e.detail === 0)
-                            }}
-                          >
-                            <IconImage name="view-more-symbolic" size={16} />
-                          </button>
-                        </span>
-                      )}
+                      <span className="row-actions">
+                        <button
+                          type="button"
+                          className="row-action-button"
+                          title={t('containerManager.containers.logs')}
+                          aria-label={t('actions.rowLabel', { action: t('containerManager.containers.logs'), name: c.name })}
+                          onClick={() => p.onLogs(c)}
+                        >
+                          <IconImage name="format-justify-left-symbolic" size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="row-action-button"
+                          title={t('containerManager.containers.more')}
+                          aria-label={t('actions.rowLabel', { action: t('containerManager.containers.more'), name: c.name })}
+                          aria-haspopup="menu"
+                          onClick={(e) => {
+                            const r = e.currentTarget.getBoundingClientRect()
+                            useContextMenuStore.getState().openAt({ x: r.left, y: r.bottom + 4 }, rowItems(c), e.detail === 0)
+                          }}
+                        >
+                          <IconImage name="view-more-symbolic" size={16} />
+                        </button>
+                      </span>
                     </td>
                   </ContainerRow>
                 )

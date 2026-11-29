@@ -1242,6 +1242,15 @@
   max-width: 160px;
 }
 
+/* 조작이 진행 중인 행은 상태 칸에 스피너와 진행 문구를 한 줄로 보인다(행 끝 칸은 단추 너비 그대로). */
+.cmgr-state.busy {
+  color: var(--text-muted);
+}
+
+.cmgr-state .row-actions-spinner {
+  flex: none;
+}
+
 .cmgr-containers .cmgr-col-ports .cmgr-ellipsis {
   max-width: 130px;
 }
