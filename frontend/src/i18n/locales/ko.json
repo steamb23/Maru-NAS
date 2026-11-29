@@ -2583,7 +2583,6 @@
       "cannotPull": "받을 이름 없음",
       "openProject": "프로젝트 열기",
       "openProjectNamed": "{{name}} 프로젝트 열기",
-      "copyName": "이름 복사",
       "refresh": "목록 새로 고침",
       "group": "묶기",
       "searchLabel": "이미지 찾기",
@@ -2653,7 +2652,7 @@
         "one": "{{name}} 이미지를 삭제할까요?",
         "many_one": "이미지 {{count}}개를 삭제할까요?",
         "many_other": "이미지 {{count}}개를 삭제할까요?",
-        "body": "docker image rm으로 지우며 되돌릴 수 없습니다. 다시 쓰려면 새로 받아야 합니다.",
+        "body": "docker image rm으로 지우며 되돌릴 수 없습니다.",
         "action": "삭제",
         "inUse": "컨테이너가 쓰고 있는 이미지는 삭제하지 않습니다: {{names}}",
         "nothing": "삭제할 수 있는 이미지가 없습니다",
@@ -2688,7 +2687,8 @@
         "tooLong": "저장소 이름이 너무 깁니다.",
         "invalid": "이미지 이름 형식이 올바르지 않습니다."
       },
-      "pruning": "지우는 중…"
+      "pruning": "지우는 중…",
+      "tooMany": "한 번에 {{max}}개까지 받을 수 있습니다."
     },
     "networks": {
       "loading": "네트워크 목록을 불러오는 중…"

@@ -24,6 +24,9 @@ export function nextImageSort(sort: ImageSort, key: ImageSortKey): ImageSort {
   return { key, dir: key === 'size' || key === 'created' ? 'desc' : 'asc' }
 }
 
+// MAX_PULL_REFS는 받기 작업 하나에 넣을 수 있는 이미지 수다(백엔드 jobs.MaxSteps와 같다).
+export const MAX_PULL_REFS = 200
+
 // UPDATE_LABELS는 업데이트 칸과 상세 정보의 업데이트 확인 상태 문구다.
 export const UPDATE_LABELS: Record<ComposeImage['update'], ParseKeys> = {
   current: 'containerManager.images.update.current',
