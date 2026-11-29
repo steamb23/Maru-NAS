@@ -67,7 +67,9 @@
   - `execBgProc`로 돌아 상태 파일 이름을 돌려준다. 명령이 0이 아닌 값으로 끝나도 작업은 성공으로 끝나고 출력 끝에 `*** ERROR #<종료 코드> ***`를 붙인다(`PHP_EOL` 두 번씩 앞뒤). 서버 백그라운드 작업과 결과를 바로 읽는 조작이 이 표시로 실패를 가린다(`jobs.ComposeFailMarker`)
   - `docker compose config`는 실패해도 `doCommand`가 표시를 붙이지 않으므로, 파일 검사는 uuid 하나로 `Compose.doCommandList{uuids, command, command2}`를 부른다
 - 컨테이너 보기(컨테이너 관리자): 목록 `Compose.getContainerList`(admin, `docker container ls --all`, 포트는 `<br/>`로 잇고 `:::`를 `:`로 바꿔 링크로 감싼 HTML, `execurl`에 cterm HMAC), 프로젝트·서비스 `Compose.getServicesList`(admin, 공유 폴더가 없으면 예외), 통계 `Compose.getStats`(admin, 실행 중인 컨테이너만). 세 목록은 compose 설정의 캐시 시간(기본 60초) 동안 파일에 둔 값을 주고, `Compose.clearCacheFiles`(admin)가 모두 지운다. 조작은 위 `doContainerCommand`(`start`·`stop`·`restart`·`pause`·`unpause`·`rm`·`logs`·`inspect`, 대상 없이 실시간 CPU·메모리의 `stats --no-stream --format`(통계 캐시를 거치지 않는다), `command2`는 빈 문자열이면 `array_filter`로 빠진다. "명령 보이기"가 켜져 있으면 출력 앞에 명령 줄이 붙는다)와 `Compose.doPrune{command}`(admin, `container prune` 등 enum, `--force`를 붙인다)
-<!-- 이미지 보기(컨테이너 관리자): 이 줄을 그 보기가 쓰는 RPC의 항목으로 바꾼다. -->
+- 이미지 보기(컨테이너 관리자): 목록 `Compose.getImagesBg`(admin, `execBgProc`로 `getImages`의 결과를 출력 파일에 JSON으로 쓴다). `getImages`는 이미지마다 레지스트리 digest를 확인해 `status`(`CURRENT`·`AVAILABLE`·`NA`·`FAILED`·`TIMEOUT`)를 채우므로 오래 걸릴 수 있고, 결과를 compose 설정의 캐시 시간 동안 파일에 둔다. 행은 `id`·`digest`(`<br/>`로 잇는다), `ids`·`projects`(쉼표), `ref`(태그가 있으면 `repo:tag`, 없으면 id), `pullref`, `repo`, `tag`, `createat`(docker 형식), `size`(바이트), `inuse`(정지된 컨테이너 포함)이고, 옛 플러그인에는 `ref`·`pullref`·`ids`·`projects`가 없을 수 있다
+  - 조작: `Compose.doDockerImageCmd{command, id}`(admin, `execBgProc`, `id`를 `,`·`<br/>`로 나눠 `escapeshellarg`, 앞뒤로 이미지 캐시를 지운다)의 `rm`·`inspect`·`pull`과 `Compose.doPrune{command: "image prune" | "image prune --all"}`. `pull` 실패는 `Failed to pull: <refs>`(gettext) 예외이고, `rm`·`inspect` 실패는 종료 코드가 없는 `ExecException`(`Failed to execute command '… 2>&1': <출력>`)이다
+  - 쓰지 않는 것: `doTag`, `doHubPush`(워크벤치 링크로 둔다)
 
 <!-- 네트워크 보기(컨테이너 관리자): 이 줄을 그 보기가 쓰는 RPC의 항목으로 바꾼다. -->
 
