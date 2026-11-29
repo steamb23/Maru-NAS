@@ -9,6 +9,7 @@ import {
   type VolumeAction,
   type VolumeForm,
   actionableName,
+  byteLength,
   checkVolumeForm,
   cleanOptions,
   dockerOptions,
@@ -182,7 +183,13 @@ describe('새 볼륨 양식', () => {
   })
 
   it('서버는 IP 주소나 호스트 이름이다', () => {
-    for (const ok of ['192.0.2.10', 'nas', 'nas.example.test', '2001:db8::1']) expect(validServer(ok), ok).toBe(true)
+    for (const ok of ['192.0.2.10', '0.0.0.0', '255.255.255.255', 'nas', 'nas01.example.test', '2001:db8::1']) {
+      expect(validServer(ok), ok).toBe(true)
+    }
+    // 마지막 칸이 숫자뿐이면 백엔드(netip.ParseAddr)가 읽는 IPv4 주소여야 한다.
+    for (const bad of ['192.0.2.010', '999.1.1.1', '192.0.2', '192.0.2.1.5', '12345', '192.0.2.256']) {
+      expect(validServer(bad), bad).toBe(false)
+    }
     for (const bad of ['', 'nas;rm', 'a b', '-nas', 'nas_x', '[2001:db8::1]', 'x'.repeat(254)]) {
       expect(validServer(bad), bad).toBe(false)
     }
@@ -208,6 +215,16 @@ describe('새 볼륨 양식', () => {
     expect(checkVolumeForm({ ...nfs, options: 'vers=4,,soft' }, []).ok).toBe(true)
     expect(checkVolumeForm({ ...nfs, options: 'vers=4 soft' }, []).errors).toEqual({ options: 'optionsInvalid' })
     expect(checkVolumeForm({ ...cifs, options: 'Password=x' }, []).errors).toEqual({ options: 'optionsReserved' })
+  })
+
+  it('길이는 백엔드처럼 UTF-8 바이트로 센다', () => {
+    expect(byteLength('가')).toBe(3)
+    expect(checkVolumeForm({ ...cifs, share: '가'.repeat(26) }, []).ok).toBe(true)
+    expect(checkVolumeForm({ ...cifs, share: '가'.repeat(30) }, []).errors).toEqual({ share: 'shareInvalid' })
+    expect(checkVolumeForm({ ...cifs, username: '가'.repeat(86) }, []).errors).toEqual({ username: 'usernameInvalid' })
+    expect(checkVolumeForm({ ...cifs, password: '가'.repeat(86) }, []).errors).toEqual({ password: 'passwordInvalid' })
+    expect(checkVolumeForm({ ...nfs, path: '/' + '가'.repeat(342) }, []).errors).toEqual({ path: 'pathInvalid' })
+    expect(checkVolumeForm({ ...nfs, options: 'a=' + 'é'.repeat(512) }, []).errors).toEqual({ options: 'optionsInvalid' })
   })
 
   it('원격 공유를 끄면 다른 칸은 보내지 않는다', () => {
@@ -247,5 +264,9 @@ describe('새 볼륨 양식', () => {
     expect(cleanOptions("uid='1'").error).toBe('optionsInvalid')
     expect(cleanOptions('addr=10.0.0.1').error).toBe('optionsReserved')
     expect(cleanOptions('x'.repeat(1025)).error).toBe('optionsInvalid')
+    // 제어 문자(NUL, DEL, C1)는 백엔드처럼 거절한다.
+    for (const code of [0x00, 0x0b, 0x7f, 0x85]) {
+      expect(cleanOptions('a=b' + String.fromCharCode(code) + 'c').error, String(code)).toBe('optionsInvalid')
+    }
   })
 })
