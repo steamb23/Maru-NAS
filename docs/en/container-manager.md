@@ -148,6 +148,7 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 - Enter an image name (`nginx:latest`, `ghcr.io/example/app:1.0` and so on) in "Pull new image…" in the toolbar and click "Pull" to pull it with `docker image pull`. The name must follow docker's image name rules, and repository names can't contain uppercase letters.
 - Select images in the table and click "Pull" to pull them again under the same name and get the new version. With several images selected, they're pulled one by one; if one fails, the rest are still pulled. Images without a name to pull can't be pulled again.
 - A pull is a server job like a compose command. The window switches to the job view, the pull continues even if you close the window, and you're notified of the result ([Progress and results of commands](#progress-and-results-of-commands)). If pulling one image takes more than 2 hours, the dashboard stops waiting and marks the result as unknown.
+- For an image that couldn't be pulled, the job view shows only its name. OMV doesn't pass on docker's output for a failed pull, so the reason isn't shown. Check the image name and tag, and whether the registry requires a login.
 - Pulling a new version doesn't change containers that already exist; they keep using the old image. To switch to the new image, bring the project up again. When the pull finishes, the images view shows buttons that open the projects using the image.
 - After a new version is pulled, the old version stays as an untagged image. To reclaim the space, delete untagged images with [Deleting all images](#deleting-all-images).
 
@@ -193,7 +194,7 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 
 - In "New network…", set the name and driver and click "Create". The driver is one of `bridge`, `macvlan` and `ipvlan`. `overlay`, which needs Swarm, can't be created.
 - With "Internal only" on a `bridge` network, its containers can't communicate outside the NAS.
-- `macvlan` and `ipvlan` need a parent interface. Pick one of the devices OMV reports, or type a device name that isn't in the list, such as a VLAN device (`eth0.20`). If you leave the mode empty, Docker's default is used (`bridge` for macvlan, `l2` for ipvlan).
+- `macvlan` and `ipvlan` need a parent interface. Pick one of the devices OMV reports (devices Docker creates, such as `veth`, `docker0` and `br-`, are left out of the list), or type a device name that isn't in the list, such as a VLAN device (`eth0.20`). If you leave the mode empty, Docker's default is used (`bridge` for macvlan, `l2` for ipvlan).
 - "Advanced IP settings" sets the IPv4 subnet, gateway, IP range, auxiliary addresses (`name=IP` pairs separated by commas) and the IPv6 subnet and gateway. Leave them empty to let Docker choose. The gateway, IP range and auxiliary addresses must be inside the subnet.
 - If an entry doesn't follow the rules, the reason is shown below that field and the network can't be created. If Docker refuses (a subnet that overlaps another network, a parent interface that doesn't exist and so on), Docker's output is shown, and "Edit input" takes you back to what you entered.
 
@@ -213,7 +214,7 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 ### Deleting networks
 
 - Select one or more networks and click "Delete"; after you confirm, they're deleted one by one with `docker network rm`. For networks that fail, the reason and Docker's output are shown below the row.
-- A network with connected containers can't be deleted, even if only stopped containers are connected. Disconnect the containers first, or for a project's network, bring the project down.
+- A network with connected containers can't be deleted even if only stopped containers are connected, so it's left out of the confirmation dialog, which shows the connected containers. If every selected network is like this, you're told that they can't be deleted. Disconnect the containers first, or for a project's network, bring the project down.
 - "More actions" › "Delete all unused networks" in the toolbar deletes every unused network except the built-in ones with `docker network prune --force`. It deletes them regardless of the selection, and the confirmation dialog shows the networks that are expected to be deleted.
 - Deleting all also deletes networks that only stopped containers are connected to. Those containers may not start until the network exists again. For a project's containers, the network is created again when you bring the project up.
 - When deleting all finishes, a dialog lists the deleted networks. Deleting and deleting all can't be undone.

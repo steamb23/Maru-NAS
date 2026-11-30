@@ -433,7 +433,7 @@ func pullRef(ref string) (repo, tag, digest string) {
 }
 
 // pullImages는 이미지마다 docker image pull을 흉내 낸 작업이다. 받은 이미지는 바로 목록에 반영하고, 받지 못한 이미지가
-// 있으면 끝날 때 실패한다(OMV와 같다). s.mu를 쥔 채로 부른다.
+// 있으면 끝날 때 실패한다(OMV와 같다). 마지막 이미지가 실패하면 그 출력은 읽을 수 없다. s.mu를 쥔 채로 부른다.
 func (s *Server) pullImages(ids []string) *bgJob {
 	var chunks, failed []string
 	for _, ref := range ids {
@@ -460,6 +460,13 @@ func (s *Server) pullImages(ids []string) *bgJob {
 	j := &bgJob{chunks: chunks, polls: s.bgPolls}
 	if len(failed) > 0 {
 		j.fail = "Failed to pull: " + strings.Join(failed, ", ")
+		// OMV는 마지막 이미지가 실패하면 docker 출력을 파일에 쓴 직후 상태 파일에 오류를 남기고, Exec.getOutput은 출력을
+		// 읽기 전에 오류부터 던진다(engined/rpc/exec.inc). 그래서 마지막 실패 출력은 읽을 수 없다. maru는 이미지마다 따로
+		// 부르므로 실패한 이미지의 docker 출력은 늘 보이지 않는다.
+		if last := ids[len(ids)-1]; slices.Contains(failed, last) {
+			j.chunks = j.chunks[:len(j.chunks)-1]
+			j.polls = 0
+		}
 	}
 	return j
 }
@@ -531,6 +538,8 @@ func (s *Server) pruneImages(command string) (*bgJob, bool) {
 			}
 		}
 		fmt.Fprintf(&out, "deleted: %s\n", im.ID)
+		// 실제 docker는 이미지와 함께 지운 레이어도 "deleted:" 줄로 적는다.
+		fmt.Fprintf(&out, "deleted: %s\n", fakeDigest("layer:"+im.ID))
 		total += im.Size
 	}
 	if out.Len() > 0 {

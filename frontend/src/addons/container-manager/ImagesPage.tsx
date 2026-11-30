@@ -325,15 +325,20 @@ export function ImagesPage(p: SectionPageProps) {
     setWorking(true)
     setProgress({ kind: 'prune' })
     let result: { title: string; message: ReactNode }
+    // docker 출력의 "deleted:" 줄에는 레이어도 섞이므로 지우기 전 목록의 이미지 id로 이미지만 센다.
+    const known = (data?.images ?? []).flatMap((im) => im.ids)
     try {
       const res = await pruneImages(mode)
-      const r = pruneResult(res.output)
+      const r = pruneResult(res.output, known)
+      const space = r.reclaimed ?? '0B'
       result = {
         title: t('containerManager.images.prune.done'),
         message:
-          r.deleted > 0
-            ? t('containerManager.images.prune.doneBody', { count: r.deleted, space: r.reclaimed ?? '0B' })
-            : t('containerManager.images.prune.doneNone'),
+          r.deleted === null
+            ? t('containerManager.images.prune.doneBodyUncounted', { space })
+            : r.deleted > 0
+              ? t('containerManager.images.prune.doneBody', { count: r.deleted, space })
+              : t('containerManager.images.prune.doneNone'),
       }
     } catch (err) {
       const detail = rejectedDetail(err)

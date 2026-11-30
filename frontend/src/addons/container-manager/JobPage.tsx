@@ -116,6 +116,10 @@ export function JobPage({ job, pending, output, waiting, projects, backLabel, on
             </span>
           </div>
         )}
+        {/* OMV는 받지 못한 이미지의 docker 출력을 주기 전에 오류를 던지므로 출력에 이유가 남지 않는다. */}
+        {!running && images && failed.length > 0 && job.code !== 'start_failed' && (
+          <p className="cmgr-hint">{t('containerManager.job.imagePull.noReason')}</p>
+        )}
         {steps.length > 0 && (
           <ul className="cmgr-steps">
             {steps.map((s, i) => {

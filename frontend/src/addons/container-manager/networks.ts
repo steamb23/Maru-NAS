@@ -48,6 +48,12 @@ export function isBlocked(nw: Net): boolean {
   return !nw.builtin && nw.members.length > 0
 }
 
+// removePlan은 고른 네트워크를 지울 것(ok)과 연결된 컨테이너 때문에 빼는 것(blocked)으로 나눈다.
+// 기본 네트워크는 어느 쪽에도 넣지 않는다(고를 수 없다).
+export function removePlan<T extends Net>(selected: readonly T[]): { ok: T[]; blocked: T[] } {
+  return { ok: selected.filter(isRemovable), blocked: selected.filter(isBlocked) }
+}
+
 // canConnect는 컨테이너를 연결·끊을 수 있는 네트워크인지다(host·none은 docker가 받지 않는다).
 export function canConnect(nw: Pick<ComposeNetwork, 'name'>): boolean {
   return nw.name !== 'host' && nw.name !== 'none'

@@ -303,8 +303,9 @@ func TestWatchImagePull(t *testing.T) {
 		code  string
 		out   string
 	}{
-		"pulled":      {"example/web:1.0", api.JobSucceeded, "", "Status: Image is up to date for example/web:1.0"},
-		"pull failed": {"example/missing:1.0", api.JobFailed, api.JobCodeImagePullFailed, "manifest for example/missing:1.0 not found"},
+		"pulled": {"example/web:1.0", api.JobSucceeded, "", "Status: Image is up to date for example/web:1.0"},
+		// 실패한 이미지의 docker 출력은 OMV가 오류를 먼저 던져 읽을 수 없으므로 출력이 비어 있다.
+		"pull failed": {"example/missing:1.0", api.JobFailed, api.JobCodeImagePullFailed, ""},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -322,7 +323,7 @@ func TestWatchImagePull(t *testing.T) {
 			if out.State != c.state || out.Code != c.code {
 				t.Errorf("outcome = %+v", out)
 			}
-			if !strings.Contains(s.text(), c.out) {
+			if (c.out == "" && s.text() != "") || !strings.Contains(s.text(), c.out) {
 				t.Errorf("output = %q", s.text())
 			}
 			var sent bool
