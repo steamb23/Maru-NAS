@@ -79,7 +79,7 @@ func TestParseNetworkInterfaces(t *testing.T) {
 	for _, raw := range []string{
 		`{"total": 3, "data": ["eth1", "eth0.20", "eth0", "bad name", "eth0", "a;b", "averyveryverylongname0"]}`,
 		// Docker가 만든 장치는 상위 후보가 아니다(OMV는 veth를 빼지 않는다).
-		`{"total": 6, "data": ["vethac25e1c", "eth0", "docker0", "br-9a6b35904f51", "eth0.20", "eth1"]}`,
+		`{"total": 6, "data": ["veth0a1b2c3", "eth0", "docker0", "br-0123456789ab", "eth0.20", "eth1"]}`,
 		// array_diff가 남긴 키 사이 틈 때문에 PHP가 객체로 줄 수 있다.
 		`{"total": 3, "data": {"0": "eth0", "2": "eth0.20", "3": "eth1"}}`,
 	} {
