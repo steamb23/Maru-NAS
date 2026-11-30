@@ -47,8 +47,8 @@ export function HeaderCheck(p: { checked: boolean; indeterminate: boolean; disab
   )
 }
 
-// RunningBar는 표 위의 진행 중인 작업 줄이다. compose 작업이면 출력 보기를, 다른 서버 작업이면 끝날 때까지
-// 명령을 시작할 수 없다는 안내를 보인다.
+// RunningBar는 표 위의 진행 중인 작업 줄이다. 이 창의 작업(compose 명령, 이미지 받기)이면 출력 보기를, 다른 서버
+// 작업이면 끝날 때까지 명령을 시작할 수 없다는 안내를 보인다.
 export function RunningBar({ current, other, onShowJob }: { current: Job | null; other: Job | null; onShowJob: () => void }) {
   const { t } = useTranslation()
   if (current) {

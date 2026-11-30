@@ -230,7 +230,7 @@ export function pruneContainers(): Promise<ComposeOutput> {
   return runAddonQuery(ADDON_ID, 'container-prune', '', isOutput)
 }
 
-// refreshCaches는 OMV와 백엔드의 목록 캐시를 비운다(새로 고침, compose 작업이 끝난 뒤). 실패해도(다른 조작이 진행 중,
+// refreshCaches는 OMV와 백엔드의 목록 캐시를 비운다(새로 고침, 창의 작업이 끝난 뒤). 실패해도(다른 조작이 진행 중,
 // 연결 실패) 부르는 쪽은 목록을 그대로 새로 받으면 되므로 오류를 삼킨다.
 export async function refreshCaches(): Promise<void> {
   try {
