@@ -2162,7 +2162,9 @@
         "failed": "Some images were not pulled",
         "unknown": "Result of pulling images is unknown",
         "failedNames_one": "Couldn't pull: {{names}}",
-        "failedNames_other": "Couldn't pull: {{names}}"
+        "failedNames_other": "Couldn't pull: {{names}}",
+        "jobLost": "Couldn't read the result. The OMV Workbench may have read it first, so check the images list.",
+        "jobReboot": "The system restarted during the task. Check the images list."
       },
       "images_one": "{{count}} image",
       "images_other": "{{count}} images"

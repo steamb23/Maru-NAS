@@ -59,8 +59,8 @@ interface Props {
   onStatsShown: (shown: boolean) => void
   disconnected: boolean
   refreshing: boolean
-  // current는 진행 중인 compose 작업, other는 진행 중인 다른 서버 작업(시스템 업데이트)이다. 그동안 상태를 바꾸는 조작은
-  // 백엔드가 거절하므로 막는다.
+  // current는 진행 중인 이 창의 작업(compose 명령, 이미지 받기), other는 진행 중인 다른 서버 작업(시스템 업데이트)이다.
+  // 그동안 상태를 바꾸는 조작은 백엔드가 거절하므로 막는다.
   current: Job | null
   other: Job | null
   ops: ContainerOps

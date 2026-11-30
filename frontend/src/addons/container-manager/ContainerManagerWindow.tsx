@@ -65,6 +65,11 @@ function isSection(kind: Base['kind']): kind is SectionKind {
   return SECTIONS.some((s) => s.kind === kind)
 }
 
+// isListBase는 목록 화면(프로젝트, 컨테이너, 구역)인지다. 편집기·새 프로젝트·전역 환경 변수는 저장하지 않은 변경이 있을 수 있다.
+function isListBase(kind: Base['kind']): boolean {
+  return kind === 'projects' || kind === 'containers' || isSection(kind)
+}
+
 export function ContainerManagerWindow({ active }: WindowViewProps) {
   const { t } = useTranslation()
   const dialogs = useDialogs()
@@ -115,6 +120,8 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
   const job = pickManagerJob(jobsData.jobs, jobId)
   const pending = started !== null && job?.id !== started
   if (started !== null && job?.id === started) setStarted(null)
+  // 작업 보기가 그리는 작업. 방금 시작한 작업이 목록에 오기 전에는 이전 작업 대신 시작하는 중을 그린다.
+  const shownJob = pending ? null : job
 
   // 진행 중이던 작업이 끝나면 프로젝트 목록을 다시 받는다. 컨테이너 목록은 OMV 캐시를 비운 뒤 다시 받는다(compose 명령은
   // 컨테이너 목록 캐시를 지우지 않는다). 캐시를 비운 뒤 jobEndSeq를 올려 구역 페이지도 다시 받게 한다.
@@ -142,7 +149,7 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
   useEffect(() => {
     if (jobEnded > 0) void refreshRef.current().then(() => setJobEndSeq((n) => n + 1))
   }, [jobEnded])
-  const output = useJobOutput(showJob && !pending ? job : null, active, jobsData.refresh)
+  const output = useJobOutput(showJob ? shownJob : null, active, jobsData.refresh)
   // 창이 보일 때만 세션을 유지한다(packages 창과 같다).
   useKeepAlive(active && current !== null)
 
@@ -577,15 +584,17 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
       </div>
       {showJob && (
         <JobPage
-          job={pending ? null : job}
+          job={shownJob}
           pending={pending}
           output={output.output}
           waiting={output.waiting}
           projects={list}
           onBack={() => {
             setShowJob(false)
-            // 이미지 받기 작업은 이미지 보기로 돌아간다(알림에서 열었으면 아래 화면이 다른 곳일 수 있다).
-            if (job?.kind === 'image-pull' && base.kind !== 'images') void leave({ kind: 'images' })
+            // 이미지 받기 작업은 아래 화면이 목록 화면(프로젝트, 컨테이너, 구역)이면 이미지 보기로 간다(알림에서 열었으면
+            // 아래 화면이 다른 곳일 수 있다). 편집기·새 프로젝트·전역 환경 변수 위에서는 그 화면으로 돌아간다(작업 보기를
+            // 겹쳐 그린 것은 편집 중인 내용을 지키기 위해서다). 방금 시작해 아직 목록에 없는 동안에는 그대로 닫는다.
+            if (shownJob?.kind === 'image-pull' && isListBase(base.kind) && base.kind !== 'images') void leave({ kind: 'images' })
           }}
           onEdit={(p) => {
             setShowJob(false)

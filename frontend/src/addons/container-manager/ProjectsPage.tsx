@@ -41,7 +41,7 @@ interface Props {
   data: ComposeProjectsResponse | null
   disconnected: boolean
   refreshing: boolean
-  // current는 진행 중인 compose 작업, other는 진행 중인 다른 서버 작업(시스템 업데이트)이다.
+  // current는 진행 중인 이 창의 작업(compose 명령, 이미지 받기), other는 진행 중인 다른 서버 작업(시스템 업데이트)이다.
   current: Job | null
   other: Job | null
   // busy면 새 명령을 시작할 수 없다(진행 중인 작업이 있거나 시작하는 중).

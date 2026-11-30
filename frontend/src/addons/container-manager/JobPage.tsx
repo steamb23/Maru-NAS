@@ -1,6 +1,5 @@
 // 작업 보기(시안 T): compose 명령·이미지 받기 작업의 머리말, 실패 안내, 프로젝트·이미지(단계)별 결과, 출력, 바닥 줄
 // (시각, 출력 복사, 실패한 프로젝트 편집, 닫기). 창을 닫아도 작업은 서버에서 끝까지 가고 결과는 알림으로 온다.
-import type { ParseKeys } from 'i18next'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ComposeProject, Job, JobStep } from '../../api/types.gen'
@@ -10,7 +9,7 @@ import type { IconName } from '../../icons/resolver'
 import { CopyButton } from '../../shell/CopyButton'
 import { formatTime } from '../common/format'
 import { type OutputBuffer, elapsedSeconds, formatElapsed } from '../common/jobOutput'
-import { composeJobHeading } from './jobs'
+import { composeJobHeading, managerJobReason } from './jobs'
 import { STEP_STATES } from './labels'
 import { failedSteps, lineKind, stepSeconds } from './projects'
 
@@ -25,15 +24,6 @@ function useNow(on: boolean): number {
     return () => window.clearInterval(timer)
   }, [on])
   return now
-}
-
-// REASONS는 작업 전체의 실패·모름 이유다(compose 명령의 실패는 실패한 프로젝트 이름으로 따로 알린다).
-const REASONS: Partial<Record<NonNullable<Job['code']>, ParseKeys>> = {
-  start_failed: 'containerManager.job.reason.startFailed',
-  job_failed: 'containerManager.job.reason.jobFailed',
-  job_lost: 'containerManager.job.reason.jobLost',
-  job_reboot: 'containerManager.job.reason.jobReboot',
-  job_timeout: 'containerManager.job.reason.jobTimeout',
 }
 
 // 진행 중인 단계는 도는 표시를, 기다리는 단계는 흐린 점을 그린다.
@@ -61,7 +51,8 @@ export function JobPage({ job, pending, output, waiting, projects, onBack, onEdi
   const running = job?.state === 'running'
   const now = useNow(running)
 
-  // 이미지 받기는 이미지 보기에서 시작하므로 그리로 돌아간다(작업 보기를 닫으면 그 아래 화면이 보인다).
+  // 이미지 받기는 이미지 보기에서 시작하므로 돌아가기 단추를 이미지로 적는다. 닫으면 창이 아래 화면이 목록 화면일 때만
+  // 이미지 보기로 옮긴다(ContainerManagerWindow).
   const images = job?.kind === 'image-pull'
   const head = (title: string, sub?: string) => (
     <div className="cmgr-editor-head">
@@ -89,7 +80,7 @@ export function JobPage({ job, pending, output, waiting, projects, onBack, onEdi
   const steps = job.steps ?? []
   const failed = failedSteps(job)
   const firstFailed = !images && failed.length > 0 ? projects.find((p) => p.name === failed[0]) ?? null : null
-  const reason = job.code && job.code !== 'compose_failed' && job.code !== 'image_pull_failed' ? REASONS[job.code] : undefined
+  const reason = managerJobReason(job)
   const elapsed = formatElapsed(elapsedSeconds(job, now), lang)
   const foot = job.endedAt
     ? t('containerManager.job.ended', { end: formatTime(job.endedAt, lang), owner: job.owner, elapsed })

@@ -13,8 +13,9 @@ export function isManagerJob<T extends Pick<Job, 'kind'>>(job: T): job is T & { 
   return MANAGER_KINDS.includes(job.kind)
 }
 
-// managerJobs는 작업 목록에서 컨테이너 관리자의 작업을 고른다. current는 진행 중인 이 창의 작업, other는 진행 중인
-// 다른 작업(시스템 업데이트)이다. 서버 작업은 한 번에 하나라 other가 있으면 명령을 시작할 수 없다.
+// managerJobs는 작업 목록에서 컨테이너 관리자의 작업을 고른다. current는 진행 중인 이 창의 작업(compose 명령, 이미지
+// 받기), other는 진행 중인 다른 작업(시스템 업데이트)이다. 서버 작업은 한 번에 하나라 둘 중 하나라도 있으면 새 작업을
+// 시작할 수 없다.
 export function managerJobs(jobs: JobsResponse | null): { current: Job | null; other: Job | null; recent: Job[] } {
   if (!jobs) return { current: null, other: null, recent: [] }
   const cur = jobs.current ?? null
@@ -122,6 +123,28 @@ const IMAGE_PULL_HEADINGS: Record<State, ParseKeys> = {
 export function composeJobHeading(job: Pick<Job, 'command' | 'state'> & { kind?: Job['kind'] }): ParseKeys {
   if (job.kind === 'image-pull') return IMAGE_PULL_HEADINGS[job.state]
   return HEADINGS[composeVerb(job.command)][job.state]
+}
+
+// REASONS는 작업 전체의 실패·결과 모름의 이유다. 명령이 실패한 단계가 있으면(compose_failed, image_pull_failed) 작업 보기가
+// 실패한 프로젝트·이미지 이름으로 따로 알린다.
+const REASONS: Partial<Record<NonNullable<Job['code']>, ParseKeys>> = {
+  start_failed: 'containerManager.job.reason.startFailed',
+  job_failed: 'containerManager.job.reason.jobFailed',
+  job_lost: 'containerManager.job.reason.jobLost',
+  job_reboot: 'containerManager.job.reason.jobReboot',
+  job_timeout: 'containerManager.job.reason.jobTimeout',
+}
+
+// IMAGE_PULL_REASONS는 이미지 받기 작업에서 REASONS 대신 쓰는 이유다(프로젝트 상태 대신 이미지 목록을 확인하게 한다).
+const IMAGE_PULL_REASONS: Partial<Record<NonNullable<Job['code']>, ParseKeys>> = {
+  job_lost: 'containerManager.job.imagePull.jobLost',
+  job_reboot: 'containerManager.job.imagePull.jobReboot',
+}
+
+// managerJobReason은 작업 보기의 실패 안내에 쓰는 이유다. 코드가 없거나 단계별 실패 코드면 null이다.
+export function managerJobReason(job: Pick<Job, 'code'> & { kind?: Job['kind'] }): ParseKeys | null {
+  if (!job.code || job.code === 'compose_failed' || job.code === 'image_pull_failed') return null
+  return (job.kind === 'image-pull' ? IMAGE_PULL_REASONS[job.code] : undefined) ?? REASONS[job.code] ?? null
 }
 
 // stepProgress는 진행 중인 단계의 번호(1부터)와 이름이다. 단계가 없거나 진행 중인 단계가 없으면 null이다.

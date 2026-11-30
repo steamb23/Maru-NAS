@@ -6,6 +6,7 @@ import {
   composeJobHeading,
   composeVerb,
   isComposeCommand,
+  managerJobReason,
   managerJobs,
   pickManagerJob,
   stepProgress,
@@ -136,5 +137,15 @@ describe('컨테이너 관리자의 작업', () => {
     expect(
       serverText(notice({ code: 'jobFailed', level: 'error', job: { ...pull, state: 'failed', code: 'image_pull_failed' } })),
     ).toEqual({ title: 'containerManager.job.imagePull.failed', body: 'notifications.server.jobs.code.imagePullFailed', params: {} })
+  })
+
+  it('작업 보기의 실패 안내는 이미지 받기면 이미지 목록을 확인하게 한다', () => {
+    expect(managerJobReason({ kind: 'image-pull', code: 'job_lost' })).toBe('containerManager.job.imagePull.jobLost')
+    expect(managerJobReason({ kind: 'image-pull', code: 'job_reboot' })).toBe('containerManager.job.imagePull.jobReboot')
+    expect(managerJobReason({ kind: 'image-pull', code: 'job_timeout' })).toBe('containerManager.job.reason.jobTimeout')
+    expect(managerJobReason({ kind: 'compose', code: 'job_lost' })).toBe('containerManager.job.reason.jobLost')
+    expect(managerJobReason({ kind: 'compose', code: 'compose_failed' })).toBeNull()
+    expect(managerJobReason({ kind: 'image-pull', code: 'image_pull_failed' })).toBeNull()
+    expect(managerJobReason({ kind: 'compose' })).toBeNull()
   })
 })
