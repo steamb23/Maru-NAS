@@ -162,7 +162,7 @@ OpenMediaVault 8(OMV 8) 위에 올리는, 시놀로지 DSM처럼 창·작업표�
   - 처음부터 워크트리에서 시작한 세션(앱이 만든 `.claude/worktrees/<이름>-<해시>`, 브랜치 `claude/<이름>-<해시>`)은 새 워크트리를 만들지 않고 그 브랜치에서 작업한다. 이 세션은 `EnterWorktree`를 거치지 않았으므로 `ExitWorktree`로 주 체크아웃에 돌아갈 수 없다(아무 일도 하지 않는다). `main` 병합은 워크트리 안에서 `main` 위로 rebase한 뒤 `git -C <주 체크아웃> merge --ff-only <브랜치>`로 한다. 워크트리는 세션이 쓰고 있는 디렉터리이므로 `trash-put`·`git worktree prune`으로 지우지 않으며, 세션을 보관(archive)하면 앱이 정리한다
 - 작은 단위로 작업하고, 작업 단위 하나가 끝날 때마다 승인을 기다리지 않고 브랜치에 커밋한다
 - 브랜치의 작업이 모두 끝나면 변경 요약을 제시하고, `main` 병합은 사용자가 승인한 뒤에만 한다
-- 커밋 전에 `make check`를 실행한다. 프론트엔드나 embed 관련 변경이면 `make build`도 확인한다. `docs/`나 `zensical.toml`·`zensical.ko.toml`을 바꿨으면 두 사이트의 `zensical build --strict`도 확인한다
+- 커밋 전에 `make check`를 실행한다(버전 커밋은 예외, "버전"). 프론트엔드나 embed 관련 변경이면 `make build`도 확인한다. `docs/`나 `zensical.toml`·`zensical.ko.toml`을 바꿨으면 두 사이트의 `zensical build --strict`도 확인한다
 - `main`으로의 push와 모든 PR은 GitHub Actions(`.github/workflows/ci.yml`)가 `make check`와 `make build`로, 문서는 두 사이트의 `zensical build --strict`로 검사한다. 외부 기여는 fork → PR로 받고, 유지자가 `main`에 rebase 병합한다(머지 커밋 없음)
 - 커밋 메시지는 한국어로 쓴다(사용자와 Claude의 작업 언어). 외부 기여자의 커밋·주석 언어는 자유이고 영어 또는 한국어를 권장한다. 기여자용 안내는 `CONTRIBUTING.md`(영어 원본)와 `CONTRIBUTING.ko.md`이며, 기여자에게 보이는 규칙(브랜치 이름, 권한 규칙, 번역 절차 등)을 바꾸면 두 파일을 함께 고친다
 - 새 의존성을 추가하기 전에 이유와 대안을 먼저 설명한다
@@ -179,10 +179,10 @@ OpenMediaVault 8(OMV 8) 위에 올리는, 시놀로지 DSM처럼 창·작업표�
   - 패치(`0.y.z`): 버그 수정, 번역·문구·문서 수정. 설정과 저장 형식은 그대로일 때
   - `1.0.0`: 깃허브에 공개하면서 설치·업그레이드 방법과 상태 디렉터리 형식의 호환을 약속할 수 있을 때
 - 커밋마다 올리지 않는다(정보 페이지에 커밋 해시가 나온다). 올릴 때는 버전 커밋 하나를 만들고, 공개 배포부터는 그 커밋에 `v<버전>` 태그를 붙인다
+- 버전 올리기와 릴리스는 `version-bump` 스킬(`.claude/skills/version-bump/SKILL.md`)로 한다. 버전 커밋은 `Version` 상수 한 줄만 바꾸므로 "작업 방식"의 커밋 전 검사·빌드를 하지 않고, push한 뒤 CI 결과로 확인한다
 - 릴리스 절차(공개 배포부터). 태그는 고정이고 `stable` 브랜치가 "최신 릴리스"를 가리키는 움직이는 이름이다. `README.md`·`README.ko.md`의 빠른 시작과 `docs/en/install.md`·`docs/ko/install.md`는 `stable`을 받는다
   1. `main`에 버전 커밋을 만든다(`Version` 상수, 이전 버전 태그 이후의 변경 요약)
-  2. 그 커밋에 주석 태그를 붙인다: `git tag -a v<버전> -m "v<버전>"`. 붙인 태그는 옮기지 않는다
-  3. `stable`을 그 태그로 fast-forward한다: `git branch -f stable v<버전>`. `stable`은 앞으로만 가고 되감지 않으며, 태그 없는 커밋을 가리키게 하지 않는다
-  4. `main`, 태그, `stable`을 push하고(`git push origin main v<버전> stable`) GitHub Release에 변경 요약을 올린다. `stable` push가 문서 사이트를 다시 배포한다(`.github/workflows/docs.yml`. 저장소 설정에서 Pages의 Source는 GitHub Actions, `github-pages` 환경은 `stable`과 `main`에서 배포를 허용해야 한다)
-  - 첫 공개 릴리스에서 `stable`을 처음 만든다. 그 전에는 `stable`이 없으므로 빠른 시작과 설치 문서의 `git clone -b stable`은 동작하지 않는다
+  2. 그 커밋에 주석 태그를 붙이고(`git tag -a v<버전> -m "v<버전>"`) `main`과 함께 push한다(`git push origin main v<버전>`). 붙인 태그는 옮기지 않는다. 여기까지는 버전을 올릴 때마다 한다
+  3. 사용자가 요청할 때만 그 버전을 릴리스한다. 태그 커밋의 CI가 통과했는지 확인하고 `stable`을 그 태그로 fast-forward한다: `git branch -f stable v<버전>`. `stable`은 앞으로만 가고 되감지 않으며, 태그 없는 커밋을 가리키게 하지 않는다
+  4. `stable`을 push하고(`git push origin stable`) GitHub Release에 이전 릴리스 이후의 변경 요약을 올린다. `stable` push가 문서 사이트를 다시 배포한다(`.github/workflows/docs.yml`. 저장소 설정에서 Pages의 Source는 GitHub Actions, `github-pages` 환경은 `stable`과 `main`에서 배포를 허용해야 한다)
   - 릴리스 뒤에 급한 수정이 필요하면 `main`에서 고치고 패치 버전으로 위 절차를 반복한다. 릴리스 브랜치를 따로 만들지 않는다

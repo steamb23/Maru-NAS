@@ -6,7 +6,7 @@ paths:
 
 # 클라우드 세션
 
-Claude Code 클라우드 세션(`CLAUDE_CODE_REMOTE=true`)은 NAS가 아니라 저장소를 새로 클론한 일회용 Ubuntu VM에서 root로 돈다. 저장소의 `CLAUDE.md`·`.claude/rules`·`.claude/docs`만 따라오고 `CLAUDE.local.md`, 사용자 설정, 메모리, OMV, VM 테스트 환경은 없다. 이 파일은 `CLAUDE.md`의 규칙 가운데 클라우드에서 달라지는 것만 적는다. SessionStart 훅(`.claude/hooks/cloud-session.sh`)이 클라우드 세션에서만 이 내용을 문맥에 넣는다.
+Claude Code 클라우드 세션(`CLAUDE_CODE_REMOTE=true`)은 NAS가 아니라 저장소를 새로 클론한 일회용 Ubuntu VM에서 root로 돈다. 저장소의 `CLAUDE.md`·`.claude/rules`·`.claude/docs`·`.claude/skills`만 따라오고 `CLAUDE.local.md`, 사용자 설정, 메모리, OMV, VM 테스트 환경은 없다. 이 파일은 `CLAUDE.md`의 규칙 가운데 클라우드에서 달라지는 것만 적는다. SessionStart 훅(`.claude/hooks/cloud-session.sh`)이 클라우드 세션에서만 이 내용을 문맥에 넣는다.
 
 ## 준비
 
@@ -18,7 +18,7 @@ Claude Code 클라우드 세션(`CLAUDE_CODE_REMOTE=true`)은 NAS가 아니라 �
 
 - 워크트리를 만들지 않고 세션이 정한 브랜치에서 작업한다. 브랜치 이름 규칙(`<종류>/<짧은-설명>`)보다 세션의 브랜치가 우선한다
 - 작업 단위마다 커밋해 그 브랜치에 push한다. `main`에는 병합하거나 push하지 않는다. GitHub 프록시는 push할 브랜치를 가리지 않으므로 이 규칙은 Claude가 지킨다
-- 태그 push는 프록시가 거부하므로 "버전"의 릴리스 절차는 하지 않는다
+- 태그 push는 프록시가 거부하므로 "버전"의 절차(버전 올리기와 릴리스, `version-bump` 스킬)는 하지 않는다
 - `gh pr`·`gh issue`는 GraphQL을 써서 프록시가 막는다. GitHub 작업은 내장 GitHub 도구나 `gh api`(REST)로 한다
 
 ## 할 수 없는 것과 대신 하는 것

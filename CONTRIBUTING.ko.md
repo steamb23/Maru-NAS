@@ -84,7 +84,7 @@ python3 -m venv .venv
 - 저장소를 포크한 뒤 `main`을 대상으로 풀 리퀘스트를 올립니다. 풀 리퀘스트 하나에 변경 하나만 담습니다.
 - 풀 리퀘스트는 머지 커밋 없이 `main`에 rebase로 병합됩니다. 자기 풀 리퀘스트 브랜치에는 force-push해도 됩니다.
 - 모든 풀 리퀘스트에서 CI가 `make check`와 `make build`, 두 문서 사이트의 빌드(`zensical build --strict`)를 실행하며 모두 통과해야 합니다. push하기 전에 `make check`를 먼저 돌리고, `docs/`나 `zensical.toml`·`zensical.ko.toml`을 바꿨다면 문서 빌드도 돌려 주세요.
-- `main`은 개발 브랜치입니다. 릴리스에는 `v<버전>` 태그를 붙이고, `stable` 브랜치는 항상 최신 릴리스를 가리킵니다.
+- `main`은 개발 브랜치입니다. 버전마다 `v<버전>` 태그를 붙이고, `stable` 브랜치는 최신 릴리스를 가리킵니다. 태그를 붙인 버전이 모두 `stable`로 릴리스되지는 않습니다.
 
 ## 커밋 메시지와 언어
 
