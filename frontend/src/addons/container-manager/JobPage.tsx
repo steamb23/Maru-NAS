@@ -12,7 +12,7 @@ import { formatTime } from '../common/format'
 import { type OutputBuffer, elapsedSeconds, formatElapsed } from '../common/jobOutput'
 import { composeJobHeading, managerJobReason } from './jobs'
 import { STEP_STATES } from './labels'
-import { failedSteps, lineKind, stepSeconds } from './projects'
+import { failedSteps, lineKind, showsPullNoReason, stepSeconds } from './projects'
 
 // 진행 중 경과 시간을 다시 그리는 간격.
 const TICK_MS = 1_000
@@ -116,9 +116,7 @@ export function JobPage({ job, pending, output, waiting, projects, backLabel, on
             </span>
           </div>
         )}
-        {/* OMV는 받지 못한 이미지의 docker 출력을 주기 전에 오류를 던지므로 출력에 이유가 남지 않는다.
-            결과를 모르는 단계(시간 초과, 연결 끊김, 다시 시작)는 받지 못한 것이 아니므로 안내하지 않는다. */}
-        {!running && images && job.code !== 'start_failed' && steps.some((s) => s.state === 'failed') && (
+        {showsPullNoReason(job) && (
           <p className="cmgr-hint">{t('containerManager.job.imagePull.noReason')}</p>
         )}
         {steps.length > 0 && (

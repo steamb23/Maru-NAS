@@ -285,7 +285,14 @@ export function stepSeconds(step: Pick<JobStep, 'startedAt' | 'endedAt'>): numbe
   return Number.isFinite(ms) && ms >= 0 ? Math.round(ms / 1000) : null
 }
 
-// failedSteps는 실패했거나 결과를 모르는 단계의 이름이다(작업 보기의 실패 안내).
+// failedSteps는 실패한 단계의 이름이다(작업 보기의 실패 안내). 결과를 모르는 단계(시간 초과, 연결 끊김, 다시 시작)는
+// 실패했다고 말할 수 없으므로 넣지 않는다. 그런 단계만 있으면 작업 보기는 작업의 이유 문구를 보인다.
 export function failedSteps(job: Pick<Job, 'steps'>): string[] {
-  return (job.steps ?? []).filter((s) => s.state === 'failed' || s.state === 'unknown').map((s) => s.label)
+  return (job.steps ?? []).filter((s) => s.state === 'failed').map((s) => s.label)
+}
+
+// showsPullNoReason은 작업 보기에 "OMV가 받지 못한 이유를 알려 주지 않는다" 안내를 보일지다. OMV는 받지 못한 이미지의
+// docker 출력을 주기 전에 오류를 던지므로, 끝난 이미지 받기에서 실제로 실패한 단계가 있을 때만 보인다.
+export function showsPullNoReason(job: Pick<Job, 'kind' | 'state' | 'code' | 'steps'>): boolean {
+  return job.kind === 'image-pull' && job.state !== 'running' && job.code !== 'start_failed' && failedSteps(job).length > 0
 }

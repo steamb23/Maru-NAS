@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import type { ComposeProject } from '../../api/types.gen'
+import type { ComposeProject, Job, JobStep } from '../../api/types.gen'
 import {
   DEFAULT_PROJECT_SORT,
   commandEnabled,
   dirtyDraft,
   dirtyTabs,
   failedSteps,
+  showsPullNoReason,
   lineKind,
   logPieces,
   maskSecrets,
@@ -156,8 +157,29 @@ describe('컨테이너 관리자', () => {
       { label: 'c', state: 'unknown' as const },
       { label: 'd', state: 'skipped' as const },
     ]
-    expect(failedSteps({ steps })).toEqual(['b', 'c'])
+    // 결과를 모르는 단계는 실패로 세지 않는다.
+    expect(failedSteps({ steps })).toEqual(['b'])
     expect(failedSteps({})).toEqual([])
+  })
+
+  it('showsPullNoReason은 끝난 이미지 받기에서 실제로 실패한 단계가 있을 때만 참이다', () => {
+    const pull = (state: Job['state'], code: Job['code'], stepState: JobStep['state']) => ({
+      kind: 'image-pull' as const,
+      state,
+      code,
+      steps: [
+        { label: 'example/web:1.0', state: 'succeeded' as const },
+        { label: 'example/missing:1.0', state: stepState },
+      ],
+    })
+    expect(showsPullNoReason(pull('failed', 'image_pull_failed', 'failed'))).toBe(true)
+    // 시간 초과, 연결 끊김, 다시 시작으로 결과를 모르는 단계에는 보이지 않는다.
+    expect(showsPullNoReason(pull('unknown', 'job_timeout', 'unknown'))).toBe(false)
+    expect(showsPullNoReason(pull('unknown', 'job_lost', 'unknown'))).toBe(false)
+    expect(showsPullNoReason(pull('unknown', 'job_reboot', 'unknown'))).toBe(false)
+    expect(showsPullNoReason(pull('running', undefined, 'failed'))).toBe(false)
+    expect(showsPullNoReason(pull('failed', 'start_failed', 'failed'))).toBe(false)
+    expect(showsPullNoReason({ ...pull('failed', 'compose_failed', 'failed'), kind: 'compose' })).toBe(false)
   })
 
   it('logPieces는 줄마다 머리를 나누고 비밀 값을 가려 낸다', () => {
