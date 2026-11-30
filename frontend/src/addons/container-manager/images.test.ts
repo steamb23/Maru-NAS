@@ -122,8 +122,32 @@ describe('이미지 표', () => {
     expect(pruneCandidates(all, 'dangling')).toEqual([dangling, pinned])
     expect(pruneCandidates(all, 'all')).toEqual([dangling, tool, pinned, web2])
     const out = `Deleted Images:\nuntagged: example/web:0.9\nuntagged: example/web@${id('c')}\ndeleted: ${id('2')}\ndeleted: ${id('4')}\n\nTotal reclaimed space: 1.2GB\n`
-    expect(pruneResult(out)).toEqual({ deleted: 2, untagged: 2, reclaimed: '1.2GB' })
-    expect(pruneResult('Total reclaimed space: 0B\n')).toEqual({ deleted: 0, untagged: 0, reclaimed: '0B' })
+    expect(pruneResult(out, [id('2'), id('4'), id('5')])).toEqual({ deleted: 2, untagged: 2, reclaimed: '1.2GB' })
+    expect(pruneResult('Total reclaimed space: 0B\n', [id('2')])).toEqual({ deleted: 0, untagged: 0, reclaimed: '0B' })
+  })
+
+  it('모두 지우기 결과: docker가 함께 적는 레이어 줄은 이미지로 세지 않는다', () => {
+    // Docker 29의 실제 출력 모양(digest는 합성 값): 이미지 하나에 지운 레이어 줄이 뒤따른다.
+    const out = [
+      'Deleted Images:',
+      'untagged: example/tool:3.20',
+      `untagged: example/tool@${id('a')}`,
+      `deleted: ${id('3')}`,
+      `deleted: ${id('d')}`,
+      `deleted: ${id('6')}`,
+      `deleted: ${id('e')}`,
+      '',
+      'Total reclaimed space: 7.808MB',
+    ].join('\n')
+    expect(pruneResult(out, [id('3'), id('6'), id('9')])).toEqual({ deleted: 2, untagged: 2, reclaimed: '7.808MB' })
+    // id 앞의 sha256: 유무와 대소문자는 가리지 않는다.
+    expect(pruneResult(`deleted: ${id('b')}\n`, ['B'.repeat(64)]).deleted).toBe(1)
+    // 지운 것은 있는데 목록의 이미지와 하나도 맞지 않으면 수를 모른다.
+    expect(pruneResult(`deleted: ${id('d')}\nTotal reclaimed space: 2B\n`, [id('3')])).toEqual({
+      deleted: null,
+      untagged: 0,
+      reclaimed: '2B',
+    })
   })
 
   it('모두 지우기 수: 합친 태그 없는 행은 id마다, 같은 이미지의 다른 태그는 한 번만 센다', () => {

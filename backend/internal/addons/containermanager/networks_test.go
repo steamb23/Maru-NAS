@@ -78,6 +78,8 @@ func TestParseNetworkList(t *testing.T) {
 func TestParseNetworkInterfaces(t *testing.T) {
 	for _, raw := range []string{
 		`{"total": 3, "data": ["eth1", "eth0.20", "eth0", "bad name", "eth0", "a;b", "averyveryverylongname0"]}`,
+		// Docker가 만든 장치는 상위 후보가 아니다(OMV는 veth를 빼지 않는다).
+		`{"total": 6, "data": ["vethac25e1c", "eth0", "docker0", "br-9a6b35904f51", "eth0.20", "eth1"]}`,
 		// array_diff가 남긴 키 사이 틈 때문에 PHP가 객체로 줄 수 있다.
 		`{"total": 3, "data": {"0": "eth0", "2": "eth0.20", "3": "eth1"}}`,
 	} {
@@ -85,6 +87,10 @@ func TestParseNetworkInterfaces(t *testing.T) {
 		if err != nil || !slices.Equal(res.Interfaces, []string{"eth0", "eth0.20", "eth1"}) {
 			t.Errorf("%s: %+v %v", raw, res, err)
 		}
+	}
+	// 사용자가 만든 호스트 브리지는 남긴다.
+	if res, _ := ParseNetworkInterfaces(json.RawMessage(`{"data": ["br0", "br-lan", "vethernet"]}`)); !slices.Equal(res.Interfaces, []string{"br-lan", "br0", "vethernet"}) {
+		t.Errorf("host bridges = %v", res.Interfaces)
 	}
 	if res, err := ParseNetworkInterfaces(json.RawMessage(`{"total": 0, "data": []}`)); err != nil || res.Interfaces == nil || len(res.Interfaces) != 0 {
 		t.Errorf("empty = %#v %v", res, err)

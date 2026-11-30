@@ -16,6 +16,7 @@ import {
   ipv4Subnets,
   isBlocked,
   isRemovable,
+  removePlan,
   matchNetwork,
   matchNetworkFilter,
   networkCounts,
@@ -88,6 +89,9 @@ describe('거르기·찾기', () => {
     expect(isRemovable(net('media_net', { members: [member('db', 'exited')] }))).toBe(false)
     expect(isBlocked(net('media_net', { members: [member('db', 'exited')] }))).toBe(true)
     expect(isBlocked(net('bridge', { members: [member('web')] }))).toBe(false)
+    const plan = removePlan([net('lan'), net('media_net', { members: [member('db', 'exited')] }), net('bridge'), net('old')])
+    expect(plan.ok.map((n) => n.name)).toEqual(['lan', 'old'])
+    expect(plan.blocked.map((n) => n.name)).toEqual(['media_net'])
     expect(canConnect(net('host'))).toBe(false)
     expect(canConnect(net('none'))).toBe(false)
     expect(canConnect(net('bridge'))).toBe(true)

@@ -26,8 +26,6 @@ import {
   type NetworkSortKey,
   canConnect,
   guessProject,
-  isBlocked,
-  isRemovable,
   matchNetwork,
   matchNetworkFilter,
   networkCounts,
@@ -36,6 +34,7 @@ import {
   pruneTargets,
   pruneWarnings,
   prunedNetworks,
+  removePlan,
   sortNetworks,
   stoppedCount,
 } from './networks'
@@ -205,16 +204,19 @@ export function NetworksPage(p: SectionPageProps) {
     if (id === 'edit' && project) p.onGo({ kind: 'edit', uuid: project.uuid })
   }
 
-  // 고른 네트워크를 하나씩 삭제한다. 실패한 네트워크는 행 아래에 이유를 남긴다.
+  // 고른 네트워크를 하나씩 삭제한다. 컨테이너가 연결된 네트워크는 docker가 지우지 않으므로 이미지·볼륨처럼 빼고,
+  // 뺀 네트워크와 연결된 컨테이너를 확인 대화상자에 보인다. 모두 빠지면 삭제할 수 없다고만 알린다.
+  // 실패한 네트워크는 행 아래에 이유를 남긴다.
   const remove = async (targets: readonly ComposeNetwork[]) => {
     useContextMenuStore.getState().close()
-    const blocked = targets.filter(isBlocked)
-    if (blocked.length > 0) {
-      await showBlocked(blocked)
+    const plan = removePlan(targets)
+    const blocked = plan.blocked
+    const ok = plan.ok.filter((nw) => rowOps[nw.name]?.kind !== 'running')
+    if (ok.length === 0) {
+      if (blocked.length > 0) await showBlocked(blocked)
       return
     }
-    const ok = targets.filter(isRemovable)
-    if (ok.length === 0) return
+    const memberNames = (nw: ComposeNetwork) => nw.members.map((m) => m.name).join(', ')
     const confirmed = await dialogs.confirm({
       title:
         ok.length === 1
@@ -226,6 +228,13 @@ export function NetworksPage(p: SectionPageProps) {
           {ok.length > 1 && (
             <span className="cmgr-confirm-targets">
               {t('containerManager.networks.confirm.targets', { names: ok.map((n) => n.name).join(', ') })}
+            </span>
+          )}
+          {blocked.length > 0 && (
+            <span className="cmgr-confirm-targets">
+              {t('containerManager.networks.confirm.remove.skipped', {
+                list: blocked.map((nw) => `${nw.name} (${memberNames(nw)})`).join(', '),
+              })}
             </span>
           )}
         </>

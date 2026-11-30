@@ -308,24 +308,34 @@ export function pruneTotal(targets: readonly ComposeImage[]): { count: number; s
 }
 
 export interface PruneResult {
-  deleted: number
+  // deleted는 지운 이미지 수다. 지운 것은 있는데 지우기 전 목록의 이미지와 하나도 맞지 않으면 null(모름)이다.
+  deleted: number | null
   untagged: number
   reclaimed: string | null
 }
 
-// pruneResult는 docker image prune 출력에서 지운 이미지(deleted:)·뗀 태그(untagged:) 줄과 되찾은 공간을 읽는다.
-export function pruneResult(output: string): PruneResult {
+const bareID = (id: string) => id.trim().toLowerCase().replace(/^sha256:/, '')
+
+// pruneResult는 docker image prune 출력에서 지운 이미지 수, 뗀 태그(untagged:) 줄 수, 되찾은 공간을 읽는다. docker는
+// 지운 이미지와 함께 지운 레이어도 "deleted:" 줄로 적으므로, 지우기 전 목록에 있던 이미지 id(known)와 맞는 줄만 이미지로
+// 센다. 목록을 받은 뒤에 생긴 이미지는 세지 못한다.
+export function pruneResult(output: string, known: Iterable<string>): PruneResult {
+  const ids = new Set([...known].map(bareID))
   let deleted = 0
+  let deletedLines = 0
   let untagged = 0
   let reclaimed: string | null = null
   for (const line of output.split('\n')) {
     const s = line.trim()
-    if (/^deleted:\s/i.test(s)) deleted++
-    else if (/^untagged:\s/i.test(s)) untagged++
+    const d = /^deleted:\s*(\S+)/i.exec(s)
+    if (d) {
+      deletedLines++
+      if (ids.has(bareID(d[1]))) deleted++
+    } else if (/^untagged:\s/i.test(s)) untagged++
     const m = /^Total reclaimed space:\s*(\S+)/.exec(s)
     if (m) reclaimed = m[1]
   }
-  return { deleted, untagged, reclaimed }
+  return { deleted: deleted === 0 && deletedLines > 0 ? null : deleted, untagged, reclaimed }
 }
 
 // 이미지 참조 문법(docker distribution/reference, 백엔드 images_ref.go와 같다).

@@ -261,7 +261,10 @@ func TestImagePullFailure(t *testing.T) {
 	wantStatus(t, rec, http.StatusOK)
 	id := decode[api.ComposeJobStarted](t, rec).JobID
 	text, state := readOutput(t, b, id)
-	if state != api.JobFailed || !strings.Contains(text, "manifest for example/missing:1.0 not found") {
+	// 실패한 이미지의 docker 출력은 OMV가 오류를 먼저 던져 읽을 수 없다(omvfake pullImages). 머리 줄과 받은 이미지의
+	// 출력만 남는다.
+	if state != api.JobFailed || strings.Contains(text, "manifest for") ||
+		!strings.Contains(text, "==> example/missing:1.0: docker image pull") || !strings.Contains(text, "team/tool:1.2") {
 		t.Errorf("state = %s, output:\n%s", state, text)
 	}
 	waitUntil(t, "result", func() bool { return getJobs(t, b).Current == nil })

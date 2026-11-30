@@ -115,8 +115,14 @@ var networkInterfacePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,1
 // ValidNetworkInterface는 s가 상위 인터페이스로 받는 장치 이름 형식인지다.
 func ValidNetworkInterface(s string) bool { return networkInterfacePattern.MatchString(s) }
 
+// dockerInterfacePattern은 Docker가 만드는 장치 이름이다: 컨테이너 쪽 짝(veth…), 기본 브리지(docker0), 사용자 정의
+// 브리지(br-<네트워크 id 12자리>). macvlan·ipvlan의 상위로 쓸 장치가 아니다. 사용자가 만든 호스트 브리지(br0 등)는
+// 상위가 될 수 있으므로 남긴다.
+var dockerInterfacePattern = regexp.MustCompile(`^(veth[0-9a-f]+|docker0|br-[0-9a-f]{12})$`)
+
 // ParseNetworkInterfaces는 Compose.enumerateNetworkList 응답({total, data})을 읽는다. data는 장치 이름 배열이지만
-// PHP가 키를 다시 매기지 않으면 객체로 올 수 있다. 형식에 맞지 않는 이름은 버리고 이름 순서로 준다.
+// PHP가 키를 다시 매기지 않으면 객체로 올 수 있다. 형식에 맞지 않는 이름과 Docker가 만든 장치(OMV는 veth를 빼지
+// 않는다)는 버리고 이름 순서로 준다.
 func ParseNetworkInterfaces(raw json.RawMessage) (api.ComposeNetworkInterfacesResponse, error) {
 	var resp struct {
 		Data json.RawMessage `json:"data"`
@@ -136,7 +142,8 @@ func ParseNetworkInterfaces(raw json.RawMessage) (api.ComposeNetworkInterfacesRe
 	}
 	out := []string{}
 	for _, name := range names {
-		if name = strings.TrimSpace(name); ValidNetworkInterface(name) && !slices.Contains(out, name) {
+		name = strings.TrimSpace(name)
+		if ValidNetworkInterface(name) && !dockerInterfacePattern.MatchString(name) && !slices.Contains(out, name) {
 			out = append(out, name)
 		}
 	}

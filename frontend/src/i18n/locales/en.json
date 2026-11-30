@@ -2165,7 +2165,8 @@
         "failedNames_one": "Couldn't pull: {{names}}",
         "failedNames_other": "Couldn't pull: {{names}}",
         "jobLost": "Couldn't read the result. The OMV Workbench may have read it first, so check the images list.",
-        "jobReboot": "The system restarted during the task. Check the images list."
+        "jobReboot": "The system restarted during the task. Check the images list.",
+        "noReason": "OMV doesn't report why an image couldn't be pulled. Check the image name and tag, and whether the registry requires a login."
       },
       "images_one": "{{count}} image",
       "images_other": "{{count}} images"
@@ -2682,6 +2683,7 @@
         "done": "Deleted images",
         "doneBody_one": "Deleted {{count}} image. Space reclaimed: {{space}}",
         "doneBody_other": "Deleted {{count}} images. Space reclaimed: {{space}}",
+        "doneBodyUncounted": "Images were deleted. Space reclaimed: {{space}}",
         "doneNone": "There were no images to delete.",
         "failed": "Couldn't delete images"
       },
@@ -2753,7 +2755,8 @@
           "one": "Delete the {{name}} network?",
           "many_one": "Delete {{count}} network?",
           "many_other": "Delete {{count}} networks?",
-          "body": "The network and its IP settings are deleted. This can't be undone."
+          "body": "The network and its IP settings are deleted. This can't be undone.",
+          "skipped": "Left out because containers are connected: {{list}}"
         },
         "prune": {
           "title": "Delete all unused networks?",

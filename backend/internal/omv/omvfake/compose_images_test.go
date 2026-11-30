@@ -204,7 +204,8 @@ func TestImagePrune(t *testing.T) {
 		return out
 	}
 	out := prune("image prune")
-	if strings.Count(out, "deleted: ") != 4 || strings.Contains(out, "untagged: example/cloud") {
+	// 이미지 4개와 그 레이어 줄이 하나씩이다(실제 docker처럼 레이어도 "deleted:"로 적는다).
+	if strings.Count(out, "deleted: ") != 8 || strings.Contains(out, "untagged: example/cloud") {
 		t.Errorf("image prune = %q", out)
 	}
 	rows := imageRows(t, s, sid)
