@@ -37,7 +37,8 @@ export function useJobs(active: boolean): JobsData {
       timeoutMs: DEFAULT_TIMEOUT_MS,
       onData: (data) => {
         const was = running.current
-        running.current = data.current !== null
+        // 진행 중인 작업이 없으면 /api/jobs는 current를 빼고 보낸다(omitempty).
+        running.current = (data.current ?? null) !== null
         setJobs(data)
         setFailed(false)
         if (was !== running.current) poller.reschedule()
@@ -55,7 +56,7 @@ export function useJobs(active: boolean): JobsData {
   const refresh = useCallback(() => {
     fetchJobs().then(
       (data) => {
-        running.current = data.current !== null
+        running.current = (data.current ?? null) !== null
         setJobs(data)
         setFailed(false)
         pollerRef.current?.reschedule()
