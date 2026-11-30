@@ -6,6 +6,7 @@ import {
   composeJobHeading,
   composeVerb,
   isComposeCommand,
+  latestEndedManagerJob,
   managerJobReason,
   managerJobs,
   pickManagerJob,
@@ -108,6 +109,23 @@ describe('컨테이너 관리자의 작업', () => {
       job({ id: 'b', kind: 'image-pull', endedAt: '2026-11-30T09:00:00Z' }),
     ]
     expect(pickManagerJob({ recent: ended }, 'apt')?.id).toBe('b')
+  })
+
+  it('latestEndedManagerJob은 가장 최근에 끝난 이 창의 작업이다', () => {
+    expect(latestEndedManagerJob(null)).toBeNull()
+    expect(latestEndedManagerJob({ recent: [] })).toBeNull()
+    const jobs: JobsResponse = {
+      current: job({ id: 'run', state: 'running' }),
+      last: job({ id: 'apt', kind: 'apt-update', endedAt: '2026-11-30T11:00:00Z' }),
+      recent: [
+        job({ id: 'up', endedAt: '2026-11-30T08:00:00Z' }),
+        job({ id: 'pull', kind: 'image-pull', endedAt: '2026-11-30T09:00:00Z' }),
+      ],
+    }
+    expect(latestEndedManagerJob(jobs)).toBe('pull')
+    // 다른 관리자가 시작해 last로만 보이는 작업도 고른다.
+    const other = job({ id: 'other', mine: false, endedAt: '2026-11-30T10:00:00Z' })
+    expect(latestEndedManagerJob({ ...jobs, last: other })).toBe('other')
   })
 
   it('이미지 받기의 머리말과 결과 알림', () => {

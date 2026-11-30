@@ -29,6 +29,9 @@ function saveError(err: unknown): SaveError {
   if (code === 'config_dirty') {
     return { title: 'containerManager.globalEnv.saveFailed', body: 'actions.error.config_dirty', level: 'error' }
   }
+  if (code === 'action_busy') {
+    return { title: 'containerManager.globalEnv.saveFailed', body: 'actions.error.action_busy', level: 'error' }
+  }
   return { title: 'containerManager.globalEnv.saveFailed', level: 'error' }
 }
 

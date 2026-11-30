@@ -138,7 +138,8 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 - Click a column header to sort by that column, filter with "All", "In use", "Unused" and "Updates available" in the toolbar, and find by repository, tag, project or ID in the search box.
 - Turn on "Group" in the toolbar to show the tags of the same repository as one group; untagged images are gathered into one group at the bottom. Filtering and searching still apply while grouped.
 - OMV checks each image against its registry for updates when it builds the list, so with many images or a slow registry the list can take a few minutes to load. Meanwhile the previous list is shown, and the toolbar shows how long it has taken.
-- The list is refreshed when you open the window and after an action here; otherwise the same list is used for 5 minutes. Images pulled or deleted outside the dashboard can show up late, so use "More actions" › "Refresh list" to clear OMV's cache and get the list again.
+- The list is refreshed when you open the window, after an action here, and after a compose command or image pull finishes; otherwise the same list is used for 5 minutes. Images pulled or deleted outside the dashboard can show up late, so use "More actions" › "Refresh list" to clear OMV's cache and get the list again.
+- If the Docker service is stopped, a notice is shown instead of the list.
 - While a compose command, an image pull or a [system update](system-updates.md) is running, pulling, deleting and deleting all are blocked; you can still view details.
 - To tag an image or push it to Docker Hub, use "More actions" › "Open in OMV Workbench" to open the images page in the Workbench. It's only shown when the [OMV Workbench address](configuration.md#opening-the-omv-workbench) is set.
 
