@@ -28,7 +28,7 @@ import { ProjectsPage } from './ProjectsPage'
 import { VolumesPage } from './VolumesPage'
 import { deleteProject, importProject, pruneContainers, refreshCaches, startCommand } from './api'
 import { type ContainerCommand, type ContainerSort, DEFAULT_CONTAINER_SORT, countUp, pruneResult } from './containers'
-import { type ComposeCommand, latestEndedManagerJob, managerJobs, pickManagerJob } from './jobs'
+import { type ComposeCommand, JOB_WATCH_START, type JobWatch, managerJobs, pickManagerJob, watchJobs } from './jobs'
 import { COMMAND_LABELS, CONFIRMS, CONTAINER_COMMAND_LABELS, CONTAINER_CONFIRMS, type StartError } from './labels'
 import { useContainerManagerNav } from './nav'
 import { DEFAULT_PROJECT_SORT, type ProjectSort, WORKBENCH_FILES_ROUTE } from './projects'
@@ -144,27 +144,18 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
   // 작업 보기가 그리는 작업. 방금 시작한 작업이 목록에 오기 전에는 이전 작업 대신 시작하는 중을 그린다.
   const shownJob = pending ? null : job
 
-  // 진행 중이던 작업이 끝나면 프로젝트 목록을 다시 받는다. 컨테이너 목록은 OMV 캐시를 비운 뒤 다시 받는다(compose 명령은
-  // 컨테이너 목록 캐시를 지우지 않는다). 캐시를 비운 뒤 jobEndSeq를 올려 구역 페이지도 다시 받게 한다. 가장 최근에 끝난
-  // 작업이 바뀐 것도 끝난 것으로 본다. 작업 목록을 받는 사이(한가할 때 30초)에 시작해 끝난 짧은 작업(다른 탭이나 다른
-  // 관리자가 시작한 작업)은 진행 중으로 보이지 않기 때문이다. 처음 받은 값은 기준으로만 둔다.
-  const currentId = current?.id ?? null
-  const lastEnded = latestEndedManagerJob(jobsData.jobs)
-  const [seenJobs, setSeenJobs] = useState<{ current: string | null; ended: string | null | undefined }>({
-    current: null,
-    ended: undefined,
-  })
+  // 이 창의 작업이 끝나면(watchJobs) 프로젝트 목록을 다시 받는다. 컨테이너 목록은 OMV 캐시를 비운 뒤 다시 받는다(compose
+  // 명령은 컨테이너 목록 캐시를 지우지 않는다). 캐시를 비운 뒤 jobEndSeq를 올려 구역 페이지도 다시 받게 한다.
+  const [jobWatch, setJobWatch] = useState<JobWatch>(JOB_WATCH_START)
   const [jobEnded, setJobEnded] = useState(0)
   const [jobEndSeq, setJobEndSeq] = useState(0)
-  const endedKnown = jobsData.jobs !== null
-  if (currentId !== seenJobs.current || (endedKnown && lastEnded !== seenJobs.ended)) {
-    const stopped = seenJobs.current !== null && currentId === null
-    const newlyEnded = endedKnown && seenJobs.ended !== undefined && lastEnded !== seenJobs.ended
-    if (stopped || newlyEnded) {
+  const watched = watchJobs(jobWatch, jobsData.jobs)
+  if (watched.next !== jobWatch) {
+    if (watched.ended) {
       projects.refresh()
       setJobEnded((n) => n + 1)
     }
-    setSeenJobs({ current: currentId, ended: endedKnown ? lastEnded : seenJobs.ended })
+    setJobWatch(watched.next)
   }
   const refreshContainers = () =>
     refreshCaches().then(() => {
@@ -458,6 +449,7 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
     },
     [refreshJobs],
   )
+  const currentId = current?.id ?? null
   const onSectionShowJob = useCallback(() => {
     setJobId(currentId)
     setShowJob(true)

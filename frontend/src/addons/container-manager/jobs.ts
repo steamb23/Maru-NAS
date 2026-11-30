@@ -27,11 +27,53 @@ export function managerJobs(jobs: JobsResponse | null): { current: Job | null; o
   }
 }
 
-// latestEndedManagerJob은 끝난 이 창의 작업 가운데 가장 최근에 끝난 것의 id다. 없으면 null이다.
-export function latestEndedManagerJob(jobs: JobsResponse | null): string | null {
-  const { recent } = managerJobs(jobs)
-  // RFC 3339 UTC 시각이라 문자열 비교가 시각 순서다.
-  return recent.reduce<Job | null>((a, j) => (!a || (j.endedAt ?? '') > (a.endedAt ?? '') ? j : a), null)?.id ?? null
+// EndedMark는 끝난 작업 하나의 id와 끝난 시각(RFC 3339 UTC)이다.
+export interface EndedMark {
+  id: string
+  endedAt: string
+}
+
+// latestEndedManagerJob은 끝난 이 창의 작업 가운데 가장 최근에 끝난 것이다. 없으면 null이다.
+export function latestEndedManagerJob(jobs: JobsResponse | null): EndedMark | null {
+  let latest: EndedMark | null = null
+  for (const j of managerJobs(jobs).recent) {
+    const endedAt = j.endedAt ?? ''
+    // RFC 3339 UTC 시각이라 문자열 비교가 시각 순서다.
+    if (!latest || endedAt > latest.endedAt) latest = { id: j.id, endedAt }
+  }
+  return latest
+}
+
+// JobWatch는 창이 지켜본 작업 상태다. ended가 undefined면 아직 작업 목록을 받지 못했다.
+export interface JobWatch {
+  current: string | null
+  ended: EndedMark | null | undefined
+}
+
+export const JOB_WATCH_START: JobWatch = { current: null, ended: undefined }
+
+// watchJobs는 새 작업 목록을 보고 이 창의 작업이 끝났는지(목록을 다시 받을지)와 다음에 기억할 상태를 정한다.
+//   - 진행 중이던 작업이 사라졌거나 기억한 것보다 늦게 끝난 작업이 생겼으면 끝난 것이다. 뒤쪽은 작업 목록을 받는 사이
+//     (한가할 때 30초)에 시작해 끝난 짧은 작업(다른 탭이나 다른 관리자가 시작한 작업)을 잡는다.
+//   - 가장 최근에 끝난 작업이 목록에서 빠져 더 일찍 끝난 작업으로 바뀌면(다른 관리자의 작업 뒤에 시스템 업데이트가 끝나
+//     last가 바뀔 때 등) 끝난 것으로 보지 않고 기억도 되돌리지 않는다. 목록을 다시 받으면 이미지 목록이 레지스트리 확인을
+//     다시 하므로 헛되이 부르지 않는다.
+//   - 처음 받은 목록은 기준으로만 둔다. 목록이 없으면(아직 받지 못함) 아무것도 바꾸지 않는다.
+// 바뀐 것이 없으면 prev를 그대로 돌려준다(그리는 중에 상태를 바꾸는 쪽이 같은지 비교한다).
+export function watchJobs(prev: JobWatch, jobs: JobsResponse | null): { next: JobWatch; ended: boolean } {
+  if (!jobs) return { next: prev, ended: false }
+  const current = managerJobs(jobs).current?.id ?? null
+  const latest = latestEndedManagerJob(jobs)
+  const later =
+    prev.ended !== undefined &&
+    latest !== null &&
+    (prev.ended === null ||
+      latest.endedAt > prev.ended.endedAt ||
+      (latest.endedAt === prev.ended.endedAt && latest.id !== prev.ended.id))
+  const stopped = prev.current !== null && current === null
+  const ended = prev.ended === undefined || later ? latest : prev.ended
+  if (current === prev.current && ended === prev.ended) return { next: prev, ended: false }
+  return { next: { current, ended }, ended: stopped || later }
 }
 
 // pickManagerJob은 작업 보기에 그릴 작업이다. 열어 달라고 한 작업, 진행 중인 작업, 가장 최근에 끝난 작업 순이다.

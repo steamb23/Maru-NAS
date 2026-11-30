@@ -3,6 +3,7 @@ import type { Job, JobsResponse, Notice } from '../../api/types.gen'
 import { serverText } from '../../notifications/messages'
 import {
   COMPOSE_COMMANDS,
+  JOB_WATCH_START,
   composeJobHeading,
   composeVerb,
   isComposeCommand,
@@ -11,6 +12,7 @@ import {
   managerJobs,
   pickManagerJob,
   stepProgress,
+  watchJobs,
 } from './jobs'
 
 const notice = (over: Partial<Notice>): Notice => ({
@@ -122,10 +124,75 @@ describe('컨테이너 관리자의 작업', () => {
         job({ id: 'pull', kind: 'image-pull', endedAt: '2026-11-30T09:00:00Z' }),
       ],
     }
-    expect(latestEndedManagerJob(jobs)).toBe('pull')
+    expect(latestEndedManagerJob(jobs)).toEqual({ id: 'pull', endedAt: '2026-11-30T09:00:00Z' })
     // 다른 관리자가 시작해 last로만 보이는 작업도 고른다.
     const other = job({ id: 'other', mine: false, endedAt: '2026-11-30T10:00:00Z' })
-    expect(latestEndedManagerJob({ ...jobs, last: other })).toBe('other')
+    expect(latestEndedManagerJob({ ...jobs, last: other })?.id).toBe('other')
+  })
+
+  describe('watchJobs', () => {
+    const up = job({ id: 'up', endedAt: '2026-11-30T08:00:00Z' })
+    const base: JobsResponse = { recent: [up] }
+
+    it('처음 받은 목록은 기준으로만 두고, 목록이 없으면 그대로다', () => {
+      expect(watchJobs(JOB_WATCH_START, null)).toEqual({ next: JOB_WATCH_START, ended: false })
+      const first = watchJobs(JOB_WATCH_START, base)
+      expect(first).toEqual({ next: { current: null, ended: { id: 'up', endedAt: up.endedAt } }, ended: false })
+      expect(watchJobs(first.next, base).next).toBe(first.next)
+      expect(watchJobs(first.next, null).next).toBe(first.next)
+      // 끝난 작업이 하나도 없던 창에서 처음 끝난 작업도 잡는다.
+      const empty = watchJobs(JOB_WATCH_START, { recent: [] }).next
+      expect(watchJobs(empty, base).ended).toBe(true)
+    })
+
+    it('진행 중이던 작업이 사라지면 끝난 것이다', () => {
+      let w = watchJobs(JOB_WATCH_START, base).next
+      const running = { ...base, current: job({ id: 'run', state: 'running' }) }
+      const started = watchJobs(w, running)
+      expect(started.ended).toBe(false)
+      w = started.next
+      expect(w.current).toBe('run')
+      // 결과 목록에 오기 전에 진행 중에서 빠져도 끝난 것으로 본다.
+      expect(watchJobs(w, base).ended).toBe(true)
+      const done = watchJobs(w, { recent: [job({ id: 'run', endedAt: '2026-11-30T09:00:00Z' }), up] })
+      expect(done.ended).toBe(true)
+      expect(done.next).toEqual({ current: null, ended: { id: 'run', endedAt: '2026-11-30T09:00:00Z' } })
+    })
+
+    it('목록을 받는 사이에 시작해 끝난 짧은 작업과, 끝나자마자 시작한 다음 작업을 잡는다', () => {
+      const w = watchJobs(JOB_WATCH_START, base).next
+      const short = { recent: [job({ id: 'short', kind: 'image-pull', endedAt: '2026-11-30T09:00:00Z' }), up] }
+      expect(watchJobs(w, short).ended).toBe(true)
+      const running = watchJobs(w, { ...base, current: job({ id: 'a', state: 'running' }) }).next
+      const next = watchJobs(running, {
+        current: job({ id: 'b', state: 'running' }),
+        recent: [job({ id: 'a', endedAt: '2026-11-30T09:00:00Z' }), up],
+      })
+      expect(next.ended).toBe(true)
+      expect(next.next.current).toBe('b')
+    })
+
+    it('가장 최근에 끝난 작업이 빠져 더 일찍 끝난 작업으로 바뀌면 끝난 것으로 보지 않는다', () => {
+      // 다른 관리자의 compose 작업이 last로 보이다가 시스템 업데이트가 끝나 last가 바뀐다.
+      const other = job({ id: 'other', mine: false, endedAt: '2026-11-30T10:00:00Z' })
+      const w = watchJobs(JOB_WATCH_START, { ...base, last: other }).next
+      const apt = job({ id: 'apt', kind: 'apt-upgrade', endedAt: '2026-11-30T11:00:00Z' })
+      const after = watchJobs(w, { ...base, last: apt })
+      expect(after).toEqual({ next: w, ended: false })
+      // 모든 결과가 정리되어 비어도 같다.
+      expect(watchJobs(w, { recent: [] })).toEqual({ next: w, ended: false })
+      // 그 뒤에 기억한 것보다 늦게 끝난 작업은 잡는다.
+      const later = job({ id: 'later', endedAt: '2026-11-30T12:00:00Z' })
+      expect(watchJobs(w, { ...base, last: later }).ended).toBe(true)
+    })
+
+    it('시스템 업데이트만 진행되거나 끝나면 끝난 것이 아니다', () => {
+      const w = watchJobs(JOB_WATCH_START, base).next
+      const apt = watchJobs(w, { ...base, current: job({ id: 'apt', kind: 'apt-update', state: 'running' }) })
+      expect(apt).toEqual({ next: w, ended: false })
+      const aptDone = job({ id: 'apt', kind: 'apt-update', endedAt: '2026-11-30T12:00:00Z' })
+      expect(watchJobs(w, { ...base, last: aptDone })).toEqual({ next: w, ended: false })
+    })
   })
 
   it('이미지 받기의 머리말과 결과 알림', () => {
