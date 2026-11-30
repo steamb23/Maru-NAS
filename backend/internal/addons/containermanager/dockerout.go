@@ -13,13 +13,18 @@ import (
 
 // execFailureEnd는 OMV ExecException 문구 "Failed to execute command '<명령 줄>'[ with exit code '<n>']: <출력>"에서 명령
 // 줄의 끝이다. 동기 실행(Process::execute)은 종료 코드를 넣고, 백그라운드 실행(execBgProc)은 넣지 않는다. OMV는 명령 줄을
-// " 2>&1"로 끝내고(setRedirect2to1) 값은 escapeshellarg로 감싸므로(값 안의 '는 '\”가 된다), 값 안에서는 "2>&1'" 바로
-// 뒤에 ": "나 " with exit code"가 올 수 없다. 그래서 처음 맞는 자리가 명령 줄의 끝이다.
+// " 2>&1"로 끝내고(setRedirect2to1) 값은 escapeshellarg로 감싼다. 값 안의 '는 아래 꼴이 되므로 값 안에서는
+// "2>&1'" 바로 뒤에 ": "나 " with exit code"가 올 수 없다. 그래서 처음 맞는 자리가 명령 줄의 끝이다.
+//
+//	'\''
 var execFailureEnd = regexp.MustCompile(`2>&1'(?: with exit code '-?[0-9]+')?: `)
 
 // execFailureCoded·execFailurePlain은 명령 줄에 " 2>&1"이 없을 때 쓰는 예비 꼴이다. 끝을 알 수 없으므로 뒤에서부터
-// 찾는다(greedy). 앞에서 찾으면 값 안의 '\”: (비밀번호에 든 "': ")에서 멈춰 명령 줄 뒷부분이 출력으로 남는다. 뒤에서 찾으면
-// docker 출력의 일부를 함께 떼어 낼 수는 있어도 명령 줄을 남기지는 않는다. 종료 코드가 있는 꼴을 먼저 본다.
+// 찾는다(greedy). 앞에서 찾으면 비밀번호에 든 "': "가 escapeshellarg로 바뀐 아래 꼴에서 멈춰 명령 줄 뒷부분이 출력으로
+// 남는다. 뒤에서 찾으면 docker 출력의 일부를 함께 떼어 낼 수는 있어도 명령 줄을 남기지는 않는다. 종료 코드가 있는 꼴을
+// 먼저 본다.
+//
+//	'\'': <명령 줄의 나머지>
 var (
 	execFailureCoded = regexp.MustCompile(`(?s)^Failed to execute command '.*' with exit code '-?[0-9]+': `)
 	execFailurePlain = regexp.MustCompile(`(?s)^Failed to execute command '.*': `)

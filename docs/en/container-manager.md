@@ -113,7 +113,7 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 - A stopped container doesn't start again even with a restart policy (`restart:`). With the `always` policy, though, it starts again when the Docker service or the NAS restarts.
 - Delete only deletes stopped containers. Files changed inside the container are lost; volumes and images stay. A project's containers are created again when you bring the project up.
 - Actions aren't server jobs, so the window doesn't switch to the job view; the row shows the progress instead. If an action hasn't finished after 2 minutes it's shown as failed, but it may still be running on the server, so check the state in the list.
-- While a compose command or a [system update](system-updates.md) is running, actions that change the state are blocked; you can still view logs and details.
+- While a compose command, an image pull or a [system update](system-updates.md) is running, actions that change the state are blocked; you can still view logs and details.
 
 ### Deleting all stopped containers
 
@@ -185,7 +185,7 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 - Networks with no connected containers are marked "Unused". Filter with "All", "In use" and "Unused" in the toolbar, and find by name, driver, subnet or connected container name in the search box.
 - Click the triangle at the left of a row to see each connected container with its state and its IP on that network. Stopped containers have no IP.
 - While the window is visible, the list is refreshed every 15 seconds. "More actions" › "Refresh list" in the toolbar clears OMV's cache and gets the list right away. If the [OMV Workbench address](configuration.md#opening-the-omv-workbench) is set, "Open in OMV Workbench" in the same menu opens the networks page of the Workbench.
-- While a compose command or a [system update](system-updates.md) is running, creating, deleting, connecting, disconnecting and deleting all are blocked; you can still view details.
+- While a compose command, an image pull or a [system update](system-updates.md) is running, creating, deleting, connecting, disconnecting and deleting all are blocked; you can still view details.
 - If the Docker service is stopped, a notice is shown instead of the list.
 
 ### New network
@@ -245,7 +245,7 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 - Select one or more volumes and click "Delete" to delete them with `docker volume rm`. The data in the volume is deleted with it, and this can't be undone. For volumes that fail, the reason and Docker's output are shown below the row.
 - A volume that a container uses can't be deleted even if the container is stopped, so it's left out of the confirmation dialog, which shows the containers using it. Delete those containers first.
 - "More actions" › "Delete all unnamed volumes" deletes every unnamed volume that no container uses with `docker volume prune`. "Delete all…" in the "Unused · Unnamed" group does the same when "Split" is on. Named volumes stay, but Docker versions older than 23 also delete unused named volumes. When it finishes, a dialog tells you how many volumes were deleted and how much space was reclaimed.
-- While a compose command or a [system update](system-updates.md) is running, creating and deleting are blocked.
+- While a compose command, an image pull or a [system update](system-updates.md) is running, creating and deleting are blocked.
 
 ### Volume details
 
@@ -265,7 +265,7 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 - If the command fails, the names of the failed projects appear and error lines in the output are highlighted. The "Edit …" button with the failed project's name opens that project's editor right away.
 - When the window is closed, the running command appears under "Background tasks" at the top of the notification center.
 - While a command is running and the window is visible (not minimized, and the browser tab isn't hidden), your session doesn't expire.
-- Only one server task runs at a time. Checking for and installing updates in [System updates](system-updates.md) and compose commands don't overlap, so if another task is running, you can start a command after it finishes.
+- Only one server task runs at a time. Compose commands, image pulls, and checking for and installing updates in [System updates](system-updates.md) don't overlap, so if another task is running, you can start yours after it finishes.
 - How long result notifications are kept, how many are kept, and how to dismiss them work the same as in System updates ([Progress and results](system-updates.md#progress-and-results)).
 
 ## Limitations
