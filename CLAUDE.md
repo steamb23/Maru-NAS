@@ -109,7 +109,7 @@ OpenMediaVault 8(OMV 8) 위에 올리는, 시놀로지 DSM처럼 창·작업표�
 
 개별 실행: `cd backend && go test ./internal/addons/sysinfo -run TestParseMemInfo`, `cd installer && go test ./internal/setup -run TestGolden`, `cd frontend && npx vitest run src/icons`
 
-문서 사이트: `zensical serve`(영어 미리보기), `zensical serve -f zensical.ko.toml -a localhost:8001`(한국어 미리보기), `zensical build --strict`와 `zensical build --strict -f zensical.ko.toml`(깨진 링크·앵커 검사, CI의 `docs` 잡과 같다). 두 빌드는 각자의 `site_dir`(`site/en/`, `site/ko/`) 밖의 파일을 건드리지 않는다. 사이트(`https://steamb23.github.io/maru-nas/`)는 `stable`을 push하면 `.github/workflows/docs.yml`이 GitHub Pages에 배포하므로 최신 릴리스 기준이다. 릴리스 사이에 문서만 먼저 올릴 때는 사용자가 Actions 화면에서 main을 골라 그 워크플로를 수동으로 실행하고, 다음 `stable` push가 다시 덮어쓴다. Zensical은 Python 도구라 `make`에 넣지 않았고, 설치 방법과 고정 버전은 `CONTRIBUTING.md`의 "Documentation"에 있다
+문서 사이트: `zensical serve`(영어 미리보기), `zensical serve -f zensical.ko.toml -a localhost:8001`(한국어 미리보기), `zensical build --strict`와 `zensical build --strict -f zensical.ko.toml`(깨진 링크·앵커 검사, CI의 `docs` 잡과 같다). 두 빌드는 각자의 `site_dir`(`site/en/`, `site/ko/`) 밖의 파일을 건드리지 않는다. 사이트(`https://steamb23.github.io/Maru-NAS/`)의 경로는 저장소 이름의 대소문자를 따르므로, 저장소 이름을 바꾸면 `zensical.toml`·`zensical.ko.toml`의 `site_url`·언어 선택 `link`와 문서에 적힌 사이트 주소를 함께 고친다. github.com 주소는 대소문자를 가리지 않으므로 클론 디렉터리 이름과 Go 모듈 경로(`github.com/steamb23/maru-nas/sdk/go`, 바꾸면 애드온 백엔드의 import가 깨진다)에 맞춰 소문자 `maru-nas`로 둔다. 사이트는 `stable`을 push하면 `.github/workflows/docs.yml`이 GitHub Pages에 배포하므로 최신 릴리스 기준이다. 릴리스 사이에 문서만 먼저 올릴 때는 사용자가 Actions 화면에서 main을 골라 그 워크플로를 수동으로 실행하고, 다음 `stable` push가 다시 덮어쓴다. Zensical은 Python 도구라 `make`에 넣지 않았고, 설치 방법과 고정 버전은 `CONTRIBUTING.md`의 "Documentation"에 있다
 
 개발 서버 환경 변수와 워크트리:
 

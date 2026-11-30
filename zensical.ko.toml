@@ -4,9 +4,9 @@
 [project]
 site_name = "마루 NAS"
 site_description = "A suspiciously normal desktop-like dashboard for openmediavault."
-site_url = "https://steamb23.github.io/maru-nas/ko/"
+site_url = "https://steamb23.github.io/Maru-NAS/ko/"
 repo_url = "https://github.com/steamb23/maru-nas"
-repo_name = "steamb23/maru-nas"
+repo_name = "steamb23/Maru-NAS"
 # github.com 저장소의 기본값은 master 브랜치라 직접 둔다
 edit_uri = "edit/main/docs/ko/"
 docs_dir = "docs/ko"
@@ -47,12 +47,12 @@ nav = [
 # 머리글의 언어 선택(zensical.toml과 같게 둔다). 두 사이트의 페이지 이름이 같으므로 보던 페이지의 다른 언어로 간다
 [[project.extra.alternate]]
 name = "English"
-link = "/maru-nas/en/"
+link = "/Maru-NAS/en/"
 lang = "en"
 
 [[project.extra.alternate]]
 name = "한국어"
-link = "/maru-nas/ko/"
+link = "/Maru-NAS/ko/"
 lang = "ko"
 
 [project.theme]

@@ -1,6 +1,7 @@
 # 마루 NAS 영어 문서 사이트(Zensical). 원본은 docs/en/이고 GitHub에서도 그대로 읽힌다.
 # 한국어(docs/ko/)는 zensical.ko.toml이 따로 빌드한다. 언어마다 목차·검색·화면 문구가 따로이고, 두 사이트를 site/en/·site/ko/에 빌드한다.
-# 배포할 때 사이트 첫 주소(/maru-nas/)에는 브라우저 언어로 en/·ko/를 고르는 docs/index.html을 둔다(.github/workflows/docs.yml)
+# 배포할 때 사이트 첫 주소(/Maru-NAS/)에는 브라우저 언어로 en/·ko/를 고르는 docs/index.html을 둔다(.github/workflows/docs.yml)
+# Pages 주소의 경로는 저장소 이름의 대소문자(Maru-NAS)를 그대로 따른다. 저장소 이름을 바꾸면 site_url과 아래 언어 선택 link를 두 파일에서 함께 고친다
 # 미리보기: zensical serve(영어), zensical serve -f zensical.ko.toml(한국어). 둘을 함께 띄울 때는 -a로 포트를 나눈다
 # 검사: zensical build --strict와 zensical build --strict -f zensical.ko.toml (CONTRIBUTING.md의 "Documentation")
 # 배포: stable을 push하면 .github/workflows/docs.yml이 두 사이트를 GitHub Pages에 올린다(main은 Actions 화면에서 수동으로)
@@ -9,9 +10,9 @@
 [project]
 site_name = "Maru NAS"
 site_description = "A suspiciously normal desktop-like dashboard for openmediavault."
-site_url = "https://steamb23.github.io/maru-nas/en/"
+site_url = "https://steamb23.github.io/Maru-NAS/en/"
 repo_url = "https://github.com/steamb23/maru-nas"
-repo_name = "steamb23/maru-nas"
+repo_name = "steamb23/Maru-NAS"
 # github.com 저장소의 기본값은 master 브랜치라 직접 둔다
 edit_uri = "edit/main/docs/en/"
 docs_dir = "docs/en"
@@ -52,12 +53,12 @@ nav = [
 # 머리글의 언어 선택(zensical.ko.toml과 같게 둔다). 두 사이트의 페이지 이름이 같으므로 보던 페이지의 다른 언어로 간다
 [[project.extra.alternate]]
 name = "English"
-link = "/maru-nas/en/"
+link = "/Maru-NAS/en/"
 lang = "en"
 
 [[project.extra.alternate]]
 name = "한국어"
-link = "/maru-nas/ko/"
+link = "/Maru-NAS/ko/"
 lang = "ko"
 
 [project.theme]

@@ -43,4 +43,4 @@
 | [묶기와 배포](addon-packaging.md) | 패키지 파일 구성과 한도, `maru-addon` CLI, 버전과 업데이트 |
 | [애드온 보안](addon-security.md) | 대시보드가 막는 것과 막지 못하는 것, 허용하지 않는 메서드, 백엔드의 위험 |
 
-이 문서는 저장소의 `docs/ko/`에서 GitHub로 그대로 읽을 수 있고, [Zensical](https://zensical.org/)로 만든 [문서 사이트](https://steamb23.github.io/maru-nas/ko/)로도 볼 수 있습니다. 사이트는 보통 최신 릴리스(`stable`) 기준이고, 개발 중인 내용은 [`main`의 docs/ko/](https://github.com/steamb23/maru-nas/tree/main/docs/ko)에 먼저 반영됩니다. 릴리스 사이에는 사이트에 `main`의 문서가 먼저 올라가 있을 수 있습니다. 고치는 방법은 [CONTRIBUTING.ko.md](https://github.com/steamb23/maru-nas/blob/main/CONTRIBUTING.ko.md)의 "문서"에 있습니다.
+이 문서는 저장소의 `docs/ko/`에서 GitHub로 그대로 읽을 수 있고, [Zensical](https://zensical.org/)로 만든 [문서 사이트](https://steamb23.github.io/Maru-NAS/ko/)로도 볼 수 있습니다. 사이트는 보통 최신 릴리스(`stable`) 기준이고, 개발 중인 내용은 [`main`의 docs/ko/](https://github.com/steamb23/maru-nas/tree/main/docs/ko)에 먼저 반영됩니다. 릴리스 사이에는 사이트에 `main`의 문서가 먼저 올라가 있을 수 있습니다. 고치는 방법은 [CONTRIBUTING.ko.md](https://github.com/steamb23/maru-nas/blob/main/CONTRIBUTING.ko.md)의 "문서"에 있습니다.
