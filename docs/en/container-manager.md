@@ -194,7 +194,7 @@ Select one or more containers, then choose an action in the toolbar, or in the r
 
 - In "New network…", set the name and driver and click "Create". The driver is one of `bridge`, `macvlan` and `ipvlan`. `overlay`, which needs Swarm, can't be created.
 - With "Internal only" on a `bridge` network, its containers can't communicate outside the NAS.
-- `macvlan` and `ipvlan` need a parent interface. Pick one of the devices OMV reports (devices Docker creates, such as `veth`, `docker0` and `br-`, are left out of the list), or type a device name that isn't in the list, such as a VLAN device (`eth0.20`). If you leave the mode empty, Docker's default is used (`bridge` for macvlan, `l2` for ipvlan).
+- `macvlan` and `ipvlan` need a parent interface. Pick one of the devices OMV reports (the `veth` devices created for each container are left out of the list), or type a device name that isn't in the list, such as a VLAN device (`eth0.20`). If you leave the mode empty, Docker's default is used (`bridge` for macvlan, `l2` for ipvlan).
 - "Advanced IP settings" sets the IPv4 subnet, gateway, IP range, auxiliary addresses (`name=IP` pairs separated by commas) and the IPv6 subnet and gateway. Leave them empty to let Docker choose. The gateway, IP range and auxiliary addresses must be inside the subnet.
 - If an entry doesn't follow the rules, the reason is shown below that field and the network can't be created. If Docker refuses (a subnet that overlaps another network, a parent interface that doesn't exist and so on), Docker's output is shown, and "Edit input" takes you back to what you entered.
 

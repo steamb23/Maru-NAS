@@ -116,8 +116,9 @@ var networkInterfacePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,1
 func ValidNetworkInterface(s string) bool { return networkInterfacePattern.MatchString(s) }
 
 // dockerInterfacePattern은 Docker가 만드는 장치 이름이다: 컨테이너 쪽 짝(veth…), 기본 브리지(docker0), 사용자 정의
-// 브리지(br-<네트워크 id 12자리>). macvlan·ipvlan의 상위로 쓸 장치가 아니다. 사용자가 만든 호스트 브리지(br0 등)는
-// 상위가 될 수 있으므로 남긴다.
+// 브리지(br-<네트워크 id 12자리>). macvlan·ipvlan의 상위로 쓸 장치가 아니다. OMV Network.enumerateDevices는 장치 종류마다
+// 정한 이름 형식에 맞는 장치만 나열하므로(브리지는 br<숫자>, 가상 장치는 tun·tap·veth) 지금은 veth만 넘어온다.
+// docker0·br-<id>는 OMV가 형식을 넓힐 때를 위해 함께 뺀다. 사용자가 만든 호스트 브리지(br0 등)는 상위가 될 수 있으므로 남긴다.
 var dockerInterfacePattern = regexp.MustCompile(`^(veth[0-9a-f]+|docker0|br-[0-9a-f]{12})$`)
 
 // ParseNetworkInterfaces는 Compose.enumerateNetworkList 응답({total, data})을 읽는다. data는 장치 이름 배열이지만
