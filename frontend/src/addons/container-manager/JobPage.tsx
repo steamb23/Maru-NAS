@@ -1,5 +1,6 @@
 // 작업 보기(시안 T): compose 명령·이미지 받기 작업의 머리말, 실패 안내, 프로젝트·이미지(단계)별 결과, 출력, 바닥 줄
 // (시각, 출력 복사, 실패한 프로젝트 편집, 닫기). 창을 닫아도 작업은 서버에서 끝까지 가고 결과는 알림으로 온다.
+import type { ParseKeys } from 'i18next'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ComposeProject, Job, JobStep } from '../../api/types.gen'
@@ -41,24 +42,25 @@ interface Props {
   output: OutputBuffer | null
   waiting: boolean
   projects: readonly ComposeProject[]
+  // backLabel은 돌아가기 단추의 이름이다. 닫으면 갈 화면을 창이 정하므로 그 이름도 창이 준다.
+  backLabel: ParseKeys
   onBack: () => void
   onEdit: (p: ComposeProject) => void
 }
 
-export function JobPage({ job, pending, output, waiting, projects, onBack, onEdit }: Props) {
+export function JobPage({ job, pending, output, waiting, projects, backLabel, onBack, onEdit }: Props) {
   const { t } = useTranslation()
   const lang = useLanguage()
   const running = job?.state === 'running'
   const now = useNow(running)
-
-  // 이미지 받기는 이미지 보기에서 시작하므로 돌아가기 단추를 이미지로 적는다. 닫으면 창이 아래 화면이 목록 화면일 때만
-  // 이미지 보기로 옮긴다(ContainerManagerWindow).
+  // 이미지 받기 작업은 제목·실패 이름·안내 문구를 이미지에 맞춘다.
   const images = job?.kind === 'image-pull'
+
   const head = (title: string, sub?: string) => (
     <div className="cmgr-editor-head">
       <button type="button" className="cmgr-tool" onClick={onBack}>
         <IconImage name="go-previous-symbolic" size={16} />
-        {t(images ? 'containerManager.nav.images' : 'containerManager.nav.projects')}
+        {t(backLabel)}
       </button>
       <h2 className="cmgr-editor-title">{title}</h2>
       {sub && <span className="cmgr-sub">{sub}</span>}

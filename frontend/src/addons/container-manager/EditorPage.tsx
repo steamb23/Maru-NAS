@@ -69,6 +69,7 @@ function saveErrorOf(err: unknown, overrideEmpty: boolean): SaveError {
     }
     if (err.code === 'compose_name_taken') return { kind: 'taken' }
     if (err.code === 'action_timeout') return { kind: 'other', key: 'actions.error.action_timeout' }
+    if (err.code === 'action_busy') return { kind: 'other', key: 'actions.error.action_busy' }
     if (err.code === 'omv_error' || err.code === 'omv_unavailable') return { kind: 'other', key: 'actions.error.omv_error' }
   }
   return { kind: 'other', key: 'containerManager.editor.saveFailed' }

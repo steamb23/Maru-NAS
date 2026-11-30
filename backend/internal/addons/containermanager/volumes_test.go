@@ -619,7 +619,7 @@ func TestVolumeInspectQuotedPassword(t *testing.T) {
 func TestVolumePrune(t *testing.T) {
 	e := newVolumeEnv(t, "admin")
 	before := e.list(false)
-	out, err := e.query("volume-prune", "unused")
+	out, err := e.query("volume-prune", pruneUnusedTarget)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -757,7 +757,7 @@ func TestVolumePruneRejected(t *testing.T) {
 		return b
 	}
 	before := e.fake.VolumeNames()
-	_, err := e.query("volume-prune", "unused")
+	_, err := e.query("volume-prune", pruneUnusedTarget)
 	checkVolumeRejected(t, err, "a prune operation is already running")
 	if !slices.Equal(e.fake.VolumeNames(), before) {
 		t.Error("volumes changed")

@@ -28,7 +28,7 @@ export const ADDON_ID = 'container-manager'
 
 // PRUNE_UNUSED_TARGET은 network-prune·volume-prune의 대상이다(백엔드 sections.go의 pruneUnusedTarget). 서버의 조작 잠금이
 // 대상마다이므로, 몇 분 걸리는 정리가 빈 대상을 쓰는 조작(compose 명령, 새 프로젝트 등)을 막지 않게 따로 둔다.
-export const PRUNE_UNUSED_TARGET = 'unused'
+export const PRUNE_UNUSED_TARGET = ':unused'
 
 const STATES = ['up', 'stopped', 'down'] as const
 

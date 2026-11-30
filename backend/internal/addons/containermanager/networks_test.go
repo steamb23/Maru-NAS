@@ -755,7 +755,7 @@ func TestNetworkInspectAndPrune(t *testing.T) {
 		t.Errorf("busy inspect: %v", err)
 	}
 
-	if err := e.run("network-prune", "unused", nil, true); !errors.Is(err, errJobBusy) {
+	if err := e.run("network-prune", pruneUnusedTarget, nil, true); !errors.Is(err, errJobBusy) {
 		t.Errorf("busy: %v", err)
 	}
 	// 정리는 대상 unused만 받는다(빈 대상을 쓰는 다른 조작과 잠금을 함께 쓰지 않게).
@@ -767,7 +767,7 @@ func TestNetworkInspectAndPrune(t *testing.T) {
 	if n := len(e.calls("doPrune")); n != 0 {
 		t.Errorf("doPrune called %d times", n)
 	}
-	out, err = e.query("network-prune", "unused")
+	out, err = e.query("network-prune", pruneUnusedTarget)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -817,7 +817,7 @@ func TestNetworkPruneRejected(t *testing.T) {
 		return b
 	}
 	clears := len(e.calls("clearCacheFiles"))
-	_, err := e.query("network-prune", "unused")
+	_, err := e.query("network-prune", pruneUnusedTarget)
 	var ae *addons.ActionError
 	if !errors.As(err, &ae) || ae.Status != http.StatusUnprocessableEntity || ae.Code != api.ErrComposeRejected {
 		t.Fatalf("err = %v", err)

@@ -2089,6 +2089,7 @@
   },
   "containerManager": {
     "job": {
+      "backEditor": "Editor",
       "up": {
         "running": "Bringing up projects",
         "succeeded": "Projects are up",
@@ -2494,7 +2495,7 @@
       "refresh": "Refresh list",
       "more": "More actions",
       "notApplicable": "Not possible in this state",
-      "jobBusy": "Actions such as start and stop are blocked until the compose job or system update finishes. You can still view logs and details.",
+      "jobBusy": "Actions such as start and stop are blocked until the compose job, image pull, or system update finishes. You can still view logs and details.",
       "confirm": {
         "targets": "Containers: {{names}}",
         "stop": {

@@ -27,6 +27,13 @@ export function managerJobs(jobs: JobsResponse | null): { current: Job | null; o
   }
 }
 
+// latestEndedManagerJob은 끝난 이 창의 작업 가운데 가장 최근에 끝난 것의 id다. 없으면 null이다.
+export function latestEndedManagerJob(jobs: JobsResponse | null): string | null {
+  const { recent } = managerJobs(jobs)
+  // RFC 3339 UTC 시각이라 문자열 비교가 시각 순서다.
+  return recent.reduce<Job | null>((a, j) => (!a || (j.endedAt ?? '') > (a.endedAt ?? '') ? j : a), null)?.id ?? null
+}
+
 // pickManagerJob은 작업 보기에 그릴 작업이다. 열어 달라고 한 작업, 진행 중인 작업, 가장 최근에 끝난 작업 순이다.
 export function pickManagerJob(jobs: JobsResponse | null, requested: string | null): Job | null {
   const { current, recent } = managerJobs(jobs)

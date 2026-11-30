@@ -1,10 +1,11 @@
 // 컨테이너 관리자 창(시안 A1: 왼쪽 사이드바와 프로젝트 표, K1: 컨테이너 표). 프로젝트 표·컨테이너 표·이미지·네트워크·볼륨
 // 구역·전역 환경 변수는 사이드바 틀 안에, 편집기와 작업 보기는 창 전체에 그린다. 작업 보기는 지금 화면 위에 겹쳐 그려 편집
 // 중이던 내용이 사라지지 않게 한다. 이미지·네트워크·볼륨 구역은 자기 목록·조작을 스스로 가진다(section.ts).
+import type { ParseKeys } from 'i18next'
 import { Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
-import type { ComposeContainerInfo, ComposeProject } from '../../api/types.gen'
+import type { ComposeContainerInfo, ComposeProject, Job } from '../../api/types.gen'
 import { IconImage } from '../../icons/IconImage'
 import type { IconName } from '../../icons/resolver'
 import { refreshNotifications } from '../../notifications/useNotifications'
@@ -27,7 +28,7 @@ import { ProjectsPage } from './ProjectsPage'
 import { VolumesPage } from './VolumesPage'
 import { deleteProject, importProject, pruneContainers, refreshCaches, startCommand } from './api'
 import { type ContainerCommand, type ContainerSort, DEFAULT_CONTAINER_SORT, countUp, pruneResult } from './containers'
-import { type ComposeCommand, managerJobs, pickManagerJob } from './jobs'
+import { type ComposeCommand, latestEndedManagerJob, managerJobs, pickManagerJob } from './jobs'
 import { COMMAND_LABELS, CONFIRMS, CONTAINER_COMMAND_LABELS, CONTAINER_CONFIRMS, type StartError } from './labels'
 import { useContainerManagerNav } from './nav'
 import { DEFAULT_PROJECT_SORT, type ProjectSort, WORKBENCH_FILES_ROUTE } from './projects'
@@ -63,6 +64,26 @@ const SECTION_PAGES: Record<SectionKind, (p: SectionPageProps) => ReactNode> = {
 
 function isSection(kind: Base['kind']): kind is SectionKind {
   return SECTIONS.some((s) => s.kind === kind)
+}
+
+// jobBackTarget은 작업 보기를 닫으면 갈 화면이다. 이미지 받기 작업은 아래 화면이 목록 화면(프로젝트, 컨테이너, 구역)이면
+// 이미지 보기로 간다(알림에서 열었으면 아래 화면이 다른 곳일 수 있다). 그 밖에는(편집기·새 프로젝트·전역 환경 변수 위,
+// 방금 시작해 아직 목록에 없는 동안, compose 작업) 아래 화면으로 돌아간다. 작업 보기를 겹쳐 그린 것은 편집 중인 내용을
+// 지키기 위해서다.
+function jobBackTarget(job: Job | null, base: Base['kind']): Base['kind'] {
+  return job?.kind === 'image-pull' && isListBase(base) ? 'images' : base
+}
+
+// BACK_LABELS는 작업 보기의 돌아가기 단추에 적는 화면 이름이다.
+const BACK_LABELS: Record<Base['kind'], ParseKeys> = {
+  projects: 'containerManager.nav.projects',
+  containers: 'containerManager.nav.containers',
+  images: 'containerManager.nav.images',
+  networks: 'containerManager.nav.networks',
+  volumes: 'containerManager.nav.volumes',
+  'global-env': 'containerManager.nav.globalEnv',
+  edit: 'containerManager.job.backEditor',
+  new: 'containerManager.job.backEditor',
 }
 
 // isListBase는 목록 화면(프로젝트, 컨테이너, 구역)인지다. 편집기·새 프로젝트·전역 환경 변수는 저장하지 않은 변경이 있을 수 있다.
@@ -124,16 +145,26 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
   const shownJob = pending ? null : job
 
   // 진행 중이던 작업이 끝나면 프로젝트 목록을 다시 받는다. 컨테이너 목록은 OMV 캐시를 비운 뒤 다시 받는다(compose 명령은
-  // 컨테이너 목록 캐시를 지우지 않는다). 캐시를 비운 뒤 jobEndSeq를 올려 구역 페이지도 다시 받게 한다.
-  const [lastCurrent, setLastCurrent] = useState<string | null>(null)
+  // 컨테이너 목록 캐시를 지우지 않는다). 캐시를 비운 뒤 jobEndSeq를 올려 구역 페이지도 다시 받게 한다. 가장 최근에 끝난
+  // 작업이 바뀐 것도 끝난 것으로 본다. 작업 목록을 받는 사이(한가할 때 30초)에 시작해 끝난 짧은 작업(다른 탭이나 다른
+  // 관리자가 시작한 작업)은 진행 중으로 보이지 않기 때문이다. 처음 받은 값은 기준으로만 둔다.
+  const currentId = current?.id ?? null
+  const lastEnded = latestEndedManagerJob(jobsData.jobs)
+  const [seenJobs, setSeenJobs] = useState<{ current: string | null; ended: string | null | undefined }>({
+    current: null,
+    ended: undefined,
+  })
   const [jobEnded, setJobEnded] = useState(0)
   const [jobEndSeq, setJobEndSeq] = useState(0)
-  if ((current?.id ?? null) !== lastCurrent) {
-    if (lastCurrent && !current) {
+  const endedKnown = jobsData.jobs !== null
+  if (currentId !== seenJobs.current || (endedKnown && lastEnded !== seenJobs.ended)) {
+    const stopped = seenJobs.current !== null && currentId === null
+    const newlyEnded = endedKnown && seenJobs.ended !== undefined && lastEnded !== seenJobs.ended
+    if (stopped || newlyEnded) {
       projects.refresh()
       setJobEnded((n) => n + 1)
     }
-    setLastCurrent(current?.id ?? null)
+    setSeenJobs({ current: currentId, ended: endedKnown ? lastEnded : seenJobs.ended })
   }
   const refreshContainers = () =>
     refreshCaches().then(() => {
@@ -427,7 +458,6 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
     },
     [refreshJobs],
   )
-  const currentId = current?.id ?? null
   const onSectionShowJob = useCallback(() => {
     setJobId(currentId)
     setShowJob(true)
@@ -589,12 +619,10 @@ export function ContainerManagerWindow({ active }: WindowViewProps) {
           output={output.output}
           waiting={output.waiting}
           projects={list}
+          backLabel={BACK_LABELS[jobBackTarget(shownJob, base.kind)]}
           onBack={() => {
             setShowJob(false)
-            // 이미지 받기 작업은 아래 화면이 목록 화면(프로젝트, 컨테이너, 구역)이면 이미지 보기로 간다(알림에서 열었으면
-            // 아래 화면이 다른 곳일 수 있다). 편집기·새 프로젝트·전역 환경 변수 위에서는 그 화면으로 돌아간다(작업 보기를
-            // 겹쳐 그린 것은 편집 중인 내용을 지키기 위해서다). 방금 시작해 아직 목록에 없는 동안에는 그대로 닫는다.
-            if (shownJob?.kind === 'image-pull' && isListBase(base.kind) && base.kind !== 'images') void leave({ kind: 'images' })
+            if (jobBackTarget(shownJob, base.kind) === 'images' && base.kind !== 'images') void leave({ kind: 'images' })
           }}
           onEdit={(p) => {
             setShowJob(false)
@@ -624,8 +652,10 @@ function sameInfo(a: SectionInfo | null | undefined, b: SectionInfo | null): boo
   return a.count === b.count && a.summary === b.summary
 }
 
+// startErrorOf는 시작 실패의 종류다. 서버 작업이 돌고 있거나(job_busy) 빈 대상을 쓰는 다른 조작이 잠금을 쥐고 있으면
+// (action_busy) 끝난 뒤에 다시 하라고 안내한다.
 function startErrorOf(err: unknown): StartError {
-  return err instanceof ApiError && err.code === 'job_busy' ? 'busy' : 'failed'
+  return err instanceof ApiError && (err.code === 'job_busy' || err.code === 'action_busy') ? 'busy' : 'failed'
 }
 
 // errorMessageKey는 조작 실패의 안내 문구다.
