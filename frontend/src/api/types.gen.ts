@@ -2817,7 +2817,8 @@ export const JobCodeComposeFailed = "compose_failed";
  */
 export const JobCodeStartFailed = "start_failed";
 /**
- * JobCodeImagePullFailed는 받지 못한 이미지가 있다는 뜻이다(docker image pull 실패, 출력에 이유가 있을 수 있다).
+ * JobCodeImagePullFailed는 받지 못한 이미지가 있다는 뜻이다(docker image pull 실패). OMV Exec.getOutput이 출력보다
+ * 오류를 먼저 던지므로 받지 못한 이미지의 docker 출력(이유)은 작업 출력에 없다.
  */
 export const JobCodeImagePullFailed = "image_pull_failed";
 /**
