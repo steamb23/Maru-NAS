@@ -56,7 +56,7 @@ const (
 	removeTimeout = 10 * time.Minute
 	searchTimeout = 30 * time.Minute
 	// tailscaleTimeout은 tailscale.* 연산의 시간이다. tailscale.up은 상태·설정을 읽고 로그인 주소를 기다린 뒤 설정을
-	// 되돌리므로 opTimeout보다 길다(worker의 CLI 시간 제한을 모두 더한 것보다 길어야 한다).
+	// 되돌리므로 opTimeout보다 길다(worker.TailscaleMaxWait보다 길어야 한다. 테스트가 검사한다).
 	tailscaleTimeout = time.Minute
 )
 

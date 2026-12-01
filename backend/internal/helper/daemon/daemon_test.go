@@ -1000,6 +1000,15 @@ func TestNewValidates(t *testing.T) {
 
 // tailscale.*는 상승한 티켓으로만 CLI를 부른다. tailscale.set의 감사 기록에는 바꾼 설정과 값(경로는 수)을 남기고,
 // tailscale.up의 로그인 주소는 남기지 않는다.
+// tailscale.* 연산의 시간 제한은 worker가 CLI를 가장 오래 기다리는 길(로그인)보다 길어야 한다. 그래야 worker가
+// 죽지 않고 코드로 답하고, 로그인 중에 잠시 바꾼 설정을 되돌릴 시간이 남는다.
+func TestTailscaleTimeoutCoversWorker(t *testing.T) {
+	const margin = 5 * time.Second // worker 시작과 응답 쓰기
+	if worker.TailscaleMaxWait+margin > tailscaleTimeout {
+		t.Fatalf("tailscaleTimeout %v must exceed worker.TailscaleMaxWait %v + %v", tailscaleTimeout, worker.TailscaleMaxWait, margin)
+	}
+}
+
 func TestRunTailscale(t *testing.T) {
 	e := newEnv(t, nil)
 	dir := t.TempDir()

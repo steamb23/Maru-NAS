@@ -40,7 +40,7 @@ Values you change on the "Routes & exit nodes" and "Settings" pages are not appl
 | Device name | The name shown in the tailnet. Only lowercase letters, digits and hyphens (-) are allowed. If left empty, the OS host name is used |
 | Update notices | Shows a notice on the Overview page when a new version is out |
 | Automatic updates | Tailscale installs new versions by itself and restarts its service. Tailscale runs apt directly, so if it overlaps with a [System Updates](system-updates.md) task, one of them may fail to start because of the package lock |
-| Use tailnet DNS | Uses MagicDNS and the name servers set by the tailnet administrator. Tailscale changes the NAS's DNS configuration (`/etc/resolv.conf`), so the NAS may fail to resolve names if the tailnet name servers don't respond |
+| Use tailnet DNS | Uses MagicDNS and the name servers set by the tailnet administrator. Tailscale changes the NAS's DNS configuration, so the NAS may fail to resolve names if the tailnet name servers don't respond. How this works together with the DNS in OMV's network settings has not been checked |
 | Accept subnet routes | This NAS can reach subnets shared by other devices. A route that overlaps this NAS's LAN can cut off the LAN, so overlapping routes are flagged with a warning |
 | Block incoming connections | Other devices in the tailnet cannot connect to this NAS |
 | Tailscale SSH | Users allowed by the tailnet access rules can log in to this NAS over SSH regardless of OMV's SSH settings |

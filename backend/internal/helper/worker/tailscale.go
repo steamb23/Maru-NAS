@@ -28,9 +28,17 @@ const (
 	tsUpTimeout = 15 * time.Second
 	// tsWriteTimeout은 down·logout·set 하나를 기다리는 시간이다.
 	tsWriteTimeout = 20 * time.Second
+	// tsLoginSetTimeout은 로그인 경로에서 설정을 잠시 바꾸거나 되돌리는 set 하나를 기다리는 시간이다. 로그인 경로는 CLI를
+	// 여러 번 부르므로 tsWriteTimeout보다 짧게 두어 합이 도우미의 제한 안에 들게 한다.
+	tsLoginSetTimeout = 8 * time.Second
 	// tsOutputLimit은 CLI stdout 상한이다(status는 기기 수에 비례한다).
 	tsOutputLimit = 4 << 20
 )
+
+// TailscaleMaxWait는 tailscale.* 연산 하나가 CLI를 기다리는 시간의 최대 합이다. 가장 긴 길은 로그인 경로다: status, get,
+// 출구 노드 없는 LAN 접근을 잠시 끄는 set, up, 되돌리기 전의 get과 set. 도우미 부모의 시간 제한(daemon의
+// tailscaleTimeout)은 이보다 길어야 한다(daemon 테스트가 검사한다).
+const TailscaleMaxWait = 2*tsReadTimeout + tsLoginSetTimeout + tsLoginWait + 4*time.Second + tsReadTimeout + tsLoginSetTimeout
 
 // tailscaleError는 CLI가 실패한 이유를 도우미 로그에 남길 문구와 함께 담는다. 응답에는 코드만 간다.
 type tailscaleError struct {
@@ -182,7 +190,7 @@ func tailscaleLogin(path string) (proto.TailscaleUpResult, error) {
 	} else if b, _ := before["exit-node-allow-lan-access"].(bool); b {
 		// 출구 노드 없이 LAN 허용만 켜진 설정은 up 플래그로 옮길 수 없다(up은 --exit-node 없이 받지 않고, 적지 않으면
 		// 되돌림 검사가 거절한다). 잠시 끄고 up한 뒤 set으로 되돌린다.
-		out, err := tsRun(path, tsWriteTimeout, "set", "--exit-node-allow-lan-access=false")
+		out, err := tsRun(path, tsLoginSetTimeout, "set", "--exit-node-allow-lan-access=false")
 		if err != nil {
 			return proto.TailscaleUpResult{}, err
 		}
@@ -223,7 +231,7 @@ func restorePrefs(path string, before map[string]any, names []string) {
 		}
 	}
 	if len(changed) > 0 {
-		tsRun(path, tsWriteTimeout, append([]string{"set"}, flagArgs(before, changed)...)...)
+		tsRun(path, tsLoginSetTimeout, append([]string{"set"}, flagArgs(before, changed)...)...)
 	}
 }
 

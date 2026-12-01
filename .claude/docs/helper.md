@@ -180,7 +180,7 @@ FreeDesktop 휴지통 규격을 trash-cli의 `trash-put`과 같은 곳·형식�
   - 결과는 `{backendState, authUrl?}`다. 로그인 주소는 응답에만 담고 감사 로그·worker 설명(`detail=`)에 넣지 않는다. `up`의 stderr는 주소가 섞일 수 있어 설명으로도 남기지 않는다
 - `tailscale.down`·`logout`·`set`은 20초 제한으로 실행한다. 0이 아닌 종료 코드는 tailscaled에 닿지 못했으면 `tailscale_unavailable`, 그 밖은 `tailscale_failed`이고, stderr 첫 줄을 worker 설명(`detail=`, 도우미 로그에만)으로 넘긴다
 - 오류 코드: `tailscale_unavailable`(maru 503), `tailscale_failed`(502), `tailscale_manual`(409), 시간 초과 `timeout`(504 `action_timeout`). CLI 문구는 응답에 넣지 않는다. worker는 stderr의 `detail=<한 줄>`로 설명을 넘기고 부모가 도우미 로그에 남긴다(`ExecSpawner`)
-- 시간 제한: 부모 1분(`tailscaleTimeout`). worker 안의 CLI 시간 제한(읽기 5초, 로그인 8초 + 4초, 연결 15초, 바꾸기 20초)을 모두 더한 것보다 길어 worker가 죽지 않고 코드로 답한다. maru는 root 연산을 부르는 조작을 70초까지 기다린다
+- 시간 제한: 부모 1분(`tailscaleTimeout`). worker 안의 CLI 시간 제한은 읽기 5초, 로그인 `up` 8초 + 4초, 로그인 경로의 `set` 8초, 연결 15초, `down`·`logout`·`set` 20초다. 가장 긴 길인 로그인 경로의 합(`worker.TailscaleMaxWait`, 43초)보다 부모 제한이 길어야 worker가 죽지 않고 코드로 답하고 잠시 바꾼 설정도 되돌린다(`TestTailscaleTimeoutCoversWorker`). maru는 root 연산을 부르는 조작을 70초까지 기다린다
 - 유닛은 바꾸지 않았다. tailscaled 소켓 connect는 `PrivateNetwork=yes`·`RestrictAddressFamilies=AF_UNIX`·`ProtectSystem=strict`에서도 되고, 설정 파일은 tailscaled가 쓴다(VM에서 `up`·`down`·`logout`·`set` 모두 확인, 2026-12-01)
 - 테스트: `proto`의 검사 함수, worker의 인자 만들기와 `up` 출력 읽기(가짜 실행 파일로 argv 기록), 가짜 CLI로 로그인 흐름 전체(`tailscale_fakecli_test.go`: 되돌림 검사, 처음 설치, 설정 되돌리기, 태그가 있는 기기), 데몬의 감사 기록, 서버의 상승 필요·코드 변환(`addon_root_test.go`)
 

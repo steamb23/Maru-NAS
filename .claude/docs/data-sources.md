@@ -156,7 +156,7 @@ OMV에는 Tailscale 플러그인이 없어 CLI를 직접 쓴다. 조사 기준�
 | 플래그 | 화면 이름 | 다루는 방법 | 비고 |
 |---|---|---|---|
 | `hostname` | 기기 이름 | 바꿈 | DNS 라벨(소문자·숫자·`-`, 63자). 비우면 OS 호스트 이름 |
-| `accept-dns` | 테일넷 DNS 사용 | 바꿈(켜면 경고) | Tailscale이 `/etc/resolv.conf`를 바꾼다 |
+| `accept-dns` | 테일넷 DNS 사용 | 바꿈(켜면 경고) | Tailscale이 NAS의 DNS 설정을 바꾼다. OMV 네트워크 설정(systemd-networkd·resolved)의 DNS와의 관계는 확인하지 않았다 |
 | `accept-routes` | 다른 기기의 서브넷 경로 받기 | 바꿈 | 받은 경로가 이 NAS의 LAN과 겹치면 LAN이 끊긴다. 겹침을 계산해 경고한다 |
 | `shields-up` | 들어오는 연결 막기 | 바꿈 | Tailscale 주소로 접속 중이면 경고 |
 | `advertise-routes` | 서브넷 공유 | 바꿈 | CIDR 검사, LAN 서브넷 제안, 승인 상태, IP 포워딩 확인 |
