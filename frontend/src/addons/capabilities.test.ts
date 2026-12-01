@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CapabilitiesResponse } from '../api/types.gen'
-import { appAccess, requiredPlugins, useCapabilitiesStore } from './capabilities'
+import { appAccess, requiredPlugins, requiredTools, useCapabilitiesStore } from './capabilities'
 
 const caps = (addons: CapabilitiesResponse['addons']): CapabilitiesResponse => ({ addons, plugins: [], helper: false, terminal: false, addonPackages: [] })
 
@@ -22,6 +22,11 @@ describe('appAccess', () => {
   it('플러그인이 없으면 아이콘을 두고 창 안에 안내한다', () => {
     const c = caps([{ id: 'system-info', available: false, reason: 'plugin_missing', sources: [] }])
     expect(appAccess(c, 'system-info')).toEqual({ visible: true, notice: 'plugin_missing' })
+  })
+
+  it('필요한 실행 파일이 없으면 아이콘을 두고 창 안에 안내한다', () => {
+    const c = caps([{ id: 'system-info', available: false, reason: 'tool_missing', sources: [] }])
+    expect(appAccess(c, 'system-info')).toEqual({ visible: true, notice: 'tool_missing' })
   })
 
   it('응답에 없는 애드온은 그대로 그린다', () => {
@@ -56,6 +61,14 @@ describe('requiredPlugins', () => {
   it('manifest에 선언한 플러그인을 돌려준다', () => {
     expect(requiredPlugins('system-info')).toEqual([])
     expect(requiredPlugins('storage')).toEqual([])
+  })
+})
+
+describe('requiredTools', () => {
+  it('내장 애드온 manifest에 선언한 실행 파일만 돌려준다', () => {
+    expect(requiredTools('system-info')).toEqual([])
+    // 애드온이 아닌 앱은 빈 목록이다.
+    expect(requiredTools('files')).toEqual([])
   })
 })
 

@@ -13,6 +13,15 @@ const ERROR_KEYS: Partial<Record<ActionErrorCode, ParseKeys>> = {
   omv_error: 'actions.error.omv_error',
   omv_unavailable: 'actions.error.omv_error',
   job_busy: 'actions.error.job_busy',
+  tool_missing: 'actions.error.tool_missing',
+  bad_request: 'actions.error.bad_request',
+  elevation_required: 'actions.error.elevation_required',
+  elevation_not_allowed: 'actions.error.elevation_not_allowed',
+  helper_unavailable: 'actions.error.helper_unavailable',
+  helper_reauth: 'actions.error.helper_reauth',
+  helper_busy: 'actions.error.helper_busy',
+  tailscale_unavailable: 'actions.error.tailscale_unavailable',
+  tailscale_failed: 'actions.error.tailscale_failed',
 }
 
 // actionErrorKey는 조작 실패 이유의 문구다.

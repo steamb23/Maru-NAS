@@ -144,6 +144,8 @@ type envOptions struct {
 	// helper면 가짜 권한 도우미를 띄워 연결한다. helperSocket만 주면 그 경로(도우미 없음)에 연결한다.
 	helper       bool
 	helperSocket string
+	// tailscaleCLI는 가짜 도우미의 tailscale.* 연산이 실행할 가짜 CLI 경로다(helper가 필요하다).
+	tailscaleCLI string
 	// terminal이면 가짜 sshd(설정 sshd)를 띄워 웹 터미널을 연결하고 -terminal을 켠다.
 	// terminalOff면 연결은 하되 -terminal을 끈 채로 둔다.
 	terminal    bool
@@ -228,7 +230,8 @@ func newEnv(t *testing.T, o envOptions) *env {
 		dir := t.TempDir()
 		var err error
 		fakeHelper, err = helperfake.Start(filepath.Join(dir, "helper.sock"), filepath.Join(dir, "root"),
-			helperfake.DefaultUsers(), helperfake.Options{Now: clk.Now, FailDelay: -1, Logf: func(string, ...any) {}})
+			helperfake.DefaultUsers(), helperfake.Options{Now: clk.Now, FailDelay: -1, Logf: func(string, ...any) {},
+				Tailscale: o.tailscaleCLI})
 		if err != nil {
 			t.Fatal(err)
 		}

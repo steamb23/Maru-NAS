@@ -802,7 +802,10 @@
     "helperMissing": "권한 도우미가 설정되어 있지 않아 이 앱을 쓸 수 없습니다.",
     "helperMissingDetail": "이 앱은 권한 도우미를 거쳐 로그인한 사용자의 권한으로 파일을 다룹니다. 관리자가 설치 스크립트로 권한 도우미를 설치하면 쓸 수 있습니다.",
     "backendUnavailable": "애드온 백엔드가 꺼져 있거나 켜지지 않아 이 앱을 쓸 수 없습니다.",
-    "backendUnavailableDetail": "관리자는 SSH로 저장소에서 ./install.sh --addon-backends를 실행해 애드온 백엔드를 켜고, 설정 앱의 애드온 페이지에서 백엔드 상태를 확인할 수 있습니다."
+    "backendUnavailableDetail": "관리자는 SSH로 저장소에서 ./install.sh --addon-backends를 실행해 애드온 백엔드를 켜고, 설정 앱의 애드온 페이지에서 백엔드 상태를 확인할 수 있습니다.",
+    "toolMissing": "이 앱에 필요한 프로그램이 서버에 설치되어 있지 않습니다.",
+    "requiredTools": "필요한 프로그램: {{tools}}",
+    "toolMissingDetail": "관리자가 서버에 설치하면 몇 분 안에 쓸 수 있습니다. /usr/bin이나 /usr/local/bin에 있는 root 소유 실행 파일만 씁니다."
   },
   "widgets": {
     "label": "위젯",
@@ -810,6 +813,7 @@
     "pluginMissing": "플러그인이 필요합니다",
     "adminRequired": "관리자 전용",
     "backendUnavailable": "백엔드를 쓸 수 없습니다",
+    "toolMissing": "프로그램이 필요합니다",
     "open": "열기",
     "remove": "위젯 제거",
     "add": "위젯 추가",
@@ -1184,7 +1188,16 @@
       "unknown": "요청이 실패했습니다.",
       "job_busy": "이미 진행 중인 작업이 있습니다.",
       "apt_locked": "다른 패키지 작업이 진행 중입니다. 잠시 뒤 다시 시도하세요.",
-      "backend_unavailable": "애드온 백엔드가 꺼져 있거나 켜지지 않아 실행할 수 없습니다."
+      "backend_unavailable": "애드온 백엔드가 꺼져 있거나 켜지지 않아 실행할 수 없습니다.",
+      "tool_missing": "필요한 프로그램이 서버에 설치되어 있지 않습니다.",
+      "bad_request": "요청 값이 올바르지 않습니다.",
+      "elevation_required": "root 권한 상승이 필요합니다.",
+      "elevation_not_allowed": "이 계정은 관리자 권한을 쓸 수 없습니다.",
+      "helper_unavailable": "권한 도우미를 쓸 수 없습니다.",
+      "helper_reauth": "도우미 세션이 끝났습니다. 로그아웃한 뒤 다시 로그인하세요.",
+      "helper_busy": "권한 도우미에 작업이 몰려 있습니다. 잠시 뒤 다시 시도하세요.",
+      "tailscale_unavailable": "Tailscale을 쓸 수 없습니다. tailscaled 서비스가 실행 중인지 확인하세요.",
+      "tailscale_failed": "Tailscale이 요청을 처리하지 못했습니다."
     }
   },
   "sidebar": {

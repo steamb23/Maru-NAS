@@ -71,10 +71,18 @@ func (h *handler) addonAction(w http.ResponseWriter, r *http.Request, s auth.Ses
 	if timeout <= 0 {
 		timeout = addons.DefaultActionTimeout
 	}
+	// root 연산을 쓰는 애드온의 조작은 도우미의 시간 제한보다 길게 기다려 결과를 잃지 않는다.
+	if len(a.Manifest.Root) > 0 {
+		timeout = max(timeout, rootActionTimeout)
+	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), timeout)
 	defer cancel()
 	caller := &rpcCaller{h: h, s: s, addon: id, clientIP: clientIP(r), writes: true}
-	areq := addons.ActionRequest{Admin: s.Admin, Target: req.Target, Input: req.Input, RPC: caller, Jobs: jobStarter{h, s, caller}}
+	areq := addons.ActionRequest{Admin: s.Admin, Target: req.Target, Input: req.Input, RPC: caller, Jobs: jobStarter{h, s, caller},
+		ViaTailnet: viaTailnet(r)}
+	if len(a.Manifest.Root) > 0 {
+		areq.Root = rootCaller{h: h, s: s, addon: id, allowed: a.Manifest.Root}
+	}
 	var (
 		out any
 		err error

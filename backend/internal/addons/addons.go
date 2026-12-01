@@ -108,6 +108,12 @@ type ActionRequest struct {
 	RPC RPCCaller
 	// Jobs는 요청한 세션으로 서버 백그라운드 작업을 시작한다(시스템 업데이트). 작업을 쓰지 않는 조작은 무시한다.
 	Jobs JobStarter
+	// Root는 manifest의 root에 밝힌 권한 도우미 root 연산을 요청한 세션으로 부른다(Tailscale 설정). root를 밝히지 않은
+	// 애드온에는 nil이다.
+	Root RootCaller
+	// ViaTailnet은 요청이 Tailscale 주소(100.64.0.0/10, fd7a:115c:a1e0::/48)에서 왔는지다(믿는 프록시 헤더 기준).
+	// 연결을 끊는 조작의 확인에 쓴다. 다른 기기의 서브넷 경로로 들어온 요청은 알 수 없다.
+	ViaTailnet bool
 }
 
 // JobStarter는 조작이 서버 백그라운드 작업(internal/jobs)을 시작하는 입구다. 서버가 요청한 세션에 묶어 만든다
@@ -177,6 +183,8 @@ type Request struct {
 	Query url.Values
 	// RPC는 요청한 사용자의 OMV 세션으로 OMV RPC를 부른다.
 	RPC RPCCaller
+	// ViaTailnet은 요청이 Tailscale 주소에서 왔는지다(ActionRequest.ViaTailnet과 같다).
+	ViaTailnet bool
 }
 
 // Has는 name provider를 쓸 수 있는지다.
@@ -308,6 +316,12 @@ func validate(a Addon) error {
 	if err := validateRequires(m.Requires, a.Plugins); err != nil {
 		return fmt.Errorf("addon %q: %w", m.ID, err)
 	}
+	if err := validateTools(m.Requires, a.Kind); err != nil {
+		return fmt.Errorf("addon %q: %w", m.ID, err)
+	}
+	if err := validateRoot(a); err != nil {
+		return fmt.Errorf("addon %q: %w", m.ID, err)
+	}
 	seen := make(map[string]bool)
 	for _, method := range slices.Concat(m.RPC.Read, m.RPC.Write) {
 		if !methodPattern.MatchString(method) {
@@ -335,6 +349,9 @@ func validate(a Addon) error {
 		}
 		names[p.Name()] = true
 		if err := validateRequires(p.Requires(), a.Plugins); err != nil {
+			return fmt.Errorf("addon %q: provider %q: %w", m.ID, p.Name(), err)
+		}
+		if err := validateTools(p.Requires(), a.Kind); err != nil {
 			return fmt.Errorf("addon %q: provider %q: %w", m.ID, p.Name(), err)
 		}
 	}

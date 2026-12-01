@@ -52,6 +52,9 @@ type Helper interface {
 	// PowerSchedule, PowerCancel은 systemd-logind의 예약된 다시 시작을 정하고 취소한다(root 연산, 상승한 티켓).
 	PowerSchedule(ctx context.Context, ticket string, at time.Time) error
 	PowerCancel(ctx context.Context, ticket string) error
+	// RunRoot는 root 범위 연산 action을 실행한다(상승한 티켓). 내장 애드온 조작의 rootCaller만 부르고, 그 애드온이
+	// manifest에 밝힌 연산인지는 rootCaller가 먼저 본다.
+	RunRoot(ctx context.Context, ticket, action string, params, out any) error
 }
 
 const (

@@ -823,6 +823,11 @@ export interface Manifest {
    * Actions는 상태를 바꾸는 조작이다(POST /api/addons/{id}/actions/{name}). 구현은 addons.Addon.Actions에 있다.
    */
   actions?: ActionDecl[];
+  /**
+   * Root는 조작이 부르는 권한 도우미 root 연산 이름이다(내장 애드온만, 예: tailscale.set). 조작은 여기 밝힌 연산만
+   * 부를 수 있고, 상승하지 않은 세션은 elevation_required를 받는다.
+   */
+  root?: string[];
 }
 /**
  * ActionDecl은 애드온이 제공하는 조작 하나의 선언이다.
@@ -896,6 +901,10 @@ export interface Requirements {
    * Admin은 OMV 관리자만 쓸 수 있는지다.
    */
   admin?: boolean;
+  /**
+   * Tools는 필요한 외부 실행 파일 이름이다(내장 애드온만, 예: tailscale). 정한 경로의 root 소유 실행 파일이 있어야 한다.
+   */
+  tools?: string[];
 }
 /**
  * RPCMethods는 애드온이 호출하는 OMV RPC 메서드(Service.method)다.
@@ -921,6 +930,10 @@ export const ReasonAdminRequired = "admin_required";
  * ReasonBackendUnavailable은 애드온 패키지의 백엔드를 쓸 수 없다는 뜻이다(이 설치에서 백엔드가 꺼져 있음).
  */
 export const ReasonBackendUnavailable = "backend_unavailable";
+/**
+ * ReasonToolMissing은 필요한 외부 실행 파일(requires.tools)이 설치되지 않았거나 믿을 수 없는 곳에 있다는 뜻이다.
+ */
+export const ReasonToolMissing = "tool_missing";
 /**
  * CapabilitiesResponse는 GET /api/capabilities의 응답이다. 플러그인 설치 상태와
  * 로그인한 사용자의 역할로 계산한다.
@@ -961,7 +974,7 @@ export interface AddonCapability {
   /**
    * Reason은 쓸 수 없는 이유다. Available이면 없다.
    */
-  reason?: 'plugin_missing' | 'admin_required' | 'backend_unavailable';
+  reason?: 'plugin_missing' | 'admin_required' | 'backend_unavailable' | 'tool_missing';
   /**
    * Sources는 쓸 수 있는 provider 이름이다(우선순위 순서).
    */
@@ -2141,6 +2154,18 @@ export const ErrComposeRejected = "compose_rejected";
  */
 export const ErrComposeNameTaken = "compose_name_taken";
 /**
+ * ErrToolMissing은 capability 이유(ReasonToolMissing)가 오류 코드로 쓰일 때다.
+ */
+export const ErrToolMissing = ReasonToolMissing;
+/**
+ * ErrTailscaleUnavailable은 tailscale CLI가 없거나 믿을 수 없는 곳에 있거나 tailscaled에 닿지 못했다는 뜻이다.
+ */
+export const ErrTailscaleUnavailable = "tailscale_unavailable";
+/**
+ * ErrTailscaleFailed는 tailscale CLI가 요청을 거절했거나 실패했다는 뜻이다(CLI 문구는 서버·도우미 로그에만 남는다).
+ */
+export const ErrTailscaleFailed = "tailscale_failed";
+/**
  * ErrComposeNotApplied는 compose 파일 삭제나 전역 환경 변수 저장은 했지만 OMV가 compose 모듈을 적용하지 못했다는
  * 뜻이다. 바뀐 내용은 OMV에 적용 대기로 남아 있다(워크벤치에서 적용한다).
  */
@@ -2153,7 +2178,7 @@ export interface ErrorResponse {
   /**
    * Code는 화면에서 분기할 때 쓰는 오류 종류다. 없을 수 있다.
    */
-  code?: 'invalid_credentials' | 'rate_limited' | 'challenge_failed' | 'challenge_expired' | 'omv_unavailable' | 'unauthorized' | 'bad_request' | 'rpc_forbidden' | 'admin_required' | 'plugin_missing' | 'omv_error' | 'action_busy' | 'action_failed' | 'action_timeout' | 'config_dirty' | 'image_too_large' | 'unsupported_image' | 'profile_readonly' | 'helper_unavailable' | 'helper_reauth' | 'elevation_failed' | 'elevation_not_allowed' | 'elevation_required' | 'terminal_disabled' | 'security_required' | 'factor_failed' | 'manage_required' | 'passkey_unavailable' | 'passkey_uv_unsupported' | 'security_unavailable' | 'passkey_login_unknown' | 'passkey_login_expired' | 'passkey_login_stale' | 'upgrade_disabled' | 'upgrade_busy' | 'upgrade_outdated' | 'not_found' | 'permission_denied' | 'outside_roots' | 'file_exists' | 'not_dir' | 'is_dir' | 'not_regular' | 'no_space' | 'read_only' | 'helper_busy' | 'transfer_timeout' | 'listing_expired' | 'sort_pending' | 'not_empty' | 'cross_device' | 'root_folder' | 'no_trash' | 'share_read_only' | 'job_busy' | 'apt_locked' | 'no_changelog' | 'download_failed' | 'smart_unsupported' | 'addon_invalid' | 'addon_too_large' | 'addons_unavailable' | 'upload_expired' | 'addon_readonly' | 'addon_no_backend' | 'addon_error' | 'addon_backend_unavailable' | 'addon_backend_disabled' | 'addon_purge_full' | 'backend_unavailable' | 'power_time_invalid' | 'compose_rejected' | 'compose_name_taken' | 'compose_not_applied';
+  code?: 'invalid_credentials' | 'rate_limited' | 'challenge_failed' | 'challenge_expired' | 'omv_unavailable' | 'unauthorized' | 'bad_request' | 'rpc_forbidden' | 'admin_required' | 'plugin_missing' | 'omv_error' | 'action_busy' | 'action_failed' | 'action_timeout' | 'config_dirty' | 'image_too_large' | 'unsupported_image' | 'profile_readonly' | 'helper_unavailable' | 'helper_reauth' | 'elevation_failed' | 'elevation_not_allowed' | 'elevation_required' | 'terminal_disabled' | 'security_required' | 'factor_failed' | 'manage_required' | 'passkey_unavailable' | 'passkey_uv_unsupported' | 'security_unavailable' | 'passkey_login_unknown' | 'passkey_login_expired' | 'passkey_login_stale' | 'upgrade_disabled' | 'upgrade_busy' | 'upgrade_outdated' | 'not_found' | 'permission_denied' | 'outside_roots' | 'file_exists' | 'not_dir' | 'is_dir' | 'not_regular' | 'no_space' | 'read_only' | 'helper_busy' | 'transfer_timeout' | 'listing_expired' | 'sort_pending' | 'not_empty' | 'cross_device' | 'root_folder' | 'no_trash' | 'share_read_only' | 'job_busy' | 'apt_locked' | 'no_changelog' | 'download_failed' | 'smart_unsupported' | 'addon_invalid' | 'addon_too_large' | 'addons_unavailable' | 'upload_expired' | 'addon_readonly' | 'addon_no_backend' | 'addon_error' | 'addon_backend_unavailable' | 'addon_backend_disabled' | 'addon_purge_full' | 'backend_unavailable' | 'power_time_invalid' | 'compose_rejected' | 'compose_name_taken' | 'compose_not_applied' | 'tool_missing' | 'tailscale_unavailable' | 'tailscale_failed';
   /**
    * RetryAfterSeconds는 rate_limited일 때 다시 시도할 수 있기까지 남은 초다.
    */

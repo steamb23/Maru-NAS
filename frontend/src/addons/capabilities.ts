@@ -27,8 +27,8 @@ const HIDDEN: AppAccess = { visible: false, notice: null }
 const HELPER_MISSING: AppAccess = { visible: true, notice: 'helper_missing' }
 
 // appAccess는 capability로 앱 아이콘(바로가기, "모든 앱")과 창 내용을 어떻게 그릴지 정한다.
-// 관리자 전용(admin_required)은 아이콘을 숨기고, 플러그인 없음(plugin_missing)은 아이콘을 두고
-// 창 안에 안내한다. 이미 열린 창이면 두 경우 모두 창 안에 안내한다.
+// 관리자 전용(admin_required)은 아이콘을 숨기고, 플러그인 없음(plugin_missing)·도구 없음(tool_missing)은
+// 아이콘을 두고 창 안에 안내한다. 이미 열린 창이면 두 경우 모두 창 안에 안내한다.
 // 링크 앱은 주소가 설정되어 있을 때만 보인다. capability를 받기 전에는 열 주소를 모르므로
 // "받기 전에는 모두 보인다"의 예외로 숨긴다. 웹 터미널도 관리자가 허용했을 때만 보이므로 같은 예외다.
 // 파일 탐색기는 권한 도우미가 없으면 쓸 수 없지만, 앱이 있다는 것과 못 쓰는 이유를 알 수 있게
@@ -60,6 +60,13 @@ function addonAccess(caps: CapabilitiesResponse | null, id: string): AppAccess {
 export function requiredPlugins(id: AppId | AddonId): readonly string[] {
   if (!Object.hasOwn(MANIFESTS, id)) return knownPackage(id)?.requires.plugins ?? []
   return (MANIFESTS as Record<AddonId, AddonManifest>)[id as AddonId].requires.plugins ?? []
+}
+
+// requiredTools는 내장 애드온 manifest가 선언한 외부 실행 파일 이름이다(애드온 패키지는 선언할 수 없다).
+// 안내 문구에 쓴다.
+export function requiredTools(id: AppId | AddonId): readonly string[] {
+  if (!Object.hasOwn(MANIFESTS, id)) return []
+  return (MANIFESTS as Record<AddonId, AddonManifest>)[id as AddonId].requires.tools ?? []
 }
 
 interface CapabilitiesState {

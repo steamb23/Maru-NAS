@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"maru/backend/internal/api"
+	"maru/backend/internal/helper/tailscalecli"
 )
 
 // knownPlugins는 manifest의 requires.plugins에 쓸 수 있는 OMV 플러그인 패키지와
@@ -63,25 +64,44 @@ type Detector struct {
 	mu sync.Mutex
 	// extra는 애드온 패키지가 밝힌 플러그인 패키지 → RPC 파일이다(SetExtra). knownPlugins에 있는 패키지는
 	// knownPlugins의 파일을 쓴다.
-	extra   map[string]string
+	extra map[string]string
+	// tools는 감지할 외부 실행 파일이다(이름 → 찾는 방법, knownTools와 SetTool). 찾으면 plugins에 그 이름으로 담는다.
+	tools   map[string]ToolFinder
 	plugins map[string]bool
 	omv     OMVInfo
 	checked time.Time
 	stale   bool
 }
 
-// NewDetector는 호스트의 OMV 디렉터리와 dpkg 상태를 읽는 Detector를 반환한다.
+// NewDetector는 호스트의 OMV 디렉터리와 dpkg 상태를 읽고, 외부 실행 파일(knownTools)을 운영 경로에서 찾는 Detector를
+// 반환한다.
 func NewDetector() *Detector {
-	return NewDetectorFS(os.DirFS("/usr/share/openmediavault"), os.DirFS("/var/lib/dpkg"))
+	d := NewDetectorFS(os.DirFS("/usr/share/openmediavault"), os.DirFS("/var/lib/dpkg"))
+	d.tools = maps.Clone(knownTools)
+	return d
 }
 
 // NewDetectorFS는 omvDir(/usr/share/openmediavault 형태: engined/rpc/, productinfo.xml)과
-// dpkgDir(status 파일)을 읽는 Detector를 반환한다.
+// dpkgDir(status 파일)을 읽는 Detector를 반환한다. 외부 실행 파일은 SetTool로 정한 것만 찾는다(테스트가 호스트의
+// 실행 파일을 보지 않게).
 func NewDetectorFS(omvDir, dpkgDir fs.FS) *Detector {
 	return &Detector{omvDir: omvDir, dpkgDir: dpkgDir, TTL: 5 * time.Minute, Now: time.Now, stale: true}
 }
 
-// Plugins는 설치된 알려진 플러그인 집합을 반환한다. 결과가 오래됐으면 다시 확인한다.
+// SetTool은 외부 실행 파일 name(knownTools의 이름)을 find로 찾게 한다. 개발 서버의 가짜 CLI와 테스트가 쓴다. 애드온이
+// 실행할 때도 같은 방법을 쓰도록 main이 둘 다에 같은 값을 준다.
+func (d *Detector) SetTool(name string, find ToolFinder) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.tools == nil {
+		d.tools = make(map[string]ToolFinder)
+	}
+	d.tools[name] = find
+	d.stale = true
+}
+
+// Plugins는 설치된 알려진 플러그인과 찾은 외부 실행 파일(knownTools의 이름)의 집합을 반환한다. 결과가 오래됐으면
+// 다시 확인한다.
 func (d *Detector) Plugins() map[string]bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -140,6 +160,17 @@ func (d *Detector) refreshLocked() {
 		}
 	} else {
 		d.plugins, d.omv.Version = plugins, version
+	}
+	// 외부 실행 파일은 dpkg와 상관없이 정한 경로에서 찾는다(손으로 설치한 실행 파일 포함).
+	for name := range knownTools {
+		delete(d.plugins, name)
+	}
+	for name, find := range d.tools {
+		if _, err := find(); err == nil {
+			d.plugins[name] = true
+		} else if !errors.Is(err, tailscalecli.ErrNotFound) {
+			log.Printf("tool detection: %s: %v", name, err)
+		}
 	}
 	// 코드명은 표시용이라 읽지 못해도 플러그인·버전 감지는 그대로 쓴다.
 	if name, err := d.versionName(); err != nil {
@@ -250,6 +281,11 @@ func unmet(req api.Requirements, plugins map[string]bool, admin bool) string {
 			return api.ReasonPluginMissing
 		}
 	}
+	for _, t := range req.Tools {
+		if !plugins[t] {
+			return api.ReasonToolMissing
+		}
+	}
 	return ""
 }
 
@@ -284,7 +320,8 @@ func (r *Registry) Capabilities(plugins map[string]bool, admin bool) api.Capabil
 		res.Addons = append(res.Addons, Capability(a, plugins, admin))
 	}
 	for p, ok := range plugins {
-		if ok {
+		// 외부 실행 파일은 플러그인 목록에 넣지 않는다(capability의 이유로만 알린다).
+		if ok && !IsKnownTool(p) {
 			res.Plugins = append(res.Plugins, p)
 		}
 	}

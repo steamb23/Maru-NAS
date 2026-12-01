@@ -16,6 +16,9 @@ type Manifest struct {
 	RPC      RPCMethods   `json:"rpc"`
 	// Actions는 상태를 바꾸는 조작이다(POST /api/addons/{id}/actions/{name}). 구현은 addons.Addon.Actions에 있다.
 	Actions []ActionDecl `json:"actions,omitempty"`
+	// Root는 조작이 부르는 권한 도우미 root 연산 이름이다(내장 애드온만, 예: tailscale.set). 조작은 여기 밝힌 연산만
+	// 부를 수 있고, 상승하지 않은 세션은 elevation_required를 받는다.
+	Root []string `json:"root,omitempty"`
 }
 
 // ActionDecl은 애드온이 제공하는 조작 하나의 선언이다.
@@ -68,6 +71,8 @@ type Requirements struct {
 	Plugins []string `json:"plugins,omitempty"`
 	// Admin은 OMV 관리자만 쓸 수 있는지다.
 	Admin bool `json:"admin,omitempty"`
+	// Tools는 필요한 외부 실행 파일 이름이다(내장 애드온만, 예: tailscale). 정한 경로의 root 소유 실행 파일이 있어야 한다.
+	Tools []string `json:"tools,omitempty"`
 }
 
 // RPCMethods는 애드온이 호출하는 OMV RPC 메서드(Service.method)다.
@@ -85,6 +90,8 @@ const (
 	ReasonAdminRequired = "admin_required"
 	// ReasonBackendUnavailable은 애드온 패키지의 백엔드를 쓸 수 없다는 뜻이다(이 설치에서 백엔드가 꺼져 있음).
 	ReasonBackendUnavailable = "backend_unavailable"
+	// ReasonToolMissing은 필요한 외부 실행 파일(requires.tools)이 설치되지 않았거나 믿을 수 없는 곳에 있다는 뜻이다.
+	ReasonToolMissing = "tool_missing"
 )
 
 // CapabilitiesResponse는 GET /api/capabilities의 응답이다. 플러그인 설치 상태와
@@ -110,7 +117,7 @@ type AddonCapability struct {
 	ID        string `json:"id"`
 	Available bool   `json:"available"`
 	// Reason은 쓸 수 없는 이유다. Available이면 없다.
-	Reason string `json:"reason,omitempty" tstype:"'plugin_missing' | 'admin_required' | 'backend_unavailable'"`
+	Reason string `json:"reason,omitempty" tstype:"'plugin_missing' | 'admin_required' | 'backend_unavailable' | 'tool_missing'"`
 	// Sources는 쓸 수 있는 provider 이름이다(우선순위 순서).
 	Sources []string `json:"sources"`
 }

@@ -22,6 +22,7 @@ import (
 
 	"maru/backend/internal/helper/daemon"
 	"maru/backend/internal/helper/proto"
+	"maru/backend/internal/helper/tailscalecli"
 	"maru/backend/internal/helper/worker"
 )
 
@@ -59,6 +60,9 @@ type Options struct {
 	// ShutdownFile은 가짜 logind가 예약된 종료를 쓰는 파일이다(systemd-logind의 /run/systemd/shutdown/scheduled와
 	// 같은 형식). 비우면 Root 아래 run/systemd/shutdown/scheduled다. 개발 서버는 maru가 읽는 가짜 루트 아래로 정한다.
 	ShutdownFile string
+	// Tailscale은 tailscale.* 연산이 실행할 가짜 CLI 경로다(cmd/faketailscale). 비우면 없는 경로라 설치되지 않은 것으로
+	// 본다(호스트의 실제 tailscale을 부르지 않는다).
+	Tailscale string
 }
 
 // Server는 실행 중인 가짜 도우미다.
@@ -108,12 +112,17 @@ func Start(socket, root string, users []User, opts Options) (*Server, error) {
 	if shutdownFile == "" {
 		shutdownFile = filepath.Join(root, "run", "systemd", "shutdown", "scheduled")
 	}
+	tailscale := opts.Tailscale
+	if tailscale == "" {
+		tailscale = filepath.Join(root, "no-tailscale")
+	}
 	mountinfo := fmt.Sprintf("1 0 8:1 / / rw - ext4 /dev/fake rw\n2 1 8:17 / %s rw - ext4 /dev/fake1 rw\n", escape(disk))
 	sp := &spawner{acc: acc, cfg: worker.Config{
 		SrvDir:     srvDir,
 		MountInfo:  func() (io.ReadCloser, error) { return io.NopCloser(strings.NewReader(mountinfo)), nil },
 		UpgradeDir: upgradeDir,
 		Logind:     fakeLogind{file: shutdownFile},
+		Tailscale:  tailscalecli.DevLocator(tailscale),
 	}}
 	srv, err := daemon.New(daemon.Config{
 		ClientUID:  os.Getuid(),

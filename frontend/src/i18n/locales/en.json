@@ -802,7 +802,10 @@
     "helperMissing": "This app can't be used because the privileged helper isn't set up.",
     "helperMissingDetail": "This app works with files using the signed-in user's permissions through the privileged helper. It becomes available once an administrator installs the privileged helper with the install script.",
     "backendUnavailable": "This app can't be used because its addon backend is turned off or couldn't be turned on.",
-    "backendUnavailableDetail": "Administrators turn addon backends on by running ./install.sh --addon-backends in the repository over SSH, and can check the backend status on the Addons page of the Settings app."
+    "backendUnavailableDetail": "Administrators turn addon backends on by running ./install.sh --addon-backends in the repository over SSH, and can check the backend status on the Addons page of the Settings app.",
+    "toolMissing": "This app needs a program that is not installed on the server.",
+    "requiredTools": "Required programs: {{tools}}",
+    "toolMissingDetail": "It becomes available within a few minutes after an administrator installs it on the server. Only root-owned executables in /usr/bin or /usr/local/bin are used."
   },
   "widgets": {
     "label": "Widgets",
@@ -810,6 +813,7 @@
     "pluginMissing": "Plugin required",
     "adminRequired": "Administrators only",
     "backendUnavailable": "Backend unavailable",
+    "toolMissing": "Program required",
     "open": "Open",
     "remove": "Remove widget",
     "add": "Add widget",
@@ -1184,7 +1188,16 @@
       "unknown": "The request failed.",
       "job_busy": "A task is already running.",
       "apt_locked": "Another package task is running. Try again in a moment.",
-      "backend_unavailable": "This can't run because the addon backend is turned off or couldn't be turned on."
+      "backend_unavailable": "This can't run because the addon backend is turned off or couldn't be turned on.",
+      "tool_missing": "A required program is not installed on the server.",
+      "bad_request": "The request has invalid values.",
+      "elevation_required": "Root elevation is required.",
+      "elevation_not_allowed": "This account can't use administrator rights.",
+      "helper_unavailable": "The privileged helper isn't available.",
+      "helper_reauth": "Your helper session has ended. Sign out and sign in again.",
+      "helper_busy": "The privileged helper is busy. Try again in a moment.",
+      "tailscale_unavailable": "Tailscale isn't available. Check that the tailscaled service is running.",
+      "tailscale_failed": "Tailscale couldn't complete the request."
     }
   },
   "sidebar": {

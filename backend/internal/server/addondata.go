@@ -36,11 +36,12 @@ func (h *handler) addonData(w http.ResponseWriter, r *http.Request, s auth.Sessi
 	}
 	caller := &rpcCaller{h: h, s: s, addon: a.Manifest.ID, clientIP: clientIP(r)}
 	res, err := a.Fetch(r.Context(), addons.Request{
-		Admin:   s.Admin,
-		Sources: c.Sources,
-		Refresh: r.URL.Query().Get("refresh") == "1",
-		Query:   r.URL.Query(),
-		RPC:     caller,
+		Admin:      s.Admin,
+		Sources:    c.Sources,
+		Refresh:    r.URL.Query().Get("refresh") == "1",
+		Query:      r.URL.Query(),
+		RPC:        caller,
+		ViaTailnet: viaTailnet(r),
 	})
 	if caller.unauthorized.Load() {
 		h.expire(w, r, s)

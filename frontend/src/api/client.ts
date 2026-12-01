@@ -215,6 +215,9 @@ const ERROR_CODES: readonly ErrorCode[] = [
   'compose_rejected',
   'compose_name_taken',
   'compose_not_applied',
+  'tool_missing',
+  'tailscale_unavailable',
+  'tailscale_failed',
 ]
 
 export type RequiredLevel = NonNullable<ErrorResponse['required']>
@@ -408,7 +411,12 @@ export function isLoginResponse(v: unknown): v is LoginResponse {
   return false
 }
 
-const CAPABILITY_REASONS: readonly NonNullable<AddonCapability['reason']>[] = ['plugin_missing', 'admin_required', 'backend_unavailable']
+const CAPABILITY_REASONS: readonly NonNullable<AddonCapability['reason']>[] = [
+  'plugin_missing',
+  'admin_required',
+  'backend_unavailable',
+  'tool_missing',
+]
 
 function isAddonCapability(v: unknown): v is AddonCapability {
   return (

@@ -2,7 +2,7 @@ import { type PointerEvent, memo, useCallback, useMemo, useRef, useState } from 
 import { useTranslation } from 'react-i18next'
 import { IconImage } from '../icons/IconImage'
 import { AddonUnavailable } from '../addons/AddonUnavailable'
-import { type UnavailableReason, appAccess, requiredPlugins, useCapabilitiesStore } from '../addons/capabilities'
+import { type UnavailableReason, appAccess, requiredPlugins, requiredTools, useCapabilitiesStore } from '../addons/capabilities'
 import { usePageVisible } from '../addons/common/usePageVisible'
 import { AddonFrame } from '../addonpkg/AddonFrame'
 import { ADDON_VIEWS } from '../addons/registry'
@@ -79,7 +79,7 @@ const WindowBody = memo(function WindowBody({
   active: boolean
 }) {
   const View = isAddonApp(appId) ? ADDON_VIEWS[appId].Window : isShellApp(appId) ? SHELL_VIEWS[appId] : null
-  if (notice) return <AddonUnavailable reason={notice} plugins={requiredPlugins(appId)} />
+  if (notice) return <AddonUnavailable reason={notice} plugins={requiredPlugins(appId)} tools={requiredTools(appId)} />
   // 애드온 패키지는 샌드박스 프레임으로 그린다(React.lazy를 쓰지 않는다. 실패를 기억해 다시 불러올 수 없다).
   if (isPackageApp(appId)) return <AddonFrame id={appId} view="window" active={active} windowId={windowId} />
   return View ? (
