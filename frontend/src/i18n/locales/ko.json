@@ -3063,7 +3063,7 @@
         "online": "온라인",
         "exit": "출구 노드"
       },
-      "search": "이름·주소·소유자 찾기",
+      "search": "이름·주소·소유자",
       "searchLabel": "기기 찾기",
       "col": {
         "name": "이름",
@@ -3126,6 +3126,7 @@
       "lock": "Tailnet Lock"
     },
     "widget": {
+      "daemonDown": "서비스 멈춤",
       "devices": "기기",
       "online": "{{online}} / {{total}}",
       "exitNode": "출구 노드",

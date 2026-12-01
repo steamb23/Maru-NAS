@@ -35,9 +35,11 @@ export function TailscaleWidget({ active, size }: WidgetViewProps) {
     const connected = state === 'connected'
     const address = connected && data.self ? ipv4(data.self) : undefined
     const label =
-      connected && data.health.length > 0
-        ? t('tailscale.state.connectedWarn', { count: data.health.length })
-        : t(`tailscale.state.${state}`)
+      state === 'daemonDown'
+        ? t('tailscale.widget.daemonDown')
+        : connected && data.health.length > 0
+          ? t('tailscale.state.connectedWarn', { count: data.health.length })
+          : t(`tailscale.state.${state}`)
     // 첫 줄: 한 줄 위젯에서 좁으면(2칸) 연결되었을 때 주소만 보인다.
     const compact = size.rows === 1 && size.cols <= 2 && address !== undefined
     lines.push(

@@ -3063,7 +3063,7 @@
         "online": "Online",
         "exit": "Exit nodes"
       },
-      "search": "Search name, address, owner",
+      "search": "Name, address, owner",
       "searchLabel": "Search devices",
       "col": {
         "name": "Name",
@@ -3126,6 +3126,7 @@
       "lock": "Tailnet Lock"
     },
     "widget": {
+      "daemonDown": "Service stopped",
       "devices": "Devices",
       "online": "{{online}} / {{total}}",
       "exitNode": "Exit node",

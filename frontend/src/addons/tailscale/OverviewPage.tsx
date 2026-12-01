@@ -1,4 +1,5 @@
 // 개요 페이지: 연결 상태, 이 기기의 주소·버전·키 만료, 네트워크 역할(서브넷 공유·출구 노드), 기기 수, 건강 경고.
+// 관리 콘솔 승인 여부는 테일넷에 로그인했을 때만 보인다(로그아웃 상태의 status에는 승인된 경로가 없다).
 import { useTranslation } from 'react-i18next'
 import type { TailscaleData } from '../../api/types.gen'
 import { useLanguage } from '../../i18n'
@@ -157,9 +158,11 @@ export function OverviewPage({ data, counts, now }: { data: TailscaleData; count
                 {routes.map((r) => (
                   <span key={r.route} className="ts-route">
                     <span className="ts-mono">{r.route}</span>
-                    <span className={r.approved ? 'badge ok' : 'badge warn'}>
-                      {t(r.approved ? 'tailscale.approved' : 'tailscale.pending')}
-                    </span>
+                    {data.tailnet && (
+                      <span className={r.approved ? 'badge ok' : 'badge warn'}>
+                        {t(r.approved ? 'tailscale.approved' : 'tailscale.pending')}
+                      </span>
+                    )}
                   </span>
                 ))}
               </dd>
@@ -168,9 +171,11 @@ export function OverviewPage({ data, counts, now }: { data: TailscaleData; count
                 {data.prefs.advertiseExitNode ? (
                   <>
                     <span>{t('tailscale.on')}</span>
-                    <span className={data.exitNodeApproved ? 'badge ok' : 'badge warn'}>
-                      {t(data.exitNodeApproved ? 'tailscale.approved' : 'tailscale.pending')}
-                    </span>
+                    {data.tailnet && (
+                      <span className={data.exitNodeApproved ? 'badge ok' : 'badge warn'}>
+                        {t(data.exitNodeApproved ? 'tailscale.approved' : 'tailscale.pending')}
+                      </span>
+                    )}
                   </>
                 ) : (
                   <span className="ts-sub">{t('tailscale.off')}</span>
