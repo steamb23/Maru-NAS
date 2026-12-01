@@ -35,3 +35,14 @@ git submodule update --init --depth 1
 - 형태: 파일 복사본(수정하지 않음)
 - 사용 제한: OMV 자신을 가리킬 때만 쓴다(OMV 워크벤치 앱). openmediavault는 상표·로고 사용 정책을 공개하지 않았다
 - 참조: `@vendor-icons/openmediavault/favicon.svg`
+
+## tailscale/
+
+- 이름: Tailscale 아이콘(`tailscale.svg`)
+- 출처: https://github.com/tailscale/tailscale 의 `client/systray/tailscale.svg`
+  - 태그 `v1.104.7`, 커밋 `cbc74fe48ef1b1649f69a4d9a602319427e25102`
+  - sha256: `3e3c5d9ccbb5a6021f79372d1a48aa4226e80e085af5141edf9e0ad37feaa0d8`
+- 라이선스: BSD-3-Clause, 저작권 Tailscale Inc & contributors (`tailscale/NOTICE`에 전문)
+- 형태: 파일 복사본(수정하지 않음). 색을 바꾸거나 단색(`-symbolic`·`mask-image`)으로 그리지 않는다
+- 사용 제한: Tailscale 자신을 가리킬 때만 쓴다(Tailscale 앱과 위젯). Tailscale은 Tailscale Inc.의 등록 상표이고, 마루 NAS는 Tailscale Inc.와 관계없다. 미디어 키트의 파일은 라이선스 문구가 없어 쓰지 않는다
+- 참조: `@vendor-icons/tailscale/tailscale.svg`

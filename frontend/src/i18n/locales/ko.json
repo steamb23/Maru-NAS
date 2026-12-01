@@ -1262,6 +1262,7 @@
       "noticesIntro": "마루 NAS에는 다음 제3자 소프트웨어와 에셋이 들어 있습니다.",
       "notes": {
         "omvLogo": "openmediavault 자체를 가리킬 때만 씁니다. 보증이나 제휴를 뜻하지 않습니다.",
+        "tailscaleIcon": "Tailscale 자체를 가리킬 때만 씁니다. Tailscale은 Tailscale Inc.의 등록 상표이며, 마루 NAS는 Tailscale Inc.와 관계없습니다.",
         "pretendard": "마루 NAS 로고의 글자에 썼으며 윤곽선으로 바꿔 넣었습니다.",
         "go": "백엔드 실행 파일에 표준 라이브러리가 들어 있습니다.",
         "xterm": "웹 터미널의 화면을 그립니다.",

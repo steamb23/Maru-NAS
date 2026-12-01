@@ -1262,6 +1262,7 @@
       "noticesIntro": "Maru NAS includes the following third-party software and assets.",
       "notes": {
         "omvLogo": "Used only to refer to openmediavault itself. This does not imply endorsement.",
+        "tailscaleIcon": "Used only to refer to Tailscale itself. Tailscale is a registered trademark of Tailscale Inc. Maru NAS is not affiliated with Tailscale Inc.",
         "pretendard": "Used for the lettering in the Maru NAS logo, converted to outlines.",
         "go": "Standard library compiled into the backend.",
         "xterm": "Draws the screen of the web terminal.",

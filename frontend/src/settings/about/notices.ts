@@ -32,6 +32,13 @@ export const NOTICES: readonly Notice[] = [
     noteKey: 'settings.about.notes.omvLogo',
   },
   {
+    name: 'Tailscale icon',
+    license: 'BSD-3-Clause',
+    copyright: 'Tailscale Inc & contributors',
+    url: 'https://github.com/tailscale/tailscale',
+    noteKey: 'settings.about.notes.tailscaleIcon',
+  },
+  {
     name: 'Pretendard',
     license: 'OFL-1.1',
     copyright: 'Kil Hyung-jin',

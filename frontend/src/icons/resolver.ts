@@ -5,6 +5,7 @@
 // 출처 테이블을 하나 더 만든다(.claude/rules/icons.md). 테마를 바꿀 때는 출처 테이블만 바꾼다.
 import { COLLOID_ICONS } from './sources/colloid'
 import { OPENMEDIAVAULT_ICONS } from './sources/openmediavault'
+import { TAILSCALE_ICONS } from './sources/tailscale'
 import type { Icon } from './types'
 
 export type { Icon, IconKind } from './types'
@@ -14,9 +15,10 @@ export type { Icon, IconKind } from './types'
 export const ICON_SOURCES = {
   colloid: COLLOID_ICONS,
   openmediavault: OPENMEDIAVAULT_ICONS,
+  tailscale: TAILSCALE_ICONS,
 } as const
 
-const ICONS = { ...COLLOID_ICONS, ...OPENMEDIAVAULT_ICONS } as const satisfies Record<string, Icon>
+const ICONS = { ...COLLOID_ICONS, ...OPENMEDIAVAULT_ICONS, ...TAILSCALE_ICONS } as const satisfies Record<string, Icon>
 
 export type IconName = keyof typeof ICONS
 
