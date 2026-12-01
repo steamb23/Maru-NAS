@@ -2,6 +2,7 @@
 import { hasAddonSources } from '../../api/client'
 import { isArrayOf, isBool, isNum, isObj, isOneOf, isOptional, isStr } from '../../api/guards'
 import type {
+  TailscaleConnectResult,
   TailscaleData,
   TailscaleDevice,
   TailscaleDNS,
@@ -144,6 +145,15 @@ export function isPingResult(v: unknown): v is TailscalePingResult {
       (r): r is TailscalePingReply =>
         isObj(r) && isOneOf(r.path, ['direct', 'derp', 'peer-relay'] as const) && isStr(r.via) && isNum(r.latencyMs),
     )
+  )
+}
+
+// isConnectResult는 연결 조작의 응답이다. 로그인 주소는 링크와 QR로 그리므로 https 주소만 받는다(백엔드도 거른다).
+export function isConnectResult(v: unknown): v is TailscaleConnectResult {
+  return (
+    isObj(v) &&
+    isStr(v.backendState) &&
+    isOptional(v.authUrl, (u): u is string => isStr(u) && (u === '' || /^https:\/\/[^/@\s]+(\/\S*)?$/.test(u)))
   )
 }
 
@@ -331,3 +341,8 @@ export const ADMIN_CONSOLE_URL = 'https://login.tailscale.com/admin/machines'
 
 // DAEMON_START_COMMAND는 tailscaled가 멈췄을 때 사용자가 SSH에서 실행할 명령이다.
 export const DAEMON_START_COMMAND = 'sudo systemctl enable --now tailscaled'
+
+// FORWARDING_COMMAND는 IP 포워딩을 켜고 다시 시작한 뒤에도 유지하는 명령이다(Tailscale 문서와 같은 값). OMV는 자기
+// 이름의 sysctl 파일만 관리하므로 따로 둔 파일을 덮어쓰지 않는다.
+export const FORWARDING_COMMAND =
+  "printf 'net.ipv4.ip_forward = 1\\nnet.ipv6.conf.all.forwarding = 1\\n' | sudo tee /etc/sysctl.d/99-tailscale.conf && sudo sysctl -p /etc/sysctl.d/99-tailscale.conf"

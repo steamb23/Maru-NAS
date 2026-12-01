@@ -493,3 +493,295 @@
 .ts-ping p {
   margin: 0;
 }
+
+/* 사이드바: 초안에서 바뀐 설정 수 */
+.ts-count.changed {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: light-dark(#1a4fa0, #b3d1ff);
+}
+
+/* 경로·설정 페이지. 절·카드·행·스위치는 설정 앱의 틀(settings/controls)을 쓴다. */
+.ts-form {
+  gap: 0;
+}
+
+.ts-form > .addon-banner {
+  margin-bottom: 16px;
+}
+
+.ts-input {
+  width: 200px;
+}
+
+.ts-input:disabled {
+  opacity: 0.55;
+}
+
+.ts-input[aria-invalid='true'] {
+  border-color: light-dark(#c5221f, #ff8a80);
+}
+
+.ts-field-error,
+.ts-field-warn {
+  margin: 0;
+  padding: 0 14px 10px;
+  font-size: 12px;
+}
+
+.ts-field-error {
+  color: light-dark(#c5221f, #ff8a80);
+}
+
+.ts-field-warn {
+  color: light-dark(#a35f00, #f5b54a);
+}
+
+/* 초안에서 바뀐 설정 이름 옆의 점 */
+.ts-changed {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+}
+
+.ts-route-add {
+  justify-content: flex-start;
+}
+
+.ts-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ts-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px dashed var(--window-border);
+  border-radius: 13px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: scale var(--press-out);
+}
+
+.ts-chip:hover:not(:disabled) {
+  background: var(--hover-bg);
+}
+
+.ts-chip:active:not(:disabled) {
+  background: var(--press-bg);
+  scale: var(--press-scale);
+  transition-duration: var(--press-in);
+}
+
+.ts-chip:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ts-forwarding p {
+  margin: 0;
+}
+
+.ts-forwarding details {
+  margin-top: 6px;
+}
+
+.ts-forwarding summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ts-forwarding .settings-commands {
+  margin-top: 6px;
+}
+
+/* 출구 노드 고르기 */
+.ts-radios {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+}
+
+.ts-radios > .ts-field-warn {
+  padding-top: 6px;
+}
+
+.ts-radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ts-radio:hover:not(.disabled) {
+  background: var(--hover-bg);
+}
+
+.ts-radio.disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.ts-radio input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.ts-radio-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ts-radios-empty {
+  padding: 6px 14px;
+}
+
+.ts-radios + .settings-row {
+  border-top: 1px solid var(--window-border);
+}
+
+/* 아래쪽 적용 막대 */
+.ts-pending {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--window-border);
+  background: var(--window-bg);
+}
+
+.ts-pending-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 진행 표시 */
+.ts-spinner {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: ts-spin 0.9s linear infinite;
+}
+
+@keyframes ts-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 애니메이션을 꺼도 멈춘 원으로 남지 않게 천천히 돈다(전원 대화상자의 진행 표시와 같다). */
+:root[data-animations='off'] .ts-spinner {
+  animation-duration: 2.7s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-spinner {
+    animation-duration: 2.7s;
+  }
+}
+
+/* 대화상자: 적용 확인의 바뀌는 설정, 경고 */
+.ts-changes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ts-changes li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ts-changes .ts-dialog-warn {
+  margin-top: 4px;
+}
+
+.ts-change-name {
+  font-weight: 600;
+}
+
+.ts-change-value {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.ts-dialog-warn {
+  display: block;
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: light-dark(#fff4e0, #47381c);
+  color: light-dark(#8a5300, #ffd8a0);
+  font-size: 12px;
+}
+
+/* 로그인 대화상자 */
+.ts-login {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.ts-login .modal-message,
+.ts-login .ts-dialog-warn {
+  align-self: stretch;
+}
+
+.ts-login-qr {
+  width: 176px;
+  height: 176px;
+  border-radius: 6px;
+}
+
+.ts-login-url {
+  align-self: stretch;
+}
+
+.ts-login-url pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ts-login .addon-button {
+  text-decoration: none;
+}
+
+.ts-login-waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}

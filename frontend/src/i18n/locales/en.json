@@ -2999,7 +2999,9 @@
       "overview": "Overview",
       "devices": "Devices",
       "diagnostics": "Diagnostics",
-      "adminConsole": "Open admin console"
+      "adminConsole": "Open admin console",
+      "routes": "Routes & exit nodes",
+      "settings": "Settings"
     },
     "state": {
       "connected": "Connected",
@@ -3133,6 +3135,138 @@
       "keyExpires_one": "Key expires in {{count}} day",
       "keyExpires_other": "Key expires in {{count}} days",
       "keyExpired": "Key expired"
+    },
+    "readOnly": {
+      "helper": "The privileged helper isn't available, so Tailscale can't be changed here. You can only view its status.",
+      "relogin": "To change Tailscale, sign out of the dashboard and sign in again.",
+      "elevate": "This account can't elevate to root, so it can't change Tailscale."
+    },
+    "control": {
+      "switch": "Tailscale connection",
+      "login": "Sign in…",
+      "loginHint": "Sign in with a Tailscale account to connect this NAS to a tailnet.",
+      "approvalHint": "It connects once you approve this device in the Tailscale admin console.",
+      "working": "Working"
+    },
+    "remoteWarning": "You're reaching this dashboard through a Tailscale address. If you continue, this page loses its connection; to reconnect, use the NAS's LAN address.",
+    "disconnect": {
+      "title": "Disconnect Tailscale?",
+      "message": "This NAS leaves the tailnet. It stays signed in, so you can connect again at any time.",
+      "confirm": "Disconnect"
+    },
+    "logout": {
+      "title": "Sign out of Tailscale?",
+      "message": "This device's key expires and it leaves the tailnet. To use it again you must sign in, and you may need to redo its settings in the admin console (such as approved routes).",
+      "confirm": "Sign out"
+    },
+    "login": {
+      "title": "Sign in from a browser",
+      "message": "Open the link below or scan the QR code with your phone, then sign in with a Tailscale account.",
+      "qr": "QR code for the sign-in link",
+      "copy": "Copy sign-in link",
+      "open": "Open in new tab",
+      "warning": "This NAS joins the tailnet of whoever signs in with this link. Don't send it to anyone else.",
+      "waiting": "Waiting for sign-in…"
+    },
+    "error": {
+      "title": "Couldn't change Tailscale"
+    },
+    "draft": {
+      "label": "Changed settings",
+      "changed": "Changed",
+      "count_one": "{{count}} change",
+      "count_other": "{{count}} changes",
+      "applying": "Applying…",
+      "revert": "Revert",
+      "apply": "Apply…"
+    },
+    "apply": {
+      "title_one": "Apply {{count}} change?",
+      "title_other": "Apply {{count}} changes?",
+      "confirm": "Apply",
+      "fromTo": "{{from}} → {{to}}",
+      "added": "Added: {{routes}}",
+      "removed": "Removed: {{routes}}",
+      "osName": "OS host name",
+      "warn": {
+        "lanOverlap": "The {{route}} route from {{device}} overlaps this NAS's LAN ({{subnet}}) and can cut off LAN connections.",
+        "shieldsUpRemote": "You're connected through a Tailscale address, so blocking incoming connections locks you out of this page.",
+        "ssh": "Users allowed by the tailnet's access rules can sign in to this NAS regardless of OMV's SSH settings.",
+        "exitNode": "This NAS's internet traffic goes through {{name}}. Containers' outside connections and updates go through it too.",
+        "exitNodeNoLan": "Without LAN access, other devices on the LAN can't reach this NAS.",
+        "forwarding": "IP forwarding is off, so this won't work even after applying.",
+        "autoUpdate": "Tailscale installs new versions by itself and restarts its service.",
+        "acceptDns": "Tailscale changes this NAS's DNS settings. If the tailnet's name servers don't respond, name lookups can fail."
+      }
+    },
+    "settings": {
+      "unavailable": "Couldn't read the Tailscale settings.",
+      "general": "General",
+      "hostname": "Device name",
+      "hostnameDesc": "The name shown in the tailnet. Leave it empty to use the OS host name.",
+      "hostnameInvalid": "Use only lowercase letters, digits and hyphens (-), and don't start or end with a hyphen.",
+      "updateCheck": "Update notices",
+      "updateCheckDesc": "Shows a notice in the overview when a new version is out.",
+      "autoUpdate": "Automatic updates",
+      "autoUpdateDesc": "Tailscale installs new versions by itself.",
+      "connection": "Connection",
+      "acceptDns": "Use tailnet DNS",
+      "acceptDnsDesc": "Uses MagicDNS and the name servers set by the tailnet admin.",
+      "acceptRoutes": "Accept subnet routes",
+      "acceptRoutesDesc": "Lets this NAS reach subnets that other devices share.",
+      "shieldsUp": "Block incoming connections",
+      "shieldsUpDesc": "Other devices in the tailnet can't connect to this NAS.",
+      "remote": "Remote access",
+      "ssh": "Tailscale SSH",
+      "sshDesc": "Allows SSH sign-in through the tailnet's access rules. Works separately from OMV's SSH settings.",
+      "advanced": "Advanced",
+      "webClient": "Web interface (port 5252)",
+      "webClientDesc": "Lets you open Tailscale's own web interface from the tailnet.",
+      "snat": "SNAT for subnet routes",
+      "snatDesc": "Devices on the subnet see this NAS's address as the source. When off, the subnet's router needs its own route to the tailnet.",
+      "stateful": "Stateful filtering",
+      "statefulDesc": "For traffic this NAS forwards (subnet routes, exit node), blocks connections that weren't started from the inside.",
+      "netfilter": "Firewall rule management",
+      "netfilterOn": "On",
+      "netfilterNoDivert": "Rules only",
+      "netfilterOff": "Off",
+      "readOnly": "Can't be changed here.",
+      "operator": "Operator account",
+      "operatorWarn": "The operator account can change Tailscale settings without root.",
+      "account": "Account",
+      "logout": "Sign out…"
+    },
+    "routes": {
+      "subnets": "Subnet routes",
+      "subnetsDesc": "LAN subnets the tailnet can reach through this NAS. They work once approved in the admin console.",
+      "none": "No subnets are shared.",
+      "remove": "Remove {{route}}",
+      "inputLabel": "Subnet to add",
+      "placeholder": "e.g. 192.168.1.0/24",
+      "add": "Add",
+      "lan": "This NAS's networks",
+      "addSuggested": "Add {{route}}",
+      "error": {
+        "format": "Enter it in CIDR form (e.g. 192.168.1.0/24).",
+        "hostBits": "Enter the network address (e.g. 192.168.1.0/24, not 192.168.1.5/24).",
+        "default": "The default route isn't shared as a subnet; offer this NAS as an exit node instead.",
+        "tailscale": "Subnets that overlap Tailscale's address range can't be shared.",
+        "duplicate": "It's already in the list.",
+        "tooMany": "You can share up to 64 subnets."
+      },
+      "exitTitle": "Exit node",
+      "offerExit": "Offer as exit node",
+      "offerExitDesc": "Lets other devices in the tailnet reach the internet through this NAS. Works once approved in the admin console.",
+      "offerExitConflict": "Can't offer this NAS as an exit node while it uses one.",
+      "useExit": "Use an exit node",
+      "useExitDesc": "Sends this NAS's internet traffic through another device.",
+      "useExitConflict": "Can't use another exit node while offering this NAS as one.",
+      "exitAuto": "Automatic ({{value}})",
+      "noExitNodes": "No devices can be used as an exit node.",
+      "allowLan": "Allow LAN access while using an exit node",
+      "allowLanDesc": "When off, other devices on the LAN can't reach this NAS.",
+      "forwardingHow": "How to turn it on",
+      "forwardingHowText": "Connect to the NAS over SSH and run the command below. It stays on after a restart."
     }
   }
 }

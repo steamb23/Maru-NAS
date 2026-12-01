@@ -1,4 +1,5 @@
-// Tailscale 창(시안 A: 왼쪽 사이드바). 창은 사이드바·폴링·상태 갈림만 맡고, 페이지는 파일마다 둔다.
+// Tailscale 창(시안 A: 왼쪽 사이드바). 창은 사이드바·폴링·상태 갈림과 조작 상태(useControl)만 맡고, 페이지는
+// 파일마다 둔다. 경로·설정 페이지는 창의 초안 하나를 함께 쓰고 아래 적용 막대로 한 번에 적용한다.
 // tailscaled에 닿지 못하면(daemon: stopped) 사이드바 없이 안내만 보인다. CLI가 없는 경우(capability tool_missing)는
 // 셸이 창 대신 AddonUnavailable을 그린다.
 import type { ParseKeys } from 'i18next'
@@ -10,19 +11,34 @@ import type { IconName } from '../../icons/resolver'
 import { CopyButton } from '../../shell/CopyButton'
 import { SidebarLayout } from '../../shell/SidebarLayout'
 import type { WindowViewProps } from '../types'
+import { PendingBar, ReadOnlyBanner } from './ControlParts'
 import { DevicesPage } from './DevicesPage'
 import { DiagnosticsPage } from './DiagnosticsPage'
 import { OverviewPage } from './OverviewPage'
+import { RoutesPage } from './RoutesPage'
+import { SettingsPage } from './SettingsPage'
+import type { SettingKey } from './settings'
 import { ADMIN_CONSOLE_URL, DAEMON_START_COMMAND, countDevices, deviceRows } from './tailscale'
+import { useControl } from './useControl'
 import { useMinuteNow, useTailscaleDetail } from './useTailscale'
 
-export type Page = 'overview' | 'devices' | 'diagnostics'
+export type Page = 'overview' | 'devices' | 'routes' | 'settings' | 'diagnostics'
 
 const PAGES: readonly { id: Page; labelKey: ParseKeys; icon: IconName }[] = [
   { id: 'overview', labelKey: 'tailscale.nav.overview', icon: 'view-grid-symbolic' },
   { id: 'devices', labelKey: 'tailscale.nav.devices', icon: 'network-server-symbolic' },
+  { id: 'routes', labelKey: 'tailscale.nav.routes', icon: 'network-wired-symbolic' },
+  { id: 'settings', labelKey: 'tailscale.nav.settings', icon: 'preferences-system-symbolic' },
   { id: 'diagnostics', labelKey: 'tailscale.nav.diagnostics', icon: 'utilities-system-monitor-symbolic' },
 ]
+
+// ROUTE_KEYS는 경로·출구 노드 페이지의 설정이다(나머지는 설정 페이지). 사이드바에 페이지마다 바뀐 수를 보인다.
+const ROUTE_KEYS: ReadonlySet<SettingKey> = new Set([
+  'advertiseRoutes',
+  'advertiseExitNode',
+  'exitNode',
+  'exitNodeAllowLanAccess',
+])
 
 // 창이 이보다 좁으면 사이드바를 숨기고 메뉴 단추로 덮어 연다(SidebarLayout).
 const NARROW_WIDTH = 640
@@ -31,6 +47,7 @@ export function TailscaleWindow({ active }: WindowViewProps) {
   const { t } = useTranslation()
   const language = useLanguage()
   const { data, status, refresh, refreshing } = useTailscaleDetail(active)
+  const control = useControl(data, refresh)
   const now = useMinuteNow(active)
   const [page, setPage] = useState<Page>('overview')
   // 기기 표에서 "핑 보내기"를 고르면 진단 페이지가 그 기기를 골라 둔다.
@@ -76,6 +93,11 @@ export function TailscaleWindow({ active }: WindowViewProps) {
   const rows = deviceRows(data, language)
   const counts = countDevices(rows)
   const current = PAGES.find((p) => p.id === page) ?? PAGES[0]
+  const routeChanges = [...control.changed].filter((k) => ROUTE_KEYS.has(k)).length
+  const changes: Partial<Record<Page, number>> = {
+    routes: routeChanges,
+    settings: control.changed.size - routeChanges,
+  }
 
   const nav = (
     <>
@@ -90,6 +112,11 @@ export function TailscaleWindow({ active }: WindowViewProps) {
           <IconImage name={p.icon} size={16} />
           <span>{t(p.labelKey)}</span>
           {p.id === 'devices' && rows.length > 0 && <span className="ts-count">{rows.length}</span>}
+          {(changes[p.id] ?? 0) > 0 && (
+            <span className="ts-count changed" title={t('tailscale.draft.count', { count: changes[p.id] })}>
+              {changes[p.id]}
+            </span>
+          )}
         </button>
       ))}
       <div className="ts-nav-spacer" />
@@ -129,7 +156,8 @@ export function TailscaleWindow({ active }: WindowViewProps) {
             {t('addonWindow.partial')}
           </p>
         )}
-        {page === 'overview' && <OverviewPage data={data} counts={counts} now={now} />}
+        {(page === 'routes' || page === 'settings') && <ReadOnlyBanner control={control} />}
+        {page === 'overview' && <OverviewPage data={data} counts={counts} now={now} control={control} />}
         {page === 'devices' && (
           <DevicesPage
             data={data}
@@ -141,7 +169,10 @@ export function TailscaleWindow({ active }: WindowViewProps) {
             }}
           />
         )}
+        {page === 'routes' && <RoutesPage data={data} control={control} />}
+        {page === 'settings' && <SettingsPage data={data} control={control} />}
         {page === 'diagnostics' && <DiagnosticsPage data={data} target={pingTarget} onTarget={setPingTarget} />}
+        {(page === 'routes' || page === 'settings') && <PendingBar control={control} />}
       </div>
     </SidebarLayout>
   )

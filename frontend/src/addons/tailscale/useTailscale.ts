@@ -38,3 +38,11 @@ export function useMinuteNow(active: boolean): number {
   }, [active])
   return now
 }
+
+// LOGIN_POLL_MS는 로그인을 기다리는 동안의 주기다. 창과 같은 요청(detail=1)을 더 자주 받는다.
+const LOGIN_POLL_MS = 2_000
+
+// useTailscaleLoginWatch는 로그인 대화상자가 열린 동안 상태를 자주 받는다.
+export function useTailscaleLoginWatch(): PolledData<TailscaleData> {
+  return usePolledData(detailPoll, true, LOGIN_POLL_MS)
+}

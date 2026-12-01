@@ -8,6 +8,7 @@ import {
   exitNodeInUse,
   filterDevices,
   forwardingOff,
+  isConnectResult,
   isPingResult,
   isTailscaleData,
   lastSeenText,
@@ -266,5 +267,16 @@ describe('ping', () => {
     ).toBe('direct')
     expect(pingOutcome({ replies: [{ path: 'peer-relay', via: 'x', latencyMs: 9 }], timedOut: 0 })).toBe('relay')
     expect(pingOutcome({ replies: [], timedOut: 3 })).toBe('none')
+  })
+})
+
+describe('isConnectResult', () => {
+  it('accepts only https login URLs', () => {
+    expect(isConnectResult({ backendState: 'Running' })).toBe(true)
+    expect(isConnectResult({ backendState: 'NeedsLogin', authUrl: 'https://login.example.com/a/1f2e3d' })).toBe(true)
+    for (const bad of ['javascript:alert(1)', 'http://login.example.com/a/1', 'https://user@login.example.com/a/1', '//x/a']) {
+      expect(isConnectResult({ backendState: 'NeedsLogin', authUrl: bad })).toBe(false)
+    }
+    expect(isConnectResult({ authUrl: 'https://login.example.com/a/1' })).toBe(false)
   })
 })

@@ -2999,7 +2999,9 @@
       "overview": "개요",
       "devices": "기기",
       "diagnostics": "진단",
-      "adminConsole": "관리 콘솔 열기"
+      "adminConsole": "관리 콘솔 열기",
+      "routes": "경로·출구 노드",
+      "settings": "설정"
     },
     "state": {
       "connected": "연결됨",
@@ -3133,6 +3135,138 @@
       "keyExpires_one": "키가 {{count}}일 뒤 만료됩니다",
       "keyExpires_other": "키가 {{count}}일 뒤 만료됩니다",
       "keyExpired": "키가 만료되었습니다"
+    },
+    "readOnly": {
+      "helper": "권한 도우미를 쓸 수 없어 Tailscale을 바꿀 수 없습니다. 지금 상태만 볼 수 있습니다.",
+      "relogin": "Tailscale을 바꾸려면 대시보드에서 로그아웃한 뒤 다시 로그인하세요.",
+      "elevate": "이 계정은 root 권한 상승을 할 수 없어 Tailscale을 바꿀 수 없습니다."
+    },
+    "control": {
+      "switch": "Tailscale 연결",
+      "login": "로그인…",
+      "loginHint": "이 NAS를 테일넷에 연결하려면 Tailscale 계정으로 로그인하세요.",
+      "approvalHint": "Tailscale 관리 콘솔에서 이 기기를 승인하면 연결됩니다.",
+      "working": "처리하는 중"
+    },
+    "remoteWarning": "지금 Tailscale 주소로 이 대시보드에 접속하고 있습니다. 계속하면 이 화면의 연결이 끊기므로, 다시 연결하려면 NAS의 LAN 주소로 접속하세요.",
+    "disconnect": {
+      "title": "Tailscale 연결을 끊을까요?",
+      "message": "이 NAS가 테일넷에서 빠집니다. 로그인은 남아 있어 언제든 다시 연결할 수 있습니다.",
+      "confirm": "연결 끊기"
+    },
+    "logout": {
+      "title": "Tailscale에서 로그아웃할까요?",
+      "message": "이 기기의 키가 만료되어 테일넷에서 빠집니다. 다시 쓰려면 로그인해야 하고, 관리 콘솔의 기기 설정(승인한 경로 등)을 다시 해야 할 수 있습니다.",
+      "confirm": "로그아웃"
+    },
+    "login": {
+      "title": "브라우저에서 로그인하세요",
+      "message": "아래 주소를 열거나 휴대폰으로 QR 코드를 찍어 Tailscale 계정으로 로그인하세요.",
+      "qr": "로그인 주소의 QR 코드",
+      "copy": "로그인 주소 복사",
+      "open": "새 탭에서 열기",
+      "warning": "이 주소로 로그인한 사람의 테일넷에 이 NAS가 연결됩니다. 다른 사람에게 보내지 마세요.",
+      "waiting": "로그인을 기다리는 중…"
+    },
+    "error": {
+      "title": "Tailscale을 바꾸지 못했습니다"
+    },
+    "draft": {
+      "label": "바뀐 설정",
+      "changed": "바뀜",
+      "count_one": "바뀐 설정 {{count}}개",
+      "count_other": "바뀐 설정 {{count}}개",
+      "applying": "적용하는 중…",
+      "revert": "되돌리기",
+      "apply": "적용…"
+    },
+    "apply": {
+      "title_one": "설정 {{count}}개를 적용할까요?",
+      "title_other": "설정 {{count}}개를 적용할까요?",
+      "confirm": "적용",
+      "fromTo": "{{from}} → {{to}}",
+      "added": "추가: {{routes}}",
+      "removed": "제거: {{routes}}",
+      "osName": "OS 호스트 이름",
+      "warn": {
+        "lanOverlap": "{{device}}의 {{route}} 경로가 이 NAS의 LAN({{subnet}})과 겹쳐 LAN 연결이 끊길 수 있습니다.",
+        "shieldsUpRemote": "지금 Tailscale 주소로 접속하고 있어, 들어오는 연결을 막으면 이 화면에 다시 들어올 수 없습니다.",
+        "ssh": "테일넷 접근 규칙이 허용한 사용자는 OMV의 SSH 설정과 상관없이 이 NAS에 로그인할 수 있습니다.",
+        "exitNode": "이 NAS의 인터넷 통신이 {{name}} 기기를 거칩니다. 컨테이너의 외부 연결과 업데이트도 함께 그 기기를 거칩니다.",
+        "exitNodeNoLan": "LAN 접근을 허용하지 않으면 LAN의 다른 기기가 이 NAS에 닿지 못합니다.",
+        "forwarding": "IP 포워딩이 꺼져 있어 적용해도 동작하지 않습니다.",
+        "autoUpdate": "새 버전이 나오면 Tailscale이 스스로 설치하고 서비스를 다시 시작합니다.",
+        "acceptDns": "이 NAS의 DNS 설정을 Tailscale이 바꿉니다. 테일넷 이름 서버가 응답하지 않으면 이름을 찾지 못할 수 있습니다."
+      }
+    },
+    "settings": {
+      "unavailable": "Tailscale 설정을 읽지 못했습니다.",
+      "general": "일반",
+      "hostname": "기기 이름",
+      "hostnameDesc": "테일넷에 보이는 이름입니다. 비워 두면 OS 호스트 이름을 씁니다.",
+      "hostnameInvalid": "소문자, 숫자, 하이픈(-)만 쓸 수 있고 하이픈으로 시작하거나 끝날 수 없습니다.",
+      "updateCheck": "업데이트 알림",
+      "updateCheckDesc": "새 버전이 나오면 개요에 알립니다.",
+      "autoUpdate": "자동 업데이트",
+      "autoUpdateDesc": "새 버전이 나오면 Tailscale이 스스로 설치합니다.",
+      "connection": "연결",
+      "acceptDns": "테일넷 DNS 사용",
+      "acceptDnsDesc": "MagicDNS와 테일넷 관리자가 정한 이름 서버를 씁니다.",
+      "acceptRoutes": "다른 기기의 서브넷 경로 받기",
+      "acceptRoutesDesc": "다른 기기가 공유하는 서브넷에 이 NAS가 닿을 수 있습니다.",
+      "shieldsUp": "들어오는 연결 막기",
+      "shieldsUpDesc": "테일넷의 다른 기기가 이 NAS에 접속하지 못합니다.",
+      "remote": "원격 접속",
+      "ssh": "Tailscale SSH",
+      "sshDesc": "테일넷 접근 규칙으로 SSH 로그인을 허용합니다. OMV의 SSH 설정과 별개로 동작합니다.",
+      "advanced": "고급",
+      "webClient": "웹 관리 화면(포트 5252)",
+      "webClientDesc": "테일넷에서 Tailscale 자체 웹 화면을 열 수 있습니다.",
+      "snat": "서브넷 경로 SNAT",
+      "snatDesc": "서브넷의 기기가 보는 출발지 주소를 이 NAS 주소로 바꿉니다. 끄면 서브넷의 라우터에 테일넷 경로를 따로 넣어야 합니다.",
+      "stateful": "상태 기반 필터링",
+      "statefulDesc": "이 NAS가 전달하는 통신(서브넷 경로, 출구 노드)에서 안쪽에서 시작하지 않은 연결을 막습니다.",
+      "netfilter": "방화벽 규칙 관리",
+      "netfilterOn": "켬",
+      "netfilterNoDivert": "규칙만 추가",
+      "netfilterOff": "끔",
+      "readOnly": "여기서는 바꿀 수 없습니다.",
+      "operator": "운영자 계정",
+      "operatorWarn": "운영자 계정은 root 없이 Tailscale 설정을 바꿀 수 있습니다.",
+      "account": "계정",
+      "logout": "로그아웃…"
+    },
+    "routes": {
+      "subnets": "서브넷 공유",
+      "subnetsDesc": "테일넷이 이 NAS를 거쳐 닿을 수 있게 할 LAN 서브넷입니다. 관리 콘솔에서 승인해야 쓸 수 있습니다.",
+      "none": "공유하는 서브넷이 없습니다.",
+      "remove": "{{route}} 빼기",
+      "inputLabel": "추가할 서브넷",
+      "placeholder": "예: 192.168.1.0/24",
+      "add": "추가",
+      "lan": "이 NAS의 네트워크",
+      "addSuggested": "{{route}} 추가",
+      "error": {
+        "format": "CIDR 형식(예: 192.168.1.0/24)으로 입력하세요.",
+        "hostBits": "네트워크 주소로 입력하세요(예: 192.168.1.5/24가 아니라 192.168.1.0/24).",
+        "default": "전체 경로는 서브넷으로 공유하지 않고 출구 노드로 제공합니다.",
+        "tailscale": "Tailscale 주소 범위와 겹치는 서브넷은 공유할 수 없습니다.",
+        "duplicate": "이미 목록에 있습니다.",
+        "tooMany": "서브넷은 64개까지 공유할 수 있습니다."
+      },
+      "exitTitle": "출구 노드",
+      "offerExit": "출구 노드로 제공",
+      "offerExitDesc": "테일넷의 다른 기기가 이 NAS를 거쳐 인터넷에 나갈 수 있습니다. 관리 콘솔에서 승인해야 쓸 수 있습니다.",
+      "offerExitConflict": "출구 노드를 쓰는 동안에는 출구 노드로 제공할 수 없습니다.",
+      "useExit": "출구 노드 사용",
+      "useExitDesc": "이 NAS의 인터넷 통신을 다른 기기를 거쳐 보냅니다.",
+      "useExitConflict": "출구 노드로 제공하는 동안에는 다른 출구 노드를 쓸 수 없습니다.",
+      "exitAuto": "자동 선택({{value}})",
+      "noExitNodes": "출구 노드로 쓸 수 있는 기기가 없습니다.",
+      "allowLan": "출구 노드를 쓰는 동안 LAN 접근 허용",
+      "allowLanDesc": "끄면 LAN의 다른 기기가 이 NAS에 닿지 못합니다.",
+      "forwardingHow": "켜는 방법",
+      "forwardingHowText": "NAS에 SSH로 접속해 아래 명령을 실행하세요. 다시 시작한 뒤에도 켜져 있습니다."
     }
   }
 }
