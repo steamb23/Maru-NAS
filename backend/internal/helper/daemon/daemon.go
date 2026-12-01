@@ -55,6 +55,9 @@ const (
 	streamTimeout = 6 * time.Hour
 	removeTimeout = 10 * time.Minute
 	searchTimeout = 30 * time.Minute
+	// tailscaleTimeout은 tailscale.* 연산의 시간이다. tailscale.up은 상태·설정을 읽고 로그인 주소를 기다린 뒤 설정을
+	// 되돌리므로 opTimeout보다 길다(worker의 CLI 시간 제한을 모두 더한 것보다 길어야 한다).
+	tailscaleTimeout = time.Minute
 )
 
 // Config는 도우미 설정이다.
@@ -453,6 +456,8 @@ func (s *Server) run(ctx context.Context, c *net.UnixConn, req proto.Request) {
 		timeout = removeTimeout
 	case proto.ActionSearch:
 		timeout = searchTimeout
+	case proto.ActionTailscaleUp, proto.ActionTailscaleDown, proto.ActionTailscaleLogout, proto.ActionTailscaleSet:
+		timeout = tailscaleTimeout
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -568,6 +573,9 @@ func (s *Server) audit(user string, req proto.Request, code string) {
 			}
 		}
 	}
+	if req.Action == proto.ActionTailscaleSet {
+		detail = tailscaleSetDetail(req.Params)
+	}
 	if req.Action == proto.ActionSSHAuthorize || req.Action == proto.ActionSSHRevoke {
 		// 공개 키 대신 지문을 남긴다(sshd 로그의 "Accepted publickey ... SHA256:..."와 맞춰 볼 수 있다).
 		var p proto.SSHKeyParams
@@ -578,4 +586,41 @@ func (s *Server) audit(user string, req proto.Request, code string) {
 		}
 	}
 	s.cfg.Logf("run: user=%q scope=%s action=%s%s result=%s", user, req.Scope, req.Action, detail, result)
+}
+
+// tailscaleSetDetail은 tailscale.set 감사 기록에 남길 바꾼 설정과 값이다(비밀 값이 없다). 경로는 수만 남긴다. 받은 값을
+// 그대로 남기므로(worker가 거절한 요청 포함) %q로 감싼다.
+func tailscaleSetDetail(raw json.RawMessage) string {
+	var p proto.TailscaleSetParams
+	if proto.DecodeParams(raw, &p) != nil {
+		return " invalid"
+	}
+	var parts []string
+	str := func(name string, v *string) {
+		if v != nil {
+			parts = append(parts, fmt.Sprintf("%s=%q", name, *v))
+		}
+	}
+	flag := func(name string, v *bool) {
+		if v != nil {
+			parts = append(parts, fmt.Sprintf("%s=%t", name, *v))
+		}
+	}
+	str("hostname", p.Hostname)
+	flag("accept-dns", p.AcceptDNS)
+	flag("accept-routes", p.AcceptRoutes)
+	flag("shields-up", p.ShieldsUp)
+	if p.AdvertiseRoutes != nil {
+		parts = append(parts, fmt.Sprintf("advertise-routes=%d", len(*p.AdvertiseRoutes)))
+	}
+	flag("advertise-exit-node", p.AdvertiseExitNode)
+	str("exit-node", p.ExitNode)
+	flag("exit-node-allow-lan-access", p.ExitNodeAllowLANAccess)
+	flag("ssh", p.SSH)
+	flag("auto-update", p.AutoUpdate)
+	flag("update-check", p.UpdateCheck)
+	flag("webclient", p.WebClient)
+	flag("snat-subnet-routes", p.SNATSubnetRoutes)
+	flag("stateful-filtering", p.StatefulFiltering)
+	return " " + strings.Join(parts, " ")
 }

@@ -21,6 +21,7 @@ import (
 
 	"maru/backend/config"
 	"maru/backend/internal/helper/proto"
+	"maru/backend/internal/helper/tailscalecli"
 	"maru/backend/internal/helper/worker"
 )
 
@@ -994,5 +995,49 @@ func TestNewValidates(t *testing.T) {
 		if _, err := New(c); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
+	}
+}
+
+// tailscale.*는 상승한 티켓으로만 CLI를 부른다. tailscale.set의 감사 기록에는 바꾼 설정과 값(경로는 수)을 남기고,
+// tailscale.up의 로그인 주소는 남기지 않는다.
+func TestRunTailscale(t *testing.T) {
+	e := newEnv(t, nil)
+	dir := t.TempDir()
+	cli := filepath.Join(dir, "tailscale")
+	script := "#!/bin/sh\ncase \"$1\" in\nstatus) echo '{\"BackendState\":\"NeedsLogin\"}' ;;\nget) echo '{}' ;;\n" +
+		"up) printf '{\"AuthURL\":\"https://login.example.test/a/secret\",\"BackendState\":\"NeedsLogin\"}\\n'; exit 1 ;;\nesac\n"
+	if err := os.WriteFile(cli, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	e.spawner.cfg.Tailscale = tailscalecli.DevLocator(cli)
+	bob := e.open("bob", false)
+	params, _ := json.Marshal(map[string]any{"hostname": "nas-1", "ssh": true, "advertiseRoutes": []string{"192.168.10.0/24", "fd00:1::/64"}, "exitNode": ""})
+	set := proto.Request{Op: proto.OpRun, Ticket: bob.Ticket, Scope: proto.ScopeRoot, Action: proto.ActionTailscaleSet, Params: params}
+	up := proto.Request{Op: proto.OpRun, Ticket: bob.Ticket, Scope: proto.ScopeRoot, Action: proto.ActionTailscaleUp}
+	e.expect(proto.CodeElevationRequired, set)
+	e.expect(proto.CodeElevationRequired, up)
+	e.expect("", proto.Request{Op: proto.OpElevate, Ticket: bob.Ticket, Password: "bob-pw"})
+	e.expect("", set)
+	e.logs.wait(t, `run: user="bob" scope=root action=tailscale.set hostname="nas-1" advertise-routes=2 exit-node="" ssh=true result=ok`)
+	e.expect("", up)
+	e.logs.wait(t, `run: user="bob" scope=root action=tailscale.up result=ok`)
+	// 사용자 범위로는 부를 수 없다.
+	e.expect(proto.CodeBadRequest, proto.Request{Op: proto.OpRun, Ticket: bob.Ticket, Scope: proto.ScopeUser, Action: proto.ActionTailscaleDown})
+	if logs := e.logs.text(); strings.Contains(logs, "login.example.test") {
+		t.Fatalf("login url logged:\n%s", logs)
+	}
+	// 받은 인자를 그대로 남기므로 줄 바꿈은 감싸 남는다.
+	bad, _ := json.Marshal(map[string]any{"hostname": "x\nrun: forged"})
+	e.expect(proto.CodeBadRequest, proto.Request{Op: proto.OpRun, Ticket: bob.Ticket, Scope: proto.ScopeRoot, Action: proto.ActionTailscaleSet, Params: bad})
+	e.logs.wait(t, `action=tailscale.set hostname="x\nrun: forged" result=bad_request`)
+}
+
+func TestParseWorkerStderr(t *testing.T) {
+	s := "detail=set: exit 1: Cannot advertise an exit node\ncode=tailscale_failed\n"
+	if parseCode(s) != "tailscale_failed" || parseLine(s, "detail=") != "set: exit 1: Cannot advertise an exit node" {
+		t.Fatalf("%q %q", parseCode(s), parseLine(s, "detail="))
+	}
+	if parseLine("code=x\n", "detail=") != "" {
+		t.Fatal("detail without line")
 	}
 }

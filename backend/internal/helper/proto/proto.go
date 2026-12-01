@@ -111,7 +111,8 @@ var Actions = map[string][]string{
 		ActionNames, ActionStatMany, ActionInfo, ActionSSHAuthorize, ActionSSHRevoke,
 		ActionTrash, ActionTrashDirs, ActionTrashList, ActionTrashRestore, ActionTrashPurge, ActionTrashEmpty, ActionCopy,
 		ActionSearch},
-	ScopeRoot: {ActionID, ActionUpgradeApply, ActionTrashPrepare, ActionPowerSchedule, ActionPowerCancel},
+	ScopeRoot: {ActionID, ActionUpgradeApply, ActionTrashPrepare, ActionPowerSchedule, ActionPowerCancel,
+		ActionTailscaleUp, ActionTailscaleDown, ActionTailscaleLogout, ActionTailscaleSet},
 }
 
 // Allowed는 scope에서 action을 실행할 수 있는지다.

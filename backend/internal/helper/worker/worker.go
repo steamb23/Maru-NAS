@@ -24,6 +24,7 @@ import (
 
 	"maru/backend/config"
 	"maru/backend/internal/helper/proto"
+	"maru/backend/internal/helper/tailscalecli"
 )
 
 // MaxJob은 stdin으로 받는 작업의 최대 크기다.
@@ -57,6 +58,9 @@ type Config struct {
 	UpgradeDir string
 	// Logind는 power.schedule·power.cancel이 부르는 systemd-logind다. 기본 BusctlLogind.
 	Logind Logind
+	// Tailscale은 tailscale.* 연산이 실행할 CLI를 찾는 방법이다. 0값은 정한 경로의 root 소유 실행 파일이고, 가짜 도우미는
+	// 가짜 CLI(tailscalecli.DevLocator)를 준다.
+	Tailscale tailscalecli.Locator
 }
 
 func (c Config) withDefaults() Config {
@@ -111,6 +115,10 @@ func Main() int {
 		return 1
 	}
 	if err := Serve(job, conn, Config{}); err != nil {
+		// detail은 도우미 로그에만 남는 한 줄이다(tailscale CLI의 오류 문구 등). 줄 바꿈은 Detail이 넣지 않는다.
+		if d := Detail(err); d != "" {
+			fmt.Fprintf(os.Stderr, "detail=%s\n", d)
+		}
 		fmt.Fprintf(os.Stderr, "code=%s\n", Code(err))
 		return 2
 	}
@@ -221,6 +229,14 @@ func Serve(job Job, conn net.Conn, cfg Config) error {
 		err = reply(c, func() (any, error) { return nil, powerSchedule(job, cfg) })
 	case proto.ActionPowerCancel:
 		err = reply(c, func() (any, error) { return nil, powerCancel(cfg) })
+	case proto.ActionTailscaleUp:
+		err = reply(c, func() (any, error) { return tailscaleUp(cfg) })
+	case proto.ActionTailscaleDown:
+		err = reply(c, func() (any, error) { return nil, tailscaleDown(cfg) })
+	case proto.ActionTailscaleLogout:
+		err = reply(c, func() (any, error) { return nil, tailscaleLogout(cfg) })
+	case proto.ActionTailscaleSet:
+		err = reply(c, func() (any, error) { return nil, tailscaleSet(job, cfg) })
 	}
 	return err
 }
@@ -231,6 +247,10 @@ func reply(c idleConn, fn func() (any, error)) error {
 	if err != nil {
 		e := toError(err)
 		c.respond(proto.Fail(e))
+		// 도우미 로그용 설명(Detail)이 있으면 그 오류를 그대로 돌려준다(코드는 Code가 같게 읽는다).
+		if Detail(err) != "" {
+			return err
+		}
 		return e
 	}
 	resp, err := proto.Success(v)

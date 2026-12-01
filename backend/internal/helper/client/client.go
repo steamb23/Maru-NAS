@@ -31,6 +31,8 @@ const (
 	removeTimeout = 10*time.Minute + 5*time.Second
 	// copyIdleTimeout은 복사(fs.copy)의 진행 응답 사이를 기다리는 시간이다. 도우미는 진행이 있으면 0.25초마다 보낸다.
 	copyIdleTimeout = 2 * time.Minute
+	// tailscaleTimeout은 tailscale.* 연산의 시간 제한이다(도우미의 제한 1분보다 조금 길다).
+	tailscaleTimeout = time.Minute + 5*time.Second
 )
 
 // Client는 도우미 클라이언트다.
@@ -144,8 +146,22 @@ func (c *Client) run(ctx context.Context, ticket, scope, action string, params a
 	switch action {
 	case proto.ActionRemove, proto.ActionTrashPurge, proto.ActionTrashEmpty:
 		timeout = removeTimeout
+	case proto.ActionTailscaleUp, proto.ActionTailscaleDown, proto.ActionTailscaleLogout, proto.ActionTailscaleSet:
+		timeout = tailscaleTimeout
 	}
 	return c.call(ctx, req, timeout, out)
+}
+
+// ErrNotRootAction은 RunRoot에 root 범위 연산이 아닌 이름을 준 오류다.
+var ErrNotRootAction = errors.New("helper: not a root action")
+
+// RunRoot는 root 범위 연산 action을 실행한다(상승한 티켓). 내장 애드온의 조작이 manifest에 밝힌 root 연산을 부를 때
+// 쓴다(서버의 rootCaller가 선언을 확인한다). 연산과 인자의 검사는 도우미가 한다. 결과가 있으면 out으로 읽는다.
+func (c *Client) RunRoot(ctx context.Context, ticket, action string, params, out any) error {
+	if action == proto.ActionID || !proto.Allowed(proto.ScopeRoot, action) {
+		return ErrNotRootAction
+	}
+	return c.run(ctx, ticket, proto.ScopeRoot, action, params, out)
 }
 
 // Identity는 scope 범위 worker가 실제로 가진 권한이다.

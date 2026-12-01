@@ -94,6 +94,10 @@ func (s ExecSpawner) Spawn(ctx context.Context, cred *Credential, job worker.Job
 	var exit *exec.ExitError
 	if errors.As(err, &exit) && exit.ExitCode() == 2 {
 		if code := parseCode(stderr.String()); code != "" {
+			// worker가 남긴 설명(tailscale CLI의 오류 문구 등)은 도우미 로그에만 남긴다(run이 기록한다).
+			if d := parseLine(stderr.String(), "detail="); d != "" {
+				return code, true, fmt.Errorf("worker: %q", d)
+			}
 			return code, true, nil
 		}
 	}
@@ -101,9 +105,12 @@ func (s ExecSpawner) Spawn(ctx context.Context, cred *Credential, job worker.Job
 }
 
 // parseCode는 worker stderr의 `code=<코드>` 줄을 읽는다.
-func parseCode(s string) string {
+func parseCode(s string) string { return parseLine(s, "code=") }
+
+// parseLine은 worker stderr에서 prefix로 시작하는 첫 줄의 나머지를 읽는다.
+func parseLine(s, prefix string) string {
 	for line := range strings.SplitSeq(s, "\n") {
-		if c, ok := strings.CutPrefix(line, "code="); ok {
+		if c, ok := strings.CutPrefix(line, prefix); ok {
 			return strings.TrimSpace(c)
 		}
 	}

@@ -108,17 +108,22 @@ func TestAllowed(t *testing.T) {
 	if !Allowed(ScopeUser, ActionWrite) || !Allowed(ScopeRoot, ActionID) {
 		t.Fatal("allowed action rejected")
 	}
-	// root 범위에는 신원 확인, 업그레이드 요청, 디스크 휴지통 만들기, 다시 시작 예약·취소만 있다. 파일 연산이 root로
-	// 열리면 안 된다.
+	// root 범위에는 신원 확인, 업그레이드 요청, 디스크 휴지통 만들기, 다시 시작 예약·취소, Tailscale 연결·설정만 있다.
+	// 파일 연산이 root로 열리면 안 된다.
 	for _, a := range Actions[ScopeUser] {
 		if a != ActionID && Allowed(ScopeRoot, a) {
 			t.Errorf("%s allowed in root scope", a)
 		}
 	}
-	if !slices.Equal(Actions[ScopeRoot], []string{ActionID, ActionUpgradeApply, ActionTrashPrepare, ActionPowerSchedule, ActionPowerCancel}) ||
-		Allowed(ScopeUser, ActionUpgradeApply) || Allowed(ScopeUser, ActionTrashPrepare) ||
-		Allowed(ScopeUser, ActionPowerSchedule) || Allowed(ScopeUser, ActionPowerCancel) {
+	rootOnly := []string{ActionUpgradeApply, ActionTrashPrepare, ActionPowerSchedule, ActionPowerCancel,
+		ActionTailscaleUp, ActionTailscaleDown, ActionTailscaleLogout, ActionTailscaleSet}
+	if !slices.Equal(Actions[ScopeRoot], append([]string{ActionID}, rootOnly...)) {
 		t.Errorf("root actions %q", Actions[ScopeRoot])
+	}
+	for _, a := range rootOnly {
+		if Allowed(ScopeUser, a) {
+			t.Errorf("%s allowed in user scope", a)
+		}
 	}
 	if !Allowed(ScopeUser, ActionSSHAuthorize) || !Allowed(ScopeUser, ActionSSHRevoke) {
 		t.Fatal("ssh key actions not allowed in user scope")
