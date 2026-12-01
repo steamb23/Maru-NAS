@@ -1,0 +1,34 @@
+{
+  "TailscaleDNS": true,
+  "CurrentTailnet": {
+    "MagicDNSEnabled": true,
+    "MagicDNSSuffix": "tailnet-demo.ts.net",
+    "SelfDNSName": "maru-nas.tailnet-demo.ts.net."
+  },
+  "Resolvers": [
+    {
+      "Addr": "192.0.2.53"
+    }
+  ],
+  "SplitDNSRoutes": {
+    "corp.example.": [
+      {
+        "Addr": "192.168.50.53"
+      }
+    ]
+  },
+  "SearchDomains": [
+    "tailnet-demo.ts.net."
+  ],
+  "Nameservers": [
+    "100.100.100.100"
+  ],
+  "SystemDNS": {
+    "Nameservers": [
+      "192.168.10.1"
+    ],
+    "SearchDomains": [
+      "lan"
+    ]
+  }
+}

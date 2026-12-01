@@ -17,6 +17,7 @@ import (
 	"maru/backend/config"
 	"maru/backend/internal/addons"
 	"maru/backend/internal/addons/builtin"
+	"maru/backend/internal/addons/tailscale"
 	"maru/backend/internal/aptindex"
 	"maru/backend/internal/helper/client"
 	"maru/backend/internal/helper/tailscalecli"
@@ -71,7 +72,10 @@ func main() {
 		log.Fatal(err)
 	}
 	deps.Smart.RefreshHour, deps.Smart.RefreshMinute = hour, minute
-	plugins := detectPlugins(tailscaleLocator())
+	// tailscale CLI는 감지와 실행이 같은 위치를 본다(개발 서버는 가짜 CLI).
+	tsCLI := tailscaleLocator()
+	deps.Tailscale = tailscale.HostDeps(tsCLI)
+	plugins := detectPlugins(tsCLI)
 
 	runtime := o.runtime()
 

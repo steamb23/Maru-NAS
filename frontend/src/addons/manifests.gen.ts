@@ -642,6 +642,74 @@ export const MANIFESTS = {
       }
     ]
   },
+  "tailscale": {
+    "id": "tailscale",
+    "title": "apps.tailscale",
+    "icon": "tailscale",
+    "views": {
+      "window": {
+        "defaultSize": {
+          "width": 820,
+          "height": 560
+        },
+        "minSize": {
+          "width": 420,
+          "height": 320
+        }
+      },
+      "widget": {
+        "defaultSize": {
+          "cols": 2,
+          "rows": 1
+        },
+        "minSize": {
+          "cols": 2,
+          "rows": 1
+        },
+        "maxSize": {
+          "cols": 4,
+          "rows": 2
+        }
+      }
+    },
+    "requires": {
+      "admin": true,
+      "tools": [
+        "tailscale"
+      ]
+    },
+    "rpc": {},
+    "actions": [
+      {
+        "name": "connect",
+        "admin": true
+      },
+      {
+        "name": "disconnect",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "logout",
+        "admin": true,
+        "confirm": true
+      },
+      {
+        "name": "apply",
+        "admin": true
+      },
+      {
+        "name": "ping",
+        "admin": true
+      }
+    ],
+    "root": [
+      "tailscale.up",
+      "tailscale.down",
+      "tailscale.logout",
+      "tailscale.set"
+    ]
+  },
 } as const satisfies Record<string, AddonManifest>
 
 export type AddonId = keyof typeof MANIFESTS

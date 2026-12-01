@@ -74,6 +74,7 @@
 @import './addons/services/services.css';
 @import './addons/smart/smart.css';
 @import './addons/system-info/system-info.css';
+@import './addons/tailscale/tailscale.css';
 @import './addons/temperature/temperature.css';
 
 /* 애드온 패키지의 샌드박스 프레임(addonpkg/). */

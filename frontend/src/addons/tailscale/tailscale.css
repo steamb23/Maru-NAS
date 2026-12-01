@@ -1,0 +1,493 @@
+/* Tailscale 창과 위젯. 창 틀은 SidebarLayout, 상태 점·배너·단추·.badge는 애드온 공통(common.css)을 쓰고, 여기에는 이
+   앱에만 필요한 모양(ts-*)을 둔다. */
+
+.ts-window.sidebar-layout {
+  --sidebar-width: 200px;
+}
+
+.ts-blank {
+  height: 100%;
+  padding: 12px 16px;
+  box-sizing: border-box;
+}
+
+/* tailscaled가 멈췄을 때의 가운데 안내 */
+.ts-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  padding: 24px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.ts-center .addon-banner {
+  align-self: stretch;
+}
+
+.ts-command {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--window-border);
+  border-radius: 6px;
+  background: light-dark(#f3f4f6, #1b1e22);
+}
+
+.ts-command pre {
+  margin: 0;
+  overflow-x: auto;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+/* 사이드바 */
+.ts-count {
+  min-width: 18px;
+  margin-left: auto;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--hover-bg);
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.ts-nav-spacer {
+  flex: 1;
+}
+
+.ts-nav-link {
+  color: var(--text-muted);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+/* 내용 영역: 머리 아래를 채우고, 페이지가 스크롤(개요·진단) 또는 도구 막대 + 표(기기)를 둔다. */
+.ts-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ts-page > .addon-banner {
+  flex: none;
+  margin: 0 16px 8px;
+}
+
+.ts-page.stale .ts-scroll,
+.ts-page.stale .ts-table-wrap {
+  opacity: 0.6;
+}
+
+.ts-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 4px 16px 16px;
+  overflow: auto;
+}
+
+.ts-sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.ts-mono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-ellipsis {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.ts-row.nowrap {
+  flex-wrap: nowrap;
+}
+
+.ts-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.ts-spacer {
+  flex: 1;
+}
+
+.ts-col {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.ts-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ts-empty {
+  margin: 24px 16px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* 개요 */
+.ts-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--window-border);
+  border-radius: 8px;
+  background: light-dark(#f8f9fb, #2a2e34);
+}
+
+.ts-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ts-state .status-dot {
+  width: 10px;
+  height: 10px;
+}
+
+.ts-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.ts-health {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ts-health li {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: light-dark(#fff4e0, #47381c);
+  color: light-dark(#8a5300, #ffd8a0);
+  font-size: 13px;
+}
+
+.ts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.ts-grid.dim {
+  opacity: 0.6;
+}
+
+.ts-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--window-border);
+  border-radius: 8px;
+  background: light-dark(#f8f9fb, #2a2e34);
+}
+
+.ts-card-title {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ts-card-title.strong {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.ts-kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.ts-kv dt {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ts-kv dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.ts-kv dd .copy-button {
+  width: 22px;
+  height: 22px;
+}
+
+.ts-route {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ts-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.ts-big {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-big .ts-sub {
+  font-size: 13px;
+}
+
+/* 상태 배지 색. 공통 .badge는 회색이다. 색은 공통 상태 점(.status-dot)과 글자(.level-*)와 같다. */
+.ts-window .badge.ok {
+  background: color-mix(in srgb, #2e9e4f 16%, transparent);
+  color: light-dark(#1e7d3c, #7ad48f);
+}
+
+.ts-window .badge.warn {
+  background: color-mix(in srgb, #e8a317 22%, transparent);
+  color: light-dark(#a35f00, #f5b54a);
+}
+
+.ts-window .badge.crit {
+  background: color-mix(in srgb, #d93025 14%, transparent);
+  color: light-dark(#c5221f, #ff8a80);
+}
+
+.ts-window .badge.accent {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: light-dark(#1a4fa0, #b3d1ff);
+}
+
+/* 기기 */
+.ts-toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 8px;
+  border-bottom: 1px solid var(--window-border);
+}
+
+.ts-segments {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--hover-bg);
+}
+
+.ts-segment {
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ts-segment[aria-pressed='true'] {
+  background: var(--window-bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ts-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 220px;
+  height: 30px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--window-border);
+  border-radius: 6px;
+  background: var(--window-bg);
+  color: var(--text-muted);
+}
+
+.ts-search:focus-within {
+  border-color: var(--accent);
+}
+
+.ts-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.sidebar-layout.narrow .ts-search {
+  width: 100%;
+}
+
+.ts-table-wrap {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 8px;
+  overflow: auto;
+  container-type: inline-size;
+}
+
+.ts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ts-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--window-border);
+  background: var(--window-bg);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ts-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--window-border);
+  vertical-align: top;
+}
+
+.ts-table tbody tr:hover td,
+.ts-table tbody tr:focus-visible td {
+  background: var(--hover-bg);
+}
+
+.ts-table tbody tr:focus-visible {
+  outline: none;
+}
+
+.ts-table .tight {
+  width: 1%;
+  padding-right: 6px;
+}
+
+.ts-table td:first-child {
+  max-width: 280px;
+}
+
+.ts-cell-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* 표가 좁으면 주고받음, 연결 순서로 칸을 숨긴다. */
+@container (max-width: 640px) {
+  .ts-table .ts-col-traffic {
+    display: none;
+  }
+}
+
+@container (max-width: 480px) {
+  .ts-table .ts-col-conn {
+    display: none;
+  }
+}
+
+/* 진단 */
+.ts-plain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.ts-plain-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ts-ping {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--window-border);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.ts-ping p {
+  margin: 0;
+}

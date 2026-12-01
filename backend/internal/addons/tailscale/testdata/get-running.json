@@ -1,0 +1,23 @@
+{
+  "accept-dns": true,
+  "accept-routes": false,
+  "advertise-connector": false,
+  "advertise-exit-node": false,
+  "advertise-routes": "192.168.10.0/24",
+  "auto-update": true,
+  "exit-node": "",
+  "exit-node-allow-lan-access": false,
+  "hostname": "",
+  "netfilter-mode": "on",
+  "nickname": "",
+  "operator": "",
+  "relay-server-port": "",
+  "relay-server-static-endpoints": "",
+  "report-posture": false,
+  "shields-up": false,
+  "snat-subnet-routes": true,
+  "ssh": false,
+  "stateful-filtering": false,
+  "update-check": true,
+  "webclient": false
+}

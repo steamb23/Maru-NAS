@@ -67,6 +67,7 @@ describe('requiredPlugins', () => {
 describe('requiredTools', () => {
   it('내장 애드온 manifest에 선언한 실행 파일만 돌려준다', () => {
     expect(requiredTools('system-info')).toEqual([])
+    expect(requiredTools('tailscale')).toEqual(['tailscale'])
     // 애드온이 아닌 앱은 빈 목록이다.
     expect(requiredTools('files')).toEqual([])
   })

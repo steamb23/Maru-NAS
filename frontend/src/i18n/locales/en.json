@@ -357,7 +357,8 @@
     "settings": "Settings",
     "terminal": "Terminal",
     "viewer": "Preview",
-    "packages": "System Updates"
+    "packages": "System Updates",
+    "tailscale": "Tailscale"
   },
   "terminal": {
     "connecting": "Connecting to the SSH server as {{user}}…",
@@ -2990,6 +2991,147 @@
           "containers": "Used by"
         }
       }
+    }
+  },
+  "tailscale": {
+    "nav": {
+      "label": "Sections",
+      "overview": "Overview",
+      "devices": "Devices",
+      "diagnostics": "Diagnostics",
+      "adminConsole": "Open admin console"
+    },
+    "state": {
+      "connected": "Connected",
+      "connectedWarn_one": "Connected, {{count}} warning",
+      "connectedWarn_other": "Connected, {{count}} warnings",
+      "stopped": "Disconnected",
+      "needsLogin": "Login required",
+      "needsApproval": "Waiting for admin approval",
+      "starting": "Connecting",
+      "daemonDown": "The Tailscale service is stopped"
+    },
+    "daemonDown": {
+      "description": "The Tailscale service (tailscaled) is not running. Connect to the NAS over SSH and run the command below.",
+      "copy": "Copy command",
+      "retry": "Check again"
+    },
+    "ipv4": "IPv4",
+    "ipv6": "IPv6",
+    "none": "None",
+    "on": "On",
+    "off": "Off",
+    "notUsed": "Not used",
+    "approved": "Approved",
+    "pending": "Pending approval",
+    "expired": "Expired",
+    "copy": {
+      "ipv4": "Copy IPv4 address",
+      "ipv6": "Copy IPv6 address",
+      "dns": "Copy MagicDNS name"
+    },
+    "overview": {
+      "connection": "Connection status",
+      "health": "Tailscale warnings",
+      "forwardingOff": "IP forwarding is off, so subnet routes and the exit node offer do not work.",
+      "addresses": "Addresses",
+      "owner": "Owner",
+      "tags": "Tags",
+      "thisDevice": "This device",
+      "version": "Version",
+      "updateAvailable": "{{version}} available",
+      "keyExpiry": "Key expiry",
+      "keyNoExpiry": "Never",
+      "daysLeft_one": "{{count}} day left",
+      "daysLeft_other": "{{count}} days left",
+      "os": "OS",
+      "roles": "Network roles",
+      "subnetRoutes": "Subnet routes",
+      "exitOffer": "Offer as exit node",
+      "exitUse": "Use exit node",
+      "devices": "Devices",
+      "devicesHidden": "Devices appear once you connect to the tailnet.",
+      "online": "Online",
+      "direct": "Direct",
+      "relay": "Relayed"
+    },
+    "devices": {
+      "summary": "{{online}} online · {{total}} total",
+      "filter": {
+        "label": "Filter",
+        "all": "All",
+        "online": "Online",
+        "exit": "Exit nodes"
+      },
+      "search": "Search name, address, owner",
+      "searchLabel": "Search devices",
+      "col": {
+        "name": "Name",
+        "address": "Address",
+        "status": "Status",
+        "connection": "Connection",
+        "traffic": "Traffic",
+        "actions": "Actions"
+      },
+      "self": "This device",
+      "exitNodeInUse": "Exit node in use",
+      "exitNode": "Exit node",
+      "subnet": "Subnet",
+      "keyExpired": "Key expired",
+      "online": "Online",
+      "offline": "Offline",
+      "rx": "Received {{size}}",
+      "tx": "Sent {{size}}",
+      "ping": "Ping",
+      "noMatch": "No matching devices."
+    },
+    "conn": {
+      "direct": "Direct",
+      "relay": "Relay",
+      "relayVia": "Relay {{relay}}",
+      "peerRelay": "Peer relay",
+      "idle": "Idle"
+    },
+    "diag": {
+      "ping": "Ping",
+      "target": "Target device",
+      "send": "Send",
+      "sending": "Sending…",
+      "waiting": "Pinging {{address}}…",
+      "noTargets": "There are no online devices to ping.",
+      "path": {
+        "direct": "Direct {{via}}",
+        "derp": "Via DERP ({{via}})",
+        "peerRelay": "Via peer relay {{via}}"
+      },
+      "timedOut_one": "{{count}} ping got no reply.",
+      "timedOut_other": "{{count}} pings got no reply.",
+      "result": {
+        "direct": "Connected directly.",
+        "relay": "Connected through a relay.",
+        "none": "No reply."
+      },
+      "dns": "DNS",
+      "magicDns": "MagicDNS",
+      "suffix": "Suffix",
+      "resolvers": "Name servers",
+      "searchDomains": "Search domains",
+      "splitDns": "Split DNS",
+      "systemNameservers": "System name servers",
+      "sharing": "Shared services",
+      "sharingNone": "No services are shared with Serve or Funnel.",
+      "sharingHint": "Change sharing over SSH with the tailscale serve command.",
+      "funnel": "Public",
+      "funnelWarning": "Some ports are published to the internet with Funnel. Anyone outside the tailnet can reach them.",
+      "lock": "Tailnet Lock"
+    },
+    "widget": {
+      "devices": "Devices",
+      "online": "{{online}} / {{total}}",
+      "exitNode": "Exit node",
+      "keyExpires_one": "Key expires in {{count}} day",
+      "keyExpires_other": "Key expires in {{count}} days",
+      "keyExpired": "Key expired"
     }
   }
 }

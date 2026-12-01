@@ -4401,6 +4401,301 @@ export interface AboutResponse {
 }
 
 //////////
+// source: tailscale.go
+
+/**
+ * TailscaleData는 Tailscale 애드온의 현황이다(GET /api/addons/tailscale). maru 서비스 사용자로 tailscale CLI의 읽기
+ * 명령을 실행해 만든다. 로그인 주소(AuthURL)는 담지 않는다(연 사람의 테일넷에 이 기기가 붙는다).
+ * 위젯은 status만 받고, 창은 ?detail=1로 설정·DNS·serve·tailnet lock·호스트 정보(Prefs 이하)도 받는다.
+ */
+export interface TailscaleData extends AddonSources {
+  /**
+   * Daemon은 tailscaled에 닿았는지다. stopped면 tailscaled가 멈췄거나 소켓이 없고, 나머지 값은 비어 있다.
+   */
+  daemon: 'running' | 'stopped';
+  /**
+   * BackendState는 tailscaled의 상태다(Running, Starting, Stopped, NeedsLogin, NeedsMachineAuth, NoState).
+   */
+  backendState: string;
+  /**
+   * Version은 tailscaled 버전이다(빌드 꼬리표를 뺀 1.104.7 꼴).
+   */
+  version: string;
+  /**
+   * LatestVersion은 제어 서버가 알려 준 새 버전이다. 최신이거나 모르면 비어 있다.
+   */
+  latestVersion?: string;
+  /**
+   * ViaTailnet은 이 요청이 Tailscale 주소에서 왔는지다(연결을 끊는 작업의 경고에 쓴다). 요청마다 정한다.
+   */
+  viaTailnet: boolean;
+  /**
+   * Self는 이 기기다. 로그인하지 않았으면 이름만 있다.
+   */
+  self?: TailscaleDevice;
+  /**
+   * ExitNodeApproved는 이 기기의 출구 노드 제공이 관리 콘솔에서 승인되었는지다.
+   */
+  exitNodeApproved: boolean;
+  /**
+   * Tailnet은 로그인한 테일넷이다. 로그인하지 않았으면 nil이다.
+   */
+  tailnet?: TailscaleTailnet;
+  /**
+   * Peers는 테일넷의 다른 기기다(이름순).
+   */
+  peers: TailscaleDevice[];
+  /**
+   * Health는 tailscaled의 건강 경고 문구다(영어, Tailscale이 정한 문구).
+   */
+  health: string[];
+  /**
+   * Prefs 이하는 detail=1일 때만 담는다. 읽지 못한 항목은 nil이고 failedSources에 출처가 들어간다.
+   */
+  prefs?: TailscalePrefs;
+  dns?: TailscaleDNS;
+  serve?: TailscaleServe;
+  lock?: TailscaleLock;
+  host?: TailscaleHost;
+}
+/**
+ * TailscaleTailnet은 테일넷 정보다.
+ */
+export interface TailscaleTailnet {
+  /**
+   * Name은 테일넷 이름이다(조직 도메인이나 로그인 이름).
+   */
+  name: string;
+  /**
+   * MagicDNSSuffix는 기기 DNS 이름의 접미사다(끝의 점 없이).
+   */
+  magicDnsSuffix: string;
+  magicDnsEnabled: boolean;
+  /**
+   * AdminConsole은 Tailscale의 관리 콘솔(login.tailscale.com)을 쓰는 테일넷인지다(접미사가 ts.net). Headscale 등
+   * 다른 제어 서버면 false이고 화면이 관리 콘솔 링크를 숨긴다.
+   */
+  adminConsole: boolean;
+}
+/**
+ * TailscaleDevice는 테일넷의 기기 하나다.
+ */
+export interface TailscaleDevice {
+  /**
+   * ID는 제어 서버가 정한 안정된 기기 id다.
+   */
+  id: string;
+  /**
+   * Name은 MagicDNS 이름의 첫 라벨이다(없으면 호스트 이름).
+   */
+  name: string;
+  hostName: string;
+  /**
+   * DNSName은 MagicDNS 이름이다(끝의 점 없이).
+   */
+  dnsName: string;
+  os: string;
+  /**
+   * Addresses는 Tailscale 주소다(IPv4, IPv6).
+   */
+  addresses: string[];
+  online: boolean;
+  /**
+   * Connection은 지금 연결 경로다. 오프라인이면 빈 값이다.
+   */
+  connection: 'direct' | 'relay' | 'peer-relay' | 'idle' | '';
+  /**
+   * Relay는 홈 DERP 지역 코드다(예: tok).
+   */
+  relay?: string;
+  /**
+   * LastSeen은 오프라인 기기가 마지막으로 보인 시각이다(RFC 3339).
+   */
+  lastSeen?: string;
+  /**
+   * KeyExpiry는 노드 키가 만료되는 시각이다(RFC 3339). 만료가 꺼진 기기(태그 기기 등)는 비어 있다.
+   */
+  keyExpiry?: string;
+  expired?: boolean;
+  rxBytes: number /* int64 */;
+  txBytes: number /* int64 */;
+  /**
+   * ExitNode는 이 기기가 지금 쓰는 출구 노드인지다(Peers만).
+   */
+  exitNode?: boolean;
+  /**
+   * ExitNodeOption은 출구 노드로 쓸 수 있는지다(제공하고 승인됨).
+   */
+  exitNodeOption?: boolean;
+  /**
+   * Routes는 승인된 서브넷 경로다.
+   */
+  routes?: string[];
+  tags?: string[];
+  /**
+   * Owner는 기기 주인의 로그인 이름이다. 태그 기기는 비어 있다.
+   */
+  owner?: string;
+}
+/**
+ * TailscalePrefs는 이 기기의 설정이다(tailscale get --json). 이름은 TailscaleSettings와 같다.
+ */
+export interface TailscalePrefs {
+  hostname: string;
+  acceptDns: boolean;
+  acceptRoutes: boolean;
+  shieldsUp: boolean;
+  advertiseRoutes: string[];
+  advertiseExitNode: boolean;
+  /**
+   * ExitNode는 쓰는 출구 노드의 Tailscale IP다(자동 선택이면 auto:any 꼴). 쓰지 않으면 비어 있다.
+   */
+  exitNode: string;
+  exitNodeAllowLanAccess: boolean;
+  ssh: boolean;
+  autoUpdate: boolean;
+  updateCheck: boolean;
+  webClient: boolean;
+  snatSubnetRoutes: boolean;
+  statefulFiltering: boolean;
+  /**
+   * NetfilterMode와 Operator는 읽기만 한다(on, nodivert, off / 운영자 계정).
+   */
+  netfilterMode: string;
+  operator: string;
+}
+/**
+ * TailscaleSettings는 Tailscale 설정 적용 조작(apply)의 입력이다. 바꿀 항목만 담는다(나머지는 그대로). 백엔드가
+ * 검사한 뒤 권한 도우미의 tailscale.set 한 번으로 바꾼다.
+ */
+export interface TailscaleSettings {
+  hostname?: string;
+  acceptDns?: boolean;
+  acceptRoutes?: boolean;
+  shieldsUp?: boolean;
+  /**
+   * AdvertiseRoutes는 광고할 서브넷 경로 전체다(빈 목록이면 모두 거둔다).
+   */
+  advertiseRoutes?: string[];
+  advertiseExitNode?: boolean;
+  /**
+   * ExitNode는 쓸 출구 노드의 Tailscale IP다(지금 출구 노드로 쓸 수 있는 기기만). 빈 문자열이면 쓰지 않는다.
+   */
+  exitNode?: string;
+  exitNodeAllowLanAccess?: boolean;
+  ssh?: boolean;
+  autoUpdate?: boolean;
+  updateCheck?: boolean;
+  webClient?: boolean;
+  snatSubnetRoutes?: boolean;
+  statefulFiltering?: boolean;
+}
+/**
+ * TailscaleDNS는 Tailscale DNS 상태다(tailscale dns status --json).
+ */
+export interface TailscaleDNS {
+  magicDns: boolean;
+  /**
+   * Resolvers는 테일넷 관리자가 정한 전역 이름 서버다.
+   */
+  resolvers: string[];
+  /**
+   * SplitDNS는 도메인별 이름 서버다.
+   */
+  splitDns: TailscaleSplitDNS[];
+  searchDomains: string[];
+  /**
+   * SystemNameservers는 Tailscale을 거치지 않을 때의 OS 이름 서버다. 모르면 비어 있다.
+   */
+  systemNameservers: string[];
+}
+/**
+ * TailscaleSplitDNS는 도메인 하나의 이름 서버다.
+ */
+export interface TailscaleSplitDNS {
+  domain: string;
+  resolvers: string[];
+}
+/**
+ * TailscaleServe는 Tailscale Serve·Funnel로 공유 중인 서비스다(tailscale serve status --json). 바꾸지 않고 보이기만 한다.
+ */
+export interface TailscaleServe {
+  entries: TailscaleServeEntry[];
+}
+/**
+ * TailscaleServeEntry는 공유 중인 포트 하나다.
+ */
+export interface TailscaleServeEntry {
+  port: number /* int */;
+  protocol: 'https' | 'http' | 'tcp' | 'tls-terminated-tcp';
+  /**
+   * Funnel은 이 포트를 인터넷에 공개하는지다.
+   */
+  funnel: boolean;
+}
+/**
+ * TailscaleLock은 tailnet lock 상태다(tailscale lock status --json).
+ */
+export interface TailscaleLock {
+  enabled: boolean;
+}
+/**
+ * TailscaleHost는 Tailscale과 관련된 이 NAS의 네트워크 정보다(/proc에서 읽음).
+ */
+export interface TailscaleHost {
+  /**
+   * IPv4Forwarding·IPv6Forwarding은 커널의 IP 포워딩이 켜져 있는지다(서브넷 경로·출구 노드 제공에 필요). 읽지
+   * 못하면 없다.
+   */
+  ipv4Forwarding?: boolean;
+  ipv6Forwarding?: boolean;
+  /**
+   * LAN은 이 NAS가 직접 붙어 있는 서브넷이다(서브넷 경로 제안과 받은 경로가 겹치는지 계산에 쓴다). 컨테이너 브리지와
+   * Tailscale 인터페이스는 뺀다.
+   */
+  lan: TailscaleLAN[];
+}
+/**
+ * TailscaleLAN은 인터페이스에 붙은 서브넷 하나다.
+ */
+export interface TailscaleLAN {
+  interface: string;
+  subnet: string;
+}
+/**
+ * TailscaleConnectResult는 연결 조작(connect)의 결과다. 로그인이 필요하면 로그인 주소를 담는다. 이 주소를 연 사람의
+ * 테일넷에 이 기기가 붙으므로 요청한 관리자에게만 주고 로그·알림에 남기지 않는다.
+ */
+export interface TailscaleConnectResult {
+  backendState: string;
+  authUrl?: string;
+}
+/**
+ * TailscalePingResult는 기기까지 ping 조작(ping)의 결과다.
+ */
+export interface TailscalePingResult {
+  replies: TailscalePingReply[];
+  /**
+   * TimedOut은 답이 없었던 횟수다.
+   */
+  timedOut: number /* int */;
+}
+/**
+ * TailscalePingReply는 답 하나다.
+ */
+export interface TailscalePingReply {
+  /**
+   * Path는 답이 온 경로다. direct는 직접 연결, derp는 DERP 중계, peer-relay는 다른 기기를 거친 중계다.
+   */
+  path: 'direct' | 'derp' | 'peer-relay';
+  /**
+   * Via는 직접 연결의 상대 주소(IP:포트), DERP 지역 코드, 중계 기기 주소 중 하나다.
+   */
+  via: string;
+  latencyMs: number /* float64 */;
+}
+
+//////////
 // source: terminal.go
 
 /**

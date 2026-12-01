@@ -54,4 +54,8 @@ export const ADDON_VIEWS: { [K in AddonId]: AddonViews<K> } = {
   'container-manager': {
     Window: lazyView(() => import('./container-manager/ContainerManagerWindow'), (m) => m.ContainerManagerWindow),
   },
+  tailscale: {
+    Window: lazyView(() => import('./tailscale/TailscaleWindow'), (m) => m.TailscaleWindow),
+    Widget: lazyView(() => import('./tailscale/TailscaleWidget'), (m) => m.TailscaleWidget),
+  },
 }

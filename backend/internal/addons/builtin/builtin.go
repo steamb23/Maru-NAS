@@ -11,8 +11,10 @@ import (
 	"maru/backend/internal/addons/smart"
 	"maru/backend/internal/addons/storage"
 	"maru/backend/internal/addons/sysinfo"
+	"maru/backend/internal/addons/tailscale"
 	"maru/backend/internal/addons/temperature"
 	"maru/backend/internal/aptindex"
+	"maru/backend/internal/helper/tailscalecli"
 )
 
 // Deps는 내장 애드온의 provider가 쓰는 입력이다.
@@ -27,6 +29,8 @@ type Deps struct {
 	Smart *smart.Cache
 	// Apt는 APT 업데이트 목록과 재부팅 권장 파일이다(시스템 업데이트, 알림 출처와 함께 쓴다).
 	Apt *aptindex.Reader
+	// Tailscale은 tailscale CLI와 /proc이다. CLI 위치는 capability 감지(addons.Detector.SetTool)와 같아야 한다.
+	Tailscale tailscale.Deps
 }
 
 // HostDeps는 호스트의 /proc, /sys 등을 읽는 입력이다. 만들 때 파일을 읽지 않는다.
@@ -41,6 +45,7 @@ func HostDeps() Deps {
 		Hwmon:     temperature.NewHwmon(),
 		Smart:     smart.NewCache(0, 0),
 		Apt:       aptindex.NewReader(),
+		Tailscale: tailscale.HostDeps(tailscalecli.Default),
 	}
 }
 
@@ -57,6 +62,7 @@ func New(d Deps) *addons.Registry {
 		services.New(),
 		packages.New(d.Apt),
 		containermanager.New(),
+		tailscale.New(d.Tailscale),
 	)
 	if err != nil {
 		panic(err)

@@ -1,0 +1,346 @@
+{
+  "Version": "1.104.7-tfake0000-gfake0000",
+  "TUN": true,
+  "BackendState": "Running",
+  "HaveNodeKey": true,
+  "AuthURL": "",
+  "TailscaleIPs": [
+    "100.101.102.103",
+    "fd7a:115c:a1e0::6501"
+  ],
+  "Self": {
+    "ID": "nFake8ee4e26CNTRL",
+    "NodeID": 7001,
+    "PublicKey": "nodekey:524131ec5a7de3a7ebc10670c4f42f1cb8dd90d04f132cf4238b4ea94aad1dfd",
+    "HostName": "maru-nas",
+    "DNSName": "maru-nas.tailnet-demo.ts.net.",
+    "OS": "linux",
+    "UserID": 1001,
+    "TailscaleIPs": [
+      "100.101.102.103",
+      "fd7a:115c:a1e0::6501"
+    ],
+    "AllowedIPs": [
+      "100.101.102.103/32",
+      "fd7a:115c:a1e0::6501/128",
+      "192.168.10.0/24"
+    ],
+    "PrimaryRoutes": [
+      "192.168.10.0/24"
+    ],
+    "Addrs": [
+      "198.51.100.20:41641",
+      "192.168.10.5:41641"
+    ],
+    "CurAddr": "",
+    "Relay": "tok",
+    "PeerRelay": "",
+    "RxBytes": 0,
+    "TxBytes": 0,
+    "Created": "2026-05-15T02:06:37Z",
+    "LastWrite": "0001-01-01T00:00:00Z",
+    "LastSeen": "0001-01-01T00:00:00Z",
+    "LastHandshake": "0001-01-01T00:00:00Z",
+    "Online": true,
+    "ExitNode": false,
+    "ExitNodeOption": false,
+    "Active": true,
+    "PeerAPIURL": [
+      "http://100.101.102.103:36017",
+      "http://[fd7a:115c:a1e0::6501]:36017"
+    ],
+    "TaildropTarget": 0,
+    "NoFileSharingReason": "",
+    "InNetworkMap": true,
+    "InMagicSock": true,
+    "InEngine": true,
+    "KeyExpiry": "2027-04-30T02:06:37Z"
+  },
+  "Health": [],
+  "MagicDNSSuffix": "tailnet-demo.ts.net",
+  "CurrentTailnet": {
+    "Name": "demo@example.com",
+    "StableID": "TFakeTailnet01",
+    "MagicDNSSuffix": "tailnet-demo.ts.net",
+    "MagicDNSEnabled": true
+  },
+  "CertDomains": null,
+  "ExtraRecords": null,
+  "Peer": {
+    "nodekey:192de4c37d0548c57d561cfc42efcb8166639e43972d14bcc78e2ebb2e3f4fb1": {
+      "ID": "nFake22f2b08CNTRL",
+      "NodeID": 7101,
+      "PublicKey": "nodekey:192de4c37d0548c57d561cfc42efcb8166639e43972d14bcc78e2ebb2e3f4fb1",
+      "HostName": "laptop",
+      "DNSName": "laptop.tailnet-demo.ts.net.",
+      "OS": "macOS",
+      "UserID": 1001,
+      "TailscaleIPs": [
+        "100.101.102.110",
+        "fd7a:115c:a1e0::6e01"
+      ],
+      "AllowedIPs": [
+        "100.101.102.110/32",
+        "fd7a:115c:a1e0::6e01/128"
+      ],
+      "Addrs": [
+        "192.168.10.30:41641"
+      ],
+      "CurAddr": "192.168.10.30:41641",
+      "Relay": "tok",
+      "PeerRelay": "",
+      "RxBytes": 50000,
+      "TxBytes": 80000,
+      "Created": "2026-05-16T02:06:37Z",
+      "LastWrite": "2026-12-01T02:06:32Z",
+      "LastSeen": "0001-01-01T00:00:00Z",
+      "LastHandshake": "2026-12-01T02:05:57Z",
+      "Online": true,
+      "ExitNode": false,
+      "ExitNodeOption": false,
+      "Active": true,
+      "PeerAPIURL": [
+        "http://100.101.102.110:36017",
+        "http://[fd7a:115c:a1e0::6e01]:36017"
+      ],
+      "TaildropTarget": 0,
+      "NoFileSharingReason": "",
+      "InNetworkMap": true,
+      "InMagicSock": true,
+      "InEngine": true,
+      "KeyExpiry": "2027-04-30T02:06:37Z"
+    },
+    "nodekey:24552e39122436a8cdc5de707b50dd5cb00d1f277b57e2db716ec727501338c2": {
+      "ID": "nFake0aff0a3CNTRL",
+      "NodeID": 7106,
+      "PublicKey": "nodekey:24552e39122436a8cdc5de707b50dd5cb00d1f277b57e2db716ec727501338c2",
+      "HostName": "backup-box",
+      "DNSName": "backup-box.tailnet-demo.ts.net.",
+      "OS": "linux",
+      "UserID": 1002,
+      "TailscaleIPs": [
+        "100.101.102.150",
+        "fd7a:115c:a1e0::9601"
+      ],
+      "AllowedIPs": [
+        "100.101.102.150/32",
+        "fd7a:115c:a1e0::9601/128"
+      ],
+      "Tags": [
+        "tag:backup"
+      ],
+      "Addrs": null,
+      "CurAddr": "",
+      "Relay": "sea",
+      "PeerRelay": "",
+      "RxBytes": 50000,
+      "TxBytes": 80000,
+      "Created": "2026-05-21T02:06:37Z",
+      "LastWrite": "2026-12-01T02:06:32Z",
+      "LastSeen": "0001-01-01T00:00:00Z",
+      "LastHandshake": "2026-12-01T02:05:57Z",
+      "Online": true,
+      "ExitNode": false,
+      "ExitNodeOption": false,
+      "Active": true,
+      "PeerAPIURL": [
+        "http://100.101.102.150:36017",
+        "http://[fd7a:115c:a1e0::9601]:36017"
+      ],
+      "TaildropTarget": 0,
+      "NoFileSharingReason": "",
+      "InNetworkMap": true,
+      "InMagicSock": true,
+      "InEngine": true
+    },
+    "nodekey:2b42786bd8da5947146ceca75948cab1fcfdaeba1a99ddd21a8c8302d73c318d": {
+      "ID": "nFake72677c2CNTRL",
+      "NodeID": 7102,
+      "PublicKey": "nodekey:2b42786bd8da5947146ceca75948cab1fcfdaeba1a99ddd21a8c8302d73c318d",
+      "HostName": "phone",
+      "DNSName": "phone.tailnet-demo.ts.net.",
+      "OS": "iOS",
+      "UserID": 1001,
+      "TailscaleIPs": [
+        "100.101.102.111",
+        "fd7a:115c:a1e0::6f01"
+      ],
+      "AllowedIPs": [
+        "100.101.102.111/32",
+        "fd7a:115c:a1e0::6f01/128"
+      ],
+      "Addrs": null,
+      "CurAddr": "",
+      "Relay": "tok",
+      "PeerRelay": "",
+      "RxBytes": 50000,
+      "TxBytes": 80000,
+      "Created": "2026-05-17T02:06:37Z",
+      "LastWrite": "2026-12-01T02:06:32Z",
+      "LastSeen": "0001-01-01T00:00:00Z",
+      "LastHandshake": "2026-12-01T02:05:57Z",
+      "Online": true,
+      "ExitNode": false,
+      "ExitNodeOption": false,
+      "Active": true,
+      "PeerAPIURL": [
+        "http://100.101.102.111:36017",
+        "http://[fd7a:115c:a1e0::6f01]:36017"
+      ],
+      "TaildropTarget": 0,
+      "NoFileSharingReason": "",
+      "InNetworkMap": true,
+      "InMagicSock": true,
+      "InEngine": true,
+      "KeyExpiry": "2027-05-01T02:06:37Z"
+    },
+    "nodekey:7119367e3bc6a6bd030bbb224c7b95c25d758fb039669271257b325b4b8af2bd": {
+      "ID": "nFake98768e3CNTRL",
+      "NodeID": 7105,
+      "PublicKey": "nodekey:7119367e3bc6a6bd030bbb224c7b95c25d758fb039669271257b325b4b8af2bd",
+      "HostName": "office-pc",
+      "DNSName": "office-pc.tailnet-demo.ts.net.",
+      "OS": "windows",
+      "UserID": 1001,
+      "TailscaleIPs": [
+        "100.101.102.140",
+        "fd7a:115c:a1e0::8c01"
+      ],
+      "AllowedIPs": [
+        "100.101.102.140/32",
+        "fd7a:115c:a1e0::8c01/128"
+      ],
+      "Addrs": null,
+      "CurAddr": "",
+      "Relay": "tok",
+      "PeerRelay": "",
+      "RxBytes": 0,
+      "TxBytes": 0,
+      "Created": "2026-05-20T02:06:37Z",
+      "LastWrite": "0001-01-01T00:00:00Z",
+      "LastSeen": "2026-11-28T00:06:37Z",
+      "LastHandshake": "0001-01-01T00:00:00Z",
+      "Online": false,
+      "ExitNode": false,
+      "ExitNodeOption": false,
+      "Active": false,
+      "PeerAPIURL": [
+        "http://100.101.102.140:36017",
+        "http://[fd7a:115c:a1e0::8c01]:36017"
+      ],
+      "TaildropTarget": 0,
+      "NoFileSharingReason": "",
+      "InNetworkMap": true,
+      "InMagicSock": false,
+      "InEngine": false,
+      "KeyExpiry": "2027-05-04T02:06:37Z"
+    },
+    "nodekey:7f3f6a0aaa8542dd41bc656e95fa1a3c984517f042760f3ce25273af9cdafba6": {
+      "ID": "nFakec5ac202CNTRL",
+      "NodeID": 7104,
+      "PublicKey": "nodekey:7f3f6a0aaa8542dd41bc656e95fa1a3c984517f042760f3ce25273af9cdafba6",
+      "HostName": "pi-router",
+      "DNSName": "pi-router.tailnet-demo.ts.net.",
+      "OS": "linux",
+      "UserID": 1001,
+      "TailscaleIPs": [
+        "100.101.102.130",
+        "fd7a:115c:a1e0::8201"
+      ],
+      "AllowedIPs": [
+        "100.101.102.130/32",
+        "fd7a:115c:a1e0::8201/128",
+        "192.168.50.0/24"
+      ],
+      "PrimaryRoutes": [
+        "192.168.50.0/24"
+      ],
+      "Addrs": [
+        "198.51.100.77:41641"
+      ],
+      "CurAddr": "198.51.100.77:41641",
+      "Relay": "tok",
+      "PeerRelay": "",
+      "RxBytes": 50000,
+      "TxBytes": 80000,
+      "Created": "2026-05-19T02:06:37Z",
+      "LastWrite": "2026-12-01T02:06:32Z",
+      "LastSeen": "0001-01-01T00:00:00Z",
+      "LastHandshake": "2026-12-01T02:05:57Z",
+      "Online": true,
+      "ExitNode": false,
+      "ExitNodeOption": false,
+      "Active": true,
+      "PeerAPIURL": [
+        "http://100.101.102.130:36017",
+        "http://[fd7a:115c:a1e0::8201]:36017"
+      ],
+      "TaildropTarget": 0,
+      "NoFileSharingReason": "",
+      "InNetworkMap": true,
+      "InMagicSock": true,
+      "InEngine": true,
+      "KeyExpiry": "2027-05-03T02:06:37Z"
+    },
+    "nodekey:9caf90fff43aacccc3def389a3380813fe1b8fec8b9725f1e019af9afec030bd": {
+      "ID": "nFakefe3853bCNTRL",
+      "NodeID": 7103,
+      "PublicKey": "nodekey:9caf90fff43aacccc3def389a3380813fe1b8fec8b9725f1e019af9afec030bd",
+      "HostName": "vps-exit",
+      "DNSName": "vps-exit.tailnet-demo.ts.net.",
+      "OS": "linux",
+      "UserID": 1001,
+      "TailscaleIPs": [
+        "100.101.102.120",
+        "fd7a:115c:a1e0::7801"
+      ],
+      "AllowedIPs": [
+        "100.101.102.120/32",
+        "fd7a:115c:a1e0::7801/128",
+        "0.0.0.0/0",
+        "::/0"
+      ],
+      "Addrs": [
+        "203.0.113.40:41641"
+      ],
+      "CurAddr": "203.0.113.40:41641",
+      "Relay": "sea",
+      "PeerRelay": "",
+      "RxBytes": 50000,
+      "TxBytes": 80000,
+      "Created": "2026-05-18T02:06:37Z",
+      "LastWrite": "2026-12-01T02:06:32Z",
+      "LastSeen": "0001-01-01T00:00:00Z",
+      "LastHandshake": "2026-12-01T02:05:57Z",
+      "Online": true,
+      "ExitNode": false,
+      "ExitNodeOption": true,
+      "Active": true,
+      "PeerAPIURL": [
+        "http://100.101.102.120:36017",
+        "http://[fd7a:115c:a1e0::7801]:36017"
+      ],
+      "TaildropTarget": 0,
+      "NoFileSharingReason": "",
+      "InNetworkMap": true,
+      "InMagicSock": true,
+      "InEngine": true,
+      "KeyExpiry": "2027-05-02T02:06:37Z"
+    }
+  },
+  "User": {
+    "1001": {
+      "ID": 1001,
+      "LoginName": "demo@example.com",
+      "DisplayName": "Demo User"
+    },
+    "1002": {
+      "ID": 1002,
+      "LoginName": "friend@example.org",
+      "DisplayName": "Friend"
+    }
+  },
+  "ClientVersion": {
+    "LatestVersion": "1.106.2"
+  }
+}
