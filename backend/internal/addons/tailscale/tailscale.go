@@ -18,6 +18,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"os"
 	"slices"
 	"time"
@@ -276,7 +277,17 @@ func (a *addon) connect(ctx context.Context, req addons.ActionRequest) (any, err
 	if err := req.Root.Run(ctx, proto.ActionTailscaleUp, nil, &res); err != nil {
 		return nil, err
 	}
+	// 화면이 로그인 주소를 링크와 QR로 그리므로 https 주소만 넘긴다.
+	if res.AuthURL != "" && !validAuthURL(res.AuthURL) {
+		return nil, &addons.ActionError{Status: http.StatusBadGateway, Code: api.ErrTailscaleFailed, Message: "unexpected login URL"}
+	}
 	return api.TailscaleConnectResult{BackendState: res.BackendState, AuthURL: res.AuthURL}, nil
+}
+
+// validAuthURL은 로그인 주소가 사용자 정보 없는 https 절대 주소인지다.
+func validAuthURL(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil && len(s) <= 2048
 }
 
 // simple은 인자 없는 root 연산(연결 끊기, 로그아웃) 조작이다.

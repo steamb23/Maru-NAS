@@ -176,10 +176,13 @@ func TestReadHost(t *testing.T) {
 			"br0\t0000140A\t00000000\t0001\t0\t0\t0\t0000FFFF\t0\t0\t0\n" +
 			"docker0\t000011AC\t00000000\t0001\t0\t0\t0\t0000FFFF\t0\t0\t0\n" +
 			"br-1a2b3c4d5e6f\t000013AC\t00000000\t0001\t0\t0\t0\t0000FFFF\t0\t0\t0\n" +
+			"lxcbr0\t0003000A\t00000000\t0001\t0\t0\t0\t00FFFFFF\t0\t0\t0\n" +
+			"enp3s0\t010AA8C0\t00000000\t0005\t0\t0\t100\tFFFFFFFF\t0\t0\t0\n" +
 			"enp3s0\t000AA8C0\t00000000\t0000\t0\t0\t100\t00FFFFFF\t0\t0\t0\n")},
 		"net/if_inet6": {Data: []byte("00000000000000000000000000000001 01 80 10 80       lo\n" +
 			"20010db8001000000000000000000005 02 40 00 80   enp3s0\n" +
 			"fe80000000000000021122fffe334455 02 40 20 80   enp3s0\n" +
+			"fd4200000000ab120000000000000001 06 40 00 80   lxcbr0\n" +
 			"fd7a115ce1a000000000000000006501 05 80 00 80 tailscale0\n")},
 	}
 	h := readHost(proc)
@@ -325,6 +328,14 @@ func TestConnectAndSimple(t *testing.T) {
 	}
 	if err := a.Actions["logout"].Run(context.Background(), addons.ActionRequest{Admin: true}); err == nil {
 		t.Fatal("ran without a root caller")
+	}
+	// 로그인 주소는 https 주소만 넘긴다.
+	for _, u := range []string{"javascript:alert(1)", "http://login.example.com/a/1", "https://user@login.example.com/a/1", "/a/1"} {
+		root := &fakeRoot{res: proto.TailscaleUpResult{BackendState: "NeedsLogin", AuthURL: u}}
+		var ae *addons.ActionError
+		if _, err := a.Actions["connect"].Query(context.Background(), addons.ActionRequest{Admin: true, Root: root}); !errors.As(err, &ae) || ae.Code != api.ErrTailscaleFailed {
+			t.Errorf("%q: %v", u, err)
+		}
 	}
 }
 

@@ -47,12 +47,12 @@ func readFlag(proc fs.FS, name string) *bool {
 }
 
 // skipInterface는 LAN이 아닌 인터페이스(루프백, Tailscale, 컨테이너·가상 머신 브리지와 그 짝)인지다. 일반 브리지(br0)는
-// LAN이다(Docker 네트워크는 br-<id>).
+// LAN이다(Docker 네트워크는 br-<id>, LXC·LXD·Incus는 lxcbr0·lxdbr0·incusbr0).
 func skipInterface(name string) bool {
 	if name == "lo" {
 		return true
 	}
-	for _, p := range []string{"tailscale", "docker", "br-", "veth", "virbr", "vnet", "cni", "flannel", "podman", "cali", "vxlan", "kube"} {
+	for _, p := range []string{"tailscale", "docker", "br-", "veth", "virbr", "vnet", "lxcbr", "lxdbr", "incusbr", "cni", "flannel", "podman", "cali", "vxlan", "kube"} {
 		if strings.HasPrefix(name, p) {
 			return true
 		}
@@ -61,6 +61,7 @@ func skipInterface(name string) bool {
 }
 
 // parseRoute는 /proc/net/route에서 게이트웨이 없이 붙은 IPv4 경로(연결된 서브넷)를 읽는다. 주소는 리틀 엔디언 16진수다.
+// 호스트 경로(RTF_HOST, DHCP가 게이트웨이까지 만드는 /32 등)는 서브넷이 아니므로 뺀다.
 func parseRoute(r io.Reader) []api.TailscaleLAN {
 	var out []api.TailscaleLAN
 	sc := bufio.NewScanner(r)
@@ -74,7 +75,7 @@ func parseRoute(r io.Reader) []api.TailscaleLAN {
 		gw, ok2 := hexIPv4(f[2])
 		mask, ok3 := hexIPv4(f[7])
 		flags, err := strconv.ParseUint(f[3], 16, 32)
-		if !ok1 || !ok2 || !ok3 || err != nil || flags&0x1 == 0 || !gw.IsUnspecified() {
+		if !ok1 || !ok2 || !ok3 || err != nil || flags&rtfUp == 0 || flags&rtfHost != 0 || !gw.IsUnspecified() {
 			continue
 		}
 		bits := maskBits(mask)
@@ -89,6 +90,12 @@ func parseRoute(r io.Reader) []api.TailscaleLAN {
 	}
 	return out
 }
+
+// 경로 플래그(linux/route.h)
+const (
+	rtfUp   = 0x1
+	rtfHost = 0x4
+)
 
 func hexIPv4(s string) (netip.Addr, bool) {
 	b, err := hex.DecodeString(s)
