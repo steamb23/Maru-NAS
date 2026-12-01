@@ -12,6 +12,7 @@
 - 권한이 필요 없는 직접 읽기(`/proc`, `/sys`)를 1차 출처로 쓴다. 플러그인과 역할에 상관없이 항상 동작한다
 - root가 필요한 정보는 OMV RPC로만 가져온다. 서비스 계정에 권한을 더 주지 않는다
 - 여러 출처를 합칠 때는 응답에 출처를 함께 담고, 같은 센서가 중복되지 않게 한다(예: hwmon의 `coretemp`와 cputemp 플러그인의 CPU 온도)
+- OMV 플러그인이 없는 기능(Tailscale)은 그 도구의 CLI를 서비스 계정의 읽기 권한으로만 실행하고, 바꾸는 일은 권한 도우미의 root 연산으로 한다. 서비스 계정을 그 도구의 운영자·관리 그룹으로 넣지 않는다(아래 "Tailscale CLI")
 
 ## 항목별 출처
 
@@ -53,6 +54,7 @@
 - 시스템 정보 창: 직접 읽기만. 프로세스 목록은 `System.getTopInfo`(admin) 대신 `/proc`를 읽는다. 그 RPC는 호출마다 `top`(과 `jc`)을 실행하므로 2초 주기에는 무겁다. 대신 OMV와 같이 관리자에게만 준다(provider 조건)
 - 파일 탐색기의 공유 폴더 목록: `ShareMgmt.enumerateSharedFolders`(admin, 파라미터 없음, `{total, data}`가 아닌 배열). 일반 사용자 세션으로는 받을 수 없어 관리자 세션이 받아 `site.json`에 스냅숏으로 둔다. 항목의 `absdirpath`·`status`는 8.1.0부터 있다(`auth-omv.md`의 "OMV 8 버전별 차이"). 파일 자체는 OMV RPC가 아니라 권한 도우미의 사용자 권한 연산으로 다룬다(`.claude/rules/files.md`). 스냅숏이 없을 때 보이는 디스크는 `/proc/mounts`의 `/srv` 아래 마운트와 by-label 라벨이다(디스크 용량과 같은 직접 읽기)
 - 디스크 I/O는 물리 디스크의 합계다. mdadm RAID1의 미러 쓰기와 RAID5·6의 패리티 쓰기까지 세므로 볼륨에 쓴 양이 아니라 장치가 처리한 양이다. 파티션·md·dm은 이중으로 세지 않게 뺀다
+- Tailscale: tailscale CLI의 읽기 명령(`status`, `get`, `dns status`, `serve status`, `lock status`)을 maru 서비스 사용자로 실행하고, IP 포워딩과 LAN 서브넷은 `/proc`에서 직접 읽는다(아래 "Tailscale CLI", `addons.md`의 "Tailscale")
 
 ### 조작에 쓴 출처
 
@@ -99,6 +101,78 @@
   - 설정: `SSH.get`/`SSH.set`, `SMB.getSettings`/`setSettings`, `NFS.getSettings`/`setSettings`, `Rsyncd.getSettings`/`setSettings`(모두 admin). set 스키마는 모든 속성이 필수다. `SMB.getSettings`는 `shares`를, `Rsyncd.getSettings`는 `modules`를 빼고 주지만 `NFS.getSettings`는 `shares`를 그대로 준다(`versions`는 배열로 바꿔 줌). `SMB.setSettings`는 켤 때 호스트 이름이 15자를 넘으면 거절한다
   - 저장하면 OMV가 그 모듈(과 관련 모듈)을 적용 대기로 표시한다. `Config.isDirty`(admin, `modules` 생략 가능)로 확인하고, `Config.applyChangesBg`(admin, `{modules, force}`, 모두 필수)로 배포한다. `modules`가 비어 있으면 적용 대기 모듈을 모두 배포하므로, 대시보드는 적용 대기가 없을 때만 바꾼다. `applyChanges`는 끝나면 설정 리비전 파일을 모두 지운다(workbench의 "되돌리기" 기준이 사라짐)
   - `callMethodBg`로 돌기 때문에 상태 파일 이름을 돌려주고, 끝났는지는 `Exec.isRunning`으로 확인한다
+
+- Tailscale 연결·연결 끊기·로그아웃·설정 바꾸기: 권한 도우미 root 연산(`tailscale.up`·`down`·`logout`·`set`)이 tailscale CLI를 root로 실행한다(`helper.md`의 "Tailscale"). 핑은 읽기 권한이라 maru가 CLI로 직접 보낸다
+
+## Tailscale CLI
+
+OMV에는 Tailscale 플러그인이 없어 CLI를 직접 쓴다. 조사 기준은 Tailscale 1.104.7(Debian 패키지, 2026-12-01)이고, 이 NAS와 순정 OMV 8.3.1 VM에서 확인했다.
+
+- 실행 파일은 `/usr/bin/tailscale`, 데몬은 `tailscaled.service`다. 소켓은 `/run/tailscale/tailscaled.sock`(`srw-rw-rw- root root`)이다
+- 권한은 tailscaled가 소켓 상대 uid로 정한다. root와 운영자(`operator`)만 바꿀 수 있고, 그 밖의 로컬 사용자는 읽기만 된다. Linux에는 sudo 그룹 예외가 없다
+  - 일반 사용자로 되는 명령: `status --json`, `get --json`, `dns status --json`, `serve status --json`, `funnel status --json`, `lock status --json`, `whoami --json`, `ip`, `metrics print`, `netcheck --format=json`, `ping -c 1 <기기>`, `service list`, `appc-routes`, `exit-node suggest`
+  - root가 필요한 명령: 설정 변경 전부(`set`, `up`, `down`, `logout`), `switch --list`("profiles access denied"), `update`("must be root"). 일반 사용자의 `set`은 "checkprefs access denied"로 거절된다
+- maru 유닛 하드닝 아래에서 maru 사용자로(VM): `status`, `get`, `dns status`, `serve status`, `lock status`, `ping`이 된다. `netcheck`와 Go의 `net.Interfaces()`는 AF_NETLINK가 막혀 "netlinkrib: address family not supported by protocol"로 실패한다. 그래서 LAN 서브넷은 `/proc/net/route`(IPv4)와 `/proc/net/if_inet6`(IPv6 주소)로 읽는다
+- 도우미 유닛 하드닝 아래에서 root로(VM, `systemd-run`과 `env -i`): `get`, `set`, `up`, `down`, `logout`이 된다. 소켓 connect는 `PrivateNetwork=yes`·`RestrictAddressFamilies=AF_UNIX`에서도 된다
+- 출력 형식
+  - `--json` 출력은 형식이 바뀔 수 있다고 경고한다. 필요한 필드만 관대하게 읽고 없는 필드는 비운다
+  - 종료 코드 1이 실패가 아닐 때가 있다(`exit-node list`의 "no exit nodes found", 직접 연결이 안 된 `ping`)
+  - `netcheck --format=json`은 stdout에 JSON, stderr에 경고·portmap 로그를 쓴다
+  - `get --json`의 키는 `set` 플래그 이름과 같다(21개)
+  - `status --json`에는 테일넷 사용자의 로그인 이름(전자 우편)과 모든 기기의 주소가 있고, 로그인을 기다리는 동안은 로그인 주소(`AuthURL`)도 남는다
+  - `up --json`은 경고 줄("Warning: IPv6 forwarding is disabled." 등)을 JSON보다 먼저 stdout에 쓴다. JSON은 탭으로 들여쓴 객체 `{AuthURL, QR, BackendState}`다. `--timeout`이 지나면 종료 코드 1과 stderr "timeout waiting for Tailscale service…"다. `up`을 다시 부르면 로그인 주소가 새로 나온다. 연결은 VM에서 8초 남짓 걸렸다
+  - `debug prefs`는 개인 키를 0으로 가려서 주지만 디버그 명령이므로 쓰지 않는다
+- `set`이 받는 값과 거절하는 값: 대문자·밑줄이 있는 호스트 이름(고쳐 쓴다), `100.64.0.0/10` 광고, 출구 노드 없는 `exit-node-allow-lan-access`는 받는다. maru는 앞의 둘을 미리 거절한다. 출구 노드를 쓰는 동안의 `advertise-exit-node`("Cannot advertise an exit node and use an exit node at the same time."), 호스트 비트가 있는 CIDR, `::/0` 없는 `0.0.0.0/0`은 CLI가 거절한다
+- `get` 명령이 없는 옛 버전은 확인하지 않았다. 설정을 읽지 못하면 설정 페이지가 비고 `failedSources`에 출처가 담긴다
+
+### 명령 분류
+
+| 명령 | 권한 | 다루는 방법 | 이유 |
+|---|---|---|---|
+| `status --json` | 읽기 | 씀(개요, 기기, 위젯) | |
+| `get --json` | 읽기 | 씀(설정 페이지) | |
+| `dns status --json` | 읽기 | 씀(진단) | |
+| `ping -c 3 <주소>` | 읽기 | 씀(기기, 진단) | 대상은 지금 기기 목록의 Tailscale 주소만 |
+| `serve status`, `funnel status` | 읽기 | 씀(읽기 전용) | Funnel로 공개한 포트가 있으면 인터넷 노출 경고 |
+| `lock status --json` | 읽기 | 씀(읽기 전용) | 정보 표시만 |
+| `up`(플래그 없음) | root | 씀(도우미 `tailscale.up`) | 로그인이 필요하면 로그인 주소를 받는다 |
+| `down`, `logout` | root | 씀(도우미, 확인) | |
+| `set …` | root | 씀(도우미 `tailscale.set`) | 아래 "설정" |
+| `whoami`, `ip`, `exit-node list` | 읽기 | 쓰지 않음 | `status`로 충분하다 |
+| `netcheck --format=json` | 읽기 | 나중 | maru 유닛에 AF_NETLINK가 없어 실패한다. 도우미 유닛은 `PrivateNetwork=yes`라 더 안 된다. 유닛 제한을 넓히지 않기로 했다 |
+| `exit-node suggest`, `metrics print`, `service list` | 읽기 | 나중 | 출구 노드 추천, 트래픽 그래프, Tailscale Services |
+| `login --login-server`, `up --advertise-tags`, `switch` | root | 나중 | Headscale 등 다른 제어 서버, ACL 태그, 계정 전환. `up`은 설정 전체를 다시 줘야 하고 다시 인증한다 |
+| `serve <대상>` | root | 나중에 검토 | 경로·포트 입력의 검사 범위가 크다 |
+| `up --auth-key`·`--client-secret`·`--id-token` | root | 제외 | 비밀 값이 명령 인자(`/proc/<pid>/cmdline`)로 드러난다. 주소로 로그인하면 충분하다 |
+| `update` | root | 제외 | APT 저장소로 설치한 것은 시스템 업데이트 앱이 다룬다 |
+| `funnel <대상>` | root | 제외 | 로컬 네트워크 전용 원칙 |
+| `cert` | root | 제외 | 앞단 프록시가 HTTPS를 맡는다 |
+| `file`, `drive` | | 제외 | 파일 탐색기·공유 폴더의 권한 모델과 겹친다 |
+| `lock add`·`sign` 등 | | 제외 | 서명 키는 CLI에서 다룬다 |
+| `ssh`, `nc`, `web`, `configure`, `systray`, `bugreport`, `syspolicy`, `wait`, `completion`, `licenses`, `appc-routes` | | 제외 | 대화형·데스크톱용·스크립트용 |
+
+### 설정(`tailscale set`)
+
+| 플래그 | 화면 이름 | 다루는 방법 | 비고 |
+|---|---|---|---|
+| `hostname` | 기기 이름 | 바꿈 | DNS 라벨(소문자·숫자·`-`, 63자). 비우면 OS 호스트 이름 |
+| `accept-dns` | 테일넷 DNS 사용 | 바꿈(켜면 경고) | Tailscale이 `/etc/resolv.conf`를 바꾼다 |
+| `accept-routes` | 다른 기기의 서브넷 경로 받기 | 바꿈 | 받은 경로가 이 NAS의 LAN과 겹치면 LAN이 끊긴다. 겹침을 계산해 경고한다 |
+| `shields-up` | 들어오는 연결 막기 | 바꿈 | Tailscale 주소로 접속 중이면 경고 |
+| `advertise-routes` | 서브넷 공유 | 바꿈 | CIDR 검사, LAN 서브넷 제안, 승인 상태, IP 포워딩 확인 |
+| `advertise-exit-node` | 출구 노드로 제공 | 바꿈 | 승인 상태, IP 포워딩 확인 |
+| `exit-node` | 출구 노드 사용 | 바꿈 | 출구 노드로 쓸 수 있는 기기(`ExitNodeOption`)의 주소만 |
+| `exit-node-allow-lan-access` | 출구 노드를 쓰는 동안 LAN 접근 허용 | 바꿈 | 출구 노드를 고르면 켠다 |
+| `ssh` | Tailscale SSH | 바꿈(켜면 경고) | OMV의 SSH 설정과 따로 테일넷 접근 규칙이 로그인을 정한다 |
+| `auto-update` | 자동 업데이트 | 바꿈(켜면 경고) | tailscaled가 apt를 직접 돌리므로 시스템 업데이트 작업과 apt 잠금이 겹칠 수 있다 |
+| `update-check` | 업데이트 알림 | 바꿈 | |
+| `webclient` | 웹 관리 화면(포트 5252) | 바꿈(고급) | |
+| `snat-subnet-routes` | 서브넷 경로 SNAT | 바꿈(고급) | |
+| `stateful-filtering` | 상태 기반 필터링 | 바꿈(고급) | |
+| `netfilter-mode` | 방화벽 규칙 관리 | 읽기 전용 | 잘못 바꾸면 Docker·OMV 방화벽과 충돌한다 |
+| `operator` | 운영자 계정 | 읽기 전용 | 값이 있으면 "root 없이 Tailscale을 바꿀 수 있는 계정"으로 경고한다 |
+| `relay-server-port`, `relay-server-static-endpoints` | | 나중 | 피어 릴레이 서버 |
+| `report-posture`, `advertise-connector`, `nickname`, `accept-risk` | | 제외 | |
 
 ## 호환 후보 플러그인
 

@@ -24,11 +24,13 @@
 | `views.widget` | 위젯 보기. 기본(`defaultSize`)·최소(`minSize`)·최대(`maxSize`) 크기(그리드 칸, `cols`·`rows`). 최소·최대가 없으면 그 방향으로는 기본 크기에 고정된다. 한 변은 1~12칸(`addons.MaxWidgetSpan`) |
 | `requires.plugins` | 필요한 OMV 플러그인 패키지 이름. 비어 있으면 플러그인 없이 동작한다. `internal/addons`의 `knownPlugins` 표에 있는 이름만 쓸 수 있다 |
 | `requires.admin` | admin만 쓸 수 있는지 여부 |
+| `requires.tools` | 필요한 외부 실행 파일 이름(내장 전용). `internal/addons`의 `knownTools` 표에 있는 이름만 쓸 수 있다. 아래 "capability 감지" |
 | `rpc.read` | 호출하는 읽기 전용 OMV RPC (`Service.method`) |
 | `rpc.write` | 호출하는 상태 변경 OMV RPC. 조작(`actions`)만 부른다 |
+| `root` | 조작이 부르는 권한 도우미 root 연산 이름(내장 전용, 예: `tailscale.set`). 아래 "조작"의 `Root` |
 | `actions` | 상태를 바꾸는 조작(`name`, `admin`, `confirm`). 구현은 `Addon.Actions`. 아래 "조작" |
 
-레지스트리(`addons.NewRegistry`)는 등록할 때 manifest를 검사한다: id 형식(소문자·숫자·`-`)과 중복, 보기 1개 이상(창 또는 위젯), 크기(위젯은 최소 ≤ 기본 ≤ 최대), `Service.method` 형식, 같은 메서드를 읽기와 쓰기로 함께 선언하지 않기, `Session.*` 금지(로그인·로그아웃은 백엔드만 부른다), 조작 선언과 구현의 1:1 일치(내장만. 패키지는 선언만 있고 구현은 백엔드에 있다), provider 1개 이상. "내장 조작이 있으면 `rpc.write` 1개 이상"은 `builtin`의 테스트가 본다(패키지 조작은 OMV 쓰기 없이도 된다). 패키지는 `addons.Extend`가 한 건씩 더 검사한다([addon-packages.md](addon-packages.md)의 "레지스트리").
+레지스트리(`addons.NewRegistry`)는 등록할 때 manifest를 검사한다: id 형식(소문자·숫자·`-`)과 중복, 보기 1개 이상(창 또는 위젯), 크기(위젯은 최소 ≤ 기본 ≤ 최대), `Service.method` 형식, 같은 메서드를 읽기와 쓰기로 함께 선언하지 않기, `Session.*` 금지(로그인·로그아웃은 백엔드만 부른다), 조작 선언과 구현의 1:1 일치(내장만. 패키지는 선언만 있고 구현은 백엔드에 있다), provider 1개 이상, `requires.tools`(manifest와 provider 모두)가 `knownTools`에 있는지, `root`가 도우미의 root 범위 연산(`proto.Actions[ScopeRoot]`, 신원 확인 `id` 제외)이고 겹치지 않는지. 패키지는 `tools`·`root`를 선언할 수 없다(실행 파일을 실행할 길도, 도우미 티켓도 주지 않는다). "내장 조작이 있으면 `rpc.write`나 `root` 1개 이상"과 "`root`를 선언하면 조작이 있다"는 `builtin`의 테스트가 본다(패키지 조작은 OMV 쓰기 없이도 된다). 패키지는 `addons.Extend`가 한 건씩 더 검사한다([addon-packages.md](addon-packages.md)의 "레지스트리").
 
 한 애드온 안에서도 출처마다 조건이 다를 수 있다(예: 온도는 hwmon은 누구나, SMART 디스크 온도는 admin). 그래서 `requires`는 "창·위젯을 쓸 수 있는 최소 조건"이고, provider별 조건은 provider가 따로 선언한다.
 
@@ -51,13 +53,16 @@
   - 백엔드 시작 시 확인하고, 로그인할 때와 일정 주기마다 다시 확인한다. 실행 중에 플러그인을 설치하거나 지운 경우를 반영하기 위해서다
   - 구현은 `addons.Detector`다. 결과를 5분 보관하고, 지난 뒤 처음 묻는 요청에서 다시 확인한다(백그라운드 고루틴 없음). 읽지 못하면 직전 결과를 유지한다
   - `.inc` 파일 이름은 패키지마다 `knownPlugins` 표에 둔다. 표에 넣을 때 `dpkg -S`로 소속을 확인한다
+- 외부 실행 파일(`requires.tools`): OMV 플러그인이 없는 기능(Tailscale)이 쓰는 CLI다. `knownTools` 표가 이름마다 찾는 방법(`ToolFinder`)을 정하고, 같은 `addons.Detector`가 같은 주기로 찾아 `Plugins()`에 그 이름으로 담는다(`/api/capabilities`의 `plugins` 목록에는 넣지 않는다). dpkg와 상관없이 정한 경로에서 찾으므로 손으로 설치한 실행 파일도 된다
+  - `tailscale`은 `tailscalecli.Locator.Find`다. PATH를 검색하지 않고 `/usr/bin/tailscale`, `/usr/local/bin/tailscale` 순서로 보며, 심볼릭 링크를 따라간 실제 파일과 그 위 디렉터리가 모두 root 소유이고 그룹·기타 쓰기가 없을 때만 믿는다. 처음 찾은 파일을 믿을 수 없으면 다음 경로로 넘어가지 않고 없는 것으로 본다(로그에 남긴다)
+  - 애드온이 실행할 때도 감지와 같은 `Locator`를 쓴다(`cmd/maru`가 둘 다에 같은 값을 준다). 개발 서버는 `MARU_DEV_TAILSCALE`(가짜 CLI 경로, 소유자를 보지 않음)로 바꾼다(`.claude/rules/backend.md`)
 - OMV 버전: 같은 `addons.Detector`가 같은 주기로 `/var/lib/dpkg/status`의 `openmediavault` 패키지 버전과 `/usr/share/openmediavault/productinfo.xml`의 코드명(`versionname`)을 읽는다. OMV `ProductInfo`와 같은 출처다. `/api/about`이 관리자에게만 주고 설정의 정보 페이지가 "버전 (코드명)"으로 보여 준다(OMV `System.getInformation`도 `version`을 관리자에게만 준다)
 - 세션 역할: 로그인 응답의 `permissions.role`에서 얻은 admin 여부
 - `/api/capabilities`는 두 정보를 합쳐 애드온마다 다음 값을 돌려준다. 함께 `plugins`(감지한 알려진 플러그인 목록)도 준다
   - `available`: manifest의 `requires`를 만족하고, 쓸 수 있는 provider가 하나 이상 있다
-  - `reason`: `admin_required`, `plugin_missing`. 관리자 조건을 먼저 본다(일반 사용자에게 플러그인 설치 안내는 쓸모없다)
+  - `reason`: `admin_required`, `plugin_missing`, `tool_missing`(패키지는 `backend_unavailable`도). 관리자 조건을 먼저 본다(일반 사용자에게 플러그인 설치 안내는 쓸모없다)
   - `sources`: 쓸 수 있는 provider 이름 목록(우선순위 순서)
-- 프론트(`src/addons/capabilities.ts`)는 로그인한 동안 5분마다 가져온다. 관리자 전용은 바로가기와 "모든 앱"에서 숨기고(저장한 바로가기 목록에는 남는다), 플러그인 없음은 아이콘을 둔 채 창 안에 안내한다(`AddonUnavailable`). 아직 받지 못했거나 요청이 실패하면 모두 그린다. 실제 차단은 백엔드가 한다
+- 프론트(`src/addons/capabilities.ts`)는 로그인한 동안 5분마다 가져온다. 관리자 전용은 바로가기와 "모든 앱"에서 숨기고(저장한 바로가기 목록에는 남는다), 플러그인·실행 파일 없음은 아이콘을 둔 채 창 안에 안내한다(`AddonUnavailable`. 실행 파일 없음은 필요한 이름과 찾는 위치를 보인다). 아직 받지 못했거나 요청이 실패하면 모두 그린다. 실제 차단은 백엔드가 한다
 - 실제 호출이 OMV에서 `RPC service '...' not found.`(HTTP 404)로 실패하면 provider를 쓸 수 없는 상태로 바꾼다. 이 경로는 마지막 안전장치일 뿐, 감지의 기본 수단이 아니다
 
 ### RPC 허용 목록과 쓰기 허용
@@ -90,7 +95,7 @@
 내장 애드온의 현황 데이터는 브라우저가 OMV RPC를 직접 조합하지 않고 백엔드 provider가 만든다. 출처 합치기·중복 제거(온도), 세션 사이에 공유하는 캐시(SMART)가 백엔드에 있어야 하기 때문이다.
 
 - `addons.Addon.Fetch(ctx, Request)`가 응답을 만든다. 없으면 `GET /api/addons/{id}`는 404다. 시스템 정보 위젯은 애드온 계약 이전부터 있던 `/api/system`을 그대로 쓰고, 창은 `GET /api/addons/system-info`를 쓴다
-- `Request`: `Admin`, `Sources`(capability로 계산한 쓸 수 있는 provider, 우선순위 순서. `Has(name)`), `Refresh`(`?refresh=1`, 캐시를 쓰는 애드온만 본다), `Query`(조회 파라미터. 브라우저가 보낸 값이므로 애드온이 자기가 정한 이름·값만 읽고 OMV에 넘기지 않는다. 시스템 정보의 `processes=1`·`power=1`), `RPC`
+- `Request`: `Admin`, `Sources`(capability로 계산한 쓸 수 있는 provider, 우선순위 순서. `Has(name)`), `Refresh`(`?refresh=1`, 캐시를 쓰는 애드온만 본다), `Query`(조회 파라미터. 브라우저가 보낸 값이므로 애드온이 자기가 정한 이름·값만 읽고 OMV에 넘기지 않는다. 시스템 정보의 `processes=1`·`power=1`), `RPC`, `ViaTailnet`(요청한 클라이언트 IP가 Tailscale 주소인지, 아래 "조작")
 - `RPC`(`addons.RPCCaller`)는 서버가 요청마다 사용자 세션으로 만든다
   - **호출한 애드온 자신이** manifest `rpc.read`에 선언한 메서드만 부른다(`Registry.Classify`로 확인, 다른 애드온이 선언한 메서드는 거부). 쓰기는 부를 수 없다(조작에서만)
   - 항상 `updatelastaccess=false`로 부른다. 위젯 주기 요청이 OMV 세션을 연장하면 안 된다
@@ -105,7 +110,7 @@
 상태를 바꾸는 일(컨테이너 시작·정지, 서비스 켜기·끄기)은 애드온 조작으로만 한다.
 
 - manifest `actions`: `name`(소문자·숫자·`-`), `admin`(관리자만), `confirm`(실행 전 확인). `admin`은 애드온의 `requires.admin`과 따로 정한다(컨테이너 목록은 누구나 보고 조작은 관리자만)
-- 구현 `Addon.Actions[name]`: `Timeout`(0이면 1분)과 `Run(ctx, ActionRequest{Admin, Target, Input, RPC, Jobs})` 또는 `Query` 중 하나(`validateActions`가 둘 다 있거나 둘 다 없으면 거절)
+- 구현 `Addon.Actions[name]`: `Timeout`(0이면 1분)과 `Run(ctx, ActionRequest{Admin, Target, Input, RPC, Jobs, Root, ViaTailnet})` 또는 `Query` 중 하나(`validateActions`가 둘 다 있거나 둘 다 없으면 거절)
   - `Query(ctx, ActionRequest) (any, error)`는 결과를 돌려주는 조작이다. 쓰기로 선언해야 하는 메서드(파라미터로 셸 명령을 만드는 메서드 등)를 불러 데이터를 읽을 때 쓴다(시스템 업데이트의 `changelog`). 대상 검사·`ActionError`·시간 제한·진행 중 표시는 `Run`과 같고, 성공하면 결과를 JSON 200으로 답한다. 프론트는 `runAddonQuery(id, action, target, guard)`
   - `Target`은 브라우저가 보낸 값이다. OMV에 넘기기 전에 애드온이 형식과 존재를 검사하고, 잘못되면 `ErrInvalidTarget`
   - OMV 파라미터는 고정값과 검사한 대상으로 애드온이 만든다. 브라우저가 보낸 다른 값은 넘기지 않는다
@@ -114,6 +119,10 @@
   - 시작하지 않고 거절할 이유가 있으면 `*ActionError{Status, Code}`(예: 409 `config_dirty`). 화면에 보일 설명은 `Detail`(응답의 `detail`, 컨테이너 관리자의 `compose_rejected`)에 담는다. `Detail`은 `Error()`에 들어가지 않아 서버 로그에 남지 않는다
   - `RPC`는 그 애드온이 선언한 읽기·쓰기를 부를 수 있다(`updatelastaccess=false`)
   - `Jobs`(`addons.JobStarter`)는 요청한 세션으로 서버 백그라운드 작업을 시작한다(`internal/jobs`). 시작하고 바로 돌아오며 작업은 서버가 끝까지 지켜본다. 세션 ID를 애드온에 넘기지 않으려고 세션에 묶인 시작기를 준다. 거절은 `*ActionError`(409 `job_busy`·`apt_locked`·`config_dirty`). `Busy()`는 작업이 진행 중인지다(apt 잠금을 함께 쓰는 조작이 겹치지 않게 거절할 때)
+  - `Root`(`addons.RootCaller`, 내장 전용)는 manifest `root`에 밝힌 권한 도우미 root 연산을 요청한 세션의 도우미 티켓으로 부른다(`server/addon_root.go`의 `rootCaller`). `Jobs`처럼 티켓을 애드온에 넘기지 않으려고 세션에 묶인 호출기를 주고, `root`를 밝히지 않은 애드온에는 nil이다. 밝히지 않은 연산은 `ErrRootNotDeclared`(프로그래밍 오류, 500)다. 도우미 오류는 호출기가 `*ActionError`로 바꾼다: 상승하지 않음 403 `elevation_required`, 상승할 수 없는 계정 403 `elevation_not_allowed`, 도우미 없음 503 `helper_unavailable`, 티켓 없음·만료 409 `helper_reauth`, 연산 오류는 그 코드(Tailscale은 503 `tailscale_unavailable`, 502 `tailscale_failed`, 409 `tailscale_manual`), 시간 초과 504 `action_timeout`. `root`를 밝힌 애드온의 조작은 서버가 시간 제한을 70초 이상으로 늘린다(도우미 클라이언트보다 길게 기다려 결과를 잃지 않게)
+    - 프론트는 `elevation_required`를 받으면 `withElevation`(`shell/elevationDialog.tsx`)이 권한 상승 대화상자를 열고 상승한 뒤 같은 요청을 한 번 더 보낸다. 다시 시작 예약과 함께 쓴다
+    - 상승할 수 없는 관리자(OMV 내장 `admin` 등)와 도우미가 없는 설치는 읽기만 한다. 화면은 `/api/helper`의 `state`·`canElevate`로 미리 알고 조작을 막은 채 이유를 보인다
+  - `ViaTailnet`은 요청한 클라이언트 IP(믿는 프록시 헤더 기준, `clientIP`)가 Tailscale 주소(`100.64.0.0/10`, `fd7a:115c:a1e0::/48`, `proto.IsTailscaleIP`)인지다. Tailscale 연결을 끊을 수 있는 조작의 확인에서 "이 화면의 연결이 끊긴다"를 강조할 때 쓴다. 다른 기기의 서브넷 경로나 출구 노드를 거쳐 LAN 주소로 들어온 요청은 알 수 없으므로 거짓이어도 안전하다는 뜻은 아니다
 - OMV 백그라운드 작업: `execBgProc`·`callMethodBg`를 쓰는 메서드는 상태 파일 이름만 바로 돌려준다. `addons.WaitBg`가 `Exec.isRunning`(관리자 전용, 끝난 상태 파일을 지움)을 500ms마다 불러 끝날 때까지 기다린다. 실패는 OMV가 `Exec.isRunning`에서 예외로 알려 주므로 `ErrActionFailed`, 시간 초과는 `ErrActionTimeout`이다. 시간 초과나 백엔드 재시작 때 OMV 쪽 작업은 계속 돌고 상태 파일은 남는다
   - 출력이 필요하면 `addons.ReadBg`가 `Exec.getOutput{filename, pos, length: 512KiB}`로 끝까지 읽고 앞에서부터 상한까지 돌려준다. OMV는 작업이 끝나고 출력을 다 읽어야 파일을 지우므로 상한을 넘은 뒤에도 끝까지 읽고 버린다. 실패하면 OMV 오류를 감싸지 않고 돌려주므로 호출한 쪽이 문구로 가리고 문구는 로그에만 남긴다
 - API: `POST /api/addons/{id}/actions/{action}`, 본문 `{target, input?}`(4KB + 그 조작의 `Input` 상한 이하), 성공하면 204(`Query`면 결과와 200)
@@ -287,6 +296,7 @@
 | `packages` | 시스템 업데이트 | admin | `apt-index` | `check`, `upgrade`(확인), 관리자. 서버 백그라운드 작업을 시작한다. `changelog`(관리자, `Query`)는 변경 기록을 돌려준다 | 없음 / 30초(작업 목록 3초·30초, 출력 1초) |
 | `container-manager` | 컨테이너 관리자 | admin + compose 플러그인 | `omv-compose` | compose 명령 10개(`up`, `restart`·`stop`·`down`(확인) 등), `create`, `save`, `delete`(확인), `import`(확인), `global-env-save`, `check`·`ps`·`logs`(`Query`), 컨테이너 명령 6개(`container-start`, `container-stop`·`container-restart`·`container-remove`(확인) 등), `container-logs`·`container-inspect`·`container-prune`(확인)·`refresh`(`Query`), 이미지·네트워크·볼륨 구역의 조작(`image-`·`network-`·`volume-`로 시작, 아래 "컨테이너 관리자"), 모두 관리자. compose 명령과 `image-pull`은 서버 백그라운드 작업을 시작한다 | 없음 / 10초(컨테이너 통계 20초, 네트워크·볼륨 15초, 이미지 60초, 작업 목록 3초·30초, 출력 1초) |
 | `smart` | 디스크 건강 | admin | `omv-smart` | `detail`, `raw`(관리자, `Query`). 디스크 하나의 SMART 상세와 smartctl 원문을 돌려준다(위 "디스크 건강") | 10분(캐시 확인만) / 같음 + 새로고침 |
+| `tailscale` | Tailscale | admin + `tailscale` 실행 파일 | `tailscale-cli` | `connect`(`Query`), `disconnect`(확인), `logout`(확인), `apply`(`Input`), `ping`(`Query`), 모두 관리자. 앞의 넷은 권한 도우미 root 연산을 부른다(아래 "Tailscale") | 30초 / 5초(로그인 대기 2초) |
 
 #### 서비스 (`services`)
 
@@ -371,6 +381,40 @@ compose 플러그인의 Files 탭(compose 파일)이 하는 일을 대시보드�
   - 프로젝트 표(`ProjectsPage.tsx`)의 열 정렬은 `projects.ts`의 `sortProjects`(기본은 상태순: `stateRank`가 `stateBadges`에서 모두 실행 중·일부 실행 중·정지됨·내려감·선택 서비스만 순위를 구함, 같은 값은 이름 오름차순, 값 없는 행은 방향과 무관하게 뒤)다. 정렬 상태는 편집기에 다녀와도 남게 `ContainerManagerWindow`가 가지며 저장하지 않는다. 여러 프로젝트 명령은 받은 목록(백엔드의 이름 순서)에서 고른 프로젝트를 보내므로 표의 정렬과 상관없이 이름 순서로 실행한다(상태순은 10초마다 바뀔 수 있다)
   - 편집기(`CodeEditor.tsx`, CodeMirror 6, `React.lazy` 지연 청크): YAML(`@codemirror/lang-yaml`)과 환경 변수 파일(작은 `StreamLanguage`)의 구문 강조, 찾기·바꾸기(`@codemirror/search`, 문구는 `EditorState.phrases`로 번역), 탭 문자 표시, 저장 거절 줄 표시. 탭마다(본문, env, override) 편집기 하나다. 도움말(OMV가 저장할 때 바꾸는 자리 표시자)은 단추를 눌렀을 때만 편집기 옆에 펼친다
   - CodeMirror가 `cm-*` 클래스를 쓰므로 창 클래스 접두사는 `cmgr-`, 강조 클래스는 `cme-*`다. CodeMirror 스타일은 style-mod가 넣으므로 CSS 파일을 import하지 않고, 덮어쓰는 규칙은 `container-manager.css`에서 `.cme .cm-editor …`로 명시도를 높인다
+
+#### Tailscale (`tailscale`)
+
+OMV에는 Tailscale 플러그인이 없어 OMV RPC 경로가 없다. 그래서 NAS에 설치된 tailscale CLI(Debian 패키지, 1.104.7에서 확인)를 직접 쓴다. CLI 명령·설정을 어디까지 다루는지와 출력 형식은 [data-sources.md](data-sources.md)의 "Tailscale CLI", root 연산은 [helper.md](helper.md)의 "Tailscale"에 있다. 시안은 Design 캔버스 "Tailscale 애드온 시안"의 A(사이드바)다.
+
+- **권한 분리**
+  - 읽기: maru가 maru 서비스 사용자로 CLI의 읽기 명령을 실행한다(`tailscale.CLI`, `tailscalecli.Run`). tailscaled는 소켓 상대 uid로 권한을 정하고, root와 운영자(`operator`)가 아닌 로컬 사용자에게는 읽기만 허락한다(Linux에는 sudo 그룹 예외가 없다). 인자는 코드에 고정하고, 브라우저 값은 `ping` 대상 하나(지금 기기 목록에 있는 Tailscale 주소)뿐이다. 셸 없이 빈 환경 변수로 실행하고, 명령마다 시간 제한(읽기 5초, `ping` 12초)과 stdout 상한(4MiB)을 둔다. stderr는 응답·로그에 담지 않는다(로그인 주소가 섞일 수 있다). tailscaled에 닿지 못했다는 문구만 `tailscalecli.DaemonDown`으로 가린다
+  - 쓰기: 권한 도우미 root 연산 `tailscale.up`·`tailscale.down`·`tailscale.logout`·`tailscale.set`(manifest `root`, `ActionRequest.Root`)으로만 한다. 상승한 관리자 세션이어야 한다
+  - 쓰지 않는 길: `tailscale set --operator=<maru 서비스 사용자>`(maru가 뚫리면 도우미 없이 Tailscale SSH·Funnel·경로를 바꿀 수 있다. `docker` 그룹 금지와 같은 이유), 인자를 그대로 받는 범용 "tailscale 실행" 연산, LocalAPI(Unix 소켓 위 HTTP) 직접 호출(도우미는 `net/http`를 링크하지 않고(`TestNoWebDependencies`), CLI가 더 안정된 인터페이스다)
+- **관리자 전용**(`requires.admin`): 기기 목록에 테일넷 사용자의 로그인 이름(전자 우편)과 모든 기기의 주소가 있다. `requires.tools`는 `tailscale`이다(위 "capability 감지")
+- **현황**(`Fetch`, provider `tailscale-cli`)
+  - 기본(위젯, 30초): `status --json`만 읽는다
+  - 상세(`?detail=1`, 창 5초, 로그인 대기 2초): `get --json`(설정), `dns status --json`, `serve status --json`(Funnel 포함), `lock status --json`과 호스트 정보를 더한다
+  - 두 응답을 각자 `SharedCache`(3초, 조작 뒤 `Invalidate`)로 세션 사이에 함께 쓴다. `ViaTailnet`은 요청마다 다르므로 캐시에 두지 않고 복사본에 넣는다
+  - `status`를 읽지 못하면 오류다. tailscaled에 닿지 못했으면 오류 대신 `daemon: stopped`를 주고, 창은 서비스를 켜는 명령을 보인다. 나머지 읽기가 실패하면 그 항목을 비우고 `failedSources`에 출처를 담는다
+  - `status --json`에 남는 `AuthURL`은 파서 구조체에 필드를 두지 않아 응답에 섞이지 않는다
+  - 호스트 정보(`/proc` 직접 읽기, `fs.FS` 주입): IP 포워딩(`sys/net/ipv4/ip_forward`, `sys/net/ipv6/conf/all/forwarding`)과 LAN 서브넷(`net/route`의 게이트웨이 없고 `RTF_UP`이며 호스트 경로(`RTF_HOST`)가 아닌 경로, `net/if_inet6`의 전역 주소). 루프백, Tailscale, 컨테이너·가상 머신 브리지와 그 짝(`docker`, `br-`, `veth`, `virbr`, `lxcbr`, `incusbr` 등, `skipInterface`)은 뺀다. 일반 브리지(`br0`)는 LAN이다. maru 유닛은 `RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX`라 AF_NETLINK가 필요한 `net.Interfaces()`가 실패하므로 `/proc`을 읽는다
+  - 승인 상태: 광고한 경로·출구 노드가 `Self.PrimaryRoutes`·`AllowedIPs`에 없으면 관리 콘솔 승인 대기다. 관리 콘솔 링크는 MagicDNS 접미사가 `.ts.net`일 때만 보인다(Headscale 등 다른 제어 서버는 숨김)
+- **조작**(모두 관리자, root 연산을 부르는 조작은 시간 제한 70초)
+  - `connect`(`Query`, `tailscale.up`): 결과는 `{backendState, authUrl?}`다. 로그인 주소는 사용자 정보 없는 `https://` 절대 주소이고 2048자 이하일 때만 넘긴다(`validAuthURL`, 아니면 502 `tailscale_failed`)
+  - `disconnect`·`logout`(확인, `tailscale.down`·`tailscale.logout`)
+  - `apply`(`Input`, `tailscale.set` 한 번): 바뀐 설정만 받는다. 모르는 필드를 거부하며 읽고(`DisallowUnknownFields`) 도우미와 같은 검사(`proto.ValidTailscaleSet`)를 먼저 한다. 출구 노드는 지금 기기 목록에서 출구 노드로 쓸 수 있는 기기(`ExitNodeOption`)의 Tailscale 주소여야 한다
+  - `ping`(`Query`, maru가 실행): `ping -c 3 --timeout=2s --until-direct=false <주소>`. 직접 연결이 안 되면 종료 코드가 1이어도 결과는 나오므로, 종료 코드가 아니라 출력의 답·시간 초과 줄로 판단하고 그 줄만 담는다
+- **로그인 주소**: 그 주소로 로그인한 사람의 테일넷에 이 NAS가 붙는다. 그래서 `connect`를 요청한 관리자의 응답에만 담고 현황·알림·로그·오류·저장에 넣지 않는다. 화면은 로그인 대화상자의 컴포넌트 상태에만 둔다. tailscaled 자신은 이 주소를 journal(`tailscaled.service`)에 남기며 maru가 막을 수 없다(VM에서 maru·도우미 로그와 maru 응답에는 없고 tailscaled journal에만 있는 것을 확인했다). 사용자 문서의 한계에 적는다
+- **창**(`src/addons/tailscale/`, `TailscaleWindow.tsx`, 설정 앱과 같은 `shell/SidebarLayout`)
+  - 페이지: 개요(연결 스위치와 로그인, 주소, 이 기기, 네트워크 역할, 기기 요약, Tailscale 경고, IP 포워딩 경고), 기기(거르기·찾기·핑), 경로·출구 노드(서브넷 공유와 LAN 서브넷 제안, 출구 노드 제공·사용, 출구 노드를 쓰는 동안 LAN 접근), 설정(일반, 연결, 원격 접속, 고급, 계정), 진단(핑, DNS, 공유 중인 서비스, Tailnet Lock)
+  - 조작 상태는 `useControl.tsx`가 가진다: 도우미 상태(`/api/helper`)로 바꿀 수 있는지(`controlBlock`: 도우미 없음, 다시 로그인 필요, 상승할 수 없는 계정. 이유는 `ReadOnlyBanner`), 경로·설정 페이지가 함께 쓰는 초안, 진행 중인 조작. 요청은 `api.ts`가 `withElevation`으로 보낸다
+  - 경로·설정 페이지에서 바꾼 값은 초안에 두고 아래 적용 막대(`PendingBar`)로 한 번에 적용한다. 바뀐 항목과 사이드바의 페이지에 바뀜 표시가 붙는다. 적용 확인(`ApplyConfirm`)은 바뀐 설정마다 전→후와 경고(`settingsWarnings`: 받은 경로와 LAN 겹침, Tailscale 주소로 접속 중인데 들어오는 연결 막기, Tailscale SSH 켜기, 출구 노드 사용·LAN 접근 끄기, IP 포워딩 꺼짐, 자동 업데이트 켜기, 테일넷 DNS 켜기)를 보이고, 경고가 있으면 위험 단추다. 적용한 뒤에는 현황이 바뀐 값을 보일 때까지(새 응답 3개까지) 초안을 남겨 옛 값이 잠깐 보이지 않게 한다
+  - 화면 검사(`settings.ts`, Vitest): 기기 이름(DNS 라벨), 서브넷(CIDR 형식, 호스트 비트, 기본 경로, Tailscale 범위, 중복, 64개), 출구 노드 사용과 제공을 함께 켜지 않기(`exitConflict`, CLI가 거절한다). 출구 노드를 고르면 LAN 접근 허용을 켠다(값이 없을 때)
+  - 로그인 대화상자(`LoginDialog.tsx`): 주소를 QR(지연 청크 `uqr`, 인증 앱 QR과 같은 `qrPath`), 복사, 새 탭으로 열기로 보인다. 상세를 2초마다 받아(탭이 보일 때만) `Running`이나 `NeedsMachineAuth`가 되면 닫는다
+  - `ViaTailnet`이면 연결 끊기·로그아웃 확인에 "이 화면의 연결이 끊긴다"를 더하고, 들어오는 연결 막기는 경고로 보인다. LAN 주소로 들어왔어도 서브넷 경로를 거쳤을 수 있으므로 확인 문구 자체는 늘 보인다
+- **위젯**: 2×1(상태, IPv4 주소)부터 4×2(기기 수, 사용 중인 출구 노드)까지 하나다. 키 만료가 가까우면 상태 바로 아래에 경고 줄을 둔다
+- **아이콘**: Tailscale 공식 아이콘(`tailscale/tailscale`의 `client/systray/tailscale.svg`, BSD-3-Clause, `vendor/icons/tailscale/`)이다. 색을 바꾸거나 `-symbolic`·`mask-image`로 그리지 않고(브랜드 가이드가 단색 형식을 피하라고 한다) 위젯 머리글도 컬러 `<img>`로 둔다. 출처·라이선스·상표 문구는 `vendor/icons/tailscale/NOTICE`, 정보 페이지의 고지는 `settings/about/notices.ts`
+- **나중·제외**: `.claude/docs/roadmap.md`의 "Tailscale"과 [data-sources.md](data-sources.md)의 "Tailscale CLI"
 
 ### 시스템 정보 (`system-info`)
 

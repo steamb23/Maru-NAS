@@ -14,6 +14,7 @@
 - 애드온 백엔드(설치기 `--addon-backends`)의 root 동기화(`maru-addons.service`, 설치기 복사본의 `--addon-sync`)는 도우미 밖의 별도 root 서비스다. maru가 쓴 원하는 상태를 믿지 않고 다시 검사하며, 고정 템플릿 인스턴스를 id로 켜고 끄고 그 백엔드 데이터를 지우는 일만 한다(패키지 파일을 읽거나 실행하지 않는다). 뚫린 maru가 이 경로로 할 수 있는 일은 상태 디렉터리에 둔 코드를 패키지 샌드박스(동적 uid, `maru.service`보다 엄격)에서 실행하는 것까지이고, 도우미 티켓과 root에는 닿지 않는다. 도우미 프로토콜·유닛은 바뀌지 않는다
 - 디스크 휴지통 만들기(`trash.prepare`, 아래 "휴지통")는 상승한 티켓으로 `/srv` 아래 마운트 지점 맨 위에 1777(sticky) `.Trash` 폴더 하나만 만든다(경로는 받지 않고 디스크만 받는다). 그 디스크에서 모든 사용자가 자기 휴지통(`.Trash/<uid>`)을 만들 수 있게 되는 것뿐이고, sticky 비트 때문에 남의 휴지통 폴더는 지우거나 옮길 수 없다. OMV 관리자는 원래 root와 같은 일을 할 수 있으므로 새 권한은 아니다
 - 다시 시작 예약(`power.schedule`·`power.cancel`, 아래 "다시 시작 예약")은 상승한 티켓으로 systemd-logind에 다시 시작을 예약하거나 예약된 종료를 취소하는 것뿐이다. 시각만 받고 종류는 늘 reboot이다. OMV 관리자는 원래 OMV RPC(`System.reboot`, `System.shutdown`)로 바로 끄고 켤 수 있으므로 새 권한은 아니다
+- Tailscale 연산(`tailscale.up`·`down`·`logout`·`set`, 아래 "Tailscale")은 상승한 티켓으로 Tailscale 연결과 정한 설정 14개만 바꾼다. CLI 실행 파일은 worker가 정한 경로의 root 소유 파일만 쓰고 인자는 타입 있는 값으로 직접 만든다. 이 연산으로 할 수 있는 일 중 큰 것은 테일넷의 다른 기기가 이 NAS에 닿는 길(서브넷 공유, 출구 노드, Tailscale SSH)을 여는 것이다. 테일넷 접근 규칙이 허용한 사용자는 Tailscale SSH로 OMV의 SSH 설정과 상관없이 로그인할 수 있다. OMV 관리자는 원래 root와 같은 일을 할 수 있으므로 새 권한은 아니지만, 확인 화면이 경고한다. maru 서비스 사용자를 tailscaled의 운영자(`--operator`)로 두는 길은 쓰지 않는다(maru가 뚫리면 도우미 없이 바꿀 수 있게 된다)
 - 웹 터미널의 임시 SSH 키(`ssh.authorize`)는 새 권한이 아니다. 티켓을 가진 쪽은 원래 `fs.write`로 사용자 홈의 `~/.ssh/authorized_keys`를 쓸 수 있다. 그래도 키 줄은 worker가 직접 만들고(옵션을 maru가 정할 수 없다) ed25519 공개 키만 받는다
 - OMV 관리자는 원래 OMV RPC로 root와 같은 일을 할 수 있으므로 "OMV 관리자 + 상승 그룹 + 비밀번호 재확인"은 새 권한이 아니라 더 보수적인 겹침이다
 - 2차 인증은 도우미가 직접 확인하지 않는다. maru가 인증을 마친 뒤에만 대기 티켓을 활성화한다(maru가 정상일 때 2차 인증을 건너뛸 수 없다)
@@ -30,8 +31,9 @@
 |---|---|
 | `internal/helper/proto` | 프레임 프로토콜, 요청·응답·결과 타입, 오류 코드, 범위별 연산 목록(`Actions`) |
 | `internal/helper/daemon` | root 부모: 소켓 활성화, 상대 uid 확인, 티켓, 실패 제한, 계정·상승 정책, worker 실행, 감사 로그, 유휴 종료 |
-| `internal/helper/worker` | 자식 프로세스의 연산 구현(`id`, `fs.*`, `ssh.*`, `upgrade.apply`, `trash.prepare`, `power.*`). 연결을 fd 3으로 받아 응답·본문을 직접 주고받는다 |
+| `internal/helper/worker` | 자식 프로세스의 연산 구현(`id`, `fs.*`, `ssh.*`, `upgrade.apply`, `trash.prepare`, `power.*`, `tailscale.*`). 연결을 fd 3으로 받아 응답·본문을 직접 주고받는다 |
 | `internal/helper/client` | maru 쪽 클라이언트 |
+| `internal/helper/tailscalecli` | tailscale CLI 찾기(정한 경로, root 소유 확인)와 실행(빈 환경 변수, 시간 제한, 출력 상한). maru의 읽기와 worker가 함께 쓰고 표준 라이브러리만 쓴다 |
 | `internal/helper/helperfake` | 테스트·`make dev-fake`용 가짜 도우미(진짜 데몬 + 가짜 계정·비밀번호 + 프로세스 없는 worker) |
 | `cmd/maru-helper` | 실행 파일(`CGO_ENABLED=0`). maru 웹 코드는 링크되지 않는다 |
 
@@ -43,7 +45,7 @@
 - 티켓 관리: `session.open`(사용자, 비밀번호, pending), `session.activate`, `session.close`, `session.reset`, `session.status`, `session.elevate`(비밀번호), `session.drop`
 - 연산: `run`(티켓, 범위 `user`|`root`, 연산, 인자, `size`). 연산 목록은 `proto.Actions`
   - 사용자 범위: `id`(티켓 사용자의 홈 `home`도 준다), `fs.list`, `fs.stat`, `fs.read`(offset·length, 응답 뒤 스트림), `fs.write`(요청 뒤 스트림, 같은 폴더 임시 파일에 받은 뒤 이름 바꾸기), `fs.mkdir`, `fs.rename`, `fs.remove`(`recursive`), 파일 탐색기의 `fs.names`·`fs.statmany`·`fs.info`(아래 "파일 탐색기 연산"), `ssh.authorize`·`ssh.revoke`(웹 터미널의 임시 SSH 키, 아래 "임시 SSH 키"), 휴지통의 `fs.trash`·`fs.trashdirs`·`fs.trashlist`·`fs.trashrestore`·`fs.trashpurge`·`fs.trashempty`(아래 "휴지통"), 복사의 `fs.copy`(아래 "복사"), 하위 폴더 검색의 `fs.search`(아래 "하위 폴더 검색")
-  - root 범위: `id`, `upgrade.apply`(대시보드에서 업그레이드의 적용 요청, 아래 "대시보드에서 업그레이드"), `trash.prepare`(디스크 맨 위의 공유 휴지통 `.Trash` 만들기, 아래 "휴지통"), `power.schedule`·`power.cancel`(다시 시작 예약·취소, 아래 "다시 시작 예약")
+  - root 범위: `id`, `upgrade.apply`(대시보드에서 업그레이드의 적용 요청, 아래 "대시보드에서 업그레이드"), `trash.prepare`(디스크 맨 위의 공유 휴지통 `.Trash` 만들기, 아래 "휴지통"), `power.schedule`·`power.cancel`(다시 시작 예약·취소, 아래 "다시 시작 예약"), `tailscale.up`·`tailscale.down`·`tailscale.logout`·`tailscale.set`(Tailscale 연결과 설정, 아래 "Tailscale")
 - 오류는 코드만 준다(`proto.Code*`). 경로·사용자 이름 같은 세부는 도우미 로그에만 남긴다. maru는 코드를 HTTP 오류 코드(`api.Err*`)로 바꾼다
 
 ## 티켓과 상승
@@ -60,8 +62,8 @@
 - 부모(root)는 머리를 읽고 티켓·범위·연산 허용·상승을 확인한 뒤, `/proc/self/exe worker`를 `SysProcAttr{Credential, Setsid, Pdeathsig: SIGKILL}`, 빈 환경 변수, cwd `/`로 실행한다. 작업(`worker.Job`: 범위, 연산, 인자, 본문 크기, 사용자 이름·홈)은 stdin, 연결은 `ExtraFiles`(fd 3)로 넘긴다. 부모는 사용자 데이터를 읽거나 쓰지 않는다
 - 사용자 범위는 사용자 uid·기본 gid·보조 그룹(`os/user`, 로컬 파일)으로 강등한다. root 범위도 도우미의 보조 그룹은 넘기지 않는다. worker는 시작할 때 범위와 실제 uid가 맞는지 다시 확인한다(사용자 범위가 root로 돌면 거절)
 - 결과 코드는 종료 코드(0 성공, 2 연산 실패 + stderr `code=<코드>`, 그 밖은 실행 오류)로 부모에 알려 감사 로그에 쓴다
-- 감사 로그(journal)는 비밀번호 확인 결과, 모든 root 연산, 쓰기 연산의 경로, 내려받기(`fs.read`)의 연산·결과를 남긴다. 정보 읽기 연산(`fs.list`, `fs.stat`, `fs.names`, `fs.statmany`, `fs.info`, `fs.trashdirs`, `fs.trashlist`, `fs.search`, `daemon.quietActions`)은 파일 탐색기가 폴더를 열고 스크롤하고 찾을 때마다 부르므로 남기지 않는다. 미리보기 창의 내용도 `fs.read`라 남는다(동영상은 탐색할 때마다 범위 요청 하나씩). 휴지통 쓰기 연산은 휴지통 디렉터리와 이름(`trash=`, `name=`, 되돌리기는 `to=`)을, `trash.prepare`는 디스크(`disk=`)를, `power.schedule`은 시각(`at=`, UTC)을, `fs.copy`는 원본 폴더·이름 수·대상 폴더(`dir=`, `names=`, `to=`, 이름은 남기지 않는다)를 남긴다
-- 시간 제한: 목록·정보 30초(부모), 삭제(`fs.remove`, `fs.trashpurge`, `fs.trashempty`) 10분(큰 폴더를 통째로 지우면 30초를 넘을 수 있다. 넘으면 worker를 끝내므로 일부만 지운 채 남고, 다시 지우면 이어서 지운다), 스트림과 복사(`fs.copy`) 6시간(부모) + 60초 무진행(worker의 연결 마감 시각), 하위 폴더 검색(`fs.search`) 30분. 클라이언트는 각각 조금 더 기다린다(복사·검색은 진행 응답 사이 2분)
+- 감사 로그(journal)는 비밀번호 확인 결과, 모든 root 연산, 쓰기 연산의 경로, 내려받기(`fs.read`)의 연산·결과를 남긴다. 정보 읽기 연산(`fs.list`, `fs.stat`, `fs.names`, `fs.statmany`, `fs.info`, `fs.trashdirs`, `fs.trashlist`, `fs.search`, `daemon.quietActions`)은 파일 탐색기가 폴더를 열고 스크롤하고 찾을 때마다 부르므로 남기지 않는다. 미리보기 창의 내용도 `fs.read`라 남는다(동영상은 탐색할 때마다 범위 요청 하나씩). 휴지통 쓰기 연산은 휴지통 디렉터리와 이름(`trash=`, `name=`, 되돌리기는 `to=`)을, `trash.prepare`는 디스크(`disk=`)를, `power.schedule`은 시각(`at=`, UTC)을, `tailscale.set`은 바꾼 설정 이름과 값(서브넷 경로는 수만, 받은 값 그대로라 `%q`)을, `fs.copy`는 원본 폴더·이름 수·대상 폴더(`dir=`, `names=`, `to=`, 이름은 남기지 않는다)를 남긴다
+- 시간 제한: 목록·정보 30초(부모), 삭제(`fs.remove`, `fs.trashpurge`, `fs.trashempty`) 10분(큰 폴더를 통째로 지우면 30초를 넘을 수 있다. 넘으면 worker를 끝내므로 일부만 지운 채 남고, 다시 지우면 이어서 지운다), 스트림과 복사(`fs.copy`) 6시간(부모) + 60초 무진행(worker의 연결 마감 시각), 하위 폴더 검색(`fs.search`) 30분, `tailscale.*` 1분. 클라이언트는 각각 조금 더 기다린다(복사·검색은 진행 응답 사이 2분)
 - 동시 실행: 전체 16개, 사용자당 4개. 연결은 동시 64개
 
 ## 파일 연산의 경로 정책
@@ -160,6 +162,27 @@ FreeDesktop 휴지통 규격을 trash-cli의 `trash-put`과 같은 곳·형식�
 - worker는 `/usr/bin/busctl call org.freedesktop.login1 … ScheduleShutdown st reboot <usec>`을 셸 없이 직접 만든 인자로 실행한다(`BusctlLogind`, 20초 제한). 테스트와 가짜 도우미는 `worker.Config.Logind`를 바꾼다(가짜 도우미는 Root 아래 `run/systemd/shutdown/scheduled` 파일만 쓰고 지운다)
 - 호출자가 logind와 같은 uid 0이라 polkit 없이 허용된다(polkitd가 없는 순정 OMV 8.3.1 VM에서 확인). 유닛 하드닝(`CapabilityBoundingSet`에 `CAP_SYS_BOOT` 없음, `PrivateNetwork=yes`, `RestrictAddressFamilies=AF_UNIX`)에서도 시스템 버스 소켓에 닿으므로 유닛은 바꾸지 않았다
 - logind는 예약 파일(`/run/systemd/shutdown/scheduled`, 0644)을 쓰고, 시각 5분 전부터 `/run/nologin`을 만들어 root가 아닌 사용자의 새 로그인(sshd의 `pam_nologin`, 웹 터미널 포함)을 막는다. OMV 웹 UI의 PAM(`openmediavault-webgui`)과 도우미의 `unix_chkpwd`는 `pam_nologin`을 거치지 않으므로 대시보드 로그인은 막히지 않는다
+
+## Tailscale(tailscale.up, tailscale.down, tailscale.logout, tailscale.set)
+
+- Tailscale 애드온의 바꾸는 조작이 부른다(`.claude/docs/addons.md`의 "Tailscale"). maru는 manifest의 `root`에 밝힌 이 넷만 `ActionRequest.Root`(세션에 묶인 호출기)로 부르고, 애드온에 티켓을 넘기지 않는다. maru 쪽 클라이언트는 `client.Client.RunRoot`(범용 root 실행, 인자는 연산의 타입)다
+- 실행 파일: worker가 `tailscalecli.Locator`로 찾는다. PATH를 검색하지 않고 `/usr/bin/tailscale`, `/usr/local/bin/tailscale` 순서로 보며, 심볼릭 링크를 따라간 실제 파일과 위 디렉터리가 모두 root 소유이고 그룹·기타 쓰기가 없어야 한다. 없거나 믿을 수 없으면 `tailscale_unavailable`이다. 셸 없이, 빈 환경 변수와 cwd `/`(worker의 환경)로 실행하고 stdout은 4MiB까지 읽는다. 테스트와 가짜 도우미는 `worker.Config.Tailscale`로 경로를 바꾼다(개발 서버는 가짜 CLI `cmd/faketailscale`)
+- 인자
+  - `tailscale.up`·`down`·`logout`은 인자가 없다
+  - `tailscale.set`(`proto.TailscaleSetParams`)은 바꿀 설정만 포인터 필드로 받는다: 기기 이름, 테일넷 DNS, 서브넷 경로 받기, 들어오는 연결 막기, 광고할 서브넷 경로(목록), 출구 노드로 제공, 출구 노드(주소), 출구 노드를 쓰는 동안 LAN 접근, Tailscale SSH, 자동 업데이트, 업데이트 알림, 웹 관리 화면, 서브넷 경로 SNAT, 상태 기반 필터링. worker가 `proto.ValidTailscaleSet`으로 다시 검사한다: 바꿀 설정이 하나 이상, 기기 이름은 DNS 라벨(소문자·숫자·`-`, 63자, 빈 값은 OS 호스트 이름), 서브넷 경로는 호스트 비트 없는 정규형 CIDR이고 기본 경로·Tailscale 주소 범위와 겹치지 않으며 같은 경로 없이 64개까지, 출구 노드는 Tailscale 주소이거나 빈 값(쓰지 않음), 출구 노드를 쓰면서 출구 노드로 제공하지 않기
+  - 실행 인자는 `--이름=값` 한 덩어리로 붙인다(값이 다음 인자로 읽히지 않게). `netfilter-mode`, `operator`, 광고 태그, 제어 서버 주소는 받지 않는다
+- `tailscale.up`(연결): `status --json`의 `BackendState`로 나눈다
+  - 로그인한 적이 있는 기기(그 밖의 상태): 플래그 없는 `up`을 15초 제한으로 실행한다(CLI의 simpleUp, 연결만 켠다). 시간이 넘으면 연결은 이미 켜졌으므로 `Starting`으로 답한다
+  - `NeedsLogin`·`NoState`(로그인 필요): `up`은 플래그가 하나라도 있으면 되돌림 검사(`checkForAccidentalSettingReverts`)를 해서 적지 않은 비기본 설정이 있으면 거절하고, 처음 설치(제어 서버 주소가 빔)면 검사 없이 적지 않은 설정을 기본값으로 덮는다. `--json`·`--timeout`도 플래그다. 그래서 worker는 `get --json`의 값을 `up` 플래그 14개(accept-dns, accept-routes, advertise-connector, advertise-exit-node, advertise-routes, exit-node, hostname, netfilter-mode, operator, report-posture, shields-up, snat-subnet-routes, ssh, stateful-filtering, 출구 노드가 있으면 exit-node-allow-lan-access)로 모두 적고 `up --json --timeout=8s`를 실행한다
+  - `up`에 없는 설정(auto-update, update-check, webclient, nickname, relay-server-*)은 로그인할 때 기본값으로 돌아가므로 `up` 전에 읽은 값과 비교해 바뀐 것만 `set`으로 되돌린다. 출구 노드 없이 LAN 접근만 켜진 설정은 `up` 플래그로 옮길 수 없어(`up`은 `--exit-node` 없이 받지 않는다) 잠시 끄고 `up`한 뒤 되돌린다. 되돌리기가 실패해도 로그인 주소는 돌려준다
+  - stdout에서 경고 줄을 건너뛰고 JSON 객체를 차례로 읽어 본 것 중 마지막 `AuthURL`을 남긴다. 시간이 넘어도(종료 코드 1) 주소가 있으면 성공이다. 주소 없이 종료 코드 0이면 `Running`이다
+  - `get`이 알려 주지 않는 `up` 설정(광고 태그, 제어 서버 주소)이 기본값이 아니면 옮겨 적을 수 없어 되돌림 검사가 거절한다. 이때는 `tailscale_manual`(maru는 409)로 관리자가 SSH에서 `sudo tailscale up`으로 로그인하게 한다
+  - 결과는 `{backendState, authUrl?}`다. 로그인 주소는 응답에만 담고 감사 로그·worker 설명(`detail=`)에 넣지 않는다. `up`의 stderr는 주소가 섞일 수 있어 설명으로도 남기지 않는다
+- `tailscale.down`·`logout`·`set`은 20초 제한으로 실행한다. 0이 아닌 종료 코드는 tailscaled에 닿지 못했으면 `tailscale_unavailable`, 그 밖은 `tailscale_failed`이고, stderr 첫 줄을 worker 설명(`detail=`, 도우미 로그에만)으로 넘긴다
+- 오류 코드: `tailscale_unavailable`(maru 503), `tailscale_failed`(502), `tailscale_manual`(409), 시간 초과 `timeout`(504 `action_timeout`). CLI 문구는 응답에 넣지 않는다. worker는 stderr의 `detail=<한 줄>`로 설명을 넘기고 부모가 도우미 로그에 남긴다(`ExecSpawner`)
+- 시간 제한: 부모 1분(`tailscaleTimeout`). worker 안의 CLI 시간 제한(읽기 5초, 로그인 8초 + 4초, 연결 15초, 바꾸기 20초)을 모두 더한 것보다 길어 worker가 죽지 않고 코드로 답한다. maru는 root 연산을 부르는 조작을 70초까지 기다린다
+- 유닛은 바꾸지 않았다. tailscaled 소켓 connect는 `PrivateNetwork=yes`·`RestrictAddressFamilies=AF_UNIX`·`ProtectSystem=strict`에서도 되고, 설정 파일은 tailscaled가 쓴다(VM에서 `up`·`down`·`logout`·`set` 모두 확인, 2026-12-01)
+- 테스트: `proto`의 검사 함수, worker의 인자 만들기와 `up` 출력 읽기(가짜 실행 파일로 argv 기록), 가짜 CLI로 로그인 흐름 전체(`tailscale_fakecli_test.go`: 되돌림 검사, 처음 설치, 설정 되돌리기, 태그가 있는 기기), 데몬의 감사 기록, 서버의 상승 필요·코드 변환(`addon_root_test.go`)
 
 ## systemd
 

@@ -34,3 +34,13 @@ OMV SSH 설정의 추가 옵션에 `AuthenticationMethods publickey,keyboard-int
 - **예제와 가져오기**: 워크벤치의 예제(`getExampleList`·`setExample`)로 새 프로젝트를 만들고, 디스크에 있는 compose 폴더를 가져옵니다(`importExistingFolder`·`doImportExistingFolder` 등).
 - **설정 파일과 Dockerfile**: compose 플러그인의 Configs(`getConfigList` 등)와 Dockerfiles(`getDockerfileList` 등) 탭을 같은 편집기로 다룹니다.
 - **Podman 확인**: compose 플러그인을 Podman으로 쓰는 경우를 VM에서 확인하고, 될 때까지 문서의 한계에 미검증으로 둡니다.
+
+## Tailscale
+
+1단계(현황 읽기, 연결·연결 끊기·로그아웃·주소 로그인, 설정 14개, 서브넷 공유·출구 노드, 핑, 위젯)는 만들어 두었습니다(2026-12-01). 명령·설정의 분류와 이유는 `data-sources.md`의 "Tailscale CLI"에 있습니다.
+
+- **네트워크 검사**(`netcheck`): UDP, NAT 종류, 가까운 DERP와 지역별 지연을 보입니다. maru 유닛에 AF_NETLINK가 없어 실패하므로, 유닛 제한을 넓힐지(설치기 템플릿과 골든 변경) 다른 길이 있는지부터 정합니다.
+- **다른 제어 서버**(Headscale 등, `login --login-server`)와 **광고 태그**(`--advertise-tags`): `up`은 설정 전체를 다시 줘야 하고 다시 인증하므로 로그인 흐름을 함께 바꿉니다. 지금은 이런 기기에서 대시보드 로그인을 거절하고(`tailscale_manual`) SSH에서 로그인하게 합니다.
+- **알림 출처**: 연결 끊김, 키 만료 임박, Tailscale 경고를 알림 센터에 보입니다.
+- **출구 노드 추천**(`exit-node suggest`), **트래픽 그래프**(`metrics print`), **Tailscale Services**(`service list`), **계정 전환**(`switch`), **피어 릴레이 서버** 설정.
+- **테일넷 공유**(`serve`): 경로·포트 입력의 검사 범위가 커서 따로 검토합니다. 인터넷 공개(`funnel`)는 로컬 네트워크 전용 원칙에 따라 넣지 않습니다.

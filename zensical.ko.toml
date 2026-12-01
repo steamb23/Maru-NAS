@@ -27,6 +27,7 @@ nav = [
     "system-updates.md",
     "container-manager.md",
     "disk-health.md",
+    "tailscale.md",
     "addons.md",
   ] },
   { "보안" = [

@@ -28,6 +28,7 @@ OpenMediaVault 8 위에 올리는 데스크톱형 웹 대시보드입니다. 창
 - **[웹 터미널](docs/ko/terminal.md)**: 로그인한 계정으로 이 NAS의 SSH 셸을 창 안에 엽니다.
 - **[시스템 업데이트](docs/ko/system-updates.md)**: OMV·Debian 패키지 업데이트를 확인하고 모두 설치합니다. 창을 닫아도 서버에서 끝까지 진행되고 결과를 알림으로 알려 줍니다.
 - **[컨테이너 관리자](docs/ko/container-manager.md)**: compose 플러그인의 compose 파일을 구문 강조 편집기로 만들고 고치며, 프로젝트를 올리고 내리고 다시 시작합니다. 모든 컨테이너를 한 표에서 보고 시작·정지하며 로그와 상세 정보를 봅니다. 명령은 서버에서 끝까지 진행되고 결과를 알림으로 알려 줍니다.
+- **[Tailscale](docs/ko/tailscale.md)**: NAS에 설치한 Tailscale의 연결 상태와 테일넷 기기를 보고, 연결·로그인, 서브넷 공유·출구 노드 같은 설정을 바꿉니다(OMV 플러그인 없이 `tailscale` 명령을 씁니다).
 - **[애드온 패키지](docs/ko/addons.md)**: 저장소 밖에서 만든 애드온을 관리자가 설정 앱에서 올려 설치합니다. 패키지 화면은 샌드박스에서 돌고, 설치하기 전에 권한을 검토합니다. 만드는 방법은 [애드온 개발](docs/ko/addon-dev.md)에 있습니다.
 - **[보안 강화 모드](docs/ko/security.md)**: 민감한 기능 앞에서 비밀번호 재확인이나 패스키·인증 앱으로 한 번 더 확인합니다. [패스키로 로그인](docs/ko/passkey-login.md)도 됩니다.
 - **[대시보드에서 업그레이드](docs/ko/upgrade.md#대시보드에서-업그레이드)**: SSH 없이 설정 앱에서 새 버전으로 올립니다.
@@ -138,6 +139,7 @@ git pull
 | [시스템 업데이트](docs/ko/system-updates.md) | 업데이트 확인과 모두 설치, 작업 진행과 결과 알림, 한계 |
 | [컨테이너 관리자](docs/ko/container-manager.md) | compose 파일 편집과 저장할 때 바뀌는 값, 올리기·내리기·다시 시작 같은 명령, 로그, 컨테이너 보기, 전역 환경 변수, 한계 |
 | [디스크 건강](docs/ko/disk-health.md) | 디스크 목록, 디스크마다의 SMART 상세 정보, 디스크가 깨어나는 경우, 한계 |
+| [Tailscale](docs/ko/tailscale.md) | 연결과 로그인, 기기 목록, 설정 바꾸기, 서브넷 공유와 출구 노드, 한계 |
 | [애드온 패키지](docs/ko/addons.md) | 저장소 밖에서 만든 애드온의 설치와 권한 검토, 끄기와 제거, 위험과 한계 |
 | [권한 도우미](docs/ko/helper.md) | 사용자 권한·root 권한이 필요한 일을 맡는 서비스와 그 보안 설계 |
 | [보안 강화 모드](docs/ko/security.md) | 비밀번호 재확인과 2차 인증(패스키, 인증 앱, 복구 코드), 복구 |
