@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchAddon } from '../../api/client'
 import type { TailscaleData } from '../../api/types.gen'
 import { DEFAULT_TIMEOUT_MS, createSharedPoll } from '../common/sharedPoll'
+import { usePageVisible } from '../common/usePageVisible'
 import { type PolledData, usePolledData } from '../common/usePolledData'
 import { isTailscaleData } from './tailscale'
 
@@ -42,7 +43,8 @@ export function useMinuteNow(active: boolean): number {
 // LOGIN_POLL_MS는 로그인을 기다리는 동안의 주기다. 창과 같은 요청(detail=1)을 더 자주 받는다.
 const LOGIN_POLL_MS = 2_000
 
-// useTailscaleLoginWatch는 로그인 대화상자가 열린 동안 상태를 자주 받는다.
+// useTailscaleLoginWatch는 로그인 대화상자가 열린 동안 상태를 자주 받는다. 로그인하러 다른 탭으로 가면 멈추고, 돌아오면
+// 바로 한 번 받는다.
 export function useTailscaleLoginWatch(): PolledData<TailscaleData> {
-  return usePolledData(detailPoll, true, LOGIN_POLL_MS)
+  return usePolledData(detailPoll, usePageVisible(), LOGIN_POLL_MS)
 }
