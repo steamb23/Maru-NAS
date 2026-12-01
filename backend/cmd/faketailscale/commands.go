@@ -364,6 +364,11 @@ func revertedPrefs(st *state, mentioned map[string]bool) []string {
 			missing = append(missing, fmt.Sprintf("--%s=%v", name, cur))
 		}
 	}
+	for name, v := range st.HiddenUpPrefs {
+		if !mentioned[name] {
+			missing = append(missing, "--"+name+"="+v)
+		}
+	}
 	sort.Strings(missing)
 	return missing
 }

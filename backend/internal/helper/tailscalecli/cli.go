@@ -181,3 +181,9 @@ func FirstLine(b []byte, n int) string {
 	}
 	return string(bytes.TrimSpace(line))
 }
+
+// DaemonDown은 CLI의 stderr가 tailscaled에 닿지 못했다는 문구인지다(소켓이 없거나 데몬이 멈춤).
+func DaemonDown(stderr []byte) bool {
+	return bytes.Contains(stderr, []byte("failed to connect to local tailscaled")) ||
+		bytes.Contains(stderr, []byte("doesn't appear to be running"))
+}

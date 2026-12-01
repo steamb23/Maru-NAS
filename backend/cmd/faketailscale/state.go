@@ -37,6 +37,9 @@ type state struct {
 	DaemonDown bool `json:",omitempty"`
 	// Prefs는 get --json과 같은 이름·형식의 설정이다(불 또는 문자열).
 	Prefs map[string]any
+	// HiddenUpPrefs는 get --json이 알려 주지 않는 up 설정이다(advertise-tags, login-server). 비어 있지 않으면 up이
+	// 그 플래그도 적으라고 거절한다.
+	HiddenUpPrefs map[string]string `json:",omitempty"`
 	// ApprovedRoutes는 관리 콘솔에서 승인한 서브넷 경로이고, ApprovedExitNode는 출구 노드 승인이다.
 	ApprovedRoutes   []string `json:",omitempty"`
 	ApprovedExitNode bool     `json:",omitempty"`
@@ -170,6 +173,7 @@ func stableID(name string) string {
 const (
 	scenarioRunning    = "running"
 	scenarioNeedsLogin = "needs-login"
+	scenarioTagged     = "needs-login-tagged"
 	scenarioFresh      = "fresh"
 	scenarioStopped    = "stopped"
 	scenarioDaemonDown = "daemon-down"
@@ -177,13 +181,14 @@ const (
 	scenarioFunnel     = "funnel"
 )
 
-var scenarioNames = []string{scenarioRunning, scenarioNeedsLogin, scenarioFresh, scenarioStopped, scenarioDaemonDown,
-	scenarioExitNode, scenarioFunnel}
+var scenarioNames = []string{scenarioRunning, scenarioNeedsLogin, scenarioTagged, scenarioFresh, scenarioStopped,
+	scenarioDaemonDown, scenarioExitNode, scenarioFunnel}
 
 // newState는 시나리오의 처음 상태다.
 //
 //   - running: 로그인해 연결됨. 서브넷 경로 하나를 광고해 승인받았고, 새 버전이 있다
 //   - needs-login: 로그인한 적이 있지만 로그아웃됨. 기본값이 아닌 설정이 있어 up이 모든 설정을 적어야 한다
+//   - needs-login-tagged: needs-login에 get이 알려 주지 않는 광고 태그가 있어 대시보드에서 로그인할 수 없다
 //   - fresh: 처음 설치(로그인한 적 없음)
 //   - stopped: 로그인했지만 연결을 끊음
 //   - daemon-down: tailscaled가 멈춤
@@ -202,10 +207,13 @@ func newState(scenario string, now time.Time) (*state, error) {
 	st.Prefs["auto-update"] = true
 	switch scenario {
 	case scenarioRunning:
-	case scenarioNeedsLogin:
+	case scenarioNeedsLogin, scenarioTagged:
 		st.Backend = stateNeedsLogin
 		st.Prefs["hostname"] = "maru-nas"
 		st.Prefs["webclient"] = true
+		if scenario == scenarioTagged {
+			st.HiddenUpPrefs = map[string]string{"advertise-tags": "tag:nas"}
+		}
 	case scenarioFresh:
 		st.Backend = stateNeedsLogin
 		st.LoggedIn = false

@@ -218,6 +218,7 @@ const ERROR_CODES: readonly ErrorCode[] = [
   'tool_missing',
   'tailscale_unavailable',
   'tailscale_failed',
+  'tailscale_manual',
 ]
 
 export type RequiredLevel = NonNullable<ErrorResponse['required']>

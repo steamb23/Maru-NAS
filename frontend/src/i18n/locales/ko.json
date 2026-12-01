@@ -1197,7 +1197,8 @@
       "helper_reauth": "도우미 세션이 끝났습니다. 로그아웃한 뒤 다시 로그인하세요.",
       "helper_busy": "권한 도우미에 작업이 몰려 있습니다. 잠시 뒤 다시 시도하세요.",
       "tailscale_unavailable": "Tailscale을 쓸 수 없습니다. tailscaled 서비스가 실행 중인지 확인하세요.",
-      "tailscale_failed": "Tailscale이 요청을 처리하지 못했습니다."
+      "tailscale_failed": "Tailscale이 요청을 처리하지 못했습니다.",
+      "tailscale_manual": "이 기기의 Tailscale 설정(태그, 제어 서버 등)은 대시보드에서 다시 로그인할 수 없습니다. SSH에서 sudo tailscale up으로 로그인하세요."
     }
   },
   "sidebar": {

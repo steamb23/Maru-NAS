@@ -22,6 +22,7 @@ const ERROR_KEYS: Partial<Record<ActionErrorCode, ParseKeys>> = {
   helper_busy: 'actions.error.helper_busy',
   tailscale_unavailable: 'actions.error.tailscale_unavailable',
   tailscale_failed: 'actions.error.tailscale_failed',
+  tailscale_manual: 'actions.error.tailscale_manual',
 }
 
 // actionErrorKey는 조작 실패 이유의 문구다.

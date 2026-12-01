@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,6 +12,7 @@ import (
 
 	"maru/backend/internal/addons"
 	"maru/backend/internal/api"
+	"maru/backend/internal/auth"
 	"maru/backend/internal/helper/proto"
 )
 
@@ -148,6 +150,29 @@ func TestActionViaTailnet(t *testing.T) {
 	} {
 		if got := via(xff); got != want {
 			t.Errorf("X-Forwarded-For %q: via = %t", xff, got)
+		}
+	}
+}
+
+func TestHelperActionErrorCodes(t *testing.T) {
+	h := &handler{}
+	for code, want := range map[string]struct {
+		status int
+		code   string
+	}{
+		proto.CodeElevationRequired:    {http.StatusForbidden, api.ErrElevationRequired},
+		proto.CodeElevationNotAllowed:  {http.StatusForbidden, api.ErrElevationNotAllowed},
+		proto.CodeBadRequest:           {http.StatusBadRequest, api.ErrBadRequest},
+		proto.CodeBusy:                 {http.StatusTooManyRequests, api.ErrHelperBusy},
+		proto.CodeTimeout:              {http.StatusGatewayTimeout, api.ErrActionTimeout},
+		proto.CodeTailscaleUnavailable: {http.StatusServiceUnavailable, api.ErrTailscaleUnavailable},
+		proto.CodeTailscaleFailed:      {http.StatusBadGateway, api.ErrTailscaleFailed},
+		proto.CodeTailscaleManual:      {http.StatusConflict, api.ErrTailscaleManual},
+		"something_new":                {http.StatusServiceUnavailable, api.ErrHelperUnavailable},
+	} {
+		var ae *addons.ActionError
+		if err := h.helperActionError(auth.Session{}, proto.NewError(code)); !errors.As(err, &ae) || ae.Status != want.status || ae.Code != want.code {
+			t.Errorf("%s: %+v", code, err)
 		}
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -65,6 +66,12 @@ func tsFailed(detail string) error {
 	return &tailscaleError{err: proto.NewError(proto.CodeTailscaleFailed), detail: detail}
 }
 
+// revertRejected는 up이 되돌림 검사로 거절했다는 문구인지다(적지 않은 비기본 설정이 있음). 문구 앞부분은 고정이고
+// 로그인 주소가 없다.
+func revertRejected(stderr []byte) bool {
+	return bytes.Contains(stderr, []byte("changing settings via 'tailscale up' requires mentioning all"))
+}
+
 // tailscalePath는 믿을 수 있는 CLI 경로다. 없거나 믿을 수 없으면 tailscale_unavailable이다.
 func tailscalePath(cfg Config) (string, error) {
 	path, err := cfg.Tailscale.Find()
@@ -97,16 +104,10 @@ func tsExitError(cmd string, out tailscalecli.Output, withDetail bool) error {
 			detail += ": " + line
 		}
 	}
-	if daemonDown(out.Stderr) {
+	if tailscalecli.DaemonDown(out.Stderr) {
 		return tsUnavailable(detail)
 	}
 	return tsFailed(detail)
-}
-
-// daemonDown은 CLI가 tailscaled에 닿지 못했다는 문구인지다(소켓이 없거나 데몬이 멈춤).
-func daemonDown(stderr []byte) bool {
-	return bytes.Contains(stderr, []byte("failed to connect to local tailscaled")) ||
-		bytes.Contains(stderr, []byte("doesn't appear to be running"))
 }
 
 // tsReadJSON은 읽기 명령(status --json, get --json)을 실행해 v로 읽는다.
@@ -166,39 +167,56 @@ var setOnlyPrefs = []string{"auto-update", "update-check", "webclient", "nicknam
 	"relay-server-static-endpoints"}
 
 // tailscaleLogin은 로그인이 필요한 기기에서 up --json을 실행해 로그인 주소를 받는다. 지금 설정은 그대로 둔다.
+//
+// get이 알려 주지 않는 up 설정(광고 태그, 제어 서버 주소)이 기본값이 아니면 옮겨 적을 수 없어 up이 거절한다. 이때는
+// tailscale_manual로 관리자가 SSH에서 로그인하게 한다.
 func tailscaleLogin(path string) (proto.TailscaleUpResult, error) {
 	var before map[string]any
 	if err := tsReadJSON(path, &before, "get", "--json"); err != nil {
 		return proto.TailscaleUpResult{}, err
 	}
 	args := append([]string{"up", "--json", "--timeout=" + tsLoginWait.String()}, flagArgs(before, upPrefFlags)...)
+	restore := setOnlyPrefs
 	if s, _ := before["exit-node"].(string); s != "" {
 		args = append(args, flagArgs(before, []string{"exit-node-allow-lan-access"})...)
+	} else if b, _ := before["exit-node-allow-lan-access"].(bool); b {
+		// 출구 노드 없이 LAN 허용만 켜진 설정은 up 플래그로 옮길 수 없다(up은 --exit-node 없이 받지 않고, 적지 않으면
+		// 되돌림 검사가 거절한다). 잠시 끄고 up한 뒤 set으로 되돌린다.
+		out, err := tsRun(path, tsWriteTimeout, "set", "--exit-node-allow-lan-access=false")
+		if err != nil {
+			return proto.TailscaleUpResult{}, err
+		}
+		if out.Code != 0 {
+			return proto.TailscaleUpResult{}, tsExitError("set", out, true)
+		}
+		restore = append(slices.Clone(setOnlyPrefs), "exit-node-allow-lan-access")
 	}
 	out, err := tsRun(path, tsLoginWait+4*time.Second, args...)
-	if err != nil {
-		return proto.TailscaleUpResult{}, err
-	}
 	res := lastUpJSON(out.Stdout)
-	restorePrefs(path, before)
+	restorePrefs(path, before, restore)
 	switch {
+	case err != nil:
+		return proto.TailscaleUpResult{}, err
 	case res.AuthURL != "":
 		return proto.TailscaleUpResult{BackendState: res.BackendState, AuthURL: res.AuthURL}, nil
 	case out.Code == 0:
 		return proto.TailscaleUpResult{BackendState: "Running"}, nil
+	case revertRejected(out.Stderr):
+		return proto.TailscaleUpResult{}, &tailscaleError{err: proto.NewError(proto.CodeTailscaleManual),
+			detail: "up: rejected by the revert check (settings that get does not show, such as advertise-tags or login-server)"}
 	}
 	return proto.TailscaleUpResult{}, tsExitError("up", out, false)
 }
 
-// restorePrefs는 up이 기본값으로 덮은 set 전용 설정을 before의 값으로 되돌린다. 실패해도 로그인은 이어 가므로 오류를
-// 돌려주지 않는다(로그인 주소를 잃지 않게).
-func restorePrefs(path string, before map[string]any) {
+// restorePrefs는 up이 기본값으로 덮은 설정(names) 중 바뀐 것을 before의 값으로 되돌린다. 실패해도 로그인은 이어 가므로
+// 오류를 돌려주지 않는다(로그인 주소를 잃지 않게).
+func restorePrefs(path string, before map[string]any, names []string) {
 	var after map[string]any
 	if tsReadJSON(path, &after, "get", "--json") != nil {
 		return
 	}
 	var changed []string
-	for _, k := range setOnlyPrefs {
+	for _, k := range names {
 		b, ok := before[k]
 		if ok && fmt.Sprint(b) != fmt.Sprint(after[k]) {
 			changed = append(changed, k)

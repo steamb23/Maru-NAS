@@ -106,8 +106,9 @@ if [[ $fake == 1 ]]; then
   export MARU_DEV_NOTIFY_ROOT="${MARU_DEV_NOTIFY_ROOT:-$MARU_STATE_DIR/notify-root}"
   # 디스크 건강의 SMART 상세는 가짜 OMV가 답한다. FAKESMART_DELAY(예: 5s)면 잠든 디스크를 깨우는 것처럼 늦게 답한다.
   # Tailscale 앱은 가짜 tailscale CLI(cmd/faketailscale)를 maru와 가짜 도우미가 함께 쓴다. 아래에서 빌드하고 시작할 때마다
-  # FAKETAILSCALE_SCENARIO(running, needs-login, fresh, stopped, daemon-down, exit-node, funnel, not-installed)로 상태를
-  # 새로 만든다. not-installed는 없는 경로를 가리킨다. MARU_DEV_TAILSCALE을 직접 주면 빌드하지 않고 그 경로를 쓴다.
+  # FAKETAILSCALE_SCENARIO로 상태를 새로 만든다(running, needs-login, needs-login-tagged, fresh, stopped, daemon-down,
+  # exit-node, funnel, not-installed). not-installed는 없는 경로를 가리킨다. MARU_DEV_TAILSCALE을 직접 주면 빌드하지
+  # 않고 그 경로를 쓴다.
   tailscale_scenario="${FAKETAILSCALE_SCENARIO:-running}"
   build_tailscale=0
   if [[ -z ${MARU_DEV_TAILSCALE:-} ]]; then

@@ -82,6 +82,43 @@ func TestTailscaleFakeCLILogin(t *testing.T) {
 	}
 }
 
+// 출구 노드 없이 LAN 허용만 켜진 설정은 up 플래그로 옮길 수 없어 잠시 끄고 로그인한 뒤 되돌린다.
+func TestTailscaleFakeCLILoginLANAccess(t *testing.T) {
+	e := newEnv(t)
+	cli := fakeCLI(t, e, "needs-login")
+	if out, err := exec.Command(cli, "set", "--exit-node-allow-lan-access=true").CombinedOutput(); err != nil {
+		t.Fatalf("set: %v %s", err, out)
+	}
+	var res proto.TailscaleUpResult
+	resp, _, err := e.run(proto.ScopeRoot, proto.ActionTailscaleUp, nil, nil)
+	if err != nil || resp.Decode(&res) != nil || res.AuthURL == "" {
+		t.Fatalf("up: %+v %v %q", resp, err, Detail(err))
+	}
+	var prefs map[string]any
+	cliJSON(t, cli, &prefs, "get", "--json")
+	if prefs["exit-node-allow-lan-access"] != true || prefs["webclient"] != true {
+		t.Fatalf("prefs not restored: %v", prefs)
+	}
+}
+
+// get이 알려 주지 않는 up 설정(광고 태그)이 있으면 옮겨 적을 수 없으므로 tailscale_manual이다. 설정은 그대로다.
+func TestTailscaleFakeCLILoginTagged(t *testing.T) {
+	e := newEnv(t)
+	cli := fakeCLI(t, e, "needs-login-tagged")
+	var before, after map[string]any
+	cliJSON(t, cli, &before, "get", "--json")
+	resp, _, err := e.run(proto.ScopeRoot, proto.ActionTailscaleUp, nil, nil)
+	if resp.Code != proto.CodeTailscaleManual || strings.Contains(Detail(err), "tag:nas") {
+		t.Fatalf("up: %+v %q", resp, Detail(err))
+	}
+	cliJSON(t, cli, &after, "get", "--json")
+	for k, v := range before {
+		if after[k] != v {
+			t.Errorf("%s: %v -> %v", k, v, after[k])
+		}
+	}
+}
+
 func TestTailscaleFakeCLIFresh(t *testing.T) {
 	e := newEnv(t)
 	cli := fakeCLI(t, e, "fresh")

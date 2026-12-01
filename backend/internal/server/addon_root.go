@@ -73,6 +73,8 @@ func (h *handler) helperActionError(s auth.Session, err error) error {
 		return ae(http.StatusServiceUnavailable, api.ErrTailscaleUnavailable, "tailscale is not available")
 	case proto.CodeTailscaleFailed:
 		return ae(http.StatusBadGateway, api.ErrTailscaleFailed, "tailscale rejected the change")
+	case proto.CodeTailscaleManual:
+		return ae(http.StatusConflict, api.ErrTailscaleManual, "log in with tailscale up over SSH")
 	case proto.CodeTimeout:
 		return ae(http.StatusGatewayTimeout, api.ErrActionTimeout, "the privileged operation timed out")
 	}

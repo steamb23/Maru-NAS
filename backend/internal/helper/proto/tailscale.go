@@ -25,6 +25,9 @@ const (
 	CodeTailscaleUnavailable = "tailscale_unavailable"
 	// CodeTailscaleFailed는 CLI가 요청을 거절했거나 실패했다는 뜻이다. CLI의 문구는 도우미 로그에만 남는다.
 	CodeTailscaleFailed = "tailscale_failed"
+	// CodeTailscaleManual은 로그인에 필요한 설정을 도우미가 옮겨 적을 수 없어(get이 알려 주지 않는 광고 태그, 제어 서버
+	// 주소) tailscale up이 거절했다는 뜻이다. 관리자가 SSH에서 직접 로그인해야 한다.
+	CodeTailscaleManual = "tailscale_manual"
 )
 
 // TailscaleUpResult는 tailscale.up의 결과다.

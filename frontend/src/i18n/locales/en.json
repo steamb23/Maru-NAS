@@ -1197,7 +1197,8 @@
       "helper_reauth": "Your helper session has ended. Sign out and sign in again.",
       "helper_busy": "The privileged helper is busy. Try again in a moment.",
       "tailscale_unavailable": "Tailscale isn't available. Check that the tailscaled service is running.",
-      "tailscale_failed": "Tailscale couldn't complete the request."
+      "tailscale_failed": "Tailscale couldn't complete the request.",
+      "tailscale_manual": "This device's Tailscale settings (tags, control server, and so on) prevent signing in again from the dashboard. Sign in with sudo tailscale up over SSH."
     }
   },
   "sidebar": {
