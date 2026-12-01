@@ -105,6 +105,20 @@ if [[ $fake == 1 ]]; then
   # 재부팅 권장 파일을 읽는다. 시나리오는 FAKEAPT_SCENARIO(success, fail, core-removal, locked, dirty, slow)다.
   export MARU_DEV_NOTIFY_ROOT="${MARU_DEV_NOTIFY_ROOT:-$MARU_STATE_DIR/notify-root}"
   # 디스크 건강의 SMART 상세는 가짜 OMV가 답한다. FAKESMART_DELAY(예: 5s)면 잠든 디스크를 깨우는 것처럼 늦게 답한다.
+  # Tailscale 앱은 가짜 tailscale CLI(cmd/faketailscale)를 maru와 가짜 도우미가 함께 쓴다. 아래에서 빌드하고 시작할 때마다
+  # FAKETAILSCALE_SCENARIO(running, needs-login, fresh, stopped, daemon-down, exit-node, funnel, not-installed)로 상태를
+  # 새로 만든다. not-installed는 없는 경로를 가리킨다. MARU_DEV_TAILSCALE을 직접 주면 빌드하지 않고 그 경로를 쓴다.
+  tailscale_scenario="${FAKETAILSCALE_SCENARIO:-running}"
+  build_tailscale=0
+  if [[ -z ${MARU_DEV_TAILSCALE:-} ]]; then
+    if [[ $tailscale_scenario == not-installed ]]; then
+      MARU_DEV_TAILSCALE="$MARU_STATE_DIR/tailscale-fake/not-installed/tailscale"
+    else
+      MARU_DEV_TAILSCALE="$MARU_STATE_DIR/tailscale-fake/tailscale"
+      build_tailscale=1
+    fi
+  fi
+  export MARU_DEV_TAILSCALE
 fi
 
 # 애드온 패키지: MARU_DEV_ADDONS(콜론으로 나눈 풀린 패키지 디렉터리)는 실제·가짜 OMV 모두 절대 경로로 바꿔 넘긴다.
@@ -189,6 +203,13 @@ if [[ ! -d "$root/frontend/node_modules" ]]; then
   npm --prefix "$root/frontend" install
 fi
 
+if [[ $fake == 1 && ${build_tailscale:-0} == 1 ]]; then
+  echo "[dev] fake tailscale: $tailscale_scenario ($MARU_DEV_TAILSCALE)"
+  mkdir -p "$(dirname "$MARU_DEV_TAILSCALE")"
+  (cd "$root/backend" && go build -o "$MARU_DEV_TAILSCALE" ./cmd/faketailscale)
+  "$MARU_DEV_TAILSCALE" fake-init "$tailscale_scenario"
+fi
+
 pids=()
 cleanup() {
   for pid in "${pids[@]}"; do
@@ -231,7 +252,7 @@ if [[ -n ${MARU_DEV_ADDON_SDK:-} && -f "$root/frontend/vite.sdk.config.ts" ]]; t
   pids+=($!)
 fi
 
-echo "[dev] backend: http://$MARU_LISTEN (omv: ${MARU_OMV_URL:-http://127.0.0.1}, workbench: ${MARU_WORKBENCH_URL:-off}, helper: ${MARU_HELPER_SOCKET:-off}, ssh: ${MARU_SSH_ADDR:-auto})"
+echo "[dev] backend: http://$MARU_LISTEN (omv: ${MARU_OMV_URL:-http://127.0.0.1}, workbench: ${MARU_WORKBENCH_URL:-off}, helper: ${MARU_HELPER_SOCKET:-off}, ssh: ${MARU_SSH_ADDR:-auto}, tailscale: ${MARU_DEV_TAILSCALE:-system})"
 [[ $root != "$main_root" ]] && echo "[dev] worktree: $root"
 echo "[dev] state: $MARU_STATE_DIR"
 (cd "$root/backend" && exec setsid go run ./cmd/maru) &

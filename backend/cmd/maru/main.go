@@ -19,6 +19,7 @@ import (
 	"maru/backend/internal/addons/builtin"
 	"maru/backend/internal/aptindex"
 	"maru/backend/internal/helper/client"
+	"maru/backend/internal/helper/tailscalecli"
 	"maru/backend/internal/jobs"
 	"maru/backend/internal/notify"
 	"maru/backend/internal/omv"
@@ -70,7 +71,7 @@ func main() {
 		log.Fatal(err)
 	}
 	deps.Smart.RefreshHour, deps.Smart.RefreshMinute = hour, minute
-	plugins := detectPlugins()
+	plugins := detectPlugins(tailscaleLocator())
 
 	runtime := o.runtime()
 
@@ -195,11 +196,13 @@ func openStores(stateDir string) (stateStore, jobs.Store) {
 	return fileStore, fileStore
 }
 
-// detectPlugins는 설치된 OMV 플러그인과 OMV 버전을 읽어 기록한다.
-func detectPlugins() *addons.Detector {
+// detectPlugins는 설치된 OMV 플러그인·외부 실행 파일과 OMV 버전을 읽어 기록한다. tailscale은 애드온이 실행할 때와
+// 같은 위치(개발 서버는 가짜 CLI)에서 찾는다.
+func detectPlugins(tailscale tailscalecli.Locator) *addons.Detector {
 	plugins := addons.NewDetector()
+	plugins.SetTool("tailscale", tailscale.Find)
 	plugins.Refresh()
-	log.Printf("detected omv plugins: %v", slices.Sorted(maps.Keys(plugins.Plugins())))
+	log.Printf("detected omv plugins and tools: %v", slices.Sorted(maps.Keys(plugins.Plugins())))
 	if omv := plugins.OMV(); omv.Version != "" && omv.VersionName != "" {
 		log.Printf("detected omv: %s (%s)", omv.Version, omv.VersionName)
 	} else if omv.Version != "" {
