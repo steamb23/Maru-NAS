@@ -528,6 +528,15 @@
       "restoreTitle": "다른 이름으로 되돌리기",
       "restore": "되돌리기"
     },
+    "folderPicker": {
+      "label": "옮길 폴더",
+      "newFolder": "새 폴더…",
+      "cross": "다른 디스크이므로 복사한 뒤 원본을 휴지통으로 옮깁니다. 복사본은 내 소유가 됩니다.",
+      "sameFolder": "이미 이 폴더에 있습니다.",
+      "inside": "옮기는 폴더 안으로는 옮길 수 없습니다.",
+      "expand": "펼치기",
+      "collapse": "접기"
+    },
     "delete": {
       "titleOne": "\"{{name}}\"을(를) 삭제할까요?",
       "titleMany": "항목 {{total}}개를 삭제할까요?",
@@ -3547,12 +3556,7 @@
       "titleOne": "\"{{name}}\" 이동",
       "titleMany_one": "항목 {{count}}개 이동",
       "titleMany_other": "항목 {{count}}개 이동",
-      "folders": "옮길 폴더",
-      "button": "이동",
-      "newFolder": "새 폴더…",
-      "cross": "다른 디스크이므로 복사한 뒤 원본을 휴지통으로 옮깁니다. 복사본은 내 소유가 됩니다.",
-      "sameFolder": "이미 이 폴더에 있습니다.",
-      "inside": "옮기는 폴더 안으로는 옮길 수 없습니다."
+      "button": "이동"
     },
     "blocked": {
       "short": "지금 할 수 없음",

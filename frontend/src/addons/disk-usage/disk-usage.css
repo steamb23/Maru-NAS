@@ -1402,43 +1402,6 @@ button.du-tw:hover {
   overflow: auto;
 }
 
-.du-picker {
-  height: 260px;
-  overflow: auto;
-  border: 1px solid var(--window-border);
-  border-radius: 8px;
-  padding: 4px;
-}
-
-.du-picker p {
-  padding: 8px;
-}
-
-.du-picker-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding-right: 8px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.du-picker-row:hover {
-  background: var(--hover-bg);
-}
-
-.du-picker-row.sel {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-}
-
-.du-picker-note {
-  min-height: 2.8em;
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
 /* 폴더 표는 시각화와 나란히 있어 창보다 먼저 좁아진다. 이름이 읽히게 덜 중요한 열부터 숨긴다. */
 @container du-col (width < 560px) {
   .du-tree .du-c-files {

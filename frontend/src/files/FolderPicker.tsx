@@ -1,18 +1,19 @@
-// 이동할 폴더 고르기 대화상자의 내용. 파일 탐색기에 보이는 폴더(홈, 공유 폴더, 디스크)를 트리로 펼쳐 고른다. 쓸 수 없는 폴더와
-// 옮기는 항목 자신(그 안 포함)은 고를 수 없다. 다른 디스크면 복사한 뒤 원본을 휴지통으로 옮긴다고 알린다.
+// 옮길 폴더 고르기 대화상자의 내용. 파일 탐색기에 보이는 폴더(홈, 공유 폴더, 디스크)를 트리로 펼쳐 고른다. 쓸 수 없는 폴더와
+// 옮기는 항목 자신(그 안 포함)은 고를 수 없다. 다른 디스크면 복사한 뒤 원본을 휴지통으로 옮긴다고 알린다(옮기는 일은 부른
+// 쪽이 한다). 여는 함수는 folderDialog.tsx.
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { fetchFilesRoots, fetchListingRange, fetchTrashVolumes, makeFolder, openListing } from '../../api/client'
-import type { TrashVolume } from '../../api/types.gen'
-import { errorKey } from '../../files/messages'
-import { askName } from '../../files/nameDialog'
-import { type Root, dirName, joinPath, moveAllowed, rootsOf, volumeOf } from '../../files/paths'
-import { withStepUp } from '../../files/stepUp'
-import { IconImage } from '../../icons/IconImage'
-import type { DialogScope } from '../../shell/dialogs'
-import type { OpItem } from './fileOps'
+import { fetchFilesRoots, fetchListingRange, fetchTrashVolumes, makeFolder, openListing } from '../api/client'
+import type { TrashVolume } from '../api/types.gen'
+import { errorKey } from './messages'
+import { askName } from './nameDialog'
+import { type Root, dirName, joinPath, moveAllowed, rootsOf, volumeOf } from './paths'
+import { withStepUp } from './stepUp'
+import { IconImage } from '../icons/IconImage'
+import type { DialogScope } from '../shell/dialogs'
 
-export interface MoveTarget {
+// FolderChoice는 고른 폴더와, 옮기는 쪽이 디스크를 가르는 데 쓰는 사이드바 폴더·볼륨 목록이다.
+export interface FolderChoice {
   path: string
   roots: readonly Root[]
   volumes: readonly TrashVolume[]
@@ -48,7 +49,16 @@ interface Row {
   root?: Root
 }
 
-export function FolderPicker({ scope, items, onDone, onCancel }: { scope: DialogScope; items: readonly OpItem[]; onDone: (t: MoveTarget) => void; onCancel: () => void }) {
+interface Props {
+  scope: DialogScope
+  // sources는 옮길 항목의 경로다.
+  sources: readonly string[]
+  confirmLabel: string
+  onDone: (c: FolderChoice) => void
+  onCancel: () => void
+}
+
+export function FolderPicker({ scope, sources, confirmLabel, onDone, onCancel }: Props) {
   const { t } = useTranslation()
   const [roots, setRoots] = useState<readonly Root[] | null>(null)
   const [volumes, setVolumes] = useState<readonly TrashVolume[]>([])
@@ -111,16 +121,15 @@ export function FolderPicker({ scope, items, onDone, onCancel }: { scope: Dialog
   }
   for (const r of roots ?? []) walk(r.path, r.kind === 'home' ? t('files.nav.home') : r.name, 0, r)
 
-  const sources = items.map((i) => i.path)
   const info = selected ? loaded[selected] : undefined
   const allowed = selected !== null && moveAllowed(sources, selected)
   const cross = selected !== null && volumes.length > 0 && sources.some((p) => volumeOf(volumes, p)?.top !== volumeOf(volumes, selected)?.top)
   let note: string | null = null
   if (selected) {
     if (errors[selected]) note = t(errorKey(errors[selected]))
-    else if (!allowed) note = t(sources.every((p) => dirName(p) === selected) ? 'diskUsage.move.sameFolder' : 'diskUsage.move.inside')
-    else if (info && !info.writable) note = t(info.readOnly ? 'diskUsage.blocked.readOnly' : 'diskUsage.blocked.denied')
-    else if (cross) note = t('diskUsage.move.cross')
+    else if (!allowed) note = t(sources.every((p) => dirName(p) === selected) ? 'files.folderPicker.sameFolder' : 'files.folderPicker.inside')
+    else if (info && !info.writable) note = t(info.readOnly ? 'files.ops.errors.share_read_only' : 'files.toolbar.uploadDenied')
+    else if (cross) note = t('files.folderPicker.cross')
   }
   const ok = allowed && info?.writable === true
 
@@ -151,8 +160,8 @@ export function FolderPicker({ scope, items, onDone, onCancel }: { scope: Dialog
 
   return (
     <>
-      <div className="du-dialog">
-        <div ref={listRef} className="du-picker" role="tree" aria-label={t('diskUsage.move.folders')} aria-busy={!roots && !failed}>
+      <div className="files-folder-dialog">
+        <div ref={listRef} className="files-folder-tree" role="tree" aria-label={t('files.folderPicker.label')} aria-busy={!roots && !failed}>
           {failed !== null && <p role="alert">{t(errorKey(failed))}</p>}
           {rows.map((r, i) => {
             const hasNo = loaded[r.path]?.dirs.length === 0
@@ -164,7 +173,7 @@ export function FolderPicker({ scope, items, onDone, onCancel }: { scope: Dialog
                 aria-level={r.depth + 1}
                 aria-selected={selected === r.path}
                 aria-expanded={hasNo ? undefined : open.has(r.path)}
-                className={selected === r.path ? 'du-picker-row sel' : 'du-picker-row'}
+                className={selected === r.path ? 'files-folder-row sel' : 'files-folder-row'}
                 style={{ paddingLeft: 6 + r.depth * 18 }}
                 onClick={() => select(r.path)}
                 onDoubleClick={() => toggle(r.path)}
@@ -173,34 +182,33 @@ export function FolderPicker({ scope, items, onDone, onCancel }: { scope: Dialog
                 <button
                   type="button"
                   tabIndex={-1}
-                  className="du-tw"
+                  className="files-folder-toggle"
                   style={hasNo ? { visibility: 'hidden' } : undefined}
-                  aria-label={t(open.has(r.path) ? 'diskUsage.table.collapse' : 'diskUsage.table.expand')}
+                  aria-label={t(open.has(r.path) ? 'files.folderPicker.collapse' : 'files.folderPicker.expand')}
                   onClick={(e) => {
                     e.stopPropagation()
                     toggle(r.path)
                   }}
                 >
-                  <span className={open.has(r.path) ? 'du-tri open' : 'du-tri'} aria-hidden="true" />
+                  <span className={open.has(r.path) ? 'files-folder-arrow open' : 'files-folder-arrow'} aria-hidden="true" />
                 </button>
                 <IconImage
                   name={r.root ? (r.root.kind === 'home' ? 'user-home-symbolic' : r.root.kind === 'disk' ? 'drive-harddisk-symbolic' : 'folder-remote-symbolic') : 'folder-open-symbolic'}
                   size={16}
                 />
-                <span className="du-ell">{r.name}</span>
+                <span className="files-folder-name">{r.name}</span>
               </div>
             )
           })}
         </div>
-        <p className="du-picker-note" role="status">
+        <p className="files-folder-note" role="status">
           {note}
         </p>
       </div>
-      <div className="modal-buttons du-buttons">
-        <button type="button" className="addon-button" disabled={!info?.writable} onClick={() => void newFolder()}>
-          {t('diskUsage.move.newFolder')}
+      <div className="modal-buttons">
+        <button type="button" className="addon-button files-folder-new" disabled={!info?.writable} onClick={() => void newFolder()}>
+          {t('files.folderPicker.newFolder')}
         </button>
-        <span className="du-spacer" />
         <button type="button" className="addon-button" onClick={onCancel}>
           {t('dialog.cancel')}
         </button>
@@ -210,7 +218,7 @@ export function FolderPicker({ scope, items, onDone, onCancel }: { scope: Dialog
           disabled={!ok}
           onClick={() => selected && onDone({ path: selected, roots: roots ?? [], volumes })}
         >
-          {t('diskUsage.move.button')}
+          {confirmLabel}
         </button>
       </div>
     </>

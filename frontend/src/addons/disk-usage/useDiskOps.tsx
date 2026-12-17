@@ -5,13 +5,13 @@ import { useTranslation } from 'react-i18next'
 import { ApiError, deleteFile, fetchTrashVolumes, renameFile, trashFile } from '../../api/client'
 import type { DiskUsageRemovedRequest } from '../../api/types.gen'
 import { FailuresBody } from '../../files/DeleteBody'
+import { askFolder } from '../../files/folderDialog'
 import { groupFailures, notifyFilesChanged, runEach } from '../../files/ops'
 import { TRASH, dirName, joinPath, volumeOf } from '../../files/paths'
 import { withStepUp } from '../../files/stepUp'
 import type { Dialogs } from '../../shell/dialogPresets'
 import type { Size } from '../../windows/geometry'
 import { DeleteItemsBody } from './OpDialogs'
-import { askMoveTarget } from './diskDialogs'
 import { type OpItem, blockedReason, byParent, moveByCopy } from './fileOps'
 
 type Action = DiskUsageRemovedRequest['action']
@@ -136,7 +136,11 @@ export function useDiskOps(dialogs: Dialogs, bounds: () => Size, onRemoved: (pat
 
   const move = async (items: readonly OpItem[]) => {
     if (!(await allowed(items, 'move'))) return
-    const to = await askMoveTarget(dialogs.scope, t, items)
+    const to = await askFolder(dialogs.scope, {
+      title: items.length === 1 ? t('diskUsage.move.titleOne', { name: items[0].name }) : t('diskUsage.move.titleMany', { count: items.length }),
+      confirmLabel: t('diskUsage.move.button'),
+      sources: items.map((i) => i.path),
+    })
     if (!to) return
     const cross = (err: unknown) => codeOf(err) === 'cross_device'
     const same = (it: OpItem) => volumeOf(to.volumes, it.path)?.top === volumeOf(to.volumes, to.path)?.top

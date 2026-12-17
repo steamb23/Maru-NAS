@@ -1,14 +1,12 @@
-// 디스크 용량 분석의 대화상자를 여는 함수: 스캔 방식, 이동할 폴더, 스캔 기록, 기록 지우기 확인.
+// 디스크 용량 분석의 대화상자를 여는 함수: 스캔 방식, 스캔 기록, 기록 지우기 확인.
 import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { deleteDiskUsageRecords } from '../../api/diskUsage'
 import type { DiskUsageRecord, DiskUsageTarget } from '../../api/types.gen'
 import type { Dialogs } from '../../shell/dialogPresets'
 import { type DialogScope, openDialog } from '../../shell/dialogs'
-import { FolderPicker, type MoveTarget } from './FolderPicker'
 import { ModeBody } from './ModeBody'
 import { RecordsBody, type RecordsOptions } from './RecordsBody'
-import type { OpItem } from './fileOps'
 import { type Mode, errorKey } from './model'
 
 // chooseMode는 대상의 스캔 방식을 묻는다. 내 권한으로만 스캔할 수 있으면 묻지 않는다. 전체 스캔만 할 수 있어도 무엇을
@@ -19,15 +17,6 @@ export function chooseMode(scope: DialogScope, t: TFunction, target: DiskUsageTa
     title: t('diskUsage.mode.title', { name }),
     size: { width: 420 },
     render: (ctl) => <ModeBody modes={target.own ? ['full', 'own'] : ['full']} initial={target.own ? initial : 'full'} onDone={ctl.close} onCancel={ctl.cancel} />,
-  })
-}
-
-// askMoveTarget은 옮길 폴더를 묻는다. 취소하면 null이다.
-export function askMoveTarget(scope: DialogScope, t: TFunction, items: readonly OpItem[]): Promise<MoveTarget | null> {
-  return openDialog<MoveTarget>(scope, {
-    title: items.length === 1 ? t('diskUsage.move.titleOne', { name: items[0].name }) : t('diskUsage.move.titleMany', { count: items.length }),
-    size: { width: 420 },
-    render: (ctl) => <FolderPicker scope={scope} items={items} onDone={ctl.close} onCancel={ctl.cancel} />,
   })
 }
 

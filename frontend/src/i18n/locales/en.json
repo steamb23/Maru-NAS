@@ -528,6 +528,15 @@
       "restoreTitle": "Restore under a new name",
       "restore": "Restore"
     },
+    "folderPicker": {
+      "label": "Folder to move to",
+      "newFolder": "New folder…",
+      "cross": "This is a different disk, so items are copied and then the originals are moved to the trash. You become the owner of the copies.",
+      "sameFolder": "The items are already in this folder.",
+      "inside": "You can't move a folder into itself.",
+      "expand": "Expand",
+      "collapse": "Collapse"
+    },
     "delete": {
       "titleOne": "Delete \"{{name}}\"?",
       "titleMany": "Delete {{total}} items?",
@@ -3547,12 +3556,7 @@
       "titleOne": "Move \"{{name}}\"",
       "titleMany_one": "Move {{count}} item",
       "titleMany_other": "Move {{count}} items",
-      "folders": "Folder to move to",
-      "button": "Move",
-      "newFolder": "New folder…",
-      "cross": "This is a different disk, so items are copied and then the originals are moved to the trash. You become the owner of the copies.",
-      "sameFolder": "The items are already in this folder.",
-      "inside": "You can't move a folder into itself."
+      "button": "Move"
     },
     "blocked": {
       "short": "Not available",

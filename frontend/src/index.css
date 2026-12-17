@@ -90,6 +90,7 @@
 @import './files/FilesWindow.css';
 @import './files/FileList.css';
 @import './files/InfoPane.css';
+@import './files/FolderPicker.css';
 @import './files/NameForm.css';
 @import './files/TrashView.css';
 @import './files/SearchView.css';

@@ -1,0 +1,90 @@
+/* 옮길 폴더 고르기 대화상자(FolderPicker) */
+.files-folder-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.files-folder-dialog p {
+  margin: 0;
+  word-break: keep-all;
+}
+
+.files-folder-tree {
+  height: 260px;
+  overflow: auto;
+  border: 1px solid var(--window-border);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.files-folder-tree p {
+  padding: 8px;
+}
+
+.files-folder-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding-right: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.files-folder-row:hover {
+  background: var(--hover-bg);
+}
+
+.files-folder-row.sel {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.files-folder-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-folder-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.files-folder-toggle:hover {
+  background: var(--hover-bg);
+  color: var(--text);
+}
+
+.files-folder-arrow {
+  width: 0;
+  height: 0;
+  border-block: 4px solid transparent;
+  border-left: 6px solid currentcolor;
+  transition: rotate 0.12s ease-out;
+}
+
+.files-folder-arrow.open {
+  rotate: 90deg;
+}
+
+.files-folder-note {
+  min-height: 2.8em;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.files-folder-new {
+  margin-right: auto;
+}
