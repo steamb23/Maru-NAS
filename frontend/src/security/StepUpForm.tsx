@@ -86,6 +86,8 @@ export interface StepUpFormProps {
   // passkeyLogin이 있으면(로그인 직후의 권유) 패스키 확인에 "다음부터 패스키로 로그인" 확인란(기본 켬)을 둔다.
   // 켜져 있으면 확인 대신 이 사용자·로그인 비밀번호로 패스키로 로그인을 켠다(켜기도 twoFactor로 올린다).
   passkeyLogin?: { username: string; password: string }
+  // onNever가 있으면(로그인 직후) 맨 아래에 "로그인할 때 다시 묻지 않기"를 둔다.
+  onNever?: () => void
   // manage의 목적. 패스키 등록이면 기기 추가 코드도 받고 수단 순서가 다르다.
   purpose?: ManagePurpose
 }
@@ -111,6 +113,7 @@ export function StepUpForm({
   cancelLabel,
   inputRef,
   passkeyLogin,
+  onNever,
   purpose,
 }: StepUpFormProps) {
   const { t } = useTranslation()
@@ -133,6 +136,14 @@ export function StepUpForm({
     if (!busy) firstRef.current?.focus()
   }, [error, busy, factor, firstRef])
 
+  const never = onNever && (
+    <div className="step-up-others">
+      <button type="button" className="step-up-link" disabled={busy} onClick={onNever}>
+        {t('login.stepUpNever')}
+      </button>
+    </div>
+  )
+
   // 확인할 수 있는 수단이 없다(등록하지 않았거나, 패스키만 있는데 이 브라우저가 쓸 수 없다).
   if (needFactor && factor === null) {
     return (
@@ -143,6 +154,7 @@ export function StepUpForm({
             {cancelLabel}
           </button>
         </Buttons>
+        {never}
       </div>
     )
   }
@@ -286,6 +298,7 @@ export function StepUpForm({
           </button>
         )}
       </Buttons>
+      {never}
     </form>
   )
 }

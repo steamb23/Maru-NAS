@@ -25,6 +25,7 @@ paths:
 - **적용**: 웹 터미널은 WebSocket을 받은 뒤 `status closed reason=security_required`로 알린다(브라우저는 핸드셰이크의 HTTP 상태를 읽지 못한다). root 상승(`elevate`)은 비밀번호를 묻기 전에 403 `security_required`. 파일 탐색기는 `/api/files/*` 전부(목록·내려받기 포함)가 403 `security_required`이고, 요청마다 보므로 정책을 올려도 따로 닫지 않는다(이미 시작한 전송은 끝까지 간다). 창은 확인 화면(`SecurityGate`)을 보이고 확인한 뒤 다시 연다
   - **적용 범위**(`api.SecurityPolicy.FilesScope`, `all`·`writes`, 없거나 모르는 값은 `all`): `writes`면 읽기 라우트(`requireFiles`)는 열고 쓰기 라우트(`requireFilesWrite`)만 막는다(`.claude/rules/files.md`). 범위를 바꾸려면 그 세션이 이전·새 `Files` 단계 중 높은 쪽을 거쳤어야 한다(쓰기에만 적용하면 목록·내려받기가 열린다). "모두 꺼짐"으로 저장을 지우는 조건에도 `all`이 들어간다. 보안 정책 페이지는 `Files`가 꺼짐이 아닐 때 범위 행을 보이고, 보안 페이지는 "(쓰기·삭제에만)"을 붙인다. 쓰기 요청이 막히면 창이 `files/stepUp.ts`의 `withStepUp`으로 확인한 뒤 다시 한다
 - **로그인 단계**: 2차 인증을 요구하는 기능이 있고 사용자에게 수단이 있으면 로그인 응답에만 `stepUp`(쓸 수 있는 수단)을 담는다. 세션은 이미 만들어졌고 건너뛰면 일반 세션이다. `SessionInfo`에는 넣지 않는다(세션 복원이 다시 묻지 않게)
+  - "로그인할 때 다시 묻지 않기"는 브라우저가 사용자 이름으로 기억한다(localStorage `maru.stepUpPrompt`, `stepUpPromptStorage.ts`). 기기마다 쓸 수 있는 수단이 달라 서버에 두지 않고, 서버는 `stepUp`을 그대로 보낸다. 고른 사용자는 인증 저장소(`isStepUpDismissed`)가 패스키로 로그인 권유까지 빼고 바로 데스크톱으로 보낸다(2차 인증만 빼면 권유 카드가 대신 나온다). 기능을 막는 정책에는 영향이 없다. 보안 페이지의 "로그인할 때 2차 인증 권하기"가 되돌린다
 
 ## 확인 수단
 

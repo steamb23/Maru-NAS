@@ -43,6 +43,7 @@
     "passkeyOfferSkip": "이번에는 건너뛰기",
     "passkeyOfferNever": "다시 묻지 않기",
     "skipStepUp": "건너뛰기",
+    "stepUpNever": "로그인할 때 다시 묻지 않기",
     "stepUpPrompt": "일부 기능은 2차 인증이 필요합니다. 지금 확인하거나, 건너뛰고 그 기능을 열 때 확인하세요."
   },
   "offline": {
@@ -1620,6 +1621,9 @@
       "assurancePasswordDesc": "이 세션에서 비밀번호를 다시 입력했습니다.",
       "assuranceTwoFactorDesc": "패스키, 인증 앱, 복구 코드 중 하나로 확인했습니다.",
       "verifyNow": "지금 확인",
+      "promptAtLogin": "로그인할 때 2차 인증 권하기",
+      "promptAtLoginDesc": "2차 인증이 필요한 기능이 있으면 로그인 직후에 확인 화면을 보입니다. 꺼도 그 기능을 열 때는 확인합니다. 이 브라우저에만 적용됩니다.",
+      "promptAtLoginFailed": "이 브라우저의 저장소에 쓸 수 없어 바꾸지 못했습니다.",
       "passkeys": "패스키",
       "passkeysDesc": "이 기기의 화면 잠금이나 보안 키로 확인합니다. 가장 권하는 방법입니다.",
       "passkeysOff": "관리자가 공개 주소(MARU_PUBLIC_ORIGIN)를 설정하지 않아 패스키를 쓸 수 없습니다.",

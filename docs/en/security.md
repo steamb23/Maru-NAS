@@ -17,6 +17,8 @@ An administrator chooses a level for each feature on the "Security policy" page 
 - The same page also sets how long [passkey sign-in](passkey-login.md) lasts.
 - A check stays with the session. You are not asked again until you sign out or the session expires (no input for the OMV automatic logout time). If OMV automatic logout is turned off, a checked session lasts until sign-out, so the Security policy page shows a warning.
 - When a feature requires two-step verification, users who have registered a sign-in method are offered two-step verification right after signing in. On a device without the method they can skip it, and the same check appears when they open that feature.
+    - Pressing "Don't ask again when I sign in" stops this screen from appearing the next time that user signs in on that browser. [Passkey sign-in](passkey-login.md), which is offered on the same screen, is no longer offered either, but it can be turned on from the Security page. The check when opening a feature stays the same.
+    - To see it again, turn on "Offer two-step verification at sign-in" on the "Security" page of the Settings app.
 
 ### Changing the policy
 

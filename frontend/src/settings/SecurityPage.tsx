@@ -27,9 +27,10 @@ import {
 } from '../security/securityDialogs'
 import { ASSURANCE_KEYS, LEVEL_KEYS, type ManagePurpose, type SecurityTarget, securityError } from '../security/messages'
 import { requestManage, requestStepUp } from '../security/stepUpDialog'
+import { isStepUpPromptDismissed, setStepUpPromptDismissed } from '../security/stepUpPromptStorage'
 import { passkeysSupported } from '../security/webauthn'
 import { useDialogs } from '../shell/dialogPresets'
-import { SettingsCard, SettingsNotice, SettingsRow, SettingsSection } from './controls'
+import { SettingsCard, SettingsNotice, SettingsRow, SettingsSection, Switch } from './controls'
 
 type LoadState = { status: 'loading' } | { status: 'error'; key: ParseKeys } | { status: 'ready'; data: SecurityStatus }
 
@@ -52,6 +53,8 @@ export function SecurityPage() {
   const [state, setState] = useState<LoadState>({ status: 'loading' })
   const [busy, setBusy] = useState(false)
   const [errorKey, setErrorKey] = useState<ParseKeys | null>(null)
+  // 이 브라우저에서 로그인 직후 2차 인증을 권하는지(로그인 화면의 "로그인할 때 다시 묻지 않기"를 되돌린다)
+  const [prompt, setPrompt] = useState(() => !username || !isStepUpPromptDismissed(username))
   // 관리 창이 닫히는 시각(이 브라우저의 Date.now() 기준 ms)
   const manageUntil = useRef(0)
 
@@ -140,6 +143,14 @@ export function SecurityPage() {
       }
     })
 
+  const changePrompt = (on: boolean) => {
+    if (!username) return
+    if (setStepUpPromptDismissed(username, !on)) {
+      setErrorKey(null)
+      setPrompt(on)
+    } else setErrorKey('settings.security.promptAtLoginFailed')
+  }
+
   const date = (iso: string) => new Date(iso).toLocaleDateString(lang, { dateStyle: 'medium' })
   const supported = passkeysSupported()
   // 이 브라우저의 등록 ID. 읽을 때마다 저장소를 보므로 켜기·해제 뒤 다시 그리면 바로 바뀐다.
@@ -178,6 +189,12 @@ export function SecurityPage() {
                   </SettingsRow>
                 )
               })}
+              {/* 권할 수단이 없으면 로그인 화면이 묻지 않는다 */}
+              {data.methods.length > 0 && (
+                <SettingsRow label={t('settings.security.promptAtLogin')} description={t('settings.security.promptAtLoginDesc')}>
+                  <Switch label={t('settings.security.promptAtLogin')} checked={prompt} disabled={!username} onChange={changePrompt} />
+                </SettingsRow>
+              )}
             </SettingsCard>
           </SettingsSection>
 

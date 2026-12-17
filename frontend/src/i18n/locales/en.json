@@ -43,6 +43,7 @@
     "passkeyOfferSkip": "Skip this time",
     "passkeyOfferNever": "Don't ask again",
     "skipStepUp": "Skip for now",
+    "stepUpNever": "Don't ask again when I sign in",
     "stepUpPrompt": "Some features need a second step. Confirm now, or skip and confirm when you open them."
   },
   "offline": {
@@ -1620,6 +1621,9 @@
       "assurancePasswordDesc": "You entered your password again in this session.",
       "assuranceTwoFactorDesc": "You confirmed with a passkey, an authenticator app or a recovery code.",
       "verifyNow": "Verify now",
+      "promptAtLogin": "Offer two-step verification at sign-in",
+      "promptAtLoginDesc": "If a feature requires two-step verification, the check is offered right after you sign in. Even when this is off, you still confirm when you open that feature. Applies only to this browser.",
+      "promptAtLoginFailed": "Could not write to this browser's storage, so the setting was not changed.",
       "passkeys": "Passkeys",
       "passkeysDesc": "Confirm with this device’s screen lock or a security key. This is the recommended method.",
       "passkeysOff": "Passkeys are not available because the administrator has not set the public address (MARU_PUBLIC_ORIGIN).",

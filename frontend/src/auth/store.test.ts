@@ -13,6 +13,7 @@ function setup(
   now = () => 1_000_000,
   beforeScreenChange?: (change: ScreenChange) => Promise<void>,
   shouldOfferPasskeyLogin?: (username: string) => boolean,
+  isStepUpDismissed?: (username: string) => boolean,
 ) {
   const resetWindows = vi.fn()
   const full: AuthApi = {
@@ -23,7 +24,7 @@ function setup(
     logout: vi.fn(async () => {}),
     ...api,
   }
-  const store = createAuthStore({ api: full, resetWindows, now, beforeScreenChange, shouldOfferPasskeyLogin })
+  const store = createAuthStore({ api: full, resetWindows, now, beforeScreenChange, shouldOfferPasskeyLogin, isStepUpDismissed })
   return { store, api: full, resetWindows }
 }
 
@@ -165,6 +166,18 @@ describe('패스키로 로그인', () => {
     const none = setup({ login: async () => offered }).store
     await none.getState().login('user', 'pw')
     expect(none.getState()).toMatchObject({ status: 'loggedIn', passkeyOffer: null })
+  })
+
+  it('다시 묻지 않기로 한 사용자는 2차 인증도 패스키로 로그인도 권하지 않고 들어간다', async () => {
+    const both: LoginResponse = { ...offered, stepUp: { methods: ['passkey'] } }
+    const dismissed = (u: string) => u === 'user'
+    const { store } = setup({ login: async () => both }, undefined, undefined, () => true, dismissed)
+    await store.getState().login('user', 'pw')
+    expect(store.getState()).toMatchObject({ status: 'loggedIn', stepUp: null, passkeyOffer: null, user })
+    // 같은 브라우저의 다른 사용자에게는 그대로 권한다.
+    const other = setup({ login: async () => ({ ...both, session: admin }) }, undefined, undefined, () => true, dismissed).store
+    await other.getState().login('admin', 'pw')
+    expect(other.getState()).toMatchObject({ status: 'stepUp', stepUp: { methods: ['passkey'] } })
   })
 
   it('2차 인증 권유와 함께 올 수 있다', async () => {

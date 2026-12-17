@@ -7,6 +7,7 @@ import { create } from 'zustand'
 import * as client from '../api/client'
 import type { ChallengeInfo, LoginResponse, PasskeyLoginOffer, SessionInfo, StepUpInfo } from '../api/types.gen'
 import { isPasskeyLoginOfferDismissed, passkeyLoginFor } from '../security/passkeyLoginStorage'
+import { isStepUpPromptDismissed } from '../security/stepUpPromptStorage'
 import { passkeysSupported } from '../security/webauthn'
 import { leaveScreen } from '../shell/screenTransition'
 import { initialWindowData, useWindowStore } from '../windows/store'
@@ -83,6 +84,9 @@ export interface AuthDeps {
   // shouldOfferPasskeyLogin은 서버가 권한 패스키로 로그인 켜기를 이 브라우저에서 권할지다(이 브라우저에 등록이
   // 없고, 패스키를 쓸 수 있고, "다시 묻지 않기"를 고르지 않음). 없으면 권하지 않는다.
   shouldOfferPasskeyLogin?: (username: string) => boolean
+  // isStepUpDismissed는 이 사용자가 이 브라우저에서 로그인 직후 단계를 다시 보지 않기로 했는지다. 그러면 2차 인증도
+  // 패스키로 로그인 켜기도 권하지 않고 바로 데스크톱으로 간다. 없으면 늘 권한다.
+  isStepUpDismissed?: (username: string) => boolean
 }
 
 export const initialAuthData: AuthData = {
@@ -102,6 +106,7 @@ export function createAuthStore({
   now = Date.now,
   beforeScreenChange,
   shouldOfferPasskeyLogin = () => false,
+  isStepUpDismissed = () => false,
 }: AuthDeps) {
   return create<AuthStore>()((set, get) => {
     const leave = (change: ScreenChange) =>
@@ -133,7 +138,7 @@ export function createAuthStore({
         const session = res.session
         const stepUp = res.stepUp && res.stepUp.methods.length > 0 ? res.stepUp : null
         const offer = res.passkeyLoginOffer && shouldOfferPasskeyLogin(session.username) ? res.passkeyLoginOffer : null
-        if (stepUp || offer) {
+        if ((stepUp || offer) && !isStepUpDismissed(session.username)) {
           // 세션은 이미 만들어졌다. 로그인 화면에 머물며 2차 인증·패스키로 로그인 켜기를 권한다(새로 고침하면 건너뛴
           // 것과 같다).
           set({ status: 'stepUp', user: session, stepUp, passkeyOffer: offer, challenge: null, notice: null })
@@ -245,4 +250,5 @@ export const useAuthStore = createAuthStore({
   resetWindows: () => useWindowStore.setState(initialWindowData),
   beforeScreenChange: leaveScreen,
   shouldOfferPasskeyLogin: (u) => passkeysSupported() && !passkeyLoginFor(u) && !isPasskeyLoginOfferDismissed(u),
+  isStepUpDismissed: isStepUpPromptDismissed,
 })

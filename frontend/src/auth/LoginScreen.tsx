@@ -15,6 +15,7 @@ import { type PasskeyLoginEntry, isPasskeyLoginGone } from '../security/passkeyL
 import { PasskeyLoginBrokenError, PrfUnsupportedError, forgetOnError, unlockPasskeyLogin } from '../security/passkeyLoginFlow'
 import { activePasskeyLogins } from '../security/passkeyLoginStorage'
 import { StepUpForm } from '../security/StepUpForm'
+import { setStepUpPromptDismissed } from '../security/stepUpPromptStorage'
 import { passkeysSupported } from '../security/webauthn'
 import { hasUpgradeHint } from '../upgrade/resultHint'
 import { IDLE_DELAY_MS, easterEggEnabled } from './easterEgg/config'
@@ -236,6 +237,10 @@ export function LoginScreen() {
                 passkeyLogin={passkeyOffer && password !== '' ? { username: user.username, password } : undefined}
                 onDone={(st) => finishOffer(st.assurance)}
                 onCancel={() => finishOffer()}
+                onNever={() => {
+                  setStepUpPromptDismissed(user.username, true)
+                  finishOffer()
+                }}
                 cancelLabel={t('login.skipStepUp')}
               />
             </>
