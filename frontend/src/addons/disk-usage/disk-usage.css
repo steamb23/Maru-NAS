@@ -757,11 +757,9 @@ button.du-tw:hover {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.du-bar i {
-  display: block;
-  min-width: 2px;
-  height: 8px;
-  border-radius: 0 4px 4px 0;
+/* 아주 작은 항목도 둥근 끝이 보이게 한다. */
+.du-bar .meter-fill {
+  min-width: 4px;
   background: var(--k);
 }
 
