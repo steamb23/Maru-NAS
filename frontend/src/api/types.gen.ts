@@ -2559,10 +2559,14 @@ export const ErrBackendUnavailable = ReasonBackendUnavailable;
  */
 export const ErrPowerTimeInvalid = "power_time_invalid";
 /**
- * ErrScanBusy는 디스크 용량 분석의 스캔을 시작할 수 없다는 뜻이다(같은 디스크나 같은 사용자의 스캔이 진행 중, 동시 실행
- * 수). 다시 스캔하는 중인 기록을 지우려 할 때도 쓴다.
+ * ErrScanBusy는 같은 대상의 디스크 용량 분석 스캔이 이미 진행 중이라는 뜻이다. 다시 스캔하는 중인 기록을 지우려 할 때도
+ * 쓴다.
  */
 export const ErrScanBusy = "scan_busy";
+/**
+ * ErrScanLimit은 동시에 실행할 수 있는 스캔 수를 넘었다는 뜻이다.
+ */
+export const ErrScanLimit = "scan_limit";
 /**
  * ErrScanUnavailable은 전체 스캔을 맡는 스캔 서비스가 설치되지 않았다는 뜻이다. 설치기를 다시 실행해야 한다.
  */
@@ -2614,7 +2618,7 @@ export interface ErrorResponse {
   /**
    * Code는 화면에서 분기할 때 쓰는 오류 종류다. 없을 수 있다.
    */
-  code?: 'invalid_credentials' | 'rate_limited' | 'challenge_failed' | 'challenge_expired' | 'omv_unavailable' | 'unauthorized' | 'bad_request' | 'rpc_forbidden' | 'admin_required' | 'plugin_missing' | 'omv_error' | 'action_busy' | 'action_failed' | 'action_timeout' | 'config_dirty' | 'image_too_large' | 'unsupported_image' | 'profile_readonly' | 'helper_unavailable' | 'helper_reauth' | 'elevation_failed' | 'elevation_not_allowed' | 'elevation_required' | 'terminal_disabled' | 'security_required' | 'factor_failed' | 'manage_required' | 'passkey_unavailable' | 'passkey_uv_unsupported' | 'security_unavailable' | 'passkey_login_unknown' | 'passkey_login_expired' | 'passkey_login_stale' | 'upgrade_disabled' | 'upgrade_busy' | 'upgrade_outdated' | 'not_found' | 'permission_denied' | 'outside_roots' | 'file_exists' | 'not_dir' | 'is_dir' | 'not_regular' | 'no_space' | 'read_only' | 'helper_busy' | 'transfer_timeout' | 'listing_expired' | 'sort_pending' | 'not_empty' | 'cross_device' | 'root_folder' | 'no_trash' | 'share_read_only' | 'job_busy' | 'apt_locked' | 'no_changelog' | 'download_failed' | 'smart_unsupported' | 'addon_invalid' | 'addon_too_large' | 'addons_unavailable' | 'upload_expired' | 'addon_readonly' | 'addon_no_backend' | 'addon_error' | 'addon_backend_unavailable' | 'addon_backend_disabled' | 'addon_purge_full' | 'backend_unavailable' | 'power_time_invalid' | 'compose_rejected' | 'compose_name_taken' | 'compose_not_applied' | 'tool_missing' | 'tailscale_unavailable' | 'tailscale_failed' | 'tailscale_manual' | 'scan_busy' | 'scan_unavailable' | 'scan_unsupported' | 'scan_outdated';
+  code?: 'invalid_credentials' | 'rate_limited' | 'challenge_failed' | 'challenge_expired' | 'omv_unavailable' | 'unauthorized' | 'bad_request' | 'rpc_forbidden' | 'admin_required' | 'plugin_missing' | 'omv_error' | 'action_busy' | 'action_failed' | 'action_timeout' | 'config_dirty' | 'image_too_large' | 'unsupported_image' | 'profile_readonly' | 'helper_unavailable' | 'helper_reauth' | 'elevation_failed' | 'elevation_not_allowed' | 'elevation_required' | 'terminal_disabled' | 'security_required' | 'factor_failed' | 'manage_required' | 'passkey_unavailable' | 'passkey_uv_unsupported' | 'security_unavailable' | 'passkey_login_unknown' | 'passkey_login_expired' | 'passkey_login_stale' | 'upgrade_disabled' | 'upgrade_busy' | 'upgrade_outdated' | 'not_found' | 'permission_denied' | 'outside_roots' | 'file_exists' | 'not_dir' | 'is_dir' | 'not_regular' | 'no_space' | 'read_only' | 'helper_busy' | 'transfer_timeout' | 'listing_expired' | 'sort_pending' | 'not_empty' | 'cross_device' | 'root_folder' | 'no_trash' | 'share_read_only' | 'job_busy' | 'apt_locked' | 'no_changelog' | 'download_failed' | 'smart_unsupported' | 'addon_invalid' | 'addon_too_large' | 'addons_unavailable' | 'upload_expired' | 'addon_readonly' | 'addon_no_backend' | 'addon_error' | 'addon_backend_unavailable' | 'addon_backend_disabled' | 'addon_purge_full' | 'backend_unavailable' | 'power_time_invalid' | 'compose_rejected' | 'compose_name_taken' | 'compose_not_applied' | 'tool_missing' | 'tailscale_unavailable' | 'tailscale_failed' | 'tailscale_manual' | 'scan_busy' | 'scan_limit' | 'scan_unavailable' | 'scan_unsupported' | 'scan_outdated';
   /**
    * RetryAfterSeconds는 rate_limited일 때 다시 시도할 수 있기까지 남은 초다.
    */

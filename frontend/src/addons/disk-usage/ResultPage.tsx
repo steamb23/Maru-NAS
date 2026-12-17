@@ -18,7 +18,7 @@ import { KindsView } from './KindsView'
 import { OwnersView } from './OwnersView'
 import { ScanProgress } from './ScanPage'
 import { CHARTS, type Chart, useChartStore } from './chartStore'
-import { TABS, TAB_KEYS, type Tab, baseFor, isLatest, resultKeyOf, scanPercent, scopeOf } from './model'
+import { TABS, TAB_KEYS, type Tab, baseFor, blocksScan, isLatest, resultKeyOf, scanPercent, scopeOf } from './model'
 import { Select } from './parts'
 import type { FilesPreset, ViewProps } from './result'
 import { useDiskOps } from './useDiskOps'
@@ -155,7 +155,7 @@ export function ResultPage({ target, name, wholeName, latest, chosen, onRecord, 
     admin,
     ops,
     fixedBlock,
-    canRescan: current && !scan,
+    canRescan: current && !(scan && blocksScan(scan)),
     rescanning: scan?.result === record.id ? (scan.dir ?? null) : null,
     rescan: (d) => onRescanFolder(record, d),
     onShowFiles: (files) => go({ files }),
@@ -195,7 +195,7 @@ export function ResultPage({ target, name, wholeName, latest, chosen, onRecord, 
       {banner && (
         <p className="addon-banner notice du-banner">
           <span>{banner.text}</span>
-          {banner.button && !scan && (
+          {banner.button && !(scan && blocksScan(scan)) && (
             <button type="button" className="addon-button" onClick={banner.run}>
               {banner.button}
             </button>

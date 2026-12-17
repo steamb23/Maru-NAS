@@ -3575,7 +3575,8 @@
       "full": "Full scan results contain every user's file names, so a security check is required."
     },
     "errors": {
-      "busy": "Another scan is running. Try again after it finishes.",
+      "busy": "This target is already being scanned. Try again when the scan finishes.",
+      "limit": "Too many scans are running. Try again when one of them finishes.",
       "unavailable": "The full scan service isn't installed. Run the installer again to add it.",
       "unsupported": "This file system can't be scanned.",
       "outdated": "There are newer results. Try again in the latest results.",

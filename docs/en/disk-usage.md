@@ -23,7 +23,8 @@
 
 - You can analyze data disks, the system disk (`/`, view only), shared folders and your home folder. Data disks and the system disk are shown to administrators who can run a full scan. With [Show disk tops](files.md#show-disk-tops) turned on for the file explorer, other administrators can also scan data disks with their own permissions.
 - A scan continues if you close the window, sign out, or the 5 minutes of root access end. The user who started it gets a notification when it finishes.
-- Up to two scans run at a time, with one per user and one per disk. A scan can take up to 6 hours. Administrators can also stop other users' scans.
+- While one disk or shared folder is being scanned, you can scan others at the same time: up to 6 scans per user and 8 in total. Scanning targets on the same hard disk together can take longer than scanning them one after another.
+- A scan can take up to 6 hours. Administrators can also stop other users' scans.
 - A stopped scan stays as partial results with what was counted so far. In partial results you can't manage files or compare growth.
 - Scans run at low priority but read the disk continuously, and sleeping disks wake up. Depending on the disk's speed and the number of files, a scan takes from a few seconds to several hours.
 - If you haven't scanned a shared folder or your home folder separately, it is shown from the results of the disk it is on. In that case file types, old files, owners and growth cover the whole disk.

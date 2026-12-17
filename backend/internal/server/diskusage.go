@@ -355,7 +355,10 @@ func sameSeries(a, b diskusage.Meta) bool {
 func (h *handler) writeDiskUsageError(w http.ResponseWriter, s auth.Session, err error) {
 	switch {
 	case errors.Is(err, diskusage.ErrBusy):
-		writeError(w, http.StatusConflict, api.ErrScanBusy, "a scan is already running")
+		writeError(w, http.StatusConflict, api.ErrScanBusy, "a scan of this target is already running")
+		return
+	case errors.Is(err, diskusage.ErrLimit):
+		writeError(w, http.StatusConflict, api.ErrScanLimit, "too many scans are running")
 		return
 	case errors.Is(err, diskusage.ErrNotFound):
 		writeError(w, http.StatusNotFound, api.ErrNotFound, "not found")

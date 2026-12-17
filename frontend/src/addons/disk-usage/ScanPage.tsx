@@ -41,9 +41,11 @@ interface Props {
   onStop: () => void
   // onPrevious는 스캔하는 동안 이전 결과를 연다. 없으면 이전 결과가 없다.
   onPrevious?: () => void
+  // onScan은 다른 사용자가 자기 권한으로 스캔하는 동안 같은 대상을 내가 스캔한다.
+  onScan?: () => void
 }
 
-export function ScanPage({ scan, name, top, onStop, onPrevious }: Props) {
+export function ScanPage({ scan, name, top, onStop, onPrevious, onScan }: Props) {
   const { t } = useTranslation()
   const lang = useLanguage()
   const percent = scanPercent(scan)
@@ -87,6 +89,11 @@ export function ScanPage({ scan, name, top, onStop, onPrevious }: Props) {
         {onPrevious && (
           <button type="button" className="addon-button" onClick={onPrevious}>
             {t('diskUsage.scan.previous')}
+          </button>
+        )}
+        {onScan && (
+          <button type="button" className="addon-button" onClick={onScan}>
+            {t('diskUsage.scan.start')}
           </button>
         )}
       </div>

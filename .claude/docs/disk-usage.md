@@ -58,7 +58,7 @@ TreeSize처럼 폴더별 용량을 분석하고, 큰 항목을 그 자리에서 
 
 1. 상승한 관리자가 전체 스캔을 시작하면 도우미의 root 연산 `disk.scan`(상승 필요, 감사 로그)이 스캔 소켓에 접속해 대상을 넘기고 출력을 maru로 중계한다. maru는 스캔 소켓에 직접 닿을 수 없다
 2. 스캔 서비스는 `maru-helper`의 하위 명령이다. 대상이 `/`나 `/srv` 아래 마운트 지점인지, 폴더가 그 안인지 다시 검사하고 고정 인자로 `ncdu`를 실행한다
-3. 유닛: `DynamicUser=yes`, `AmbientCapabilities=CAP_DAC_READ_SEARCH`, `ProtectSystem=strict`, `ReadOnlyPaths=/`, `PrivateNetwork=yes`, `PrivateDevices=yes`, `SystemCallFilter=@system-service`. 소켓의 `MaxConnections`는 4다. 동시에 도는 전체 스캔은 2개지만(maru가 막는다) 끊긴 스캔의 프로세스가 끝나기 전에 새 스캔이 붙을 수 있어 여유를 둔다
+3. 유닛: `DynamicUser=yes`, `AmbientCapabilities=CAP_DAC_READ_SEARCH`, `ProtectSystem=strict`, `ReadOnlyPaths=/`, `PrivateNetwork=yes`, `PrivateDevices=yes`, `SystemCallFilter=@system-service`. 소켓의 `MaxConnections`는 12다. 동시에 도는 스캔은 8개까지지만(maru가 막는다) 끊긴 스캔의 프로세스가 끝나기 전에 새 스캔이 붙을 수 있어 여유를 둔다
 4. 출력은 크기를 앞에 붙인 조각으로 보내고 마지막에 끝 표시를 둔다(`proto/scan.go`). 중간에 끊긴 출력을 완료로 보지 않기 위해서다
 
 ### 위협 모델
@@ -69,7 +69,10 @@ TreeSize처럼 폴더별 용량을 분석하고, 큰 항목을 그 자리에서 
 
 ### 동시 실행과 중지
 
-- 동시에 전체 2개, 사용자마다 1개, 같은 디스크에는 1개다. 겹치면 409 `scan_busy`. 최대 6시간이고, 관리자는 다른 사용자의 스캔도 중지할 수 있다
+- 대상이 다르면 함께 스캔한다. 같은 디스크에 있는 공유 폴더끼리, 디스크와 그 안의 공유 폴더도 된다(사용자 요청, 2026-12-17. 하드디스크에서는 서로 느려지므로 사용자 문서에 적는다)
+- 같은 대상은 같은 사용자가, 또는 둘 다 전체 스캔이면 함께 할 수 없다(409 `scan_busy`). 다른 사용자가 자기 권한으로 하는 스캔은 결과가 다르므로 막지 않는다
+- 동시에 전체 8개, 사용자마다 6개다(409 `scan_limit`). 도우미의 한도(12개, 사용자마다 8개)와 소켓의 `MaxConnections`는 끊긴 스캔이 끝날 때까지의 여유를 둔 값이므로 함께 바꾼다
+- 스캔 하나는 최대 6시간이고, 관리자는 다른 사용자의 스캔도 중지할 수 있다
 - 창을 닫거나, 로그아웃하거나, 5분의 권한 상승이 끝나도 스캔은 계속된다(도우미 연산은 시작한 뒤 티켓을 다시 보지 않는다)
 - 다음 경우에는 maru가 연결을 닫아 전체 스캔을 멈춘다: 보안 정책을 올려 시작한 세션이 조건을 채우지 못함, 관리자가 그 사용자의 보안 수단을 초기화함. 연결을 닫으면 `ncdu`도 바로 끝난다
 - maru나 도우미가 다시 시작하면 스캔은 끊기고 "중단됨"으로 남는다

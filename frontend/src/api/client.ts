@@ -221,6 +221,7 @@ const ERROR_CODES: readonly ErrorCode[] = [
   'tailscale_failed',
   'tailscale_manual',
   'scan_busy',
+  'scan_limit',
   'scan_unavailable',
   'scan_unsupported',
   'scan_outdated',

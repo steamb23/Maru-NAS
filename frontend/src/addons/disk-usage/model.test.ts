@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DiskUsageRecord } from '../../api/types.gen'
-import { ancestorsIn, baseFor, comparable, crumbsIn, deltaText, folderHues, isLatest, keepLatest, placeLabel, scanPercent, scopeOf, whenText } from './model'
+import { ancestorsIn, baseFor, blocksScan, comparable, crumbsIn, deltaText, folderHues, isLatest, keepLatest, placeLabel, scanFor, scanPercent, scopeOf, whenText } from './model'
 
 const NOW = new Date(2026, 11, 17, 15, 0)
 
@@ -124,5 +124,25 @@ describe('표기', () => {
     expect(scanPercent({ size: 50, used: 200 })).toBe(25)
     expect(scanPercent({ size: 300, used: 200 })).toBe(99)
     expect(scanPercent({ size: 300 })).toBeNull()
+  })
+})
+
+describe('scanFor', () => {
+  const scan = (target: string, mine: boolean, mode: 'full' | 'own') => ({ target, mine, mode })
+
+  it('내 스캔, 전체 스캔, 다른 사용자의 스캔 순으로 고른다', () => {
+    const other = scan('/srv/a', false, 'own')
+    const full = scan('/srv/a', false, 'full')
+    const mine = scan('/srv/a', true, 'own')
+    expect(scanFor([other, full, mine], '/srv/a')).toBe(mine)
+    expect(scanFor([other, full], '/srv/a')).toBe(full)
+    expect(scanFor([other], '/srv/a')).toBe(other)
+    expect(scanFor([other], '/srv/b')).toBeUndefined()
+  })
+
+  it('다른 사용자가 자기 권한으로 하는 스캔은 새 스캔을 막지 않는다', () => {
+    expect(blocksScan(scan('/srv/a', false, 'own'))).toBe(false)
+    expect(blocksScan(scan('/srv/a', false, 'full'))).toBe(true)
+    expect(blocksScan(scan('/srv/a', true, 'own'))).toBe(true)
   })
 })

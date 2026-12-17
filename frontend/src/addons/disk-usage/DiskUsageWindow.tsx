@@ -17,7 +17,7 @@ import { ResultPage, type ResultStart } from './ResultPage'
 import { ScanPage } from './ScanPage'
 import { StartPage } from './StartPage'
 import { chooseMode, confirmDelete, manageRecords } from './diskDialogs'
-import { MODE_ICONS, MODE_KEYS, type Mode, TARGET_ICONS, endedKey, errorKey, whenText } from './model'
+import { MODE_ICONS, MODE_KEYS, type Mode, TARGET_ICONS, blocksScan, endedKey, errorKey, scanFor, whenText } from './model'
 import { Failed, Spinner } from './parts'
 import { startScan } from './scans'
 import { useTargetName } from './useTargetName'
@@ -40,6 +40,7 @@ interface Selected {
 }
 
 interface Ended {
+  target: string
   name: string
   code: string | undefined
 }
@@ -56,7 +57,7 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
   const [selected, setSelected] = useState<Selected | null>(null)
   // peek은 스캔하는 동안 이전 결과를 보기로 한 스캔이다.
   const [peek, setPeek] = useState<string | null>(null)
-  const [ended, setEnded] = useState<Ended | null>(null)
+  const [ended, setEnded] = useState<readonly Ended[]>([])
   // deleted는 기록을 지운 횟수다.
   const [deleted, setDeleted] = useState(0)
   const refresh = useCallback(() => setRound((n) => n + 1), [])
@@ -100,7 +101,7 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
       if (now.has(id)) continue
       fetchDiskUsageScan(id).then(
         (s) => {
-          if (s.state === 'interrupted') setEnded({ name: scanned(scan), code: s.code })
+          if (s.state === 'interrupted') setEnded((all) => [...all.filter((e) => e.target !== s.target), { target: s.target, name: scanned(scan), code: s.code }])
           // 목록을 받는 사이에 시작한 스캔이다. 다음 목록에서 다시 본다.
           else if (s.state === 'running') watched.current = new Map(watched.current).set(id, s)
         },
@@ -110,7 +111,7 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
     watched.current = now
   }, [data, nameOf])
 
-  const scanOf = (x: DiskUsageTarget) => data?.scans.find((s) => s.target === x.path && !s.result)
+  const scanOf = (x: DiskUsageTarget) => scanFor(data?.scans.filter((s) => !s.result) ?? [], x.path)
   const target = data?.targets.find((x) => idOf(x) === selected?.id) ?? null
   const select = (x: DiskUsageTarget | null, start: ResultStart = {}) => {
     setSelected((s) => (x ? { id: idOf(x), n: (s?.n ?? 0) + 1, start, record: null } : null))
@@ -118,10 +119,10 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
   }
 
   const begin = async (req: DiskUsageScanRequest): Promise<boolean> => {
-    setEnded(null)
     try {
       const scan = await startScan(dialogs.scope, req)
       if (!scan) return false
+      setEnded((all) => all.filter((e) => e.target !== scan.target))
       // 목록에 나오기 전에 끝나도 결과를 알 수 있게 여기서부터 지켜본다.
       watched.current = new Map(watched.current).set(scan.id, scan)
       refresh()
@@ -132,6 +133,8 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
         const drop = await dialogs.confirm({ title: t('diskUsage.gone.title', { name }), message: t('diskUsage.gone.body'), confirmLabel: t('diskUsage.gone.confirm') })
         return drop ? begin({ ...req, gone: true }) : false
       }
+      // 다른 탭이나 다른 사용자가 시작한 스캔 때문에 거절됐으면 그 스캔이 바로 보이게 한다.
+      refresh()
       await dialogs.alert({ title: t('diskUsage.scan.failed'), message: t(errorKey(err)) })
       return false
     }
@@ -233,7 +236,7 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
     if (latest && latest.target !== target.path && latest.state === 'done') void begin({ result: latest.id, dir: target.path })
     else void scanTarget(target, latest?.mode ?? 'full')
   }
-  const busy = shown ? data.scans.find((s) => s.target === shown.target) : undefined
+  const busy = shown ? scanFor(data.scans, shown.target) : undefined
   const head = showScan ? scan : shown
   const header = target ? (
     <div className="du-head">
@@ -248,7 +251,7 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
       {shown && <span className="du-sub du-num du-ell du-head-when">{t('diskUsage.target.scanned', { when: whenText(shown.at, lang) })}</span>}
       <span className="du-spacer" />
       {shown && (
-        <button type="button" className="du-tool" disabled={busy !== undefined} title={t('diskUsage.scan.again')} onClick={rescan}>
+        <button type="button" className="du-tool" disabled={busy !== undefined && blocksScan(busy)} title={t('diskUsage.scan.again')} onClick={rescan}>
           <IconImage name="view-refresh-symbolic" size={16} />
           <span className="du-tool-label">{t('diskUsage.scan.again')}</span>
         </button>
@@ -272,16 +275,16 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
   return (
     <div className="du-root" ref={rootRef}>
       <SidebarLayout className="du-window" narrowWidth={NARROW} navLabel={t('diskUsage.nav.label')} navItems=".du-target" nav={nav} title={t('diskUsage.start.title')} header={header}>
-        {ended && (
-          <p className="addon-banner warning du-banner" role="alert">
+        {ended.map((e) => (
+          <p key={e.target} className="addon-banner warning du-banner" role="alert">
             <span>
-              {t('diskUsage.ended.title', { name: ended.name })} {t(endedKey(ended.code))}
+              {t('diskUsage.ended.title', { name: e.name })} {t(endedKey(e.code))}
             </span>
-            <button type="button" className="addon-button" onClick={() => setEnded(null)}>
+            <button type="button" className="addon-button" onClick={() => setEnded((all) => all.filter((x) => x.target !== e.target))}>
               {t('dialog.close')}
             </button>
           </p>
-        )}
+        ))}
         {error !== null && (
           <p className="addon-banner warning du-banner" role="alert">
             {t('addonWindow.disconnected')}
@@ -290,7 +293,7 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
         {!target ? (
           <StartPage data={data} scanOf={scanOf} onOpen={select} onScan={(x) => void scanTarget(x)} onDeleteDetached={(d) => void deleteDetached(d)} />
         ) : showScan && scan ? (
-          <ScanPage scan={scan} name={nameOf(target)} top={target.path} onStop={() => void stop(scan)} onPrevious={latest ? () => setPeek(scan.id) : undefined} />
+          <ScanPage scan={scan} name={nameOf(target)} top={target.path} onStop={() => void stop(scan)} onPrevious={latest ? () => setPeek(scan.id) : undefined} onScan={blocksScan(scan) ? undefined : () => void scanTarget(target)} />
         ) : latest && selected ? (
           <ResultPage
             key={`${selected.id}|${selected.n}`}

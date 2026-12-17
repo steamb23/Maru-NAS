@@ -340,10 +340,22 @@ func TestDiskUsageLimitsAndStop(t *testing.T) {
 	e.elevate(b)
 	full := api.DiskUsageScanRequest{Target: e.disk, Mode: api.DiskUsageFull}
 	v := e.start(b, full)
-	wantCode(t, b.do(http.MethodPost, "/api/disk-usage/scans", api.DiskUsageScanRequest{Target: e.helper.Home("totp"), Mode: api.DiskUsageOwn}), http.StatusConflict, api.ErrScanBusy)
+	wantCode(t, b.do(http.MethodPost, "/api/disk-usage/scans", full), http.StatusConflict, api.ErrScanBusy)
+	// 다른 대상은 같은 사용자도, 같은 디스크에서도 함께 스캔한다.
+	for _, req := range []api.DiskUsageScanRequest{
+		{Target: e.helper.Home("totp"), Mode: api.DiskUsageOwn},
+		{Target: e.helper.System(), Mode: api.DiskUsageFull},
+		{Target: e.disk + "/media", Mode: api.DiskUsageFull},
+	} {
+		x := e.start(b, req)
+		if n := len(e.targets(b).Scans); n != 2 {
+			t.Fatalf("scans = %d", n)
+		}
+		wantStatus(t, b.do(http.MethodDelete, "/api/disk-usage/scans/"+x.ID, nil), http.StatusNoContent)
+		e.wait(b, x.ID)
+	}
 	u := e.browser()
 	u.login("user", "user")
-	wantCode(t, u.do(http.MethodPost, "/api/disk-usage/scans", api.DiskUsageScanRequest{Target: e.disk + "/media", Mode: api.DiskUsageOwn}), http.StatusConflict, api.ErrScanBusy)
 	wantStatus(t, u.do(http.MethodDelete, "/api/disk-usage/scans/"+v.ID, nil), http.StatusNotFound)
 	if s := e.targets(u).Scans; len(s) != 0 {
 		t.Fatalf("남의 스캔이 보임: %+v", s)

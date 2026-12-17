@@ -42,9 +42,9 @@ const (
 	maxWorkers     = 16
 	maxUserWorkers = 4
 	// maxScans와 maxUserScans는 디스크 용량 분석 스캔의 한도다. 스캔은 몇 시간씩 걸리므로 위 자리를 쓰지 않고 따로 센다
-	// (파일 탐색기가 busy가 되지 않게).
-	maxScans     = 8
-	maxUserScans = 2
+	// (파일 탐색기가 busy가 되지 않게). maru의 한도(diskusage의 8개, 사용자마다 6개)보다 여유를 둔다.
+	maxScans     = 12
+	maxUserScans = 8
 	// maxTickets는 보관하는 티켓 수 상한이다.
 	maxTickets = 1000
 	// headerTimeout은 요청 머리를 받는 시간, replyTimeout은 부모가 응답을 쓰는 시간이다.

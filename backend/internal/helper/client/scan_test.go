@@ -125,7 +125,8 @@ func TestScanSlots(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for range 2 {
+	// 사용자마다 8개다(daemon의 maxUserScans).
+	for range 8 {
 		r, err := c.ScanFolder(ctx, res.Ticket, fake.Disk())
 		if err != nil {
 			t.Fatal(err)
@@ -133,7 +134,7 @@ func TestScanSlots(t *testing.T) {
 		defer r.Close()
 	}
 	if _, err := c.ScanFolder(ctx, res.Ticket, fake.Disk()); proto.CodeOf(err) != proto.CodeBusy {
-		t.Errorf("third scan: %v", err)
+		t.Errorf("ninth scan: %v", err)
 	}
 	for range 3 {
 		if _, err := c.List(ctx, res.Ticket, fake.Disk()); err != nil {

@@ -24,8 +24,10 @@ import (
 // 스캔은 시작한 요청·세션과 상관없이 끝까지 돌고, 사용자가 중지하거나 보안 정책이 바뀌거나 maru가 끝나면 멈춘다.
 
 const (
-	// maxScans는 동시에 도는 스캔 수다. 사용자마다 하나, 같은 디스크에 하나다.
-	maxScans = 2
+	// maxScans는 동시에 도는 스캔 수, maxUserScans는 사용자 하나의 스캔 수다. 도우미와 스캔 서비스의 한도는 끊긴 스캔이
+	// 끝나기 전에 새 스캔이 붙을 수 있게 이보다 크게 둔다(helper/daemon의 maxScans, maru-scan.socket의 MaxConnections).
+	maxScans     = 8
+	maxUserScans = 6
 	// keepFinished는 끝난 스캔의 상태를 화면이 읽을 수 있게 두는 시간이다.
 	keepFinished = 10 * time.Minute
 	// reportEvery는 진행 상황을 갱신하는 간격이다.
@@ -33,7 +35,7 @@ const (
 	// closeWait는 끝낼 때 진행 중인 스캔이 그때까지의 집계를 남기도록 기다리는 시간이다.
 	closeWait = 3 * time.Second
 	// maxNotices는 사용자마다 두는 결과 알림 수, noticeAge는 두는 기간이다.
-	maxNotices = 5
+	maxNotices = 8
 	noticeAge  = 30 * 24 * time.Hour
 	// NoticePrefix는 스캔 결과 알림의 id 앞부분이다.
 	NoticePrefix = "scan-"
@@ -51,8 +53,11 @@ const (
 	CodeSaveFailed = "save_failed"
 )
 
-// ErrBusy는 같은 디스크나 같은 사용자의 스캔이 돌고 있거나 동시 실행 수를 넘었다는 뜻이다.
-var ErrBusy = errors.New("a disk usage scan is already running")
+// ErrBusy는 같은 결과를 만드는 스캔(conflicts)이 이미 돌고 있다는 뜻이다.
+var ErrBusy = errors.New("a disk usage scan of this target is already running")
+
+// ErrLimit은 동시에 실행할 수 있는 스캔 수를 넘었거나 maru가 끝나는 중이라는 뜻이다.
+var ErrLimit = errors.New("too many disk usage scans are running")
 
 // StartRequest는 스캔 하나다.
 type StartRequest struct {
@@ -62,7 +67,7 @@ type StartRequest struct {
 	// 데만 쓴다.
 	Session   string
 	Assurance auth.Assurance
-	// Disk는 같은 디스크를 두 번 훑지 않게 하는 이름(마운트 지점)이다.
+	// Disk는 로그에 남기는 디스크 이름(마운트 지점)이다.
 	Disk string
 	// Result와 Dir이 있으면 그 기록의 폴더 하나만 다시 스캔한다. 부르는 쪽이 기록을 볼 수 있는지 확인한다.
 	Result, Dir string
@@ -201,23 +206,32 @@ func (m *Manager) Start(ctx context.Context, req StartRequest) (api.DiskUsageSca
 	return s.view, nil
 }
 
-// reserve는 동시 실행 제한을 확인하고 자리를 잡는다.
+// conflicts는 a와 b가 같은 기록(대상과 방식, 내 권한이면 사용자도)을 만들거나 같은 사용자가 같은 대상을 두 번 훑는지다.
+// 같은 디스크의 다른 대상은 함께 스캔할 수 있다.
+func conflicts(a, b StartRequest) bool {
+	return a.Target == b.Target && (a.User == b.User || a.Mode == api.DiskUsageFull && b.Mode == api.DiskUsageFull)
+}
+
+// reserve는 겹치는 스캔과 동시 실행 수를 확인하고 자리를 잡는다.
 func (m *Manager) reserve(s *scan) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.pruneLocked()
-	running := 0
+	running, mine := 0, 0
 	for _, o := range m.scans {
 		if o.view.State != api.DiskUsageRunning {
 			continue
 		}
-		running++
-		if o.req.User == s.req.User || o.req.Disk == s.req.Disk {
+		if conflicts(o.req, s.req) {
 			return ErrBusy
 		}
+		running++
+		if o.req.User == s.req.User {
+			mine++
+		}
 	}
-	if m.closed || running >= maxScans {
-		return ErrBusy
+	if m.closed || running >= maxScans || mine >= maxUserScans {
+		return ErrLimit
 	}
 	m.scans[s.view.ID] = s
 	m.wg.Add(1)

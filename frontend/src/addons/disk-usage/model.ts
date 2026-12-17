@@ -217,6 +217,15 @@ export function deltaText(delta: number, lang: string): string {
 
 export const deltaClass = (delta: number | undefined): string => (!delta ? 'du-mut' : delta > 0 ? 'du-up' : 'du-down')
 
+// blocksScan은 scan이 도는 동안 같은 대상을 새로 스캔할 수 없는지다. 다른 사용자가 자기 권한으로 하는 스캔은 막지 않는다.
+export const blocksScan = (s: Pick<DiskUsageScan, 'mine' | 'mode'>): boolean => s.mine || s.mode === 'full'
+
+// scanFor는 대상에서 보일 스캔이다. 여럿이면 내 스캔, 전체 스캔, 다른 사용자의 스캔 순으로 고른다.
+export function scanFor<T extends Pick<DiskUsageScan, 'target' | 'mine' | 'mode'>>(scans: readonly T[], target: string): T | undefined {
+  const at = scans.filter((s) => s.target === target)
+  return at.find((s) => s.mine) ?? at.find((s) => s.mode === 'full') ?? at[0]
+}
+
 // scanPercent는 진행률(0~99)이다. 기준 크기를 모르면 null이고, 끝나기 전에는 100이 되지 않는다(지운 파일이나 하드 링크
 // 때문에 기준과 집계가 다르다).
 export function scanPercent(s: Pick<DiskUsageScan, 'size' | 'used'>): number | null {
@@ -226,6 +235,7 @@ export function scanPercent(s: Pick<DiskUsageScan, 'size' | 'used'>): number | n
 
 const ERROR_KEYS: Partial<Record<string, ParseKeys>> = {
   scan_busy: 'diskUsage.errors.busy',
+  scan_limit: 'diskUsage.errors.limit',
   scan_unavailable: 'diskUsage.errors.unavailable',
   scan_unsupported: 'diskUsage.errors.unsupported',
   scan_outdated: 'diskUsage.errors.outdated',
