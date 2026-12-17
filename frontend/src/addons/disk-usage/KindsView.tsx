@@ -6,6 +6,7 @@ import { useLanguage } from '../../i18n'
 import { IconImage } from '../../icons/IconImage'
 import { Cell, type Column, DataTable } from '../common/DataTable'
 import { formatBytes, formatCount } from '../common/format'
+import { Skel, SkeletonRows } from './Skeletons'
 import { KIND_HUES, KIND_KEYS, percentText, shareOf } from './model'
 import { Bar, Delta, Failed } from './parts'
 import type { ViewProps } from './result'
@@ -17,7 +18,33 @@ export function KindsView({ record, resultKey, base, onShowFiles }: ViewProps) {
   const kinds = useResource(`${resultKey}|${base?.id ?? ''}`, (signal) => fetchDiskUsageKinds(record.id, { base: base?.id }, signal))
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   if (kinds.error) return <Failed error={kinds.error} onRetry={kinds.reload} />
-  if (!kinds.data) return <div className="du-scroll" aria-busy="true" />
+  const columns: Column[] = [
+    { id: 'name', label: t('diskUsage.files.kind'), flex: true, min: 140 },
+    { id: 'bar', label: t('diskUsage.table.ratio'), width: 240, min: 80 },
+    { id: 'size', label: t('diskUsage.table.size'), align: 'end', width: 96, min: 64 },
+    ...(base ? [{ id: 'delta', label: t('diskUsage.table.growth'), align: 'end', width: 96, min: 64 } as const] : []),
+    { id: 'files', label: t('diskUsage.table.files'), align: 'end', width: 88, min: 56, hideBelow: 600 },
+    { id: 'action', label: t('diskUsage.item.largeFiles'), hideLabel: true, width: 52, fixed: true },
+  ]
+  if (!kinds.data) {
+    return (
+      <div className="du-scroll du-pane" aria-busy="true">
+        <Skel className="stack" />
+        <div className="du-legend">
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i}>
+              <Skel width={72} />
+            </div>
+          ))}
+        </div>
+        <DataTable id="disk-usage.kinds" columns={columns}>
+          <tbody>
+            <SkeletonRows columns={columns} count={8} icon indent={24} />
+          </tbody>
+        </DataTable>
+      </div>
+    )
+  }
   const list = kinds.data
   const total = list.reduce((sum, k) => sum + k.size, 0)
   const colored = list.filter((k) => KIND_HUES[k.kind] !== 0 && k.size > 0)
@@ -31,14 +58,6 @@ export function KindsView({ record, resultKey, base, onShowFiles }: ViewProps) {
       if (!next.delete(kind)) next.add(kind)
       return next
     })
-  const columns: Column[] = [
-    { id: 'name', label: t('diskUsage.files.kind'), flex: true, min: 140 },
-    { id: 'bar', label: t('diskUsage.table.ratio'), width: 240, min: 80 },
-    { id: 'size', label: t('diskUsage.table.size'), align: 'end', width: 96, min: 64 },
-    ...(base ? [{ id: 'delta', label: t('diskUsage.table.growth'), align: 'end', width: 96, min: 64 } as const] : []),
-    { id: 'files', label: t('diskUsage.table.files'), align: 'end', width: 88, min: 56, hideBelow: 600 },
-    { id: 'action', label: t('diskUsage.item.largeFiles'), hideLabel: true, width: 52, fixed: true },
-  ]
   if (total === 0) return <p className="du-empty">{t('diskUsage.table.empty')}</p>
   return (
     <div className={kinds.stale ? 'du-scroll du-pane dim' : 'du-scroll du-pane'}>

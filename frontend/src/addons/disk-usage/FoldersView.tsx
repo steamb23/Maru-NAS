@@ -15,6 +15,7 @@ import { Cell, type Column, DataTable } from '../common/DataTable'
 import { formatBytes, formatCount } from '../common/format'
 import { Ring, Treemap } from './Charts'
 import { SelectionBar } from './SelectionBar'
+import { ChartSkeleton, SkeletonRows } from './Skeletons'
 import { useChartStore } from './chartStore'
 import { type OpItem, itemOf } from './fileOps'
 import { type FolderSort, type FolderSortKey, type Hue, ancestorsIn, crumbsIn, folderSortFor, hueOf, nextFolderSort, shareOf } from './model'
@@ -26,6 +27,9 @@ import { useResource } from './useResource'
 // PAGE는 폴더 하나에서 한 번에 받는 항목 수다(서버 상한 500).
 const PAGE = 200
 const MAX_LIMIT = 500
+// 표의 들여쓰기(px): 깊이마다, 그리고 펼침 단추가 없는 줄의 이름 앞
+const INDENT = 18
+const NAME_INDENT = 24
 
 interface Folder {
   // key는 어느 결과에서 받은 것인지다(resultKey). 결과가 바뀌면 다시 받는다.
@@ -258,6 +262,8 @@ export function FoldersView({ sort, onSort, record, resultKey, base, top, topNam
   )
   const current = folders[dir]
   const hasChart = chart !== null && chart !== 'off'
+  // 다른 폴더로 들어가면 이전 폴더의 그래프를 남기지 않는다. 같은 폴더의 결과만 바뀌면 받을 때까지 그대로 둔다.
+  const mapLoading = !map.data || (map.stale && map.data.path !== dir)
 
   if (current?.error && current.key === key) {
     return (
@@ -291,6 +297,7 @@ export function FoldersView({ sort, onSort, record, resultKey, base, top, topNam
           <div className={current && current.key !== key ? 'du-scroll dim' : 'du-scroll'}>
             <DataTable id="disk-usage.folders" columns={columns} sort={order} onSort={(k) => onSort(nextFolderSort(order, k))} role="treegrid" aria-label={t('diskUsage.tabs.folders')} aria-busy={!current}>
               <tbody ref={tableRef}>
+                {!current && <SkeletonRows columns={columns} count={10} icon indent={NAME_INDENT} />}
                 {rows.map((r, i) => {
                   const it = r.item
                   const isDir = it.type === 'dir'
@@ -315,7 +322,7 @@ export function FoldersView({ sort, onSort, record, resultKey, base, top, topNam
                       onDoubleClick={() => isDir && it.more && r.path && enter(r.path)}
                     >
                       <Cell col="name" head>
-                        <div className="du-cell" style={{ paddingLeft: r.depth * 18 }}>
+                        <div className="du-cell" style={{ paddingLeft: r.depth * INDENT }}>
                           {isDir && it.more && r.path ? (
                             <button
                               type="button"
@@ -349,10 +356,13 @@ export function FoldersView({ sort, onSort, record, resultKey, base, top, topNam
                       {base && <Delta value={it.delta} />}
                       <Cell col="files" className="du-mut">{isDir || it.type === 'small' ? formatCount(it.files, lang) : ''}</Cell>
                     </tr>,
+                    isOpen && r.path !== null && !folders[r.path] && (
+                      <SkeletonRows key={`${r.id}\nloading`} columns={columns} count={Math.min(3, it.files)} icon indent={(r.depth + 1) * INDENT + NAME_INDENT} />
+                    ),
                     left && (
                       <tr key={`${left.dir}\nmore`}>
                         <Cell full>
-                          <div className="du-cell" style={{ paddingLeft: left.depth * 18 + 22 }}>
+                          <div className="du-cell" style={{ paddingLeft: left.depth * INDENT + 22 }}>
                             <button type="button" className="du-link" onClick={() => load(left.dir, folders[left.dir].items.length, PAGE)}>
                               {t('diskUsage.table.more', { total: formatCount(left.left, lang) })}
                             </button>
@@ -368,17 +378,16 @@ export function FoldersView({ sort, onSort, record, resultKey, base, top, topNam
           </div>
         </div>
         {hasChart && (
-          <aside className="du-chart" aria-label={t('diskUsage.chart.label')}>
+          <aside className="du-chart" aria-label={t('diskUsage.chart.label')} aria-busy={mapLoading}>
             {path}
             {map.error ? (
               <Failed error={map.error} onRetry={map.reload} />
+            ) : !map.data || mapLoading ? (
+              <ChartSkeleton chart={chart} />
+            ) : chart === 'ring' ? (
+              <Ring root={map.data} rootName={crumbs[crumbs.length - 1].name} selected={row?.path ?? null} onSelect={reveal} onEnter={enter} />
             ) : (
-              map.data &&
-              (chart === 'ring' ? (
-                <Ring root={map.data} rootName={crumbs[crumbs.length - 1].name} selected={row?.path ?? null} onSelect={reveal} onEnter={enter} />
-              ) : (
-                <Treemap root={map.data} rootName={crumbs[crumbs.length - 1].name} selected={row?.path ?? null} onSelect={reveal} onEnter={enter} />
-              ))
+              <Treemap root={map.data} rootName={crumbs[crumbs.length - 1].name} selected={row?.path ?? null} onSelect={reveal} onEnter={enter} />
             )}
           </aside>
         )}

@@ -5,6 +5,7 @@ import type { DiskUsageRecord } from '../../api/types.gen'
 import { useLanguage } from '../../i18n'
 import { Cell, type Column, DataTable } from '../common/DataTable'
 import { formatBytes, formatUnit } from '../common/format'
+import { SkeletonRows } from './Skeletons'
 import { comparable, deltaClass, deltaText, placeLabel, whenText } from './model'
 import { Failed, Select } from './parts'
 import type { ViewProps } from './result'
@@ -14,12 +15,14 @@ const DAY_MS = 86_400_000
 
 interface Props extends ViewProps {
   records: readonly DiskUsageRecord[]
+  // listing은 기록 목록을 아직 받지 못했는지다. 그동안은 비교할 기록이 없다고 하지 않는다.
+  listing: boolean
   onRecord: (id: string) => void
   onBase: (record: DiskUsageRecord) => void
   onManage: () => void
 }
 
-export function GrowthView({ record, resultKey, base, records, onRecord, onBase, onManage, onDir, wholeName }: Props) {
+export function GrowthView({ record, resultKey, base, records, listing, onRecord, onBase, onManage, onDir, wholeName }: Props) {
   const { t } = useTranslation()
   const lang = useLanguage()
   const growth = useResource(base ? `${resultKey}|${base.id}` : null, (signal) => fetchDiskUsageGrowth(record.id, base?.id ?? '', signal))
@@ -72,17 +75,18 @@ export function GrowthView({ record, resultKey, base, records, onRecord, onBase,
           </>
         )}
       </div>
-      {!base ? (
+      {!base && !listing ? (
         <p className="du-empty">{t(record.state === 'done' ? 'diskUsage.growth.none' : 'diskUsage.growth.partial')}</p>
       ) : growth.error ? (
         <Failed error={growth.error} onRetry={growth.reload} />
       ) : (
-        <div className={growth.stale ? 'du-scroll dim' : 'du-scroll'} aria-busy={!g}>
+        <div className={g && growth.stale ? 'du-scroll dim' : 'du-scroll'} aria-busy={!g}>
           {g && g.items.length === 0 && <p className="du-empty">{t('diskUsage.growth.same')}</p>}
-          {g && g.items.length > 0 && (
+          {(!g || g.items.length > 0) && (
             <DataTable id="disk-usage.growth" columns={columns}>
               <tbody>
-                {g.items.map((it) => {
+                {!g && <SkeletonRows columns={columns} count={8} />}
+                {g?.items.map((it) => {
                   const delta = it.after - it.before
                   const label = placeLabel(record.target, wholeName, it.path)
                   return (

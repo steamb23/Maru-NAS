@@ -260,6 +260,7 @@ export function ResultPage({ target, name, wholeName, latest, chosen, onRecord, 
           <GrowthView
             {...view}
             records={records}
+            listing={!listed.data && !listed.error}
             onRecord={(id) => onRecord(records.find((r) => r.id === id) ?? null)}
             onBase={(r) => setWanted({ id: r.id, at: r.at })}
             onManage={() => onManage(record, base?.id)}

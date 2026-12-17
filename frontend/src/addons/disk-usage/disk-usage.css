@@ -1154,6 +1154,107 @@ button.du-tw:hover {
   background: light-dark(#2a78d6, #3987e5);
 }
 
+/* 처음 받는 동안의 자리(Skeletons.tsx). 글줄 안에서는 줄 높이를 바꾸지 않는다. 금방 받으면 깜빡이지 않도록 조금 뒤에
+   나타난다. */
+.du-skel {
+  display: inline-block;
+  height: 10px;
+  max-width: 100%;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  vertical-align: middle;
+  animation:
+    du-skel-in 0.15s 0.15s backwards,
+    du-skel-pulse 0.9s 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes du-skel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes du-skel-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+:root[data-animations='off'] .du-skel {
+  animation: du-skel-in 1ms 0.15s backwards;
+}
+
+.du-skel.icon {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+.du-skel.stack {
+  flex: none;
+  height: 28px;
+  border-radius: 4px;
+}
+
+.du-skel.track {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+}
+
+/* 고리는 실제 그래프처럼 가운데를 비운다. */
+.du-skel.ring {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  mask: radial-gradient(closest-side, transparent 45%, #000 45.5%);
+}
+
+.du-skel-name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 줄이나 단추처럼 보이는 자리는 누를 수 없고 hover 배경도 없다. */
+.du-skel-off {
+  pointer-events: none;
+}
+
+.du-skel-map {
+  display: grid;
+  grid-template: 'a a b' 3fr 'a a c' 2fr 'd e e' 2.5fr / 1fr 1fr 1.2fr;
+  gap: 2px;
+}
+
+.du-skel-map .du-skel {
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+}
+
+.du-skel-map .du-skel:nth-child(1) {
+  grid-area: a;
+}
+
+.du-skel-map .du-skel:nth-child(2) {
+  grid-area: b;
+}
+
+.du-skel-map .du-skel:nth-child(3) {
+  grid-area: c;
+}
+
+.du-skel-map .du-skel:nth-child(4) {
+  grid-area: d;
+}
+
+.du-skel-map .du-skel:nth-child(5) {
+  grid-area: e;
+}
+
 /* 아래 막대 */
 .du-foot {
   display: flex;
@@ -1323,5 +1424,9 @@ button.du-tw:hover {
   .du-spin,
   .du-meter.busy .meter-fill {
     animation-duration: 3s;
+  }
+
+  .du-skel {
+    animation: du-skel-in 1ms 0.15s backwards;
   }
 }

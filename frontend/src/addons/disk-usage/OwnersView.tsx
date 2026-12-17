@@ -7,6 +7,7 @@ import { useLanguage } from '../../i18n'
 import { Cell, type Column, DataTable } from '../common/DataTable'
 import { formatBytes, formatCount } from '../common/format'
 import { Treemap } from './Charts'
+import { ChartSkeleton, Skel, SkeletonRows } from './Skeletons'
 import { shareOf } from './model'
 import { Bar, Delta, Failed } from './parts'
 import type { ViewProps } from './result'
@@ -32,9 +33,10 @@ export function OwnersView({ record, resultKey, base, onShowFiles }: ViewProps) 
   ]
   return (
     <div className="du-split">
-      <div className={owners.stale ? 'du-scroll du-pane dim' : 'du-scroll du-pane'} aria-busy={!owners.data}>
+      <div className={owners.data && owners.stale ? 'du-scroll du-pane dim' : 'du-scroll du-pane'} aria-busy={!owners.data}>
         <DataTable id="disk-usage.owners" columns={columns}>
           <tbody>
+            {!owners.data && <SkeletonRows columns={columns} count={4} twoLine />}
             {list.map((o) => (
               <tr key={o.uid} className={o === one ? 'sel' : undefined} onClick={() => setUid(o.uid)}>
                 <Cell col="name" head>
@@ -54,16 +56,31 @@ export function OwnersView({ record, resultKey, base, onShowFiles }: ViewProps) 
           </tbody>
         </DataTable>
       </div>
+      {!owners.data && (
+        <div className="du-chart du-owner-side" aria-hidden="true">
+          <div>
+            <h3>
+              <Skel width="45%" />
+            </h3>
+            <div className="du-sub">
+              <Skel width="60%" />
+            </div>
+          </div>
+          <ChartSkeleton chart="treemap" />
+        </div>
+      )}
       {one && (
-        <aside className="du-chart du-owner-side" aria-label={t('diskUsage.owner.files', { name: nameOf(one) })}>
+        <aside className="du-chart du-owner-side" aria-label={t('diskUsage.owner.files', { name: nameOf(one) })} aria-busy={map.stale}>
           <div>
             <h3 className="du-ell">{nameOf(one)}</h3>
             <div className="du-sub du-num">{t('diskUsage.owner.byFolder', { size: formatBytes(one.size, lang) })}</div>
           </div>
           {map.error ? (
             <Failed error={map.error} onRetry={map.reload} />
+          ) : map.data && !map.stale ? (
+            <Treemap root={map.data} rootName={nameOf(one)} selected={null} onSelect={(dir) => onShowFiles({ dir, uid: one.uid, ownerName: nameOf(one) })} />
           ) : (
-            map.data && !map.stale && <Treemap root={map.data} rootName={nameOf(one)} selected={null} onSelect={(dir) => onShowFiles({ dir, uid: one.uid, ownerName: nameOf(one) })} />
+            <ChartSkeleton chart="treemap" />
           )}
           <button type="button" className="addon-button" onClick={() => onShowFiles({ dir: record.target, uid: one.uid, ownerName: nameOf(one) })}>
             {t('diskUsage.item.largeFiles')}

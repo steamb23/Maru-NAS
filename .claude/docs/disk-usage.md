@@ -192,6 +192,7 @@ TreeSize처럼 폴더별 용량을 분석하고, 큰 항목을 그 자리에서 
 | `installer/internal/setup/templates/maru-scan*` | 소켓과 서비스 유닛. 도우미와 함께 설치하고 지운다 |
 | `src/addons/disk-usage/` | 창. `layout.ts`(d3-hierarchy 배치), `model.ts`(계산), `fileOps.ts`(막힌 이유, 다른 디스크로 옮기기), `useDiskOps.tsx`(휴지통·삭제·이동), `scans.ts`(보안 확인과 권한 상승 뒤 다시 시작) |
 
+- 결과를 처음 받는 동안은 스켈레톤(`Skeletons.tsx`)을 보인다. 받은 값이 있으면 쓰지 않고(순서·조건·기록을 바꿀 때) 그 값을 흐리게(`.dim`) 남긴다. 표의 줄은 실제 줄과 같은 `Cell`로 그려 숨긴 열과 높이가 맞는다. 폴더 표의 `rows`에는 넣지 않는다(선택·키보드·메뉴가 그 순번을 쓴다)
 - 파일 종류·기간·소유자·증가량은 폴더별 집계가 없어 늘 기록 전체의 값이다. 공유 폴더를 디스크 기록으로 볼 때는 그렇다고 알린다
 - 파일 탐색기에서 쓰는 것: `files/filesNav.ts`의 `openFilesAt`(폴더를 열고 항목을 고른 채로 창 열기), `startCopy`의 `onSettled`(복사가 끝난 뒤 원본을 휴지통으로)
 - 개발 서버: 가짜 `ncdu`(`cmd/fakencdu`)와 합성 디스크. `FAKENCDU_SCENARIO`는 normal, slow, fail, not-installed, no-service

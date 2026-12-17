@@ -11,6 +11,7 @@ import { Cell, type Column, DataTable } from '../common/DataTable'
 import { SizeMeter } from '../common/SizeMeter'
 import { formatBytes, formatCount } from '../common/format'
 import { SelectionBar } from './SelectionBar'
+import { SkeletonRows } from './Skeletons'
 import type { OpItem } from './fileOps'
 import { placeLabel, shareOf, whenText } from './model'
 import { Check, Failed } from './parts'
@@ -114,10 +115,11 @@ export function FileTable({ record, resultKey, query, bars, oldest, onOldest, on
   ]
   return (
     <>
-      <div className={first.stale ? 'du-scroll dim' : 'du-scroll'}>
+      <div className={data && first.stale ? 'du-scroll dim' : 'du-scroll'}>
         <DataTable id={bars ? 'disk-usage.files' : 'disk-usage.old-files'} columns={columns} aria-busy={first.stale}
           sort={{ key: oldest ? 'modified' : 'size', dir: oldest ? 'asc' : 'desc' }} onSort={(k) => onOldest(k === 'modified')}>
           <tbody>
+            {!data && <SkeletonRows columns={columns} count={8} icon twoLine />}
             {files.map((f, i) => {
               const path = pathOf(f)
               const on = picked.has(path) && !f.badName
