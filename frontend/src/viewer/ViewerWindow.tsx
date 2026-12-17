@@ -12,8 +12,7 @@ import { KIND_KEYS, kindIcon, kindOf } from '../files/kinds'
 import { errorKey } from '../files/messages'
 import { useLanguage } from '../i18n'
 import { IconImage } from '../icons/IconImage'
-import { requestStepUp } from '../security/stepUpDialog'
-import { useDialogs } from '../shell/dialogPresets'
+import { SecurityGate } from '../security/SecurityGate'
 import { type DecodedText, TEXT_LIMIT, decodeText } from './text'
 import { type ViewerTarget, useViewerStore } from './viewerStore'
 
@@ -45,7 +44,6 @@ export function ViewerWindow() {
 function ViewerBody({ target }: { target: ViewerTarget }) {
   const { t } = useTranslation()
   const lang = useLanguage()
-  const dialogs = useDialogs()
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<Load>({ key: '', status: 'loading' })
   const [mediaError, setMediaError] = useState(false)
@@ -82,11 +80,6 @@ function ViewerBody({ target }: { target: ViewerTarget }) {
     return () => window.clearInterval(timer)
   }, [playing])
 
-  const verify = async () => {
-    const level = state.status === 'security' ? state.level : undefined
-    if (await requestStepUp(dialogs.scope, { level, target: 'files' })) setAttempt((n) => n + 1)
-  }
-
   const download = () => {
     setDownloadError(null)
     startDownload(target.path, target.name).catch((err: unknown) => {
@@ -103,13 +96,7 @@ function ViewerBody({ target }: { target: ViewerTarget }) {
     body = <div className="viewer-center" aria-busy="true" />
   } else if (state.status === 'security') {
     body = (
-      <div className="viewer-center">
-        <IconImage name="security-high-symbolic" size={40} />
-        <p>{t('viewer.security')}</p>
-        <button type="button" className="addon-button primary" onClick={verify}>
-          {t('files.security.verify')}
-        </button>
-      </div>
+      <SecurityGate messageKey="viewer.security" target="files" level={state.level} onVerified={() => setAttempt((n) => n + 1)} />
     )
   } else if (state.status === 'error') {
     body = (

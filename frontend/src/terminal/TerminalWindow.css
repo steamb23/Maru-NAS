@@ -3,6 +3,7 @@
   /* 터미널 배경·글자색. xterm 테마는 이 값을 브라우저가 계산한 색으로 받는다(theme.ts). */
   --terminal-bg: light-dark(#fafafa, #1b1d21);
   --terminal-fg: light-dark(#383a42, #d7dae0);
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -10,9 +11,11 @@
   background: var(--terminal-bg);
 }
 
+/* isolation: xterm.js 안의 z-index가 덮개(.terminal-cover) 위로 나오지 않게 한다. */
 .terminal-screen {
   flex: 1;
   min-height: 0;
+  isolation: isolate;
   overflow: hidden;
   background-color: var(--terminal-bg);
   color: var(--terminal-fg);
@@ -41,6 +44,14 @@
 
 .terminal-screen .xterm .xterm-viewport::-webkit-scrollbar {
   display: none;
+}
+
+/* 서버가 처음 답하기 전과 보안 확인이 필요할 때 터미널을 가린다. xterm.js는 크기를 재야 하고 지난 출력을 지켜야
+   하므로 터미널을 없애지 않고 위에 덮는다. 색은 내용을 그리기 전의 창과 같다. */
+.terminal-cover {
+  position: absolute;
+  inset: 0;
+  background: var(--window-bg);
 }
 
 .terminal-bar {

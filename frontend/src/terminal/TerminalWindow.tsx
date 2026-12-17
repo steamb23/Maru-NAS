@@ -13,8 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { API_BASE } from '../api/client'
 import type { TerminalPrompt } from '../api/types.gen'
 import { useAuthStore } from '../auth/store'
-import { requestStepUp } from '../security/stepUpDialog'
-import { useDialogs } from '../shell/dialogPresets'
+import { SecurityGate } from '../security/SecurityGate'
 import { type CloseNotice, closeNotice } from './messages'
 import { type PromptLine, feedPrompt, newPromptLine } from './promptLine'
 import { answerMessage, cancelMessage, inputChunks, parseServerMessage, resizeMessage, terminalUrl } from './protocol'
@@ -25,7 +24,6 @@ const FONT_FAMILY = "ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', Menlo, C
 export function TerminalWindow() {
   const { t } = useTranslation()
   const user = useAuthStore((s) => s.user?.username ?? '')
-  const dialogs = useDialogs()
   const hostRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<{ term: Terminal; fit: FitAddon } | null>(null)
   // 언어를 바꿔도 이미 연 접속의 문구 함수를 새것으로 쓰게 한다.
@@ -34,6 +32,9 @@ export function TerminalWindow() {
     tRef.current = t
   })
   const [closed, setClosed] = useState<CloseNotice | null>(null)
+  // shown은 터미널을 보일지다. 서버가 처음 답할 때까지는 가려 둔다. 빈 터미널을 먼저 보이면 보안 확인이 필요할 때
+  // 잠깐 보였다가 확인 화면으로 바뀐다.
+  const [shown, setShown] = useState(false)
   // generation이 바뀌면 다시 연결한다.
   const [generation, setGeneration] = useState(0)
 
@@ -96,35 +97,45 @@ export function TerminalWindow() {
     const ctx = termRef.current
     if (!ctx) return
     setClosed(null)
-    return connect(ctx.term, user, (key, params) => tRef.current(key, params), setClosed)
+    return connect(
+      ctx.term,
+      user,
+      (key, params) => tRef.current(key, params),
+      () => setShown(true),
+      setClosed,
+    )
   }, [generation, user])
 
+  // 확인 화면이 막는 동안 터미널은 inert라 포커스를 잃는다. 확인을 마치고 화면이 걷히면 돌려준다.
+  const gate = closed?.stepUp
+  const gated = gate !== undefined
+  const wasGated = useRef(false)
+  useEffect(() => {
+    if (wasGated.current && !gated) termRef.current?.term.focus()
+    wasGated.current = gated
+  }, [gated])
+
   const reconnect = () => {
-    termRef.current?.term.write('\r\n')
+    // 지난 출력이 있으면 줄을 바꿔 이어 쓴다.
+    if (shown) termRef.current?.term.write('\r\n')
     setGeneration((g) => g + 1)
     termRef.current?.term.focus()
   }
 
-  // 보안 강화 모드의 확인을 거친 뒤 다시 연결한다.
-  const stepUp = async (level: NonNullable<CloseNotice['stepUp']>['level']) => {
-    if (await requestStepUp(dialogs.scope, { level, target: 'terminal' })) reconnect()
-    else termRef.current?.term.focus()
-  }
-
   return (
     <div className="terminal-window">
-      <div className="terminal-screen" ref={hostRef} />
-      {closed && (
+      <div className="terminal-screen" ref={hostRef} inert={gated} />
+      {(gated || !shown) && (
+        <div className="terminal-cover" aria-busy={!gated || undefined}>
+          {closed && gate && <SecurityGate messageKey={closed.key} target="terminal" level={gate.level} onVerified={reconnect} />}
+        </div>
+      )}
+      {closed && !gated && (
         <div className="terminal-bar" role="status">
           <span className="terminal-bar-text">{t(closed.key, closed.params)}</span>
           {closed.reconnect && (
             <button type="button" className="addon-button primary" onClick={reconnect}>
               {t('terminal.reconnect')}
-            </button>
-          )}
-          {closed.stepUp && (
-            <button type="button" className="addon-button primary" onClick={() => void stepUp(closed.stepUp?.level)}>
-              {t('terminal.verify')}
             </button>
           )}
         </div>
@@ -135,8 +146,9 @@ export function TerminalWindow() {
 
 type Translate = (key: ParseKeys, params?: Record<string, string | number>) => string
 
-// connect는 WebSocket을 열어 term과 잇고, 끊는 함수를 돌려준다. 닫히면 onClosed로 안내를 알린다.
-function connect(term: Terminal, user: string, t: Translate, onClosed: (n: CloseNotice) => void): () => void {
+// connect는 WebSocket을 열어 term과 잇고, 끊는 함수를 돌려준다. 터미널에 보일 것이 생기면 onOutput으로, 닫히면
+// onClosed로 안내를 알린다. 보안 확인이 필요해 닫히면 창의 확인 화면이 안내하므로 터미널에는 쓰지 않는다.
+function connect(term: Terminal, user: string, t: Translate, onOutput: () => void, onClosed: (n: CloseNotice) => void): () => void {
   const ws = new WebSocket(terminalUrl(document.baseURI, API_BASE, term.cols, term.rows))
   ws.binaryType = 'arraybuffer'
   const encoder = new TextEncoder()
@@ -157,7 +169,10 @@ function connect(term: Terminal, user: string, t: Translate, onClosed: (n: Close
     if (state === 'closed') return
     state = 'closed'
     line = null
-    term.write(`\r\n${dim(t(n.key, n.params))}\r\n`)
+    if (!n.stepUp) {
+      onOutput()
+      term.write(`\r\n${dim(t(n.key, n.params))}\r\n`)
+    }
     onClosed(n)
   }
   const ask = (p: TerminalPrompt) => {
@@ -176,6 +191,7 @@ function connect(term: Terminal, user: string, t: Translate, onClosed: (n: Close
     }
     const msg = parseServerMessage(ev.data)
     if (!msg || state === 'closed') return
+    if (msg.type === 'prompt' || msg.state !== 'closed') onOutput()
     if (msg.type === 'prompt') {
       // 앞 질문과 같은 질문이 다시 오면 답이 틀린 것이다(인증 코드처럼 이어지는 질문은 문구가 다르다).
       if (asked && samePrompts(prompts, msg.prompts ?? [])) term.write(`${dim(t('terminal.retry'))}\r\n`)

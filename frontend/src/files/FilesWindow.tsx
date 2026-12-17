@@ -25,6 +25,7 @@ import { useAuthStore } from '../auth/store'
 import { useLanguage } from '../i18n'
 import { IconImage } from '../icons/IconImage'
 import type { IconName } from '../icons/resolver'
+import { SecurityGate } from '../security/SecurityGate'
 import { requestStepUp } from '../security/stepUpDialog'
 import { SidebarLayout } from '../shell/SidebarLayout'
 import type { ContextMenuAction, ContextMenuItem } from '../shell/contextMenu'
@@ -972,23 +973,19 @@ export function FilesWindow({ active }: WindowViewProps) {
     if (path && picked.length > 0) void uploadFiles(path, picked)
   }
 
-  const verify = async () => {
-    const level = rootsState.status === 'security' ? rootsState.level : undefined
-    if (await requestStepUp(dialogs.scope, { level, target: 'files' })) setRootsTry((n) => n + 1)
-  }
-
   const fmt = (n: number) => new Intl.NumberFormat(lang).format(n)
 
-  // 보안 확인이 필요하면 안내와 확인 단추만 보인다(웹 터미널과 같은 공통 확인 대화상자).
+  // 첫 응답을 받기 전에는 창을 비워 둔다. 사이드바와 도구 막대를 먼저 그리면 보안 확인이 필요할 때 잠깐 보였다가
+  // 확인 화면으로 바뀐다.
+  if (rootsState.status === 'loading') return <div className="files-center" aria-busy="true" />
   if (rootsState.status === 'security') {
     return (
-      <div className="files-center">
-        <IconImage name="security-high-symbolic" size={40} />
-        <p>{t('files.security.message')}</p>
-        <button type="button" className="addon-button primary" onClick={verify}>
-          {t('files.security.verify')}
-        </button>
-      </div>
+      <SecurityGate
+        messageKey="files.security.message"
+        target="files"
+        level={rootsState.level}
+        onVerified={() => setRootsTry((n) => n + 1)}
+      />
     )
   }
   if (rootsState.status === 'error') {

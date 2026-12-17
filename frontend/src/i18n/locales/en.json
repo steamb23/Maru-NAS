@@ -386,8 +386,7 @@
       "rateLimited": "Too many failed password attempts. Try again in {{seconds}} seconds.",
       "failed": "Couldn't start the SSH session.",
       "securityRequired": "The web terminal needs a security check for this session. Verify your identity to connect."
-    },
-    "verify": "Verify"
+    }
   },
   "files": {
     "nav": {
@@ -686,8 +685,7 @@
       "retry": "Try again"
     },
     "security": {
-      "message": "This session needs a security check before using the file explorer. Folders appear once you verify.",
-      "verify": "Verify"
+      "message": "This session needs a security check before using the file explorer. Folders appear once you verify."
     },
     "view": {
       "label": "View",
@@ -1828,6 +1826,9 @@
     }
   },
   "security": {
+    "gate": {
+      "verify": "Verify"
+    },
     "stepUp": {
       "title": "Security check",
       "manageTitle": "Confirm your identity",

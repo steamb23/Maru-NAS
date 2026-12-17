@@ -58,8 +58,9 @@
 @import './power/PowerScreen.css';
 @import './power/ScheduleWarnings.css';
 
-/* 보안 강화 모드의 확인 폼과 대화상자. 로그인 카드의 클래스(.login-form) 안에서도 쓰므로 로그인 뒤에 둔다. */
+/* 보안 강화 모드의 확인 폼, 막힌 창의 확인 화면, 대화상자. 로그인 카드의 클래스(.login-form) 안에서도 쓰므로 로그인 뒤에 둔다. */
 @import './security/StepUpForm.css';
+@import './security/SecurityGate.css';
 @import './security/RecoveryCodes.css';
 @import './security/DeviceCode.css';
 @import './security/TOTPSetup.css';

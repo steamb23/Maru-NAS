@@ -22,7 +22,7 @@ paths:
   - **정책 변경도 막는다**(`setSecurityPolicy`): 바꾸는 기능마다 이전·새 단계 중 높은 쪽을 그 관리자 세션이 거쳤어야 한다. 아니면 403 `security_required`(`ErrorResponse.Required`). 빼앗은 관리자 세션이 정책을 내리고 기능을 여는 것을 막는다
   - 정책을 올리면(`enforcePolicy`) 조건을 채우지 못하는 세션의 터미널을 `security_required`로 닫고(`terminal.Manager.CloseSession`) root 권한 상승을 끝낸다(도우미 `Drop`)
   - 새 대상은 `api.SecurityPolicy`에 필드를 더하고 `normalizePolicy`·변경 가드의 목록·"모두 꺼짐" 조건·`stepUpOffer`·`enforcePolicy`(필요하면)·프론트 목록(`SecurityPolicyPage.tsx`의 `TARGETS`, `SecurityPage.tsx`의 `TARGET_KEYS`)·문구(`security.targets.*`, `settings.securityPolicy.*Desc`)에 넣는다
-- **적용**: 웹 터미널은 WebSocket을 받은 뒤 `status closed reason=security_required`로 알린다(브라우저는 핸드셰이크의 HTTP 상태를 읽지 못한다). root 상승(`elevate`)은 비밀번호를 묻기 전에 403 `security_required`. 파일 탐색기는 `/api/files/*` 전부(목록·내려받기 포함)가 403 `security_required`이고, 요청마다 보므로 정책을 올려도 따로 닫지 않는다(이미 시작한 전송은 끝까지 간다). 창은 안내와 확인 단추를 두고 `requestStepUp({target: 'files'})` 뒤 다시 연다
+- **적용**: 웹 터미널은 WebSocket을 받은 뒤 `status closed reason=security_required`로 알린다(브라우저는 핸드셰이크의 HTTP 상태를 읽지 못한다). root 상승(`elevate`)은 비밀번호를 묻기 전에 403 `security_required`. 파일 탐색기는 `/api/files/*` 전부(목록·내려받기 포함)가 403 `security_required`이고, 요청마다 보므로 정책을 올려도 따로 닫지 않는다(이미 시작한 전송은 끝까지 간다). 창은 확인 화면(`SecurityGate`)을 보이고 확인한 뒤 다시 연다
   - **적용 범위**(`api.SecurityPolicy.FilesScope`, `all`·`writes`, 없거나 모르는 값은 `all`): `writes`면 읽기 라우트(`requireFiles`)는 열고 쓰기 라우트(`requireFilesWrite`)만 막는다(`.claude/rules/files.md`). 범위를 바꾸려면 그 세션이 이전·새 `Files` 단계 중 높은 쪽을 거쳤어야 한다(쓰기에만 적용하면 목록·내려받기가 열린다). "모두 꺼짐"으로 저장을 지우는 조건에도 `all`이 들어간다. 보안 정책 페이지는 `Files`가 꺼짐이 아닐 때 범위 행을 보이고, 보안 페이지는 "(쓰기·삭제에만)"을 붙인다. 쓰기 요청이 막히면 창이 `files/stepUp.ts`의 `withStepUp`으로 확인한 뒤 다시 한다
 - **로그인 단계**: 2차 인증을 요구하는 기능이 있고 사용자에게 수단이 있으면 로그인 응답에만 `stepUp`(쓸 수 있는 수단)을 담는다. 세션은 이미 만들어졌고 건너뛰면 일반 세션이다. `SessionInfo`에는 넣지 않는다(세션 복원이 다시 묻지 않게)
 
@@ -98,7 +98,9 @@ paths:
 - 확인 폼에서 고를 수 있는 수단과 순서는 `messages.ts`의 `factorChoices`다. 패스키 등록(`requestManage`의 `purpose: 'addPasskey'`, 보안 페이지의 추가 단추)은 인증 앱, 기기 추가 코드, 패스키, 복구 코드 순이다(새 기기에는 그 패스키가 없는 경우가 많다). 그 밖의 관리 확인과 세션 중 확인은 패스키, 인증 앱, 복구 코드 순이고 기기 추가 코드를 보이지 않는다
   - 기기 추가 코드 입력 아래 안내가 "이 기기에 패스키가 있으면 패스키 사용"을 알린다(인증 앱이 없으면 같은 기기에 패스키를 하나 더 등록할 때도 코드 입력이 먼저 나온다)
   - 발급은 보안 페이지의 "다른 기기에서 패스키 추가" 행이 관리 창을 연 뒤 코드를 받아 `deviceCodeDialog`(내용 `DeviceCode.tsx`, 남은 시간)로 보인다. 이 브라우저의 패스키 지원과 관계없이 수단이 있고 서버가 패스키를 쓸 수 있으면 켠다
-- 로그인 직후 단계는 인증 저장소의 `stepUp` 상태(`finishStepUp`)다. 보안에 민감한 기능은 `security_required`를 받으면 `requestStepUp`으로 확인하고 다시 시도한다(터미널은 닫힘 막대의 확인 단추, 상승은 `ElevationForm`이 같은 비밀번호로 다시 시도)
+- 로그인 직후 단계는 인증 저장소의 `stepUp` 상태(`finishStepUp`)다. 보안에 민감한 기능은 `security_required`를 받으면 `requestStepUp`으로 확인하고 다시 시도한다(창은 아래 `SecurityGate`, 상승은 `ElevationForm`이 같은 비밀번호로 다시 시도)
+- 막힌 창의 확인 화면은 `SecurityGate.tsx`(안내 문구 키, `target`, `level`, `onVerified`) 하나를 함께 쓴다(파일 탐색기, 미리보기, 웹 터미널). 창마다 따로 만들지 않는다. 좁은 정보 패널(`InfoPane`)만 문구와 단추를 작게 따로 그린다
+  - 창은 막혔는지 알기 전(첫 응답 전)에 원래 레이아웃을 그리지 않고 비워 둔다. 먼저 그리면 확인 화면으로 바뀌기 전에 잠깐 보인다
 - 패스키는 `passkeysSupported()`(보안 컨텍스트 + `PublicKeyCredential`)일 때만 보인다. 개발 서버(평문 HTTP)에서는 TOTP·복구 코드만 시험할 수 있다
 - 패스키로 로그인: 순수 모듈 `passkeyLogin.ts`(항목 형식, 분할 키, 두 share로 차례로 풀기 `openEntry`·다시 암호화 `resealEntry`), 저장 `passkeyLoginStorage.ts`(localStorage), 흐름 `passkeyLoginFlow.ts`(`enablePasskeyLogin`, `unlockPasskeyLogin`). 보안 페이지의 "패스키로 로그인하는 브라우저" 절은 관리 창 없이 해제하고 `enablePasskeyLoginDialog`(내용 `PasskeyLoginSetup.tsx`)로 켜며, 받은 상태마다 이 브라우저 항목을 서버 목록에 맞춘다(`syncPasskeyLogins`: 목록에 없으면 지우고, 있으면 `expiresAt`을 서버 값으로. 관리자가 기간을 줄인 경우). 만료 기간은 보안 정책 페이지가 고른다
   - 로그인 화면은 활성 항목마다 "패스키로 로그인" 단추를 두고(풀어 낸 비밀번호는 인증 저장소의 `completePasskeyLogin`에만 넘긴다), 비밀번호 로그인 직후 권유는 인증 저장소의 `passkeyOffer`(`shouldOfferPasskeyLogin`: 이 브라우저 항목·"다시 묻지 않기")다. 권유만 오면 `auth/PasskeyOffer.tsx` 카드, 2차 인증 권유와 함께 오면 `StepUpForm`의 확인란(`passkeyLogin`. PRF가 없으면 같은 확인 값으로 `verifySecurity`)이다. 비밀번호는 권유를 마칠 때까지 LoginScreen 상태에만 둔다

@@ -150,7 +150,7 @@ export function InfoPane({ path, roots, admin, followPrivileges, canWrite, onRen
         <div className="files-info-security">
           <p>{t('files.info.security')}</p>
           <button type="button" className="addon-button primary" onClick={() => void verify()}>
-            {t('files.security.verify')}
+            {t('security.gate.verify')}
           </button>
         </div>
       )}
