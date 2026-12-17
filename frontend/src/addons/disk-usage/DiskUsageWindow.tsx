@@ -90,12 +90,17 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
   const watched = useRef<ReadonlyMap<string, DiskUsageScan>>(new Map())
   useEffect(() => {
     if (!data) return
+    // scanned는 스캔한 대상의 이름이다(시스템 디스크와 홈은 화면 문구).
+    const scanned = (s: DiskUsageScan) => {
+      const at = data.targets.find((x) => x.path === s.target)
+      return at ? nameOf(at) : s.name
+    }
     const now = new Map(data.scans.filter((s) => s.mine).map((s) => [s.id, s]))
     for (const [id, scan] of watched.current) {
       if (now.has(id)) continue
       fetchDiskUsageScan(id).then(
         (s) => {
-          if (s.state === 'interrupted') setEnded({ name: scan.name, code: s.code })
+          if (s.state === 'interrupted') setEnded({ name: scanned(scan), code: s.code })
           // 목록을 받는 사이에 시작한 스캔이다. 다음 목록에서 다시 본다.
           else if (s.state === 'running') watched.current = new Map(watched.current).set(id, s)
         },
@@ -103,7 +108,7 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
       )
     }
     watched.current = now
-  }, [data])
+  }, [data, nameOf])
 
   const scanOf = (x: DiskUsageTarget) => data?.scans.find((s) => s.target === x.path && !s.result)
   const target = data?.targets.find((x) => idOf(x) === selected?.id) ?? null

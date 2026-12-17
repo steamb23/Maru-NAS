@@ -186,11 +186,15 @@
       },
       "scanDone": {
         "title": "Disk scan finished",
-        "body": "You can view the disk usage results for {{name}}."
+        "body": "You can view the disk usage results for {{name}}.",
+        "bodySystem": "You can view the disk usage results for the system disk.",
+        "bodyHome": "You can view the disk usage results for your home folder."
       },
       "scanInterrupted": {
         "title": "Disk scan was interrupted",
-        "body": "{{name}} wasn't scanned to the end."
+        "body": "{{name}} wasn't scanned to the end.",
+        "bodySystem": "The system disk wasn't scanned to the end.",
+        "bodyHome": "Your home folder wasn't scanned to the end."
       }
     },
     "client": {

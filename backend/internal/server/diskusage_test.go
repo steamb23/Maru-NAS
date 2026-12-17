@@ -270,7 +270,7 @@ func TestDiskUsageOwnScan(t *testing.T) {
 			mine = append(mine, n)
 		}
 	}
-	if len(mine) != 2 || mine[0].Items[0] != "미디어" || !mine[0].Dismissible {
+	if len(mine) != 2 || !slices.Equal(mine[0].Items, []string{"미디어", "share"}) || !mine[0].Dismissible {
 		t.Fatalf("notices = %+v", ns.Notices)
 	}
 	wantStatus(t, o.do(http.MethodDelete, "/api/notifications/"+mine[0].ID, nil), http.StatusNotFound)

@@ -103,9 +103,11 @@ type scan struct {
 
 // notice는 스캔 하나의 결과 알림이다(시작한 사용자만 본다).
 type notice struct {
-	ID    string `json:"id"`
-	User  string `json:"user"`
-	Name  string `json:"name"`
+	ID   string `json:"id"`
+	User string `json:"user"`
+	Name string `json:"name"`
+	// Kind는 대상의 종류다. 시스템 디스크와 홈은 이름 대신 화면 문구로 보인다.
+	Kind  string `json:"kind,omitempty"`
 	State string `json:"state"`
 	At    int64  `json:"at"`
 }
@@ -299,7 +301,7 @@ func (m *Manager) run(s *scan, b *Builder, r io.ReadCloser) {
 	log.Printf("disk usage: scan ended: user=%q mode=%s disk=%q state=%s code=%s seconds=%d", s.req.User, s.req.Mode, s.req.Disk, state, code, s.view.Seconds)
 	// 사용자가 직접 멈춘 것과 폴더 하나는 알리지 않는다(화면에서 바로 보인다).
 	if s.req.Result == "" && state != api.DiskUsageStopped {
-		m.addNoticeLocked(notice{ID: s.view.ID, User: s.req.User, Name: s.req.Name, State: state, At: s.ended.Unix()})
+		m.addNoticeLocked(notice{ID: s.view.ID, User: s.req.User, Name: s.req.Name, Kind: s.req.Kind, State: state, At: s.ended.Unix()})
 	}
 }
 
@@ -408,7 +410,7 @@ func (m *Manager) NoticesFor(user string) []api.Notice {
 			continue
 		}
 		v := api.Notice{ID: NoticePrefix + n.ID, Code: api.NoticeScanDone, Level: api.NoticeSuccess, Revision: notify.Revision(n.ID, n.State),
-			Since: time.Unix(n.At, 0).Format(time.RFC3339), Items: []string{n.Name}, Dismissible: true,
+			Since: time.Unix(n.At, 0).Format(time.RFC3339), Items: []string{n.Name, n.Kind}, Dismissible: true,
 			Action: &api.NoticeAction{Kind: api.NoticeActionApp, App: "disk-usage"}}
 		if n.State != api.DiskUsageDone {
 			v.Code, v.Level = api.NoticeScanInterrupted, api.NoticeWarning

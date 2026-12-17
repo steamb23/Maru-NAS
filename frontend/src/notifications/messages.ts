@@ -66,18 +66,32 @@ const SERVER_TEXT: Record<Notice['code'], (n: Notice) => NoticeText> = {
   shutdownScheduled: (n) => scheduleText(n, SCHEDULE_TEXT.shutdown),
   scanDone: (n): NoticeText => ({
     title: 'notifications.server.scanDone.title',
-    body: 'notifications.server.scanDone.body',
+    body: scanBody(n, {
+      system: 'notifications.server.scanDone.bodySystem',
+      home: 'notifications.server.scanDone.bodyHome',
+      named: 'notifications.server.scanDone.body',
+    }),
     params: { name: scanName(n) },
   }),
   scanInterrupted: (n): NoticeText => ({
     title: 'notifications.server.scanInterrupted.title',
-    body: 'notifications.server.scanInterrupted.body',
+    body: scanBody(n, {
+      system: 'notifications.server.scanInterrupted.bodySystem',
+      home: 'notifications.server.scanInterrupted.bodyHome',
+      named: 'notifications.server.scanInterrupted.body',
+    }),
     params: { name: scanName(n) },
   }),
 }
 
 // scanName은 스캔한 대상의 이름이다.
 const scanName = (n: Notice) => n.items?.[0] ?? ''
+
+// scanBody는 대상의 종류(items[1])에 맞는 본문이다. 시스템 디스크의 이름은 경로(/), 홈의 이름은 계정이라 이름 대신 문구로 쓴다.
+function scanBody(n: Notice, keys: Record<'system' | 'home' | 'named', ParseKeys>): ParseKeys {
+  const kind = n.items?.[1]
+  return kind === 'system' || kind === 'home' ? keys[kind] : keys.named
+}
 
 interface ScheduleKeys {
   title: ParseKeys
