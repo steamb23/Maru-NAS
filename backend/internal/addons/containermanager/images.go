@@ -19,6 +19,8 @@ import (
 //
 //   - 목록: Compose.getImagesBg(images_list.go). 데이터만 읽는 메서드라 읽기로 선언한다(목록 요청이 부른다). 목록이 비었으면
 //     Services.getStatus로 Docker가 도는지 본다
+//   - image-list-local: 레지스트리를 확인하지 않는 로컬 목록(Compose.doContainerCommand, images_local.go). 화면이 목록 요청
+//     전에 부른다
 //   - image-remove: docker image rm(Compose.doDockerImageCmd rm). 대상은 저장소:태그 또는 이미지 id 하나
 //   - image-inspect: docker image inspect(같은 메서드의 inspect). 결과는 api.ComposeImageDetail
 //   - image-pull: 이미지마다 단계 하나인 서버 백그라운드 작업(jobs.KindImagePull)을 시작한다. 입력은 참조 목록
@@ -34,8 +36,9 @@ var imagesSection = section{
 	Read: []string{"Compose.getImagesBg", "Services.getStatus"},
 	// 이미지 받기 작업(jobs.KindImagePull)도 이 애드온의 허용 목록으로 Compose.doDockerImageCmd를 부른다. clearCacheFiles는
 	// 모두 지우기가 끝난 뒤 OMV 캐시를 비운다(clearOMVCache).
-	Write: []string{"Compose.doDockerImageCmd", "Compose.doPrune", "Compose.clearCacheFiles"},
+	Write: []string{"Compose.doDockerImageCmd", "Compose.doPrune", "Compose.clearCacheFiles", "Compose.doContainerCommand"},
 	Decls: []api.ActionDecl{
+		{Name: "image-list-local", Admin: true},
 		{Name: "image-remove", Admin: true, Confirm: true},
 		{Name: "image-inspect", Admin: true},
 		{Name: "image-pull", Admin: true},
@@ -63,10 +66,11 @@ func newImages(env sectionEnv) sectionImpl {
 			return list.Fetch(ctx, req.RPC, req.Refresh)
 		},
 		Actions: map[string]addons.Action{
-			"image-remove":  {Timeout: imageTimeout, Query: removeImage(list, env.Poll)},
-			"image-inspect": {Timeout: queryTimeout, Query: inspectImage(list, env.Poll)},
-			"image-pull":    {Timeout: commandTimeout, Input: imagePullInputLimit, Query: pullImages},
-			"image-prune":   {Timeout: imagePruneTimeout, Query: pruneImages(list, env.Poll)},
+			"image-list-local": {Timeout: localImagesTimeout, Query: listLocalImages(list, env.Poll), Polled: true},
+			"image-remove":     {Timeout: imageTimeout, Query: removeImage(list, env.Poll)},
+			"image-inspect":    {Timeout: queryTimeout, Query: inspectImage(list, env.Poll)},
+			"image-pull":       {Timeout: commandTimeout, Input: imagePullInputLimit, Query: pullImages},
+			"image-prune":      {Timeout: imagePruneTimeout, Query: pruneImages(list, env.Poll)},
 		},
 		Invalidate: list.Invalidate,
 	}

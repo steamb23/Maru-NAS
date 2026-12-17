@@ -579,6 +579,10 @@ export const MANIFESTS = {
         "confirm": true
       },
       {
+        "name": "image-list-local",
+        "admin": true
+      },
+      {
         "name": "image-remove",
         "admin": true,
         "confirm": true

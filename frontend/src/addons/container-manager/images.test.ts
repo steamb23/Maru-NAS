@@ -228,6 +228,7 @@ describe('목록 상태', () => {
     runtimeStopped: false,
     images: [],
     loaded: true,
+    local: false,
     loading: false,
     ...over,
   })
@@ -256,5 +257,7 @@ describe('목록 상태', () => {
     const idle = response({ images: [web] })
     expect(withoutLoading(idle)).toBe(idle)
     expect(withoutLoading(null)).toBeNull()
+    const checking = response({ local: true, images: [{ ...web, update: 'checking' }, web] })
+    expect(withoutLoading(checking)?.images.map((im) => im.update)).toEqual(['na', web.update])
   })
 })

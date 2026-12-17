@@ -90,6 +90,8 @@ type PluginData struct {
 	Dirty []string
 	// FailApply면 Config.applyChangesBg가 실패한다.
 	FailApply bool
+	// PodmanImages면 docker image ls가 읽을 수 없는 형식으로 답한다(compose 플러그인이 Podman을 쓸 때를 흉내 낸다).
+	PodmanImages bool
 	// FailContainers는 doContainerCommand가 실패하는 컨테이너 이름이다.
 	FailContainers []string
 	// FailStats면 Compose.getStats가 실패한다.

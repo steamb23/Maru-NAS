@@ -12,7 +12,7 @@ import type {
 import { ADDON_ID, isOutput, retryBusy } from './api'
 import type { PruneMode } from './images'
 
-const UPDATES = ['current', 'available', 'na', 'failed', 'timeout'] as const
+const UPDATES = ['current', 'available', 'na', 'checking', 'failed', 'timeout'] as const
 
 function isImage(v: unknown): v is ComposeImage {
   return (
@@ -38,6 +38,7 @@ export function isImagesResponse(v: unknown): v is ComposeImagesResponse {
     isBool(v.runtimeStopped) &&
     isArrayOf(v.images, isImage) &&
     isBool(v.loaded) &&
+    isBool(v.local) &&
     isBool(v.loading) &&
     isOptional(v.loadingSince, isStr)
   )
@@ -78,6 +79,12 @@ function isJobStarted(v: unknown): v is ComposeJobStarted {
 // 목록도 다시 받는다.
 export function fetchImages(signal: AbortSignal, refresh: boolean): Promise<ComposeImagesResponse> {
   return fetchAddon(ADDON_ID, isImagesResponse, { query: { view: 'images' }, signal, refresh })
+}
+
+// fetchLocalImages는 레지스트리를 확인하지 않고 docker에서 바로 읽은 목록이다. 업데이트 여부는 서버가 이미 확인한 것만 들어 있다.
+// 로컬 목록을 받을 수 없는 설치(Podman 등)에서는 오류 대신 서버가 지금 가진 목록을 local false로 준다.
+export function fetchLocalImages(signal: AbortSignal): Promise<ComposeImagesResponse> {
+  return runAddonQuery(ADDON_ID, 'image-list-local', '', isImagesResponse, { signal })
 }
 
 // removeImage는 이미지 하나(저장소:태그 또는 이미지 id)를 지운다. docker가 거절하면 compose_rejected(detail에 출력)다.

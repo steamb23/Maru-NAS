@@ -1,6 +1,6 @@
 // 이미지 구역 페이지(section.ts, 시안 I1·I2·I3): 도구 막대(새 이미지 받기, 고른 이미지 받기·삭제·상세 정보, 더 보기, 사용으로
 // 거르기, 묶기, 찾기)와 이미지마다 한 행. 묶기를 켜면 같은 저장소의 태그를 한 묶음으로, 태그 없는 이미지를 따로 한 묶음으로
-// 보인다. 목록은 OMV가 레지스트리를 확인하는 동안 오래 걸릴 수 있어 그 전 목록을 보이며 받는다(imagesData.ts).
+// 보인다. 목록은 docker에서 바로 읽어 보이고, OMV가 레지스트리를 확인하는 동안 업데이트 칸은 확인 중이다(imagesData.ts).
 import type { ParseKeys, TFunction } from 'i18next'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -68,6 +68,7 @@ const UPDATE_DOTS: Record<ComposeImage['update'], string | null> = {
   current: 'ok',
   available: null,
   na: null,
+  checking: null,
   failed: 'warn',
   timeout: 'warn',
 }
@@ -149,8 +150,8 @@ export function ImagesPage(p: SectionPageProps) {
     onInfo({ count: s.count, summary: parts.join(' · ') })
   }, [data, images, disconnected, onInfo, t, lang])
 
-  // 창의 작업이 끝나 창이 캐시를 비우면(누가 시작했든) 목록을 새로 받는다. 사용 중·업데이트 상태가 바뀌었을 수 있다.
-  const reloadList = list.refresh
+  // 창의 작업이 끝나 창이 캐시를 비우면(누가 시작했든) 목록을 다시 받는다. 사용 중인지와 이미지가 바뀌었을 수 있다.
+  const reloadList = list.reload
   const seenJobEnd = useRef(p.jobEndSeq)
   useEffect(() => {
     if (p.jobEndSeq === seenJobEnd.current) return
@@ -175,7 +176,8 @@ export function ImagesPage(p: SectionPageProps) {
         if (job && job.state !== 'running') {
           setWatch(null)
           setNotice({ id: job.id, state: job.state, users: watch.users })
-          reloadList()
+          // 창이 이 작업을 보지 못했을 수 있으므로(금방 끝남) 캐시도 여기서 비운다.
+          void refreshCaches().then(reloadList)
           return
         }
         if (!job && ++missing >= WATCH_MISSING_TRIES) {
@@ -221,9 +223,10 @@ export function ImagesPage(p: SectionPageProps) {
       return next
     })
 
+  const refreshList = list.refresh
   const refresh = useCallback(() => {
-    void refreshCaches().then(reloadList)
-  }, [reloadList])
+    void refreshCaches().then(refreshList)
+  }, [refreshList])
 
   // startPull은 이미지 받기 작업을 시작한다. 받기 전 목록에서 그 이미지를 쓰는 프로젝트를 기억해 끝난 뒤 보인다.
   // 시작하지 못하면 그 이유의 문구 키로 끝난다.
@@ -466,7 +469,9 @@ export function ImagesPage(p: SectionPageProps) {
 
   const now = useNow(active && data?.loading === true)
   const loadingFor = data?.loadingSince ? Math.max(0, Math.round((now - Date.parse(data.loadingSince)) / 1000)) : 0
-  const loadingText = t('containerManager.images.loadingFor', { elapsed: formatElapsed(loadingFor, lang) })
+  const loadingText = t(data?.local ? 'containerManager.images.checkingFor' : 'containerManager.images.loadingFor', {
+    elapsed: formatElapsed(loadingFor, lang),
+  })
   const canPullSelected = pullRefs(selected).length > 0
   const columns: Column<ImageSortKey>[] = [
     {

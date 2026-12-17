@@ -1445,7 +1445,8 @@ export interface ComposeKeyValue {
 
 /**
  * ComposeImagesResponse는 GET /api/addons/container-manager?view=images의 응답이다. OMV는 이미지마다 레지스트리에
- * 업데이트를 물어 목록이 오래 걸릴 수 있으므로, 받는 동안에는 그 전에 받은 목록과 Loading을 준다.
+ * 업데이트를 물어 목록이 오래 걸릴 수 있으므로, 받는 동안에는 그 전에 받은 목록과 Loading을 준다. image-list-local 조작도
+ * 레지스트리를 확인하지 않은 목록을 같은 모양으로 준다.
  */
 export interface ComposeImagesResponse extends AddonSources {
   /**
@@ -1461,6 +1462,11 @@ export interface ComposeImagesResponse extends AddonSources {
    * Loaded는 목록을 한 번이라도 받았는지다.
    */
   loaded: boolean;
+  /**
+   * Local은 Images가 docker에서 바로 읽은 로컬 목록인지다. 그러면 Loading은 업데이트 여부만 확인하는 중이라는 뜻이다. false면
+   * OMV의 목록이고 업데이트 여부와 함께 받는다.
+   */
+  local: boolean;
   /**
    * Loading은 OMV에서 목록을 받는 중인지다. 받는 동안 화면은 Images(그 전 목록)를 보인다.
    */
@@ -1504,9 +1510,9 @@ export interface ComposeImage {
   projects: string[];
   /**
    * Update는 레지스트리와 비교한 결과다. current 최신, available 업데이트 있음, na 확인하지 않음(태그 없음, 직접 빌드,
-   * 확인 꺼짐), failed 확인 실패, timeout 시간 초과.
+   * 확인 꺼짐), checking 확인하는 중(로컬 목록에서만), failed 확인 실패, timeout 시간 초과.
    */
-  update: 'current' | 'available' | 'na' | 'failed' | 'timeout';
+  update: 'current' | 'available' | 'na' | 'checking' | 'failed' | 'timeout';
   /**
    * Size는 바이트다.
    */

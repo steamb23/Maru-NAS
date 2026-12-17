@@ -34,6 +34,9 @@ import (
 //     그 목록을 준다(다음 요청이 다시 받는다)
 //   - 받은 목록이 비면 Docker(compose 플러그인이 Podman을 쓰면 Podman)가 도는지 본다(runtimeStopped). getImages는 Docker가
 //     돌지 않아도 오류 없이 빈 목록을 준다. 그 목록은 imageStoppedTTL만 쓴다(Docker가 다시 돌면 곧 목록이 보이게)
+//   - 로컬 목록(images_local.go)을 받아 두었으면 목록은 그것을 쓰고, 받기는 업데이트 여부만 채운다(checks). 이때 목록 요청은
+//     받기를 기다리지 않고 바로 답하며, 받기는 확인한 지 TTL이 지났거나 조작 뒤에 결과가 없는 이미지가 있을 때만 시작한다.
+//     로컬 목록을 받을 수 없으면 위의 방식 그대로다
 //   - 조작 뒤의 Invalidate는 목록을 버리지 않고 오래된 것으로 표시한다(다음 요청이 다시 받는다). 지운 이미지는 조작이
 //     목록에서 바로 뺀다(삭제, 모두 지우기)
 
@@ -56,6 +59,8 @@ const (
 // imageList는 세션 사이에 함께 쓰는 이미지 목록이다.
 type imageList struct {
 	poll time.Duration
+	// reads는 로컬 목록 읽기를 세션 사이에 함께 쓰게 한다. 결과는 images에 둔다.
+	reads *addons.SharedCache[struct{}]
 	// Now·TTL·StoppedTTL·Wait·RetryAfter는 테스트가 바꾼다.
 	Now        func() time.Time
 	TTL        time.Duration
@@ -65,13 +70,21 @@ type imageList struct {
 
 	mu     sync.Mutex
 	images []api.ComposeImage
-	at     time.Time
-	ok     bool
+	// at은 마지막 받기(레지스트리 확인)가 끝난 시각이다.
+	at time.Time
+	// ok는 images를 받았는지다. local이면 로컬 목록이라 업데이트 여부는 checks에서 채운다.
+	ok    bool
+	local bool
+	// localFailed는 마지막 로컬 목록 읽기가 실패했는지다(로그를 한 번만 남기게).
+	localFailed bool
+	// checks는 저장소:태그 → 마지막 받기의 업데이트 확인 결과다.
+	checks map[string]imageCheck
 	// stopped는 받은 목록이 비었고 Docker가 돌지 않는다는 뜻이다. 그 목록은 StoppedTTL만 쓴다.
 	stopped bool
 	// stale이면 다음 요청이 다시 받는다(조작 뒤).
 	stale bool
-	// failed는 목록이 없을 때 마지막 받기가 실패한 오류이고 failedAt은 그 시각이다. RetryAfter 동안 목록 요청에 준다.
+	// failed는 목록이 없거나 로컬 목록일 때 마지막 받기가 실패한 오류이고 failedAt은 그 시각이다. 목록이 없으면 RetryAfter 동안
+	// 목록 요청에 준다.
 	failed   error
 	failedAt time.Time
 	// gen은 Invalidate마다 올라간다. 그 전에 시작한 받기의 결과는 오래된 것이다.
@@ -87,12 +100,20 @@ type imageLoad struct {
 }
 
 func newImageList(poll time.Duration) *imageList {
-	return &imageList{poll: poll, Now: time.Now, TTL: imageListTTL, StoppedTTL: imageStoppedTTL, Wait: imageFetchWait, RetryAfter: imageRetryAfter}
+	return &imageList{poll: poll, reads: addons.NewSharedCache[struct{}](localImagesTTL, localImagesTimeout), Now: time.Now, TTL: imageListTTL, StoppedTTL: imageStoppedTTL, Wait: imageFetchWait, RetryAfter: imageRetryAfter}
 }
 
 // Fetch는 GET ?view=images의 응답이다. refresh면 받은 지 얼마 안 된 목록도, 방금 실패한 뒤에도 다시 받는다.
 func (l *imageList) Fetch(ctx context.Context, rpc addons.RPCCaller, refresh bool) (api.ComposeImagesResponse, error) {
 	l.mu.Lock()
+	if l.local {
+		if l.inflight == nil && (refresh || l.needCheck()) {
+			l.start(rpc)
+		}
+		res := l.response()
+		l.mu.Unlock()
+		return res, nil
+	}
 	if !refresh && l.fresh() {
 		res := l.response()
 		l.mu.Unlock()
@@ -121,6 +142,8 @@ func (l *imageList) Fetch(ctx context.Context, rpc addons.RPCCaller, refresh boo
 	select {
 	case <-load.done:
 		switch {
+		case l.local:
+			// 기다리는 동안 로컬 목록을 받았다. 다시 확인할지는 다음 요청이 정한다.
 		case load.gen != l.gen:
 			// 받는 동안 조작이 있었다. 그 결과(실패 포함)는 낡았으므로 이 요청의 세션으로 다시 받기 시작한다. 응답은
 			// Loading이라 화면이 짧게 다시 묻는다.
@@ -157,8 +180,13 @@ func (l *imageList) response() api.ComposeImagesResponse {
 	res := api.ComposeImagesResponse{
 		AddonSources:   api.AddonSources{Sources: []string{Source}},
 		RuntimeStopped: l.ok && l.stopped,
-		Images:         slices.Clone(l.images),
 		Loaded:         l.ok,
+		Local:          l.local,
+	}
+	if l.local {
+		res.Images = l.withChecks()
+	} else {
+		res.Images = slices.Clone(l.images)
 	}
 	if res.Images == nil {
 		res.Images = []api.ComposeImage{}
@@ -191,11 +219,20 @@ func (l *imageList) finish(load *imageLoad, images []api.ComposeImage, stopped b
 	if l.inflight == load {
 		l.inflight = nil
 	}
+	if err == nil {
+		// 확인 결과는 digest가 같을 때만 쓰므로 받는 동안 조작이 있었어도 남긴다.
+		l.checks = checksOf(images)
+	}
 	switch {
 	case err != nil:
 		log.Printf("container-manager: image list: %v", err)
-		if !l.ok && load.gen == l.gen {
+		if l.local || !l.ok && load.gen == l.gen {
 			l.failed, l.failedAt = err, l.Now()
+		}
+	case l.local:
+		l.at = l.Now()
+		if load.gen == l.gen {
+			l.stale = false
 		}
 	case load.gen == l.gen:
 		l.images, l.stopped, l.at, l.ok, l.stale = images, stopped, l.Now(), true, false
@@ -214,6 +251,7 @@ func (l *imageList) Invalidate() {
 	l.gen++
 	l.stale = true
 	l.failed = nil
+	l.reads.Invalidate()
 }
 
 // find는 조작 대상(저장소:태그 또는 이미지 id)을 지금 목록에서 찾는다. 대상은 형식을 검사한 값이다. 이미지 id가 여러
@@ -331,10 +369,15 @@ func ParseImages(raw []byte) ([]api.ComposeImage, error) {
 	if err := json.Unmarshal(bytes.TrimSpace(raw), &res); err != nil {
 		return nil, fmt.Errorf("decode image list: %w", err)
 	}
-	out := make([]api.ComposeImage, 0, len(res.Data))
+	return buildImages(res.Data), nil
+}
+
+// buildImages는 행을 저장소:태그마다 하나로 묶은 목록이다. 순서는 저장소, 태그다.
+func buildImages(rows []imageRow) []api.ComposeImage {
+	out := make([]api.ComposeImage, 0, len(rows))
 	// at은 저장소:태그 → out의 자리다. 같은 저장소:태그의 행(태그 없는 이미지)은 한 행으로 합친다. 화면은 이 값을 행의 키로 쓴다.
-	at := make(map[string]int, len(res.Data))
-	for _, r := range res.Data {
+	at := make(map[string]int, len(rows))
+	for _, r := range rows {
 		im := api.ComposeImage{
 			Repository: orNone(r.Repo),
 			Tag:        orNone(r.Tag),
@@ -399,7 +442,7 @@ func ParseImages(raw []byte) ([]api.ComposeImage, error) {
 		}
 		return strings.Compare(a.Tag, b.Tag)
 	})
-	return out, nil
+	return out
 }
 
 // mergeImage는 같은 저장소:태그의 행 b를 a에 합친다. id·digest·프로젝트는 겹치지 않게 모으고, 크기는 OMV getImages처럼

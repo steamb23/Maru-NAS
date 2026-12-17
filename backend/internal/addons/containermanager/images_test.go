@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -578,6 +579,178 @@ func TestImageListInvalidateDuringLoad(t *testing.T) {
 			t.Fatalf("not loaded: %+v, %v", res, err)
 		}
 		time.Sleep(time.Millisecond)
+	}
+}
+
+// localRow는 docker image ls --format "{{json .}}"의 한 줄이다.
+func localRow(repo, tag, id, digest, size string) string {
+	b, _ := json.Marshal(map[string]string{"Repository": repo, "Tag": tag, "ID": id, "Digest": digest, "Size": size,
+		"CreatedAt": "2026-11-02 18:14:00 +0900 KST", "Containers": "1"})
+	return string(b) + "\n"
+}
+
+func TestParseLocalImages(t *testing.T) {
+	a, b := id64("a"), id64("b")
+	images := "docker image ls --all --digests\n\nWARNING: fake warning\n" +
+		localRow("example/web", "1.0", id64("1"), a, "1.5GB") +
+		localRow("example/web", "1.0", id64("1"), b, "1.5GB") +
+		localRow("<none>", "<none>", id64("2"), "<none>", "10MB") +
+		localRow("<none>", "<none>", id64("3"), "<none>", "20MB") +
+		localRow("example/media", "<none>", id64("4"), b, "12.5kB")
+	users := "docker container ls\n" + id64("1") + " web\n" + id64("1") + " media\n" + id64("1") + " web\n" + id64("3") + " \n"
+	got, err := ParseLocalImages(images, users)
+	if err != nil || len(got) != 3 {
+		t.Fatalf("images = %+v, %v", got, err)
+	}
+	none, media, web := got[0], got[1], got[2]
+	want := api.ComposeImage{
+		Repository: "example/web", Tag: "1.0", Ref: "example/web:1.0", PullRef: "example/web:1.0", IDs: []string{id64("1")},
+		Digests: []string{a, b}, InUse: true, Projects: []string{"media", "web"}, Update: "na",
+		// OMV의 convertToBytes처럼 1024 단위로 환산한다.
+		Size: 3 << 29, Created: "2026-11-02T09:14:00Z",
+	}
+	if !reflect.DeepEqual(web, want) {
+		t.Errorf("web = %+v", web)
+	}
+	if !reflect.DeepEqual(none.IDs, []string{id64("2"), id64("3")}) || !none.InUse || len(none.Projects) != 0 || none.Size != 20<<20 || len(none.Digests) != 0 {
+		t.Errorf("none = %+v", none)
+	}
+	if media.Ref != "" || media.PullRef != "example/media@"+b || media.InUse || media.Size != 12800 {
+		t.Errorf("media = %+v", media)
+	}
+	if got, err := ParseLocalImages("", ""); err != nil || len(got) != 0 {
+		t.Errorf("empty = %+v, %v", got, err)
+	}
+	// 다른 형식(Podman의 JSON 배열, 소문자 칸만 있는 행)은 빈 목록이 아니라 오류다.
+	for _, bad := range []string{"[\n {\n  \"Id\": \"x\"\n }\n]", `{"Id": "x", "Names": ["example/web:1.0"]}`, "{broken"} {
+		if _, err := ParseLocalImages(bad, ""); !errors.Is(err, errLocalImages) {
+			t.Errorf("ParseLocalImages(%q) err = %v", bad, err)
+		}
+	}
+}
+
+// localList는 로컬 목록을 둔 imageList다. 확인 결과의 모든 경우가 들어 있다.
+func localList(clock *testClock) (*imageList, []api.ComposeImage) {
+	l := newImageList(time.Millisecond)
+	l.Now = clock.Now
+	images, _ := ParseImages([]byte(imagesList))
+	for i := range images {
+		images[i].Update = "na"
+	}
+	l.setLocal(images, l.gen)
+	return l, images
+}
+
+func updates(res api.ComposeImagesResponse) map[string]string {
+	out := map[string]string{}
+	for _, im := range res.Images {
+		out[im.Repository+":"+im.Tag] = im.Update
+	}
+	return out
+}
+
+// started는 받기가 모두 n번 시작했는지다. 로컬 목록의 요청은 받기를 기다리지 않으므로 잠깐 기다려 센다.
+func started(rpc *stubImages, n int) bool {
+	for deadline := time.Now().Add(5 * time.Second); rpc.count() < n && time.Now().Before(deadline); {
+		time.Sleep(time.Millisecond)
+	}
+	return rpc.count() == n
+}
+
+// 로컬 목록이 있으면 목록 요청은 기다리지 않고 답하고, 업데이트 여부는 받기가 끝난 뒤 채운다.
+func TestImageListLocalChecks(t *testing.T) {
+	const web, tool = "example/web:1.0", "registry.example.com:5000/team/tool:1.2"
+	rpc := &stubImages{release: make(chan struct{}), body: imagesList}
+	clock := newTestClock()
+	l, images := localList(clock)
+	l.Wait = time.Hour
+	ctx := context.Background()
+
+	res, err := l.Fetch(ctx, rpc, false)
+	if err != nil || !res.Loaded || !res.Local || !res.Loading || len(res.Images) != 4 || !started(rpc, 1) {
+		t.Fatalf("first = %+v, %v", res, err)
+	}
+	// 태그나 digest가 없는 이미지는 확인할 것이 없다.
+	if u := updates(res); u[web] != "checking" || u["<none>:<none>"] != "na" || u["example/media:<none>"] != "na" {
+		t.Errorf("checking = %v", u)
+	}
+	rpc.release <- struct{}{}
+	waitIdle(t, l)
+	res, _ = l.Fetch(ctx, rpc, false)
+	if u := updates(res); res.Loading || !started(rpc, 1) || u[web] != "available" {
+		t.Errorf("checked = %+v, starts %d", u, rpc.count())
+	}
+
+	// 조작 뒤에도 이미지가 그대로면 다시 확인하지 않는다. 새로 받아 digest가 바뀐 이미지가 있으면 확인한다.
+	l.Invalidate()
+	l.setLocal(images, l.gen)
+	if res, _ = l.Fetch(ctx, rpc, false); res.Loading || !started(rpc, 1) || updates(res)[web] != "available" {
+		t.Errorf("unchanged after invalidate = %v, starts %d", updates(res), rpc.count())
+	}
+	pulled := slices.Clone(images)
+	i := slices.IndexFunc(pulled, func(im api.ComposeImage) bool { return im.Ref == web })
+	pulled[i].Digests = []string{id64("9")}
+	l.setLocal(pulled, l.gen)
+	if res, _ = l.Fetch(ctx, rpc, false); !res.Loading || !started(rpc, 2) || updates(res)[web] != "checking" {
+		t.Errorf("pulled = %v, starts %d", updates(res), rpc.count())
+	}
+	// OMV가 예전 digest로 답해도(OMV의 캐시) 쉬지 않고 다시 확인하지 않는다.
+	rpc.release <- struct{}{}
+	waitIdle(t, l)
+	if res, _ = l.Fetch(ctx, rpc, false); res.Loading || !started(rpc, 2) || updates(res)[web] != "na" {
+		t.Errorf("mismatch = %v, starts %d", updates(res), rpc.count())
+	}
+	// TTL이 지나거나 새로 고치면 다시 확인한다. 그동안 이미 확인한 결과는 남는다.
+	clock.Add(l.TTL)
+	if res, _ = l.Fetch(ctx, rpc, false); !res.Loading || !started(rpc, 3) || updates(res)[tool] != "timeout" {
+		t.Errorf("expired = %v, starts %d", updates(res), rpc.count())
+	}
+	rpc.release <- struct{}{}
+	waitIdle(t, l)
+	if res, _ = l.Fetch(ctx, rpc, true); !res.Loading || !started(rpc, 4) {
+		t.Errorf("refresh = %+v, starts %d", res, rpc.count())
+	}
+	rpc.release <- struct{}{}
+	waitIdle(t, l)
+}
+
+// 확인이 실패해도 로컬 목록은 보이고, 결과가 없는 이미지는 확인 실패다. RetryAfter가 지나면 다시 확인한다.
+func TestImageListLocalCheckFailure(t *testing.T) {
+	rpc := &stubImages{release: make(chan struct{}), fail: errors.New("omv down")}
+	close(rpc.release)
+	clock := newTestClock()
+	l, _ := localList(clock)
+	ctx := context.Background()
+	l.Fetch(ctx, rpc, false)
+	waitIdle(t, l)
+	res, err := l.Fetch(ctx, rpc, false)
+	if err != nil || res.Loading || len(res.Images) != 4 || !started(rpc, 1) || updates(res)["example/web:1.0"] != "failed" {
+		t.Fatalf("failed = %+v, %v, starts %d", res, err, rpc.count())
+	}
+	clock.Add(l.RetryAfter)
+	if l.Fetch(ctx, rpc, false); !started(rpc, 2) {
+		t.Errorf("starts = %d after RetryAfter", rpc.count())
+	}
+	waitIdle(t, l)
+}
+
+// 받는 동안 조작이 있었던 로컬 목록은 이미 있는 목록을 바꾸지 않는다. 로컬 목록을 받을 수 없게 되면 OMV 목록을 다시 받는다.
+func TestImageListLocalStaleAndDrop(t *testing.T) {
+	rpc := &stubImages{release: make(chan struct{}), body: `{"total": 0, "data": []}`, stopped: true}
+	close(rpc.release)
+	l, images := localList(newTestClock())
+	l.Wait = 5 * time.Second
+	gen := l.gen
+	l.forget([]string{"example/web:1.0"}, nil)
+	l.Invalidate()
+	l.setLocal(images, gen)
+	if _, ok := l.find("example/web:1.0"); ok {
+		t.Error("stale local list brought a removed image back")
+	}
+	l.dropLocal(errLocalImages)
+	res, err := l.Fetch(context.Background(), rpc, false)
+	if err != nil || res.Local || !res.RuntimeStopped || len(res.Images) != 0 || rpc.count() != 1 {
+		t.Errorf("after drop = %+v, %v, starts %d", res, err, rpc.count())
 	}
 }
 

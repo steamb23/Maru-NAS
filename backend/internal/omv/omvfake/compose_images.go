@@ -21,6 +21,9 @@ import (
 //   - Compose.getImagesBg: getImages를 백그라운드 작업으로 돌리고 결과 JSON을 출력으로 준다. OMV 이미지 캐시가 빈 뒤
 //     (처음, 또는 Compose.clearCacheFiles·doPrune·doDockerImageCmd 뒤) 첫 목록은 레지스트리 확인을 흉내 내 ImagesColdPolls번
 //     더 running을 답한다
+//   - Compose.doContainerCommand의 docker image ls(로컬 목록)와 컨테이너가 쓰는 이미지 목록(dockerLists). 정해진 인자만 받고,
+//     줄마다 JSON 하나(크기는 "1.18GB" 같은 문자열)로 답한다. 레지스트리를 확인하지 않으므로 바로 끝난다. Docker가 정지됨이면
+//     docker image ls가 실패한다
 //   - Compose.doDockerImageCmd {command, id}: command는 rm·inspect·pull만, id는 쉼표와 "<br/>"로 나눈다. 백그라운드 작업이다.
 //     rm은 컨테이너가 쓰는 이미지면 실패하고, inspect는 docker image inspect 원문을 출력한다. pull은 이미지마다 받고 받지
 //     못한 것이 있으면 "Failed to pull: <참조>"로 실패한다(저장소 이름에 ImagesPullFail이 든 참조). 업데이트가 있던 태그를
@@ -213,6 +216,45 @@ func (s *Server) imageRows() []map[string]any {
 		})
 	}
 	return rows
+}
+
+// dockerLists는 doContainerCommand의 docker image ls와 docker container ls | docker inspect를 흉내 낸다. 화면이 쓰는 고정 인자만
+// 받는다. s.mu를 쥔 채로 부른다.
+func (s *Server) dockerLists(command, args, id string) string {
+	var out strings.Builder
+	switch {
+	case id == "" && command == "image" && args == `ls --all --digests --no-trunc --format "{{json .}}"`:
+		if s.dockerStopped() {
+			return s.startBg("docker image ls: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?", nil)
+		}
+		if s.plugin.PodmanImages {
+			out.WriteString("[\n    {\n        \"Id\": \"fake\"\n    }\n]\n")
+			break
+		}
+		now := s.Now()
+		for _, im := range s.images.list {
+			for _, d := range im.Digests {
+				row, _ := json.Marshal(map[string]string{
+					"Containers": "0", "CreatedAt": im.Created.Format("2006-01-02 15:04:05 -0700 MST"),
+					"CreatedSince": fmt.Sprintf("%d days ago", int(now.Sub(im.Created).Hours()/24)), "Digest": d, "ID": im.ID,
+					"Repository": im.Repo, "SharedSize": "N/A", "Size": dockerSize(float64(im.Size), 1024, []string{"B", "kB", "MB", "GB", "TB"}, 3),
+					"Tag": im.Tag, "UniqueSize": "N/A",
+				})
+				out.Write(row)
+				out.WriteString("\n")
+			}
+		}
+	case id == "" && command == "container" &&
+		args == `ls --all --no-trunc --quiet | xargs --no-run-if-empty docker inspect --format '{{.Image}} {{index .Config.Labels "com.docker.compose.project"}}'`:
+		if !s.dockerStopped() {
+			for _, c := range s.containersNow() {
+				fmt.Fprintf(&out, "%s %s\n", s.containerImage(c), c.Project)
+			}
+		}
+	default:
+		return s.startBg("docker "+command+" "+args+" "+id+": fake supports only the image list commands", nil)
+	}
+	return s.startJob(&bgJob{chunks: []string{out.String()}, polls: s.bgPolls})
 }
 
 // dockerStopped는 Services.getStatus의 Docker 서비스가 정지됨인지다. s.mu를 쥔 채로 부른다.

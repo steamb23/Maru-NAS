@@ -2632,6 +2632,7 @@
     "images": {
       "loading": "이미지 목록을 불러오는 중…",
       "loadingFor": "이미지 목록을 불러오는 중… {{elapsed}}",
+      "checkingFor": "업데이트를 확인하는 중… {{elapsed}}",
       "loadFailed": "이미지 목록을 받지 못했습니다",
       "empty": "이미지가 없습니다",
       "noMatch": "찾는 이미지가 없습니다.",
@@ -2692,6 +2693,7 @@
         "current": "최신",
         "available": "업데이트 있음",
         "na": "확인 안 함",
+        "checking": "확인 중",
         "failed": "확인 실패",
         "timeout": "확인 시간 초과"
       },

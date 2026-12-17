@@ -3,7 +3,8 @@ package api
 // 컨테이너 관리자의 이미지 보기(GET /api/addons/container-manager?view=images, image- 조작).
 
 // ComposeImagesResponse는 GET /api/addons/container-manager?view=images의 응답이다. OMV는 이미지마다 레지스트리에
-// 업데이트를 물어 목록이 오래 걸릴 수 있으므로, 받는 동안에는 그 전에 받은 목록과 Loading을 준다.
+// 업데이트를 물어 목록이 오래 걸릴 수 있으므로, 받는 동안에는 그 전에 받은 목록과 Loading을 준다. image-list-local 조작도
+// 레지스트리를 확인하지 않은 목록을 같은 모양으로 준다.
 type ComposeImagesResponse struct {
 	AddonSources `tstype:",extends"`
 	// RuntimeStopped는 받은 목록이 비었고 Docker(compose 플러그인이 Podman을 쓰면 Podman) 서비스가 돌지 않는다는 뜻이다.
@@ -13,6 +14,9 @@ type ComposeImagesResponse struct {
 	Images []ComposeImage `json:"images"`
 	// Loaded는 목록을 한 번이라도 받았는지다.
 	Loaded bool `json:"loaded"`
+	// Local은 Images가 docker에서 바로 읽은 로컬 목록인지다. 그러면 Loading은 업데이트 여부만 확인하는 중이라는 뜻이다. false면
+	// OMV의 목록이고 업데이트 여부와 함께 받는다.
+	Local bool `json:"local"`
 	// Loading은 OMV에서 목록을 받는 중인지다. 받는 동안 화면은 Images(그 전 목록)를 보인다.
 	Loading bool `json:"loading"`
 	// LoadingSince는 지금 받기를 시작한 시각(RFC 3339)이다. Loading일 때만 있다.
@@ -38,8 +42,8 @@ type ComposeImage struct {
 	InUse    bool     `json:"inUse"`
 	Projects []string `json:"projects"`
 	// Update는 레지스트리와 비교한 결과다. current 최신, available 업데이트 있음, na 확인하지 않음(태그 없음, 직접 빌드,
-	// 확인 꺼짐), failed 확인 실패, timeout 시간 초과.
-	Update string `json:"update" tstype:"'current' | 'available' | 'na' | 'failed' | 'timeout'"`
+	// 확인 꺼짐), checking 확인하는 중(로컬 목록에서만), failed 확인 실패, timeout 시간 초과.
+	Update string `json:"update" tstype:"'current' | 'available' | 'na' | 'checking' | 'failed' | 'timeout'"`
 	// Size는 바이트다.
 	Size int64 `json:"size"`
 	// Created는 이미지를 만든 시각(RFC 3339)이다. 읽지 못하면 비어 있다.

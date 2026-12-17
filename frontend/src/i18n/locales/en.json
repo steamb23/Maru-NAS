@@ -2632,6 +2632,7 @@
     "images": {
       "loading": "Loading images…",
       "loadingFor": "Loading images… {{elapsed}}",
+      "checkingFor": "Checking for updates… {{elapsed}}",
       "loadFailed": "Couldn't load images",
       "empty": "No images",
       "noMatch": "No images match.",
@@ -2692,6 +2693,7 @@
         "current": "Up to date",
         "available": "Update available",
         "na": "Not checked",
+        "checking": "Checking",
         "failed": "Check failed",
         "timeout": "Check timed out"
       },

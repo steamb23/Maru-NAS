@@ -33,6 +33,7 @@ export const UPDATE_LABELS: Record<ComposeImage['update'], ParseKeys> = {
   current: 'containerManager.images.update.current',
   available: 'containerManager.images.update.available',
   na: 'containerManager.images.update.na',
+  checking: 'containerManager.images.update.checking',
   failed: 'containerManager.images.update.failed',
   timeout: 'containerManager.images.update.timeout',
 }
@@ -53,9 +54,16 @@ export function imageListView(
   return data.runtimeStopped ? 'stopped' : 'empty'
 }
 
-// withoutLoading은 요청이 실패했을 때 남겨 둘 응답이다. 서버가 아직 받는 중인지 모르므로 받는 중 표시(경과 시간)를 뗀다.
+// withoutLoading은 요청이 실패했을 때 남겨 둘 응답이다. 서버가 아직 받는 중인지 모르므로 받는 중 표시(경과 시간, 이미지마다의
+// 업데이트 확인 중)를 뗀다.
 export function withoutLoading(data: ComposeImagesResponse | null): ComposeImagesResponse | null {
-  return data?.loading ? { ...data, loading: false, loadingSince: undefined } : data
+  if (!data || (!data.loading && !data.images.some((im) => im.update === 'checking'))) return data
+  return {
+    ...data,
+    images: data.images.map((im) => (im.update === 'checking' ? { ...im, update: 'na' } : im)),
+    loading: false,
+    loadingSince: undefined,
+  }
 }
 
 // imageKey는 행의 키다. OMV는 저장소:태그마다 한 행이므로 그 값이 행마다 다르다.
@@ -128,8 +136,8 @@ export function matchImage(im: ComposeImage, query: string): boolean {
   return hay.some((s) => s.toLowerCase().includes(q))
 }
 
-// UPDATE_ORDER는 업데이트 열 정렬 순서다(받을 것, 확인하지 못한 것, 최신, 확인 안 함).
-const UPDATE_ORDER: Record<ComposeImage['update'], number> = { available: 0, failed: 1, timeout: 2, current: 3, na: 4 }
+// UPDATE_ORDER는 업데이트 열 정렬 순서다(받을 것, 확인하지 못한 것, 확인 중, 최신, 확인 안 함).
+const UPDATE_ORDER: Record<ComposeImage['update'], number> = { available: 0, failed: 1, timeout: 2, checking: 3, current: 4, na: 5 }
 
 type Compare = (a: string, b: string) => number
 

@@ -347,8 +347,11 @@ func (s *Server) containerCommand(params json.RawMessage) string {
 		ID       string `json:"id"`
 	}
 	json.Unmarshal(params, &p)
-	if p.Command == "stats" {
+	switch p.Command {
+	case "stats":
 		return s.dockerStats(p.Command2, p.ID)
+	case "image", "container":
+		return s.dockerLists(p.Command, p.Command2, p.ID)
 	}
 	fail := func(msg string) string {
 		return s.startBg("docker "+p.Command+" "+p.ID+": Error response from daemon: "+msg, nil)

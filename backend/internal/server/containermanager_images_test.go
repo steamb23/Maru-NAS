@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -125,6 +126,100 @@ func TestImageListRuntimeStopped(t *testing.T) {
 	docker(true)
 	if res := getImages(t, b, true); res.RuntimeStopped || len(res.Images) < 10 {
 		t.Errorf("running = %+v", res)
+	}
+}
+
+// localImages는 로컬 목록이다.
+func localImages(t *testing.T, b *browser) api.ComposeImagesResponse {
+	t.Helper()
+	rec := composeAct(b, "image-list-local", "", nil)
+	wantStatus(t, rec, http.StatusOK)
+	return decode[api.ComposeImagesResponse](t, rec)
+}
+
+// 로컬 목록은 레지스트리 확인을 기다리지 않고, 업데이트 여부를 빼면 OMV 목록과 같다. 삭제 뒤에는 다시 확인하지 않는다.
+func TestImageListLocal(t *testing.T) {
+	e, _ := composeEnv(t)
+	b := e.browser()
+	wantStatus(t, b.login("admin", "admin"), http.StatusOK)
+	omvList := getImages(t, b, false)
+
+	e, _ = composeEnv(t)
+	b = e.browser()
+	wantStatus(t, b.login("admin", "admin"), http.StatusOK)
+	res := localImages(t, b)
+	if !res.Loaded || !res.Local || res.Loading || countCalls(e, "Compose", "getImagesBg") != 0 || len(res.Images) != len(omvList.Images) {
+		t.Fatalf("local = %+v", res)
+	}
+	for i, im := range res.Images {
+		want := omvList.Images[i]
+		if im.Ref != "" && len(im.Digests) > 0 && im.Update != "checking" || im.Ref == "" && im.Update != "na" {
+			t.Errorf("update = %+v", im)
+		}
+		// docker는 크기를 유효 숫자 셋으로 준다.
+		if diff := im.Size - want.Size; diff > want.Size/100 || -diff > want.Size/100 {
+			t.Errorf("%s size = %d, want %d", im.Ref, im.Size, want.Size)
+		}
+		im.Update, im.Size = want.Update, want.Size
+		if !reflect.DeepEqual(im, want) {
+			t.Errorf("image = %+v, want %+v", im, want)
+		}
+	}
+	checked := getImages(t, b, false)
+	if media, _ := imageByRef(checked, "example/media", "10.10"); !checked.Local || media.Update != "available" {
+		t.Errorf("checked = %+v", media)
+	}
+	n := countCalls(e, "Compose", "getImagesBg")
+	wantStatus(t, composeAct(b, "image-remove", "example/cloud:29", nil), http.StatusOK)
+	after := localImages(t, b)
+	if _, ok := imageByRef(after, "example/cloud", "29"); ok {
+		t.Error("removed image still listed")
+	}
+	if media, _ := imageByRef(after, "example/media", "10.10"); media.Update != "available" {
+		t.Errorf("status lost after remove: %+v", media)
+	}
+	if res := getImages(t, b, false); res.Loading || countCalls(e, "Compose", "getImagesBg") != n {
+		t.Error("registry checked again after remove")
+	}
+
+	wantCode(t, composeAct(b, "image-list-local", "example/web:1.0", nil), http.StatusBadRequest, api.ErrBadRequest)
+	u := e.browser()
+	wantStatus(t, u.login("user", "user"), http.StatusOK)
+	wantStatus(t, composeAct(u, "image-list-local", "", nil), http.StatusForbidden)
+}
+
+// 로컬 목록을 받을 수 없으면(Docker 정지, Podman) 오류가 아니고, 목록 요청이 OMV 목록을 받는다.
+func TestImageListLocalUnavailable(t *testing.T) {
+	e, _ := composeEnv(t)
+	b := e.browser()
+	wantStatus(t, b.login("admin", "admin"), http.StatusOK)
+	if !localImages(t, b).Local {
+		t.Fatal("no local list")
+	}
+	d := omvfake.DefaultPluginData()
+	for i := range d.Services {
+		if d.Services[i].Name == "Docker" {
+			d.Services[i].Running = false
+		}
+	}
+	e.fake.SetPluginData(d)
+	wantStatus(t, composeAct(b, "refresh", "", nil), http.StatusNoContent)
+	if res := localImages(t, b); res.Local {
+		t.Errorf("stopped local = %+v", res)
+	}
+	if res := getImages(t, b, false); !res.RuntimeStopped || len(res.Images) != 0 {
+		t.Errorf("stopped = %+v", res)
+	}
+
+	podman := omvfake.DefaultPluginData()
+	podman.PodmanImages = true
+	e.fake.SetPluginData(podman)
+	wantStatus(t, composeAct(b, "refresh", "", nil), http.StatusNoContent)
+	if res := localImages(t, b); res.Local {
+		t.Errorf("podman local = %+v", res)
+	}
+	if res := getImages(t, b, true); res.Local || len(res.Images) < 10 {
+		t.Errorf("podman = %+v", res)
 	}
 }
 
