@@ -84,7 +84,7 @@ python3 -m venv .venv
 - Fork the repository and open a pull request against `main`. One change per pull request.
 - Pull requests are rebased onto `main` without merge commits. Force-pushing your own pull request branch is fine.
 - CI runs `make check` and `make build`, and builds both documentation sites with `zensical build --strict`, on every pull request. All must pass. Run `make check` locally before pushing, and the documentation builds too if you changed `docs/`, `zensical.toml` or `zensical.ko.toml`.
-- `main` is the development branch. Every version is tagged `v<version>`, and the `stable` branch points at the latest release. Not every tagged version is released to `stable`.
+- `main` is the development branch. Every version is tagged `v<version>`, and the `stable` branch points at the latest release. Versions leading up to a release carry `-alpha.N` (for example `0.11.0-alpha.1`) and never go to `stable`. Not every tagged version is released to `stable`.
 
 ## Commit messages and language
 

@@ -175,8 +175,11 @@ OpenMediaVault 8(OMV 8) 위에 올리는, 시놀로지 DSM처럼 창·작업표�
 
 ## 버전
 
-- SemVer `0.y.z`. 원본은 `backend/config`의 `Version` 상수 하나이고, OMV User-Agent와 정보 페이지(`/api/about`), 설치기가 이 값을 쓴다. `frontend/package.json`의 버전은 쓰지 않는다
-- 기준은 업그레이드할 때 사용자가 할 일이 있는지다
+- SemVer `0.y.z`, 정식을 내기 전에는 `0.y.z-alpha.N`(N은 1부터). 원본은 `backend/config`의 `Version` 상수 하나이고, OMV User-Agent와 정보 페이지(`/api/about`), 설치기가 이 값을 쓴다. `frontend/package.json`의 버전은 쓰지 않는다
+- 단계는 `alpha` → `beta` → `rc` → 정식(접미사 없음) 순서로 높다(`0.11.0-alpha.1` < `0.11.0-alpha.2` < `0.11.0`). 형식과 비교는 `backend/config`의 `ReleaseVersion` 하나로 한다
+  - 지금은 `alpha`와 정식만 쓴다. 베타 테스터나 사용자가 없고 기업형 릴리스 절차를 따르지 않으므로 `beta`·`rc`는 코드가 읽고 비교할 수 있게만 두고, 쓰기 시작하는 것은 사용자가 정한다
+  - `alpha`는 다음 정식 버전에 넣을 변경을 `main`에 모으는 동안의 버전이다. 같은 번호에서 N만 올리고, 다 모이면 접미사를 뗀 정식 버전을 낸다. 정식 버전은 `alpha`를 거치지 않고 바로 내도 된다
+- 번호를 고르는 기준은 업그레이드할 때 사용자가 할 일이 있는지다
   - 마이너(`0.y.0`): 새 기능·앱, 플래그·`install.sh` 설정 추가, 상태 디렉터리 형식 변경(`users/*.json`·`site.json`의 `version`, 이전 형식을 읽는 변환도 함께), 프록시 설정·지원 OMV 버전처럼 업그레이드 때 손봐야 하는 변경
   - 패치(`0.y.z`): 버그 수정, 번역·문구·문서 수정. 설정과 저장 형식은 그대로일 때
   - `1.0.0`: 깃허브에 공개하면서 설치·업그레이드 방법과 상태 디렉터리 형식의 호환을 약속할 수 있을 때
@@ -185,6 +188,6 @@ OpenMediaVault 8(OMV 8) 위에 올리는, 시놀로지 DSM처럼 창·작업표�
 - 릴리스 절차(공개 배포부터). 태그는 고정이고 `stable` 브랜치가 "최신 릴리스"를 가리키는 움직이는 이름이다. `README.md`·`README.ko.md`의 빠른 시작과 `docs/en/install.md`·`docs/ko/install.md`는 `stable`을 받는다
   1. `main`에 버전 커밋을 만든다(`Version` 상수, 이전 버전 태그 이후의 변경 요약)
   2. 그 커밋에 주석 태그를 붙이고(`git tag -a v<버전> -m "v<버전>"`) `main`과 함께 push한다(`git push origin main v<버전>`). 붙인 태그는 옮기지 않는다. 여기까지는 버전을 올릴 때마다 한다
-  3. 사용자가 요청할 때만 그 버전을 릴리스한다. 태그 커밋의 CI가 통과했는지 확인하고 `stable`을 그 태그로 fast-forward한다: `git branch -f stable v<버전>`. `stable`은 앞으로만 가고 되감지 않으며, 태그 없는 커밋을 가리키게 하지 않는다
+  3. 사용자가 요청할 때만 그 버전을 릴리스한다. 태그 커밋의 CI가 통과했는지 확인하고 `stable`을 그 태그로 fast-forward한다: `git branch -f stable v<버전>`. `stable`은 앞으로만 가고 되감지 않으며, 태그 없는 커밋이나 프리릴리스(`-alpha.N`)를 가리키게 하지 않는다
   4. `stable`을 push하고(`git push origin stable`) GitHub Release에 이전 릴리스 이후의 변경 요약을 올린다. `stable` push가 문서 사이트를 다시 배포한다(`.github/workflows/docs.yml`. 저장소 설정에서 Pages의 Source는 GitHub Actions, `github-pages` 환경은 `stable`과 `main`에서 배포를 허용해야 한다)
   - 릴리스 뒤에 급한 수정이 필요하면 `main`에서 고치고 패치 버전으로 위 절차를 반복한다. 릴리스 브랜치를 따로 만들지 않는다

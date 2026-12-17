@@ -334,15 +334,18 @@ func (s *Service) record() *config.InstallRecord {
 		RevisionTime: "2026-10-01T09:00:00+09:00", InstalledAt: "2026-10-01T00:30:00Z"}
 }
 
-// nextVersion은 config.Version의 다음 마이너 버전이다.
+// nextVersion은 config.Version의 다음 버전이다. 프리릴리스면 같은 단계의 다음 차례(alpha.1 → alpha.2), 정식이면 다음
+// 마이너 버전의 첫 alpha다.
 func nextVersion() string {
-	parts := strings.Split(config.Version, ".")
-	if len(parts) == 3 {
-		if minor, err := strconv.Atoi(parts[1]); err == nil {
-			return fmt.Sprintf("%s.%d.0", parts[0], minor+1)
-		}
+	v, ok := config.ParseReleaseVersion(config.Version)
+	if !ok {
+		return config.Version
 	}
-	return config.Version
+	if v.Stage == config.StageFinal {
+		v = config.ReleaseVersion{Major: v.Major, Minor: v.Minor + 1, Stage: config.StageAlpha}
+	}
+	v.N++
+	return v.String()
 }
 
 func fakeCommits(now time.Time) []config.UpgradeCommit {

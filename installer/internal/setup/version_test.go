@@ -49,13 +49,6 @@ func TestVersionRange(t *testing.T) {
 	}
 }
 
-// 버전은 업그레이드 계획이 비교할 수 있는 X.Y.Z여야 한다.
-func TestVersionConstantParses(t *testing.T) {
-	if _, ok := parseVersion(config.Version); !ok {
-		t.Errorf("config.Version %q is not X.Y.Z", config.Version)
-	}
-}
-
 var goDirectiveRE = regexp.MustCompile(`(?m)^go (\S+)$`)
 
 // requireGo는 두 모듈의 go 지시어와 같다(설치기 규칙상 두 지시어는 같다).
@@ -95,12 +88,12 @@ func TestRequireNode(t *testing.T) {
 func TestUpgradeListsValid(t *testing.T) {
 	commands := []string{config.UpgradeCommandInstall, config.UpgradeCommandReinstall}
 	for _, m := range manualUpgrades {
-		if _, ok := parseVersion(m.Below); !ok || m.Reason.En == "" || m.Reason.Ko == "" || !slices.Contains(commands, m.Command) {
+		if _, ok := config.ParseReleaseVersion(m.Below); !ok || m.Reason.En == "" || m.Reason.Ko == "" || !slices.Contains(commands, m.Command) {
 			t.Errorf("manual upgrade %+v", m)
 		}
 	}
 	for _, n := range upgradeNotes {
-		if _, ok := parseVersion(n.Since); !ok || n.Text.En == "" || n.Text.Ko == "" {
+		if _, ok := config.ParseReleaseVersion(n.Since); !ok || n.Text.En == "" || n.Text.Ko == "" {
 			t.Errorf("upgrade note %+v", n)
 		}
 	}

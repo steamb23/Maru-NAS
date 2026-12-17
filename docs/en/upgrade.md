@@ -44,7 +44,7 @@ Instead of running `git pull` and `./install.sh` over SSH, an administrator upgr
 | Channel | Branch | Contents |
 |---|---|---|
 | Stable | `stable` | Released versions only. Right for most installations. |
-| Development | `main` | Merged changes right away. These are commits before a release and less tested. |
+| Development | `main` | Merged changes right away. These are commits before a release and less tested. Versions leading up to the next release carry `-alpha.N` (for example `0.11.0-alpha.1`). |
 | Current branch | The branch checked out now | Follows that branch's upstream (the same as before you chose a channel). Shown when the repository is on a branch other than `stable` or `main`. |
 
 - The channel branch is fetched from `origin` by name. A clone with a single branch (`--single-branch` or `--depth`) works too. If you cloned from a fork, the fork must have `stable` and `main` branches.

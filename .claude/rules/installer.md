@@ -105,7 +105,8 @@ paths:
 
 ## 수동 재설치 항목과 업그레이드 뒤 할 일
 
-- 대시보드 업그레이드로 넘을 수 없는 변경을 하면 `upgrade_list.go`의 `manualUpgrades`에 항목(`Below`: 그 변경이 들어가는 버전, `Reason`: 영어·한국어 이유, `Command`: `config.UpgradeCommandInstall` 또는 `config.UpgradeCommandReinstall`)을 더한다. 아직 `Version`을 올리지 않았어도 다음 버전으로 적는다
+- 대시보드 업그레이드로 넘을 수 없는 변경을 하면 `upgrade_list.go`의 `manualUpgrades`에 항목(`Below`: 그 변경이 처음 들어가는 버전, `Reason`: 영어·한국어 이유, `Command`: `config.UpgradeCommandInstall` 또는 `config.UpgradeCommandReinstall`)을 더한다. 아직 `Version`을 올리지 않았어도 다음에 올릴 버전으로 적고, 그것이 프리릴리스면 접미사까지 적는다(지금 `0.11.0-alpha.1`이면 `0.11.0-alpha.2`. 정식 `0.11.0`으로 적으면 alpha를 설치한 곳에도 정식을 낼 때까지 안내가 남는다)
+  - 판정은 설치된 버전 번호로만 한다. 항목이 든 커밋을 버전을 올리기 전에 설치하면 그 버전을 설치할 때까지 안내가 남으므로, 항목을 더하면 alpha를 함께 올릴지 사용자에게 묻는다
   - 예: 서비스 사용자나 소켓 경로가 바뀔 때, 새 root 구성 요소(유닛, root 쪽 설정 파일)가 생길 때, 업그레이드 서비스 자체의 동작이 바뀔 때, 사용자가 꼭 문서를 읽어야 할 때
   - 새 설정 하나로 끝나는 변경은 `Prompt`로 묻게 하면 항목이 필요 없다
 - 업그레이드한 뒤 사용자가 할 일(프록시 컨테이너 다시 만들기 등)은 `upgradeNotes`에 `Since`와 함께 더한다

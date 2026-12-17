@@ -331,6 +331,46 @@ func TestUpgradePlanLists(t *testing.T) {
 	}
 }
 
+// 경계가 프리릴리스면 그보다 낮은 설치에만 수동 재설치를 안내한다. 그 alpha를 이미 설치했으면 더 안내하지 않는다.
+func TestUpgradePlanPrerelease(t *testing.T) {
+	shipped := manualUpgrades
+	f := planFake(t)
+	install := func(v string) {
+		putRecord(t, f, config.InstallRecord{Format: config.InstallRecordFormat, Version: v, Revision: revA})
+	}
+
+	for _, below := range []string{"0.0.1-alpha.1", "0.0.1-alpha.2", "0.0.1-beta.1", "0.0.1"} {
+		manualUpgrades = append(manualUpgrades, manualUpgrade{Below: below, Reason: L(below, below), Command: config.UpgradeCommandInstall})
+	}
+	for installed, want := range map[string][]string{
+		"0.0.0":         {"0.0.1-alpha.1", "0.0.1-alpha.2", "0.0.1-beta.1", "0.0.1"},
+		"0.0.1-alpha.1": {"0.0.1-alpha.2", "0.0.1-beta.1", "0.0.1"},
+		"0.0.1-alpha.2": {"0.0.1-beta.1", "0.0.1"},
+		"0.0.1-rc.1":    {"0.0.1"},
+		"0.0.1":         nil,
+	} {
+		install(installed)
+		p, _, _ := runPlan(t, f)
+		var got []string
+		for _, m := range p.Manual {
+			got = append(got, m.Text.En)
+		}
+		if !slices.Equal(got, want) || p.Web != (len(want) == 0) {
+			t.Errorf("installed %s: web %v manual %q, want %q", installed, p.Web, got, want)
+		}
+	}
+
+	// 실제 목록: 전체 스캔 서비스는 0.11.0-alpha.1에서 들어갔다.
+	manualUpgrades = shipped
+	for installed, want := range map[string]bool{"0.10.0": true, "0.11.0-alpha.1": false} {
+		install(installed)
+		p, _, _ := runPlan(t, f)
+		if got := slices.Contains(manualIDs(p), config.UpgradeReasonManualList); got != want {
+			t.Errorf("installed %s: manual list %v, want %v (%+v)", installed, got, want, p.Manual)
+		}
+	}
+}
+
 // --upgrade-plan은 다른 동작·방식 옵션과 함께 쓸 수 없다. 동작 옵션은 하나만 받는다.
 func TestUpgradePlanOptionConflicts(t *testing.T) {
 	for _, args := range [][]string{

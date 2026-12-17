@@ -62,19 +62,19 @@ func buildUpgradePlan(c *Context) (config.UpgradePlan, error) {
 			"쓸 수 있는 설치 기록("+config.InstallRecordFile+")이 없어 설치된 버전을 알 수 없습니다. install.sh로 한 번 설치하면 그다음 버전부터 대시보드에서 업그레이드할 수 있습니다"),
 			config.UpgradeCommandInstall)
 	} else {
-		this, _ := parseVersion(config.Version)
-		if installed.cmp(this) > 0 {
+		this, _ := config.ParseReleaseVersion(config.Version)
+		if installed.Compare(this) > 0 {
 			addManual(config.UpgradeReasonDowngrade, L(
 				"the installed version "+p.Installed.Version+" is newer than this version "+config.Version,
 				"설치된 버전 "+p.Installed.Version+"이(가) 이 버전 "+config.Version+"보다 높습니다"), config.UpgradeCommandInstall)
 		}
 		for _, m := range manualUpgrades {
-			if below, ok := parseVersion(m.Below); ok && installed.cmp(below) < 0 {
+			if below, ok := config.ParseReleaseVersion(m.Below); ok && installed.Compare(below) < 0 {
 				addManual(config.UpgradeReasonManualList, m.Reason, m.Command)
 			}
 		}
 		for _, n := range upgradeNotes {
-			if since, ok := parseVersion(n.Since); ok && installed.cmp(since) < 0 {
+			if since, ok := config.ParseReleaseVersion(n.Since); ok && installed.Compare(since) < 0 {
 				p.Notes = append(p.Notes, n.Text.localized())
 			}
 		}
@@ -125,11 +125,11 @@ func readInstallRecord(c *Context) *config.InstallRecord {
 
 // recordVersion은 기록의 버전이다. 커밋과 버전이 모두 있어야 쓸 수 있는 기록이다(대시보드에서 업그레이드는 커밋으로
 // 대상이 설치된 커밋에서 이어지는지 확인한다).
-func recordVersion(rec *config.InstallRecord) (version, bool) {
+func recordVersion(rec *config.InstallRecord) (config.ReleaseVersion, bool) {
 	if rec == nil || rec.Revision == "" {
-		return version{}, false
+		return config.ReleaseVersion{}, false
 	}
-	return parseVersion(rec.Version)
+	return config.ParseReleaseVersion(rec.Version)
 }
 
 // planSettings는 업그레이드처럼 기존 설치의 설정을 읽어(옵션이 덮어쓴다) 이 버전의 검사를 통과하지 못한 값을 버리고,
