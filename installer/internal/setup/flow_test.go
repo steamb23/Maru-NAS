@@ -151,7 +151,7 @@ func TestFlowHelperRemoved(t *testing.T) {
 	if err := Run(c); err != nil {
 		t.Fatalf("Run: %v\n%s", err, out)
 	}
-	for _, p := range []string{helperSocketUnit, helperServiceUnit, helperBinDst, helperEnvFile} {
+	for _, p := range []string{helperSocketUnit, helperServiceUnit, scanSocketUnit, scanServiceUnit, helperBinDst, helperEnvFile} {
 		if _, ok := f.read(t, p); ok {
 			t.Errorf("%s not removed", p)
 		}
@@ -165,7 +165,7 @@ func TestFlowHelperRemoved(t *testing.T) {
 		t.Errorf("unit still wants the helper:\n%s", unit)
 	}
 	i := slices.Index(f.log, "systemctl disable --now maru-helper.socket maru-helper.service")
-	if i < 0 || f.log[i+1] != "systemctl daemon-reload" {
+	if i < 0 || f.log[i+3] != "systemctl daemon-reload" {
 		t.Errorf("log %v", f.log)
 	}
 	// 다시 --upgrade하면 도우미를 설치하지 않은 설치로 읽는다.
@@ -342,6 +342,8 @@ func TestFlowUninstall(t *testing.T) {
 		"systemctl disable --now maru-upgrade.path",
 		"systemctl daemon-reload",
 		"systemctl disable --now maru-helper.socket maru-helper.service",
+		"systemctl disable --now maru-scan.socket",
+		"systemctl stop 'maru-scan@*.service'",
 		"systemctl daemon-reload",
 		"systemctl daemon-reload",
 		"userdel maru",

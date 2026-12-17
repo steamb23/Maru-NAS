@@ -103,6 +103,12 @@ const (
 	ActionPowerSchedule = "power.schedule"
 	// ActionPowerCancel은 systemd-logind에 예약된 종료(다시 시작, 시스템 종료)를 취소한다(root 범위). 예약이 없어도 성공이다.
 	ActionPowerCancel = "power.cancel"
+	// ActionScan은 폴더 아래의 이름·크기를 ncdu로 훑어 그 출력을 흘려보낸다(사용자 권한, 디스크 용량 분석의 "내 권한으로
+	// 스캔").
+	ActionScan = "fs.scan"
+	// ActionDiskScan은 디스크 전체(또는 그 안의 폴더)를 같은 방식으로 훑는다(root 범위, "전체 스캔"). 읽기는 별도의 읽기
+	// 전용 스캔 서비스(maru-scan)가 하고 도우미는 그 출력을 전달만 한다.
+	ActionDiskScan = "disk.scan"
 )
 
 // Actions는 범위마다 실행할 수 있는 연산이다. root 연산은 여기에 타입 있는 함수로만 더한다.
@@ -110,9 +116,9 @@ var Actions = map[string][]string{
 	ScopeUser: {ActionID, ActionList, ActionStat, ActionRead, ActionWrite, ActionMkdir, ActionRename, ActionRemove,
 		ActionNames, ActionStatMany, ActionInfo, ActionSSHAuthorize, ActionSSHRevoke,
 		ActionTrash, ActionTrashDirs, ActionTrashList, ActionTrashRestore, ActionTrashPurge, ActionTrashEmpty, ActionCopy,
-		ActionSearch},
+		ActionSearch, ActionScan},
 	ScopeRoot: {ActionID, ActionUpgradeApply, ActionTrashPrepare, ActionPowerSchedule, ActionPowerCancel,
-		ActionTailscaleUp, ActionTailscaleDown, ActionTailscaleLogout, ActionTailscaleSet},
+		ActionTailscaleUp, ActionTailscaleDown, ActionTailscaleLogout, ActionTailscaleSet, ActionDiskScan},
 }
 
 // Allowed는 scope에서 action을 실행할 수 있는지다.
@@ -150,7 +156,8 @@ type Response struct {
 	Result            json.RawMessage `json:"result,omitempty"`
 	// Size는 머리 뒤에 따라오는 본문의 바이트 수다(fs.read).
 	Size int64 `json:"size,omitempty"`
-	// Partial은 마지막이 아닌 진행 응답이다(fs.copy, fs.search). 뒤에 응답이 더 온다.
+	// Partial은 마지막이 아닌 진행 응답이다(fs.copy, fs.search). 뒤에 응답이 더 온다. fs.scan과 disk.scan은 첫 응답만
+	// Partial이고 그 뒤에 Stream이 온다.
 	Partial bool `json:"partial,omitempty"`
 }
 
@@ -191,6 +198,14 @@ const (
 	CodeSSHStrictModes = "ssh_strict_modes"
 	// CodeUpgradeDisabled는 대시보드에서 업그레이드가 꺼져 있다는 뜻이다(요청 디렉터리가 없다).
 	CodeUpgradeDisabled = "upgrade_disabled"
+	// CodeToolMissing은 연산에 필요한 외부 실행 파일(ncdu)이 없거나 믿을 수 없다는 뜻이다.
+	CodeToolMissing = "tool_missing"
+	// CodeScanUnavailable은 전체 스캔을 맡는 스캔 서비스가 설치되지 않았다는 뜻이다(설치기를 다시 실행해야 한다).
+	CodeScanUnavailable = "scan_unavailable"
+	// CodeScanFailed는 ncdu가 실패로 끝났다는 뜻이다.
+	CodeScanFailed = "scan_failed"
+	// CodeScanUnsupported는 전체 스캔을 할 수 없는 파일 시스템(원격, FUSE)이라는 뜻이다.
+	CodeScanUnsupported = "scan_unsupported"
 	CodeInternal        = "internal"
 )
 

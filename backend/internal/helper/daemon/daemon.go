@@ -41,12 +41,16 @@ const (
 	// maxWorkers는 동시에 실행하는 worker 수, maxUserWorkers는 사용자 하나의 worker 수다.
 	maxWorkers     = 16
 	maxUserWorkers = 4
+	// maxScans와 maxUserScans는 디스크 용량 분석 스캔의 한도다. 스캔은 몇 시간씩 걸리므로 위 자리를 쓰지 않고 따로 센다
+	// (파일 탐색기가 busy가 되지 않게).
+	maxScans     = 8
+	maxUserScans = 2
 	// maxTickets는 보관하는 티켓 수 상한이다.
 	maxTickets = 1000
 	// headerTimeout은 요청 머리를 받는 시간, replyTimeout은 부모가 응답을 쓰는 시간이다.
 	headerTimeout = 5 * time.Second
 	replyTimeout  = 5 * time.Second
-	// opTimeout은 목록·정보 같은 연산의 최대 시간, streamTimeout은 읽기·쓰기 스트림과 복사(fs.copy)의 최대 시간이다.
+	// opTimeout은 목록·정보 같은 연산의 최대 시간, streamTimeout은 읽기·쓰기 스트림과 복사(fs.copy), 스캔의 최대 시간이다.
 	// 스트림과 복사는 worker가 진행이 멈추면(60초) 따로 끊는다. removeTimeout은 삭제(fs.remove)의 최대 시간이다.
 	// 큰 폴더를 통째로 지우면 30초를 넘을 수 있고, 시간이 지나 worker를 끝내면 일부만 지운 채 남는다.
 	// searchTimeout은 하위 폴더 검색(fs.search)의 최대 시간이다. 디스크 전체를 찾아도 끝나게 길게 두고, 화면이
@@ -97,9 +101,11 @@ type Server struct {
 
 	conns   chan struct{}
 	workers chan struct{}
+	scans   chan struct{}
 
 	mu          sync.Mutex
 	userWorkers map[string]int
+	userScans   map[string]int
 
 	active     atomic.Int64
 	lastActive atomic.Int64
@@ -144,6 +150,8 @@ func New(cfg Config) (*Server, error) {
 		conns:       make(chan struct{}, maxConns),
 		workers:     make(chan struct{}, maxWorkers),
 		userWorkers: make(map[string]int),
+		scans:       make(chan struct{}, maxScans),
+		userScans:   make(map[string]int),
 	}
 	s.touch()
 	return s, nil
@@ -441,7 +449,7 @@ func (s *Server) run(ctx context.Context, c *net.UnixConn, req proto.Request) {
 		s.reply(c, proto.Fail(err))
 		return
 	}
-	release, err := s.acquireWorker(acc.Name)
+	release, err := s.acquireWorker(acc.Name, req.Action)
 	if err != nil {
 		s.reply(c, proto.Fail(err))
 		return
@@ -450,7 +458,7 @@ func (s *Server) run(ctx context.Context, c *net.UnixConn, req proto.Request) {
 
 	timeout := opTimeout
 	switch req.Action {
-	case proto.ActionRead, proto.ActionWrite, proto.ActionCopy:
+	case proto.ActionRead, proto.ActionWrite, proto.ActionCopy, proto.ActionScan, proto.ActionDiskScan:
 		timeout = streamTimeout
 	case proto.ActionRemove, proto.ActionTrashPurge, proto.ActionTrashEmpty:
 		timeout = removeTimeout
@@ -473,28 +481,30 @@ func (s *Server) run(ctx context.Context, c *net.UnixConn, req proto.Request) {
 	s.audit(acc.Name, req, code)
 }
 
-func (s *Server) acquireWorker(user string) (func(), error) {
+// acquireWorker는 worker 하나를 실행할 자리를 잡는다. 스캔은 자리를 따로 센다.
+func (s *Server) acquireWorker(user, action string) (func(), error) {
+	slots, perUser, limit := s.workers, s.userWorkers, maxUserWorkers
+	if action == proto.ActionScan || action == proto.ActionDiskScan {
+		slots, perUser, limit = s.scans, s.userScans, maxUserScans
+	}
 	s.mu.Lock()
-	if s.userWorkers[user] >= maxUserWorkers {
-		s.mu.Unlock()
+	defer s.mu.Unlock()
+	if perUser[user] >= limit {
 		return nil, proto.NewError(proto.CodeBusy)
 	}
 	select {
-	case s.workers <- struct{}{}:
+	case slots <- struct{}{}:
 	default:
-		s.mu.Unlock()
 		return nil, proto.NewError(proto.CodeBusy)
 	}
-	s.userWorkers[user]++
-	s.mu.Unlock()
+	perUser[user]++
 	return func() {
 		s.mu.Lock()
-		s.userWorkers[user]--
-		if s.userWorkers[user] <= 0 {
-			delete(s.userWorkers, user)
+		if perUser[user]--; perUser[user] <= 0 {
+			delete(perUser, user)
 		}
 		s.mu.Unlock()
-		<-s.workers
+		<-slots
 	}, nil
 }
 

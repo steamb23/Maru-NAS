@@ -336,7 +336,7 @@ func newTestContext(t *testing.T, sys System, p prompt.Prompter, args ...string)
 }
 
 // configFiles는 설치기가 쓰는 설정 파일이다(골든 비교 대상).
-var configFiles = append([]string{envFile, helperEnvFile, unitFile, helperSocketUnit, helperServiceUnit,
+var configFiles = append([]string{envFile, helperEnvFile, unitFile, helperSocketUnit, helperServiceUnit, scanSocketUnit, scanServiceUnit,
 	config.UpgradeEnvFile, upgradeServiceUnit, upgradePathUnit, config.AddonSyncStatusFile}, addonUnitFiles()...)
 
 // compareTree는 가짜 루트의 설정 파일이 want 디렉터리(가짜 루트 기준 트리)와 같은지 본다.

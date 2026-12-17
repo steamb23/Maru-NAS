@@ -482,6 +482,65 @@ func (c *Client) Search(ctx context.Context, ticket string, p proto.SearchParams
 	}
 }
 
+// Scan은 흘려받는 스캔 출력이다. Read는 끝까지 왔고 스캔이 성공했을 때만 io.EOF를 돌려준다(proto.StreamReader).
+type Scan struct {
+	*proto.StreamReader
+	conn net.Conn
+	stop func() bool
+}
+
+// Close는 연결을 닫는다. 스캔하는 중이면 도우미가 ncdu를 끝낸다.
+func (s *Scan) Close() error {
+	s.stop()
+	return s.conn.Close()
+}
+
+// idleReader는 읽을 때마다 마감 시각을 늦춘다. 도우미는 출력이 없는 동안에도 신호를 보낸다.
+type idleReader struct{ net.Conn }
+
+func (r idleReader) Read(p []byte) (int, error) {
+	r.SetReadDeadline(time.Now().Add(copyIdleTimeout))
+	return r.Conn.Read(p)
+}
+
+// ScanFolder는 path 아래를 사용자 권한으로 훑은 ncdu 출력이다(fs.scan). 시작하기 전의 실패만 오류이고, 그 뒤는 Scan의
+// Read가 알린다. ctx가 끝나면 연결을 닫는다.
+func (c *Client) ScanFolder(ctx context.Context, ticket, path string) (io.ReadCloser, error) {
+	return c.scan(ctx, ticket, proto.ScopeUser, proto.ActionScan, proto.ScanParams{Path: path})
+}
+
+// ScanDisk는 디스크 disk 전체나 그 안의 폴더 dir(비우면 전체)을 훑은 ncdu 출력이다(disk.scan, 상승한 티켓).
+func (c *Client) ScanDisk(ctx context.Context, ticket, disk, dir string) (io.ReadCloser, error) {
+	return c.scan(ctx, ticket, proto.ScopeRoot, proto.ActionDiskScan, proto.DiskScanParams{Disk: disk, Dir: dir})
+}
+
+func (c *Client) scan(ctx context.Context, ticket, scope, action string, p any) (io.ReadCloser, error) {
+	params, err := marshal(p)
+	if err != nil {
+		return nil, err
+	}
+	conn, err := c.dial(ctx)
+	if err != nil {
+		return nil, err
+	}
+	s := &Scan{StreamReader: proto.NewStreamReader(idleReader{conn}), conn: conn, stop: context.AfterFunc(ctx, func() { conn.Close() })}
+	req := proto.Request{V: proto.Version, Op: proto.OpRun, Ticket: ticket, Scope: scope, Action: action, Params: params}
+	err = proto.WriteRequest(conn, req)
+	var resp proto.Response
+	if err == nil {
+		resp, err = proto.ReadResponse(idleReader{conn})
+	}
+	if err != nil {
+		s.Close()
+		return nil, fmt.Errorf("%w: %v", ErrUnavailable, err)
+	}
+	if err := resp.Err(); err != nil {
+		s.Close()
+		return nil, err
+	}
+	return s, nil
+}
+
 // Write는 r에서 size바이트를 읽어 path에 올린다(사용자 권한). overwrite가 false면 같은 이름이 있을 때 exists다.
 // 도우미는 다 받은 뒤에 이름을 바꾸므로 실패해도 기존 파일은 그대로다.
 func (c *Client) Write(ctx context.Context, ticket, path string, overwrite bool, r io.Reader, size int64) (proto.Entry, error) {

@@ -24,6 +24,7 @@ import (
 
 	"maru/backend/config"
 	"maru/backend/internal/helper/proto"
+	"maru/backend/internal/helper/scan"
 	"maru/backend/internal/helper/tailscalecli"
 )
 
@@ -61,6 +62,10 @@ type Config struct {
 	// Tailscale은 tailscale.* 연산이 실행할 CLI를 찾는 방법이다. 0값은 정한 경로의 root 소유 실행 파일이고, 가짜 도우미는
 	// 가짜 CLI(tailscalecli.DevLocator)를 준다.
 	Tailscale tailscalecli.Locator
+	// Scan은 fs.scan의 스캔 설정이다. MountInfo를 비우면 이 Config의 것을 쓴다.
+	Scan scan.Config
+	// ScanDial은 disk.scan이 쓰는 전체 스캔 서비스에 붙는다. 기본은 config.ScanSocket이다.
+	ScanDial func() (net.Conn, error)
 }
 
 func (c Config) withDefaults() Config {
@@ -81,6 +86,9 @@ func (c Config) withDefaults() Config {
 	}
 	if c.Logind == nil {
 		c.Logind = BusctlLogind{}
+	}
+	if c.ScanDial == nil {
+		c.ScanDial = dialScan
 	}
 	return c
 }
@@ -195,6 +203,10 @@ func Serve(job Job, conn net.Conn, cfg Config) error {
 		err = copyFiles(job, cfg, c)
 	case proto.ActionSearch:
 		err = search(job, cfg, c)
+	case proto.ActionScan:
+		err = scanFolder(job, cfg, c)
+	case proto.ActionDiskScan:
+		err = scanDisk(job, cfg, c)
 	case proto.ActionSSHAuthorize, proto.ActionSSHRevoke:
 		err = sshKey(job, cfg, c)
 	case proto.ActionUpgradeApply:

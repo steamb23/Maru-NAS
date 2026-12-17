@@ -42,3 +42,5 @@ ss·sleep을 셸 함수로 가로채 `main --service-install <args>`를 실행�
 --service-install이 묻지 않게). 이 설정을 끄면 파일 출력은 bash와 같다.
 애드온 백엔드(--addon-backends)는 묻지 않는 설정이라 bash 케이스의 args에 더하지 않았다. 주지 않으면 새 설치는 끔이고,
 끈 설치의 파일 출력과 명령은 bash와 같다.
+전체 스캔 서비스(maru-scan.socket, maru-scan@.service)는 bash install.sh 뒤에 생겼고 도우미와 늘 함께 설치된다. 도우미를
+설치하는 케이스의 want/(rerun-unchanged는 existing/도)와 commands에 Go 설치기의 출력으로 더했다.

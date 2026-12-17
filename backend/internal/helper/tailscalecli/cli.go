@@ -7,17 +7,14 @@ package tailscalecli
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
-	"os"
 	"os/exec"
-	"path/filepath"
-	"syscall"
 	"time"
+
+	"maru/backend/internal/helper/trustedbin"
 )
 
 // Paths는 tailscale CLI를 찾는 경로다(Debian 패키지, 손으로 설치한 실행 파일 순서).
@@ -48,64 +45,21 @@ var Default = Locator{}
 // DevLocator는 path 하나만 보는 개발용 Locator다. path가 없으면 설치되지 않은 것으로 본다(실제 CLI로 넘어가지 않는다).
 func DevLocator(path string) Locator { return Locator{Paths: []string{path}, Dev: true} }
 
-// Find는 믿을 수 있는 실행 파일의 경로를 돌려준다. 심볼릭 링크는 따라간 뒤의 경로를 돌려주고 그 경로를 검사한다.
-// 하나도 없으면 ErrNotFound, 처음 찾은 파일을 믿을 수 없으면 ErrUntrusted다(다음 경로로 넘어가지 않는다).
+// Find는 믿을 수 있는 실행 파일의 경로를 돌려준다. 하나도 없으면 ErrNotFound, 처음 찾은 파일을 믿을 수 없으면
+// ErrUntrusted다(trustedbin.Locator.Find).
 func (l Locator) Find() (string, error) {
 	paths := l.Paths
 	if len(paths) == 0 {
 		paths = Paths
 	}
-	if l.Dev {
-		p := paths[0]
-		st, err := os.Stat(p)
-		if err != nil || !st.Mode().IsRegular() {
-			return "", ErrNotFound
-		}
-		return p, nil
+	path, err := trustedbin.Locator{Paths: paths, Dev: l.Dev, Owner: l.owner, Top: l.top}.Find()
+	switch {
+	case errors.Is(err, trustedbin.ErrNotFound):
+		return "", ErrNotFound
+	case errors.Is(err, trustedbin.ErrUntrusted):
+		return "", ErrUntrusted
 	}
-	for _, p := range paths {
-		if _, err := os.Lstat(p); errors.Is(err, fs.ErrNotExist) {
-			continue
-		} else if err != nil {
-			return "", err
-		}
-		real, err := filepath.EvalSymlinks(p)
-		if err != nil {
-			return "", ErrUntrusted
-		}
-		if err := checkTrusted(real, l.owner, cmp.Or(l.top, "/")); err != nil {
-			return "", err
-		}
-		return real, nil
-	}
-	return "", ErrNotFound
-}
-
-// checkTrusted는 path가 owner 소유의 실행할 수 있는 일반 파일이고, 그 파일과 top까지의 위 디렉터리 모두 그룹·기타
-// 쓰기가 없고 owner 소유인지 본다.
-func checkTrusted(path string, owner uint32, top string) error {
-	st, err := os.Stat(path)
-	if err != nil {
-		return ErrUntrusted
-	}
-	if !st.Mode().IsRegular() || st.Mode().Perm()&0o111 == 0 || !ownedSafely(st, owner) {
-		return ErrUntrusted
-	}
-	for dir := filepath.Dir(path); ; dir = filepath.Dir(dir) {
-		st, err := os.Stat(dir)
-		if err != nil || !st.IsDir() || !ownedSafely(st, owner) {
-			return ErrUntrusted
-		}
-		if dir == top || dir == "/" {
-			return nil
-		}
-	}
-}
-
-// ownedSafely는 st가 owner 소유이고 그룹·기타 쓰기가 없는지다.
-func ownedSafely(st fs.FileInfo, owner uint32) bool {
-	sys, ok := st.Sys().(*syscall.Stat_t)
-	return ok && sys.Uid == owner && st.Mode().Perm()&0o022 == 0
+	return path, err
 }
 
 // Output은 CLI 실행 결과다. 종료 코드가 0이 아니어도 오류가 아니다(tailscale은 결과가 있어도 1로 끝날 때가 있다).

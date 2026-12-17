@@ -12,6 +12,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
@@ -22,7 +23,9 @@ import (
 
 	"maru/backend/internal/helper/daemon"
 	"maru/backend/internal/helper/proto"
+	"maru/backend/internal/helper/scan"
 	"maru/backend/internal/helper/tailscalecli"
+	"maru/backend/internal/helper/trustedbin"
 	"maru/backend/internal/helper/worker"
 )
 
@@ -63,6 +66,10 @@ type Options struct {
 	// Tailscale은 tailscale.* 연산이 실행할 가짜 CLI 경로다(cmd/faketailscale). 비우면 없는 경로라 설치되지 않은 것으로
 	// 본다(호스트의 실제 tailscale을 부르지 않는다).
 	Tailscale string
+	// Ncdu는 fs.scan과 disk.scan이 실행할 ncdu 경로다(cmd/fakencdu). 비우면 없는 경로라 설치되지 않은 것으로 본다.
+	Ncdu string
+	// NoScanService면 전체 스캔 서비스가 설치되지 않은 것으로 본다(disk.scan이 scan_unavailable).
+	NoScanService bool
 }
 
 // Server는 실행 중인 가짜 도우미다.
@@ -116,13 +123,38 @@ func Start(socket, root string, users []User, opts Options) (*Server, error) {
 	if tailscale == "" {
 		tailscale = filepath.Join(root, "no-tailscale")
 	}
-	mountinfo := fmt.Sprintf("1 0 8:1 / / rw - ext4 /dev/fake rw\n2 1 8:17 / %s rw - ext4 /dev/fake1 rw\n", escape(disk))
+	// 시스템 디스크(/)는 Root 아래의 system 폴더로 흉내 낸다. 호스트의 루트 파일 시스템은 훑지 않는다.
+	system := filepath.Join(root, "system")
+	if err := os.MkdirAll(system, 0o755); err != nil {
+		return nil, err
+	}
+	mountinfo := fmt.Sprintf("1 0 8:1 / / rw,x - ext4 /dev/fake rw\n2 1 8:17 / %s rw,x - ext4 /dev/fake1 rw\n3 1 8:33 / %s rw,x - ext4 /dev/fake2 rw\n",
+		escape(disk), escape(system))
+	mounts := func() (io.ReadCloser, error) { return io.NopCloser(strings.NewReader(mountinfo)), nil }
+	ncdu := opts.Ncdu
+	if ncdu == "" {
+		ncdu = filepath.Join(root, "no-ncdu")
+	}
+	scanCfg := scan.Config{Ncdu: trustedbin.Locator{Paths: []string{ncdu}, Dev: true}, MountInfo: mounts, System: system, SrvDir: srvDir,
+		Passwd: filepath.Join(root, "no-passwd")}
 	sp := &spawner{acc: acc, cfg: worker.Config{
 		SrvDir:     srvDir,
-		MountInfo:  func() (io.ReadCloser, error) { return io.NopCloser(strings.NewReader(mountinfo)), nil },
+		MountInfo:  mounts,
 		UpgradeDir: upgradeDir,
 		Logind:     fakeLogind{file: shutdownFile},
 		Tailscale:  tailscalecli.DevLocator(tailscale),
+		Scan:       scanCfg,
+		ScanDial: func() (net.Conn, error) {
+			if opts.NoScanService {
+				return nil, fs.ErrNotExist
+			}
+			a, b := net.Pipe()
+			go func() {
+				defer b.Close()
+				scan.Serve(b, scanCfg)
+			}()
+			return a, nil
+		},
 	}}
 	srv, err := daemon.New(daemon.Config{
 		ClientUID:  os.Getuid(),
@@ -164,6 +196,9 @@ func (s *Server) UpgradeDir() string { return filepath.Join(s.Root, "run", "maru
 
 // Disk는 가짜 데이터 디스크(/srv 아래 마운트) 경로다.
 func (s *Server) Disk() string { return filepath.Join(s.Root, "srv", "disk1") }
+
+// System은 시스템 디스크를 흉내 내는 폴더다.
+func (s *Server) System() string { return filepath.Join(s.Root, "system") }
 
 // SetGroups는 가짜 사용자의 그룹을 바꾼다(그룹 변경 시험용).
 func (s *Server) SetGroups(user string, groups ...string) {

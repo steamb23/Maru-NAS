@@ -4,6 +4,7 @@ install -o root -g root -m 0755 /repo/bin/maru-helper /usr/local/bin/maru-helper
 systemctl daemon-reload
 systemctl enable --now maru-helper.socket
 systemctl is-active --quiet maru-helper.service
+systemctl enable --now maru-scan.socket
 systemctl enable maru.service
 systemctl is-active --quiet maru.service
 systemctl start maru.service

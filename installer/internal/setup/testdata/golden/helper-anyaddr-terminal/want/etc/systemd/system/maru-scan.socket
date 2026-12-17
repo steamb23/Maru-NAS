@@ -1,0 +1,16 @@
+# Written by maru install.sh
+[Unit]
+Description=Maru NAS disk usage scan socket
+
+[Socket]
+ListenStream=/run/maru-scan.sock
+# Only root can connect. The privileged helper does, for the root operation disk.scan.
+SocketUser=root
+SocketGroup=root
+SocketMode=0600
+Accept=yes
+MaxConnections=4
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

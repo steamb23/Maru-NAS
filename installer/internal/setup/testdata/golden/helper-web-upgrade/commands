@@ -7,6 +7,7 @@ systemctl enable maru-upgrade.path
 systemctl restart maru-upgrade.path
 systemctl enable --now maru-helper.socket
 systemctl is-active --quiet maru-helper.service
+systemctl enable --now maru-scan.socket
 systemctl enable maru.service
 systemctl is-active --quiet maru.service
 systemctl start maru.service

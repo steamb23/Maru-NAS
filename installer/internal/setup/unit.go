@@ -28,6 +28,7 @@ type unitData struct {
 
 	Service, EnvFile, BinDst, RuntimeDir                  string
 	HelperName, HelperSocket, HelperEnvFile, HelperBinDst string
+	ScanSocket, ScanTimeout                               string
 
 	UpgradeName, UpgradeInstallerDst, UpgradeEnvFile, UpgradeCheckRequest, UpgradeApplyRequest string
 	UpgradeRequestDirName, UpgradeTimeout                                                      string
@@ -58,6 +59,8 @@ func (c *Context) unitData() unitData {
 		HelperSocket:     helperSocket,
 		HelperEnvFile:    helperEnvFile,
 		HelperBinDst:     helperBinDst,
+		ScanSocket:       config.ScanSocket,
+		ScanTimeout:      systemdSpan(config.ScanServiceTimeout),
 
 		UpgradeName:           upgradeName,
 		UpgradeInstallerDst:   upgradeInstallerDst,

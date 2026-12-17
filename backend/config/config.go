@@ -6,6 +6,8 @@
 // (TestStandardLibraryOnly).
 package config
 
+import "time"
+
 // maru 실행 파일의 환경 변수 키. 같은 이름의 명령줄 플래그보다 우선순위가 낮다.
 const (
 	EnvListen           = "MARU_LISTEN"
@@ -45,4 +47,14 @@ const (
 	DefaultHelperClientUser = "maru"
 	// DefaultElevateGroup은 root 권한 상승에 openmediavault-admin과 함께 필요한 그룹의 기본값이다.
 	DefaultElevateGroup = "sudo"
+)
+
+// ScanSocket은 전체 스캔 서비스(maru-scan.socket)의 소켓이다. root만 붙을 수 있고(0600), 도우미의 root 연산
+// disk.scan이 쓴다.
+const ScanSocket = "/run/maru-scan.sock"
+
+// ScanTimeout은 스캔 하나의 최대 시간이고, ScanServiceTimeout은 스캔 서비스 유닛의 상한이다(도우미가 먼저 끊는다).
+const (
+	ScanTimeout        = 6 * time.Hour
+	ScanServiceTimeout = ScanTimeout + 10*time.Minute
 )

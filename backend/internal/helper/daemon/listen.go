@@ -29,6 +29,28 @@ func peerUID(c *net.UnixConn) (int, error) {
 	return int(cred.Uid), nil
 }
 
+// ActivationConn은 systemd 소켓 유닛(Accept=yes)이 넘긴 연결 하나다.
+func ActivationConn() (*net.UnixConn, error) {
+	pid, fds := os.Getenv("LISTEN_PID"), os.Getenv("LISTEN_FDS")
+	if pid == "" || pid != strconv.Itoa(os.Getpid()) || fds != "1" {
+		return nil, errors.New("not started by a systemd socket with Accept=yes")
+	}
+	const fd = 3
+	syscall.CloseOnExec(fd)
+	f := os.NewFile(fd, "conn")
+	defer f.Close()
+	c, err := net.FileConn(f)
+	if err != nil {
+		return nil, err
+	}
+	uc, ok := c.(*net.UnixConn)
+	if !ok {
+		c.Close()
+		return nil, errors.New("the passed socket is not a unix stream socket")
+	}
+	return uc, nil
+}
+
 // ActivationListener는 systemd 소켓 활성화로 받은 수신 소켓이다(sd_listen_fds). 소켓 활성화가
 // 아니면 nil, nil이다. 자식(worker)에 넘어가지 않게 LISTEN_* 환경 변수를 지운다.
 func ActivationListener() (*net.UnixListener, error) {

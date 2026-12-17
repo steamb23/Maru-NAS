@@ -23,6 +23,8 @@ import (
 
 	"maru/backend/config"
 	"maru/backend/internal/helper/daemon"
+	"maru/backend/internal/helper/proto"
+	"maru/backend/internal/helper/scan"
 	"maru/backend/internal/helper/worker"
 )
 
@@ -31,6 +33,10 @@ const chkpwdPath = "/usr/sbin/unix_chkpwd"
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "worker" {
 		os.Exit(worker.Main())
+	}
+	// 전체 스캔 서비스(maru-scan@.service). root가 아니라 읽기 권한만 가진 임시 사용자로 돈다.
+	if len(os.Args) > 1 && os.Args[1] == "scan" {
+		os.Exit(scanMain())
 	}
 	log.SetFlags(0)
 	clientUser := flag.String("client-user", cmp.Or(os.Getenv(config.EnvHelperClientUser), config.DefaultHelperClientUser),
@@ -127,4 +133,27 @@ func checkChkpwd(path string) error {
 		return fmt.Errorf("password checker %s must be a regular file owned by root and not writable by others", path)
 	}
 	return nil
+}
+
+// scanMain은 systemd가 넘긴 연결(Accept=yes의 fd 3)로 전체 스캔 요청 하나를 처리한다. 경로는 로그에 남기지 않는다.
+func scanMain() int {
+	log.SetFlags(0)
+	if os.Geteuid() == 0 {
+		log.Print("maru-helper scan: must not run as root (it needs only CAP_DAC_READ_SEARCH)")
+		return 1
+	}
+	conn, err := daemon.ActivationConn()
+	if err != nil {
+		log.Printf("maru-helper scan: %v", err)
+		return 1
+	}
+	defer conn.Close()
+	if err := scan.Serve(conn, scan.Config{}); err != nil {
+		log.Printf("maru-helper scan: %s", cmp.Or(proto.CodeOf(err), "bad request"))
+		// 중지는 실패가 아니다.
+		if proto.CodeOf(err) != proto.CodeCanceled {
+			return 1
+		}
+	}
+	return 0
 }

@@ -20,6 +20,10 @@ const (
 	helperSocketUnit  = "/etc/systemd/system/maru-helper.socket"
 	helperServiceUnit = "/etc/systemd/system/maru-helper.service"
 	helperEnvFile     = "/etc/default/maru-helper"
+	// 전체 스캔 서비스(디스크 용량 분석). 도우미와 함께 설치하고 같은 실행 파일의 scan 하위 명령을 쓴다.
+	scanName        = "maru-scan"
+	scanSocketUnit  = "/etc/systemd/system/maru-scan.socket"
+	scanServiceUnit = "/etc/systemd/system/maru-scan@.service"
 	// helperSocket은 도우미 소켓이다. Docker 프록시에 바인드 마운트하는 runtimeDir과 다른 디렉터리에 둔다.
 	helperSocket = "/run/maru-helper/helper.sock"
 	chkpwdPath   = "/usr/sbin/unix_chkpwd"

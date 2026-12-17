@@ -108,7 +108,8 @@ func TestAllowed(t *testing.T) {
 	if !Allowed(ScopeUser, ActionWrite) || !Allowed(ScopeRoot, ActionID) {
 		t.Fatal("allowed action rejected")
 	}
-	// root 범위에는 신원 확인, 업그레이드 요청, 디스크 휴지통 만들기, 다시 시작 예약·취소, Tailscale 연결·설정만 있다.
+	// root 범위에는 신원 확인, 업그레이드 요청, 디스크 휴지통 만들기, 다시 시작 예약·취소, Tailscale 연결·설정,
+	// 전체 스캔(이름·크기 집계)만 있다.
 	// 파일 연산이 root로 열리면 안 된다.
 	for _, a := range Actions[ScopeUser] {
 		if a != ActionID && Allowed(ScopeRoot, a) {
@@ -116,7 +117,7 @@ func TestAllowed(t *testing.T) {
 		}
 	}
 	rootOnly := []string{ActionUpgradeApply, ActionTrashPrepare, ActionPowerSchedule, ActionPowerCancel,
-		ActionTailscaleUp, ActionTailscaleDown, ActionTailscaleLogout, ActionTailscaleSet}
+		ActionTailscaleUp, ActionTailscaleDown, ActionTailscaleLogout, ActionTailscaleSet, ActionDiskScan}
 	if !slices.Equal(Actions[ScopeRoot], append([]string{ActionID}, rootOnly...)) {
 		t.Errorf("root actions %q", Actions[ScopeRoot])
 	}

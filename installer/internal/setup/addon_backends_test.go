@@ -551,6 +551,8 @@ func TestAddonBackendsUninstall(t *testing.T) {
 				addonPatternStop,
 				"systemctl daemon-reload",
 				"systemctl disable --now maru-helper.socket maru-helper.service",
+				"systemctl disable --now maru-scan.socket",
+				"systemctl stop 'maru-scan@*.service'",
 				"systemctl daemon-reload",
 				"systemctl daemon-reload",
 			}
