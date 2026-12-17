@@ -4,7 +4,7 @@
 
 OpenMediaVault 8(OMV 8) 위에 올리는, 시놀로지 DSM처럼 창·작업표시줄·아이콘이 있는 데스크톱형 웹 대시보드.
 
-영역별 상세 규칙은 `.claude/rules/`에 있고 해당 파일을 다룰 때 로드된다: `auth-omv.md`(OMV 8 동작, 인증 설계), `backend.md`, `helper.md`(권한 도우미), `terminal.md`(웹 터미널), `files.md`(파일 탐색기), `security.md`(보안 강화 모드), `frontend.md`, `frontend-shell.md`(창·작업표시줄·애니메이션), `i18n.md`, `icons.md`, `installer.md`(설치기), `addon-packages.md`(애드온 패키지와 SDK). 작업 전 설계를 논의할 때는 해당 파일을 직접 읽는다. 설계 문서는 `.claude/docs/`(`addons.md`, `addon-packages.md`, `data-sources.md`, `helper.md`, `upgrade.md`)에, 나중에 개발할 기능 목록은 `.claude/docs/roadmap.md`에 있다.
+영역별 상세 규칙은 `.claude/rules/`에 있고 해당 파일을 다룰 때 로드된다: `auth-omv.md`(OMV 8 동작, 인증 설계), `backend.md`, `helper.md`(권한 도우미), `terminal.md`(웹 터미널), `files.md`(파일 탐색기), `security.md`(보안 강화 모드), `frontend.md`, `frontend-shell.md`(창·작업표시줄·애니메이션), `i18n.md`, `icons.md`, `installer.md`(설치기), `addon-packages.md`(애드온 패키지와 SDK). 작업 전 설계를 논의할 때는 해당 파일을 직접 읽는다. 설계 문서는 `.claude/docs/`(`addons.md`, `addon-packages.md`, `data-sources.md`, `disk-usage.md`, `helper.md`, `upgrade.md`)에, 나중에 개발할 기능 목록은 `.claude/docs/roadmap.md`에 있다.
 
 이 파일과 규칙·설계 문서에서 사용자 문서를 가리킬 때는 한국어 판(`docs/ko/`)과 그 페이지의 한국어 제목을 쓴다. 영어 판에만 해당하는 사실(`README.md`가 거는 링크 등)을 적을 때만 `docs/en/`을 쓴다.
 
