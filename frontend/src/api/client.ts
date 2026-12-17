@@ -15,6 +15,7 @@ import type {
   CapabilitiesResponse,
   ChallengeInfo,
   DeviceCodeResponse,
+  DiskUsagePrefs,
   DrawerPrefs,
   DrawerRequest,
   ElevationRequest,
@@ -219,6 +220,10 @@ const ERROR_CODES: readonly ErrorCode[] = [
   'tailscale_unavailable',
   'tailscale_failed',
   'tailscale_manual',
+  'scan_busy',
+  'scan_unavailable',
+  'scan_unsupported',
+  'scan_outdated',
 ]
 
 export type RequiredLevel = NonNullable<ErrorResponse['required']>
@@ -325,7 +330,8 @@ interface RequestOptions {
   lang?: string
 }
 
-async function request(
+// request·getJSON·postJSON은 한 화면만 쓰는 API 파일(api/diskUsage.ts)도 쓴다.
+export async function request(
   method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   path: string,
   opts: RequestOptions = {},
@@ -357,11 +363,11 @@ async function request(
   return res
 }
 
-async function getJSON(path: string, opts?: RequestOptions): Promise<unknown> {
+export async function getJSON(path: string, opts?: RequestOptions): Promise<unknown> {
   return (await request('GET', path, opts)).json()
 }
 
-async function postJSON(path: string, opts?: RequestOptions): Promise<unknown> {
+export async function postJSON(path: string, opts?: RequestOptions): Promise<unknown> {
   return (await request('POST', path, opts)).json()
 }
 
@@ -850,6 +856,11 @@ function isSeenMap(v: unknown): v is Record<string, string> {
   return isObj(v) && Object.values(v).every(isStr)
 }
 
+// isDiskUsagePrefs는 값이 문자열인지만 본다. 모르는 값은 화면이 트리맵으로 다룬다(addons/disk-usage/chartStore.ts).
+function isDiskUsagePrefs(v: unknown): v is DiskUsagePrefs {
+  return isObj(v) && isStr(v.chart)
+}
+
 function isNotificationPrefs(v: unknown): v is NotificationPrefs {
   return isObj(v) && isSeenMap(v.seen)
 }
@@ -868,6 +879,8 @@ const NOTICE_CODES = [
   'jobUnknown',
   'rebootScheduled',
   'shutdownScheduled',
+  'scanDone',
+  'scanInterrupted',
 ] as const satisfies readonly Notice['code'][]
 const NOTICE_ACTION_KINDS = ['app', 'workbench', 'power'] as const satisfies readonly NoticeAction['kind'][]
 const JOB_KINDS = ['apt-update', 'apt-upgrade', 'compose', 'image-pull'] as const satisfies readonly Job['kind'][]
@@ -1105,6 +1118,7 @@ export function isPreferences(v: unknown): v is Preferences {
     isOptional(v.files, isFilesPrefs) &&
     isOptional(v.appearance, isAppearancePrefs) &&
     isOptional(v.notifications, isNotificationPrefs) &&
+    isOptional(v.diskUsage, isDiskUsagePrefs) &&
     isOptional(v.wallpaperImage, isImageInfo) &&
     isOptional(v.avatarImage, isImageInfo)
   )

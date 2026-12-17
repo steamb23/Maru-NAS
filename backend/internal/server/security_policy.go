@@ -11,6 +11,7 @@ import (
 
 	"maru/backend/internal/api"
 	"maru/backend/internal/auth"
+	"maru/backend/internal/diskusage"
 	"maru/backend/internal/prefs"
 	"maru/backend/internal/terminal"
 )
@@ -119,6 +120,7 @@ func (h *handler) enforcePolicy() {
 			}(ss.HelperTicket)
 		}
 	}
+	h.enforceDiskScans(p.Elevation)
 }
 
 // securityPolicyInfo는 지금 정책과 함께, 정책을 고를 때 알아야 할 것(OMV 자동 로그아웃, 패스키)을 준다.
@@ -229,6 +231,7 @@ func (h *handler) resetSecurityUser(w http.ResponseWriter, r *http.Request, s au
 	// 초기화 전에 만든 기기 추가 코드로 다시 등록한 수단을 관리하지 못하게 지운다.
 	h.deviceCodes.Delete(name)
 	n := h.Sessions.DeleteUser(name)
+	h.DiskUsage.StopWhere(diskusage.CodeSecurity, func(q diskusage.StartRequest) bool { return q.User == name })
 	log.Printf("security: methods reset: user=%q by=%q ip=%s sessions_ended=%d", name, s.Username, clientIP(r), n)
 	w.WriteHeader(http.StatusNoContent)
 }

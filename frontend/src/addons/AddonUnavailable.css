@@ -17,3 +17,19 @@
   padding: 0 10px 10px;
   font-size: 12px;
 }
+
+/* 설치 명령과 복사 단추 */
+.addon-command {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 6px;
+  background: var(--hover-bg);
+}
+
+.addon-command code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+}

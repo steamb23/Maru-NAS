@@ -64,7 +64,20 @@ const SERVER_TEXT: Record<Notice['code'], (n: Notice) => NoticeText> = {
   jobUnknown: (n) => jobText(n),
   rebootScheduled: (n) => scheduleText(n, SCHEDULE_TEXT.reboot),
   shutdownScheduled: (n) => scheduleText(n, SCHEDULE_TEXT.shutdown),
+  scanDone: (n): NoticeText => ({
+    title: 'notifications.server.scanDone.title',
+    body: 'notifications.server.scanDone.body',
+    params: { name: scanName(n) },
+  }),
+  scanInterrupted: (n): NoticeText => ({
+    title: 'notifications.server.scanInterrupted.title',
+    body: 'notifications.server.scanInterrupted.body',
+    params: { name: scanName(n) },
+  }),
 }
+
+// scanName은 스캔한 대상의 이름이다.
+const scanName = (n: Notice) => n.items?.[0] ?? ''
 
 interface ScheduleKeys {
   title: ParseKeys
@@ -205,6 +218,8 @@ const CLIENT_TEXT: Record<
     body: 'notifications.client.filesUploadFailed.body',
     stopped: 'notifications.client.filesUploadFailed.bodyStopped',
   },
+  // 다른 디스크로 옮기며 복사했지만 휴지통으로 옮기지 못해 남긴 원본이 있다(count: 항목 수).
+  filesMoveKept: { title: 'notifications.client.filesMoveKept.title', body: 'notifications.client.filesMoveKept.body' },
   addonMessage: { title: 'notifications.client.addonMessage.title', body: 'notifications.client.addonMessage.body' },
   // 예약된 다시 시작·종료가 10분 안으로 다가왔다(count: 남은 분, at: 예약 시각).
   rebootSoon: { title: 'notifications.client.rebootSoon.title', body: 'notifications.client.rebootSoon.body', times: ['at'] },

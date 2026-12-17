@@ -21,8 +21,9 @@ const maxSeenEntries = 128
 // 모두 이 요청을 주기적으로 보내므로, 작업 감시자가 쓸 세션이 없어 기다리던 중이면 여기서 깨운다.
 func (h *handler) notifications(w http.ResponseWriter, r *http.Request, s auth.Session) {
 	notices := h.Notify.Notices(r.Context(), s.Admin)
-	// 결과 알림의 id(job-…)는 출처 알림과 겹치지 않는다.
+	// 결과 알림의 id(job-…, 디스크 용량 분석의 scan-…)는 출처 알림과 겹치지 않는다.
 	notices = append(notices, h.Jobs.NoticesFor(s.Username)...)
+	notices = append(notices, h.DiskUsage.NoticesFor(s.Username)...)
 	tasks := []api.Job{}
 	if s.Admin {
 		h.Jobs.Offer()

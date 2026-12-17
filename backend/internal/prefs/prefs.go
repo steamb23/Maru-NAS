@@ -29,6 +29,8 @@ type Store interface {
 	SetSystemInfo(username string, sysinfo api.SystemInfoPrefs) error
 	// SetFiles는 파일 탐색기 보기 설정만 바꾼다. 다른 설정은 그대로 둔다. 검사는 호출하는 쪽이 한다.
 	SetFiles(username string, files api.FilesPrefs) error
+	// SetDiskUsage는 디스크 용량 분석의 보기 설정만 바꾼다.
+	SetDiskUsage(username string, p api.DiskUsagePrefs) error
 	// SetNotifications는 알림 읽음 상태만 바꾼다. 다른 설정은 그대로 둔다. 검사는 호출하는 쪽이 한다.
 	SetNotifications(username string, n api.NotificationPrefs) error
 	// UpdateAppearance는 화면 설정만 바꾼다. apply는 지금 값(저장한 적 없으면 빈 값)을 받아 고친다.
@@ -87,6 +89,11 @@ func (m *MemoryStore) SetSystemInfo(username string, sysinfo api.SystemInfoPrefs
 func (m *MemoryStore) SetFiles(username string, files api.FilesPrefs) error {
 	files.HiddenShares = slices.Clone(files.HiddenShares)
 	m.update(username, func(p *api.Preferences) { p.Files = &files })
+	return nil
+}
+
+func (m *MemoryStore) SetDiskUsage(username string, v api.DiskUsagePrefs) error {
+	m.update(username, func(p *api.Preferences) { p.DiskUsage = &v })
 	return nil
 }
 

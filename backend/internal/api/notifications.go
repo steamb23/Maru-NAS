@@ -24,6 +24,10 @@ const (
 	// 사용자 이름 하나). NoticeShutdownScheduled는 다시 시작이 아닌 종료(시스템 종료 등)가 예약되어 있다는 알림이다.
 	NoticeRebootScheduled   = "rebootScheduled"
 	NoticeShutdownScheduled = "shutdownScheduled"
+	// NoticeScanDone·Interrupted는 디스크 용량 분석의 스캔 결과다(Items: 대상 이름 하나, 지울 수 있음). 시작한 사용자에게만
+	// 보인다.
+	NoticeScanDone        = "scanDone"
+	NoticeScanInterrupted = "scanInterrupted"
 )
 
 // 알림 동작 종류. NoticeAction.Kind에 들어간다.
@@ -51,11 +55,11 @@ type NoticeAction struct {
 }
 
 // Notice는 서버가 알리는 상태 하나다(업데이트가 있음 등). 조건이 풀리면 목록에서 빠지며 사용자가 지울 수 없다.
-// 예외로 작업 결과 알림(Dismissible)은 사용자가 지운다. 문구는 보내지 않고 Code와 값(Count, Items)만 보낸다.
+// 예외로 작업·스캔 결과 알림(Dismissible)은 사용자가 지운다. 문구는 보내지 않고 Code와 값(Count, Items)만 보낸다.
 type Notice struct {
 	// ID는 알림의 고정 이름이다. 읽음 상태(NotificationPrefs.Seen)의 키다.
 	ID   string `json:"id"`
-	Code string `json:"code" tstype:"'sample' | 'aptUpdates' | 'rebootRequired' | 'jobSucceeded' | 'jobFailed' | 'jobUnknown' | 'rebootScheduled' | 'shutdownScheduled'"`
+	Code string `json:"code" tstype:"'sample' | 'aptUpdates' | 'rebootRequired' | 'jobSucceeded' | 'jobFailed' | 'jobUnknown' | 'rebootScheduled' | 'shutdownScheduled' | 'scanDone' | 'scanInterrupted'"`
 	// Level은 Notice* 수준 중 하나다.
 	Level string `json:"level" tstype:"'info' | 'success' | 'warning' | 'error'"`
 	// Revision은 내용이 바뀔 때만 달라지는 값이다(내용 해시). 바뀌면 다시 읽지 않은 알림이 된다.
@@ -69,7 +73,7 @@ type Notice struct {
 	// Items는 이름 목록(패키지 이름 등)이다. 앞쪽 일부만 담는다.
 	Items  []string      `json:"items,omitempty"`
 	Action *NoticeAction `json:"action,omitempty"`
-	// Dismissible이면 사용자가 지울 수 있다(DELETE /api/notifications/{id}). 작업 결과 알림만 그렇다.
+	// Dismissible이면 사용자가 지울 수 있다(DELETE /api/notifications/{id}). 작업·스캔 결과 알림만 그렇다.
 	Dismissible bool `json:"dismissible,omitempty"`
 	// Job은 작업 결과 알림의 작업이다. 프론트가 그 작업의 출력을 연다.
 	Job *NoticeJob `json:"job,omitempty"`

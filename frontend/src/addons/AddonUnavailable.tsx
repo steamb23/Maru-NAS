@@ -1,5 +1,9 @@
 import { useTranslation } from 'react-i18next'
+import { CopyButton } from '../shell/CopyButton'
 import type { UnavailableReason } from './capabilities'
+
+// INSTALL_COMMANDS는 Debian 패키지로 바로 설치할 수 있는 도구의 명령이다. 없는 도구는 이름만 알린다.
+const INSTALL_COMMANDS: Readonly<Partial<Record<string, string>>> = { ncdu: 'sudo apt install ncdu' }
 
 interface Props {
   reason: UnavailableReason
@@ -14,6 +18,7 @@ interface Props {
 // AddonUnavailable은 애드온·셸 앱을 쓸 수 없을 때 창·위젯 보기 대신 보여 주는 안내다.
 export function AddonUnavailable({ reason, plugins, tools = [], compact = false }: Props) {
   const { t } = useTranslation()
+  const command = tools.map((x) => INSTALL_COMMANDS[x]).find((x) => x !== undefined)
   let message: string
   if (reason === 'admin_required') message = compact ? t('widgets.adminRequired') : t('addons.adminRequired')
   else if (reason === 'helper_missing') message = t('addons.helperMissing')
@@ -32,7 +37,16 @@ export function AddonUnavailable({ reason, plugins, tools = [], compact = false 
         {reason === 'tool_missing' && !compact && tools.length > 0 && (
           <p className="selectable">{t('addons.requiredTools', { tools: tools.join(', ') })}</p>
         )}
-        {reason === 'tool_missing' && !compact && <p>{t('addons.toolMissingDetail')}</p>}
+        {reason === 'tool_missing' && !compact && command && (
+          <>
+            <p>{t('addons.installCommand')}</p>
+            <div className="addon-command selectable">
+              <code>{command}</code>
+              <CopyButton text={command} label={t('addons.copyCommand')} />
+            </div>
+          </>
+        )}
+        {reason === 'tool_missing' && !compact && !command && <p>{t('addons.toolMissingDetail')}</p>}
       </div>
     </div>
   )

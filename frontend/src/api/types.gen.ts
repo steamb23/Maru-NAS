@@ -1852,6 +1852,420 @@ export interface ComposeVolumeInput {
 }
 
 //////////
+// source: diskusage.go
+
+/**
+ * DiskUsageFull은 모든 사용자의 파일을 읽기 전용으로 집계한다(권한 상승 필요).
+ */
+export const DiskUsageFull = "full";
+/**
+ * DiskUsageOwn은 로그인한 사용자가 읽을 수 있는 것만 집계한다.
+ */
+export const DiskUsageOwn = "own";
+/**
+ * 대상의 종류(DiskUsageTarget.Kind)
+ */
+export const DiskUsageDisk = "disk";
+/**
+ * 대상의 종류(DiskUsageTarget.Kind)
+ */
+export const DiskUsageSystem = "system";
+/**
+ * 대상의 종류(DiskUsageTarget.Kind)
+ */
+export const DiskUsageShare = "share";
+/**
+ * 대상의 종류(DiskUsageTarget.Kind)
+ */
+export const DiskUsageHome = "home";
+/**
+ * 스캔과 기록의 상태
+ */
+export const DiskUsageRunning = "running";
+/**
+ * 스캔과 기록의 상태
+ */
+export const DiskUsageDone = "done";
+/**
+ * DiskUsageStopped는 사용자가 중지한 스캔, DiskUsageInterrupted는 오류·재시작·정책 변경으로 끊긴 스캔이다.
+ */
+export const DiskUsageStopped = "stopped";
+/**
+ * 스캔과 기록의 상태
+ */
+export const DiskUsageInterrupted = "interrupted";
+/**
+ * DiskUsageTarget은 분석할 수 있는 곳 하나다.
+ */
+export interface DiskUsageTarget {
+  path: string;
+  name: string;
+  kind: 'disk' | 'system' | 'share' | 'home';
+  /**
+   * FSType은 파일 시스템 종류다. Pool이면 다른 디스크를 묶은 것(mergerfs)이라 구성 디스크와 겹쳐 센다.
+   */
+  fsType?: string;
+  pool?: boolean;
+  /**
+   * Used와 Total은 디스크의 사용량과 전체 크기다(디스크와 시스템만, 읽지 못하면 없음).
+   */
+  used?: number /* int64 */;
+  total?: number /* int64 */;
+  /**
+   * Disk는 공유 폴더·홈 폴더가 든 디스크의 경로다. 목록에 있는 디스크가 아니면 없다.
+   */
+  disk?: string;
+  /**
+   * Full과 Own은 이 사용자가 쓸 수 있는 스캔 방식이다.
+   */
+  full: boolean;
+  own: boolean;
+  /**
+   * ReadOnly는 공유 폴더 권한이 읽기만 허락한다는 뜻이다.
+   */
+  readOnly?: boolean;
+  /**
+   * Latest는 볼 수 있는 가장 최근 기록이다. 공유 폴더·홈 폴더는 자기 기록이 없으면 그 디스크의 기록(Dir이 이 폴더)이다.
+   */
+  latest?: DiskUsageRecord;
+}
+/**
+ * DiskUsageRecord는 스캔 기록 하나다.
+ */
+export interface DiskUsageRecord {
+  id: string;
+  target: string;
+  /**
+   * Name은 스캔할 때의 대상 이름이다.
+   */
+  name: string;
+  kind: 'disk' | 'system' | 'share' | 'home';
+  mode: 'full' | 'own';
+  /**
+   * User는 스캔한 사용자다.
+   */
+  user: string;
+  state: 'done' | 'stopped' | 'interrupted';
+  /**
+   * At은 스캔을 시작한 시각, Seconds는 걸린 시간이다.
+   */
+  at: number /* int64 */;
+  seconds: number /* int64 */;
+  size: number /* int64 */;
+  files: number /* int64 */;
+  dirs: number /* int64 */;
+  /**
+   * Unreadable은 읽지 못한 폴더 수다.
+   */
+  unreadable: number /* int */;
+  /**
+   * Used는 스캔이 끝났을 때 디스크의 사용량이다(디스크와 시스템만). Size와의 차이가 집계되지 않은 크기다. 결과를 고치면
+   * (폴더 다시 스캔, 지운 항목 빼기) 그 차이가 그대로이게 함께 바뀐다.
+   */
+  used?: number /* int64 */;
+  /**
+   * Stored는 이 기록이 저장 공간에서 차지하는 크기다.
+   */
+  stored: number /* int64 */;
+  /**
+   * Rescans는 이 기록에서 나중에 다시 스캔한 폴더다.
+   */
+  rescans?: DiskUsageRescan[];
+  /**
+   * Changed는 스캔한 뒤 이 화면에서 지우거나 옮겨 결과에서 뺀 항목 수, Trashed는 그 가운데 휴지통으로 옮긴 크기다
+   * (휴지통을 비우면 늘어날 공간).
+   */
+  changed?: number /* int */;
+  trashed?: number /* int64 */;
+  /**
+   * Hidden이면 내용을 볼 수 없고 지우기만 할 수 있다(없어진 계정의 기록을 관리자가 볼 때).
+   */
+  hidden?: boolean;
+}
+/**
+ * DiskUsageRescan은 다시 스캔한 폴더와 시각이다.
+ */
+export interface DiskUsageRescan {
+  path: string;
+  at: number /* int64 */;
+}
+/**
+ * DiskUsageScan은 스캔 하나의 진행 상황이다.
+ */
+export interface DiskUsageScan {
+  id: string;
+  target: string;
+  name: string;
+  mode: 'full' | 'own';
+  user: string;
+  /**
+   * Mine은 이 사용자가 시작한 스캔인지다. 아니면 현재 경로를 주지 않는다.
+   */
+  mine: boolean;
+  /**
+   * Result와 Dir은 기록의 폴더 하나를 다시 스캔할 때 그 기록과 폴더다.
+   */
+  result?: string;
+  dir?: string;
+  state: 'running' | 'done' | 'stopped' | 'interrupted';
+  /**
+   * Code는 중단된 이유다(security_required, restarted, incomplete, save_failed, 도우미 오류 코드).
+   */
+  code?: string;
+  at: number /* int64 */;
+  seconds: number /* int64 */;
+  size: number /* int64 */;
+  files: number /* int64 */;
+  dirs: number /* int64 */;
+  /**
+   * Used는 진행률의 기준이 되는 크기다(디스크 사용량, 폴더를 다시 스캔하면 원래 크기). 모르면 없다.
+   */
+  used?: number /* int64 */;
+  current?: string;
+  /**
+   * Saved는 끝난 스캔이 남긴 기록이다.
+   */
+  saved?: string;
+}
+/**
+ * DiskUsageTargets는 GET /api/disk-usage/targets의 응답이다.
+ */
+export interface DiskUsageTargets {
+  targets: DiskUsageTarget[];
+  /**
+   * Detached는 지금 목록에 없는 대상의 기록이다(뺀 디스크, 없어진 계정). 대상마다 하나로 묶는다.
+   */
+  detached: DiskUsageDetached[];
+  /**
+   * Scans는 진행 중인 스캔이다(관리자는 모두, 그 밖에는 자기 것).
+   */
+  scans: DiskUsageScan[];
+  /**
+   * CanFull은 전체 스캔을 할 수 있는 관리자인지다.
+   */
+  canFull: boolean;
+  /**
+   * Admin이면 소유자 보기와 디스크 항목을 보인다.
+   */
+  admin: boolean;
+}
+/**
+ * DiskUsageDetached는 목록에 없는 대상 하나의 기록 묶음이다.
+ */
+export interface DiskUsageDetached {
+  target: string;
+  name: string;
+  ids: string[];
+  stored: number /* int64 */;
+  /**
+   * Latest는 가장 최근 기록이다. Hidden이면 열 수 없다.
+   */
+  latest: DiskUsageRecord;
+}
+/**
+ * DiskUsageScanRequest는 POST /api/disk-usage/scans의 요청이다. Result와 Dir이 있으면 그 기록의 폴더 하나만 다시
+ * 스캔한다(Target과 Mode는 기록의 것을 쓴다).
+ */
+export interface DiskUsageScanRequest {
+  target?: string;
+  mode?: 'full' | 'own';
+  result?: string;
+  dir?: string;
+  /**
+   * Gone이면 다시 스캔할 폴더가 없을 때 오류(404) 대신 그 폴더를 결과에서 뺀다.
+   */
+  gone?: boolean;
+}
+/**
+ * DiskUsageRecords는 GET /api/disk-usage/results의 응답이다(최근 것부터).
+ */
+export interface DiskUsageRecords {
+  records: DiskUsageRecord[];
+}
+/**
+ * DiskUsageDeleteRequest는 POST /api/disk-usage/results/delete의 요청이다.
+ */
+export interface DiskUsageDeleteRequest {
+  ids: string[];
+}
+/**
+ * DiskUsageItem은 폴더 안의 항목 하나다.
+ */
+export interface DiskUsageItem {
+  name: string;
+  /**
+   * Type이 small이면 이름을 남기지 않은 작은 파일의 묶음이다(Files개).
+   */
+  type: 'dir' | 'file' | 'small';
+  size: number /* int64 */;
+  files: number /* int64 */;
+  dirs: number /* int64 */;
+  /**
+   * Delta는 비교 기록과의 차이다. 비교 기록이 없거나 견줄 수 없으면 없다.
+   */
+  delta?: number /* int64 */;
+  mtime?: number /* int64 */;
+  uid: number /* uint32 */;
+  owner?: string;
+  /**
+   * More는 하위 항목이 있는 폴더인지다.
+   */
+  more?: boolean;
+  /**
+   * Unreadable은 읽지 못했거나 일부만 읽은 폴더, Skipped는 세지 않은 폴더(다른 디스크, 다른 사용자의 홈)다.
+   */
+  unreadable?: boolean;
+  skipped?: boolean;
+  /**
+   * BadName은 이름에 쓸 수 없는 글자가 있어 파일 작업을 할 수 없다는 뜻이다.
+   */
+  badName?: boolean;
+}
+/**
+ * DiskUsageChildren은 폴더 하나의 하위 항목이다(큰 것부터).
+ */
+export interface DiskUsageChildren {
+  dir: string;
+  size: number /* int64 */;
+  total: number /* int */;
+  items: DiskUsageItem[];
+}
+/**
+ * DiskUsageNode는 트리맵·원형 그래프의 항목이다.
+ */
+export interface DiskUsageNode {
+  name: string;
+  /**
+   * Path는 절대 경로다. 경로로 쓸 수 없는 항목(묶음, 깨진 이름)은 없다.
+   */
+  path?: string;
+  /**
+   * Type이 rest면 나머지를 묶은 것이다.
+   */
+  type: 'dir' | 'file' | 'small' | 'rest';
+  size: number /* int64 */;
+  children?: DiskUsageNode[];
+}
+/**
+ * DiskUsageFile은 큰 파일 하나다.
+ */
+export interface DiskUsageFile {
+  name: string;
+  /**
+   * Dir은 파일이 든 폴더의 절대 경로다.
+   */
+  dir: string;
+  size: number /* int64 */;
+  mtime: number /* int64 */;
+  uid: number /* uint32 */;
+  owner?: string;
+  badName?: boolean;
+}
+/**
+ * DiskUsageFiles는 조건에 맞는 파일이다. Total과 Size는 조건에 맞는 모든 파일의 수와 크기다.
+ */
+export interface DiskUsageFiles {
+  total: number /* int */;
+  size: number /* int64 */;
+  items: DiskUsageFile[];
+  /**
+   * MinSize는 이름을 남기는 파일의 최소 크기다. 이보다 작은 파일은 목록에 없다.
+   */
+  minSize: number /* int64 */;
+}
+/**
+ * DiskUsageGroup은 파일 종류·확장자·기간·소유자 하나의 합계다.
+ */
+export interface DiskUsageGroup {
+  size: number /* int64 */;
+  files: number /* int64 */;
+  delta?: number /* int64 */;
+}
+/**
+ * DiskUsageExt는 확장자 하나의 합계다. Ext가 비면 확장자 없음이고, Others가 있으면 나머지 확장자 여럿을 묶은 것이다.
+ */
+export interface DiskUsageExt extends DiskUsageGroup {
+  ext: string;
+  others?: number /* int */;
+}
+/**
+ * DiskUsageKind는 파일 종류 하나다(큰 것부터).
+ */
+export interface DiskUsageKind extends DiskUsageGroup {
+  kind: 'video' | 'image' | 'audio' | 'archive' | 'disk' | 'document' | 'data' | 'code' | 'other';
+  exts: DiskUsageExt[];
+}
+/**
+ * DiskUsageOwner는 소유자 하나다(큰 것부터).
+ */
+export interface DiskUsageOwner extends DiskUsageGroup {
+  uid: number /* uint32 */;
+  /**
+   * Name은 계정 이름이다. 없는 계정이면 비어 있다.
+   */
+  name?: string;
+  /**
+   * System은 시스템 계정인지다(root, 서비스 계정).
+   */
+  system?: boolean;
+}
+/**
+ * DiskUsageGrowthItem은 늘거나 줄어든 폴더 하나다.
+ */
+export interface DiskUsageGrowthItem {
+  path: string;
+  /**
+   * State가 new면 비교 기록에 없던 폴더, gone이면 지금 기록에 없는 폴더다.
+   */
+  state?: 'new' | 'gone';
+  before: number /* int64 */;
+  after: number /* int64 */;
+}
+/**
+ * DiskUsageGrowth는 두 기록의 비교다(차이가 큰 폴더부터).
+ */
+export interface DiskUsageGrowth {
+  base: DiskUsageRecord;
+  delta: number /* int64 */;
+  items: DiskUsageGrowthItem[];
+}
+/**
+ * DiskUsageRemovedRequest는 POST /api/disk-usage/results/{id}/removed의 요청이다. 서버가 없어진 것을 확인한 경로만
+ * 결과에서 뺀다.
+ */
+export interface DiskUsageRemovedRequest {
+  paths: string[];
+  /**
+   * Action은 없어진 이유다. trash면 휴지통을 비울 때 늘어날 공간으로 센다.
+   */
+  action: 'trash' | 'delete' | 'move';
+}
+/**
+ * 폴더 보기의 시각화. DiskUsagePrefs.Chart에 들어간다.
+ */
+export const DiskUsageChartOff = "off";
+/**
+ * 폴더 보기의 시각화. DiskUsagePrefs.Chart에 들어간다.
+ */
+export const DiskUsageChartTreemap = "treemap";
+/**
+ * 폴더 보기의 시각화. DiskUsagePrefs.Chart에 들어간다.
+ */
+export const DiskUsageChartRing = "ring";
+/**
+ * DiskUsagePrefs는 디스크 용량 분석의 보기 설정이다. 정하지 않았으면 트리맵이다.
+ */
+export interface DiskUsagePrefs {
+  chart: 'off' | 'treemap' | 'ring';
+}
+/**
+ * DiskUsagePrefsRequest는 PUT /api/preferences/disk-usage의 요청 본문이다.
+ */
+export interface DiskUsagePrefsRequest {
+  diskUsage?: DiskUsagePrefs;
+}
+
+//////////
 // source: errors.go
 
 /**
@@ -2145,6 +2559,23 @@ export const ErrBackendUnavailable = ReasonBackendUnavailable;
  */
 export const ErrPowerTimeInvalid = "power_time_invalid";
 /**
+ * ErrScanBusy는 디스크 용량 분석의 스캔을 시작할 수 없다는 뜻이다(같은 디스크나 같은 사용자의 스캔이 진행 중, 동시 실행
+ * 수). 다시 스캔하는 중인 기록을 지우려 할 때도 쓴다.
+ */
+export const ErrScanBusy = "scan_busy";
+/**
+ * ErrScanUnavailable은 전체 스캔을 맡는 스캔 서비스가 설치되지 않았다는 뜻이다. 설치기를 다시 실행해야 한다.
+ */
+export const ErrScanUnavailable = "scan_unavailable";
+/**
+ * ErrScanUnsupported는 전체 스캔을 할 수 없는 파일 시스템(원격 등)이라는 뜻이다.
+ */
+export const ErrScanUnsupported = "scan_unsupported";
+/**
+ * ErrScanOutdated는 가장 최근 결과가 아니거나 그 사이 바뀌어 고칠 수 없다는 뜻이다.
+ */
+export const ErrScanOutdated = "scan_outdated";
+/**
  * ErrComposeRejected는 OMV가 compose 파일을 저장하지 않았다는 뜻이다(docker compose config 검사 실패, compose 플러그인
  * 설정의 공유 폴더 없음 등). OMV가 준 문구는 ErrorResponse.Detail이다(관리자 화면, 서버 로그에는 남기지 않는다).
  */
@@ -2183,7 +2614,7 @@ export interface ErrorResponse {
   /**
    * Code는 화면에서 분기할 때 쓰는 오류 종류다. 없을 수 있다.
    */
-  code?: 'invalid_credentials' | 'rate_limited' | 'challenge_failed' | 'challenge_expired' | 'omv_unavailable' | 'unauthorized' | 'bad_request' | 'rpc_forbidden' | 'admin_required' | 'plugin_missing' | 'omv_error' | 'action_busy' | 'action_failed' | 'action_timeout' | 'config_dirty' | 'image_too_large' | 'unsupported_image' | 'profile_readonly' | 'helper_unavailable' | 'helper_reauth' | 'elevation_failed' | 'elevation_not_allowed' | 'elevation_required' | 'terminal_disabled' | 'security_required' | 'factor_failed' | 'manage_required' | 'passkey_unavailable' | 'passkey_uv_unsupported' | 'security_unavailable' | 'passkey_login_unknown' | 'passkey_login_expired' | 'passkey_login_stale' | 'upgrade_disabled' | 'upgrade_busy' | 'upgrade_outdated' | 'not_found' | 'permission_denied' | 'outside_roots' | 'file_exists' | 'not_dir' | 'is_dir' | 'not_regular' | 'no_space' | 'read_only' | 'helper_busy' | 'transfer_timeout' | 'listing_expired' | 'sort_pending' | 'not_empty' | 'cross_device' | 'root_folder' | 'no_trash' | 'share_read_only' | 'job_busy' | 'apt_locked' | 'no_changelog' | 'download_failed' | 'smart_unsupported' | 'addon_invalid' | 'addon_too_large' | 'addons_unavailable' | 'upload_expired' | 'addon_readonly' | 'addon_no_backend' | 'addon_error' | 'addon_backend_unavailable' | 'addon_backend_disabled' | 'addon_purge_full' | 'backend_unavailable' | 'power_time_invalid' | 'compose_rejected' | 'compose_name_taken' | 'compose_not_applied' | 'tool_missing' | 'tailscale_unavailable' | 'tailscale_failed' | 'tailscale_manual';
+  code?: 'invalid_credentials' | 'rate_limited' | 'challenge_failed' | 'challenge_expired' | 'omv_unavailable' | 'unauthorized' | 'bad_request' | 'rpc_forbidden' | 'admin_required' | 'plugin_missing' | 'omv_error' | 'action_busy' | 'action_failed' | 'action_timeout' | 'config_dirty' | 'image_too_large' | 'unsupported_image' | 'profile_readonly' | 'helper_unavailable' | 'helper_reauth' | 'elevation_failed' | 'elevation_not_allowed' | 'elevation_required' | 'terminal_disabled' | 'security_required' | 'factor_failed' | 'manage_required' | 'passkey_unavailable' | 'passkey_uv_unsupported' | 'security_unavailable' | 'passkey_login_unknown' | 'passkey_login_expired' | 'passkey_login_stale' | 'upgrade_disabled' | 'upgrade_busy' | 'upgrade_outdated' | 'not_found' | 'permission_denied' | 'outside_roots' | 'file_exists' | 'not_dir' | 'is_dir' | 'not_regular' | 'no_space' | 'read_only' | 'helper_busy' | 'transfer_timeout' | 'listing_expired' | 'sort_pending' | 'not_empty' | 'cross_device' | 'root_folder' | 'no_trash' | 'share_read_only' | 'job_busy' | 'apt_locked' | 'no_changelog' | 'download_failed' | 'smart_unsupported' | 'addon_invalid' | 'addon_too_large' | 'addons_unavailable' | 'upload_expired' | 'addon_readonly' | 'addon_no_backend' | 'addon_error' | 'addon_backend_unavailable' | 'addon_backend_disabled' | 'addon_purge_full' | 'backend_unavailable' | 'power_time_invalid' | 'compose_rejected' | 'compose_name_taken' | 'compose_not_applied' | 'tool_missing' | 'tailscale_unavailable' | 'tailscale_failed' | 'tailscale_manual' | 'scan_busy' | 'scan_unavailable' | 'scan_unsupported' | 'scan_outdated';
   /**
    * RetryAfterSeconds는 rate_limited일 때 다시 시도할 수 있기까지 남은 초다.
    */
@@ -3023,6 +3454,15 @@ export const NoticeRebootScheduled = "rebootScheduled";
  */
 export const NoticeShutdownScheduled = "shutdownScheduled";
 /**
+ * NoticeScanDone·Interrupted는 디스크 용량 분석의 스캔 결과다(Items: 대상 이름 하나, 지울 수 있음). 시작한 사용자에게만
+ * 보인다.
+ */
+export const NoticeScanDone = "scanDone";
+/**
+ * 서버 알림 코드. Notice.Code에 들어가며 프론트가 코드로 문구를 고른다.
+ */
+export const NoticeScanInterrupted = "scanInterrupted";
+/**
  * NoticeActionApp은 대시보드 앱을 연다. 앱이 설정이면 Page의 페이지로 연다.
  */
 export const NoticeActionApp = "app";
@@ -3058,14 +3498,14 @@ export interface NoticeAction {
 }
 /**
  * Notice는 서버가 알리는 상태 하나다(업데이트가 있음 등). 조건이 풀리면 목록에서 빠지며 사용자가 지울 수 없다.
- * 예외로 작업 결과 알림(Dismissible)은 사용자가 지운다. 문구는 보내지 않고 Code와 값(Count, Items)만 보낸다.
+ * 예외로 작업·스캔 결과 알림(Dismissible)은 사용자가 지운다. 문구는 보내지 않고 Code와 값(Count, Items)만 보낸다.
  */
 export interface Notice {
   /**
    * ID는 알림의 고정 이름이다. 읽음 상태(NotificationPrefs.Seen)의 키다.
    */
   id: string;
-  code: 'sample' | 'aptUpdates' | 'rebootRequired' | 'jobSucceeded' | 'jobFailed' | 'jobUnknown' | 'rebootScheduled' | 'shutdownScheduled';
+  code: 'sample' | 'aptUpdates' | 'rebootRequired' | 'jobSucceeded' | 'jobFailed' | 'jobUnknown' | 'rebootScheduled' | 'shutdownScheduled' | 'scanDone' | 'scanInterrupted';
   /**
    * Level은 Notice* 수준 중 하나다.
    */
@@ -3092,7 +3532,7 @@ export interface Notice {
   items?: string[];
   action?: NoticeAction;
   /**
-   * Dismissible이면 사용자가 지울 수 있다(DELETE /api/notifications/{id}). 작업 결과 알림만 그렇다.
+   * Dismissible이면 사용자가 지울 수 있다(DELETE /api/notifications/{id}). 작업·스캔 결과 알림만 그렇다.
    */
   dismissible?: boolean;
   /**
@@ -3237,6 +3677,10 @@ export interface Preferences {
    * Files는 파일 탐색기의 보기 설정이다. 한 번도 저장하지 않았으면 없다(프론트가 기본값을 쓴다).
    */
   files?: FilesPrefs;
+  /**
+   * DiskUsage는 디스크 용량 분석의 보기 설정이다.
+   */
+  diskUsage?: DiskUsagePrefs;
   /**
    * Appearance는 화면 설정(테마, 바탕화면 등)이다. 없거나 비어 있는 값은 관리자가 정한 기본 화면을 따른다.
    */

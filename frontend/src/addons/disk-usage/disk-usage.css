@@ -1,0 +1,1545 @@
+/* 디스크 용량 분석 창. 창을 꽉 채우는 앱형 창이라 .addon-window를 쓰지 않는다. 접두사는 du-다.
+   항목의 색(--k)은 du-k1~5와 회색 du-k0이다. 색만으로 뜻을 전하지 않도록 이름과 크기를 늘 함께 쓴다. */
+.du-k1 {
+  --k: light-dark(#2a78d6, #3987e5);
+}
+
+.du-k2 {
+  --k: light-dark(#eb6834, #d95926);
+}
+
+.du-k3 {
+  --k: light-dark(#1baf7a, #199e70);
+}
+
+.du-k4 {
+  --k: light-dark(#eda100, #c98500);
+}
+
+.du-k5 {
+  --k: light-dark(#e87ba4, #d55181);
+}
+
+.du-k0 {
+  --k: light-dark(#8a929c, #79818b);
+}
+
+.du-root {
+  height: 100%;
+  min-height: 0;
+  font-size: 13px;
+}
+
+.du-window {
+  --sidebar-width: 208px;
+}
+
+.du-window .sidebar-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.du-window .sidebar-header {
+  flex: none;
+  padding: 10px 12px 8px 16px;
+}
+
+.du-gate {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 24px;
+}
+
+/* 공통 */
+.du-pane .du-c-bar {
+  width: 24%;
+}
+
+.du-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.du-mut {
+  color: var(--text-muted);
+}
+
+.du-up {
+  color: light-dark(#a35f00, #f5b54a);
+}
+
+.du-down {
+  color: light-dark(#1e7d3c, #7ad48f);
+}
+
+.du-ell {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.du-nowrap {
+  white-space: nowrap;
+}
+
+.du-sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.du-mono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+.du-spacer {
+  flex: 1;
+}
+
+.du-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.du-sw {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--k);
+}
+
+.badge.du-accent {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: light-dark(#1d5fc4, #a9c9ff);
+}
+
+.badge.du-warn {
+  background: light-dark(#fff4e0, #47381c);
+  color: light-dark(#8a5300, #ffd8a0);
+}
+
+.du-spin {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--text-muted) 35%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: du-spin 0.8s linear infinite;
+}
+
+.du-spin.big {
+  width: 18px;
+  height: 18px;
+}
+
+@keyframes du-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.du-tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: scale var(--press-out);
+}
+
+.du-tool:hover:not(:disabled) {
+  background: var(--hover-bg);
+}
+
+.du-tool:active:not(:disabled) {
+  background: var(--press-bg);
+  scale: var(--press-scale);
+  transition-duration: var(--press-in);
+}
+
+.du-tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.du-tool.icon {
+  justify-content: center;
+  width: 30px;
+  padding: 0;
+}
+
+.du-icobtn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.du-icobtn:hover {
+  background: var(--hover-bg);
+  color: var(--text);
+}
+
+.du-link {
+  padding: 2px 4px;
+  margin-inline: -4px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.du-link:hover:not(:disabled) {
+  background: var(--hover-bg);
+  text-decoration: underline;
+}
+
+.du-banner {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 16px 8px;
+  word-break: keep-all;
+}
+
+.du-center {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 0;
+  padding: 24px;
+  overflow: auto;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.du-center p {
+  margin: 0;
+}
+
+.du-empty,
+.du-note {
+  margin: 0;
+  padding: 28px 16px;
+  color: var(--text-muted);
+  text-align: center;
+  word-break: keep-all;
+}
+
+.du-note {
+  padding: 12px 16px;
+  font-size: 12px;
+}
+
+.du-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 사이드바의 대상 */
+.du-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.du-nav-label {
+  padding: 10px 10px 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.du-nav-group:first-child .du-nav-label {
+  padding-top: 2px;
+}
+
+.du-target {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.du-target:hover {
+  background: var(--hover-bg);
+}
+
+.du-target[aria-current='page'] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  font-weight: 600;
+}
+
+.du-target .meter {
+  grid-column: 2 / -1;
+  height: 4px;
+  margin: 3px 0 2px;
+}
+
+.du-target-sub {
+  grid-column: 2 / -1;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* 머리 */
+.du-head {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.du-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.du-head .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* 시작 화면 */
+.du-start {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 0 16px 16px;
+  overflow: auto;
+  container-type: inline-size;
+}
+
+.du-start h3 {
+  display: none;
+}
+
+.du-start h4 {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.du-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.du-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--window-border);
+  border-radius: 10px;
+}
+
+.du-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.du-card-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.du-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.du-meter {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.du-meter .meter-fill,
+.du-target .meter-fill {
+  display: block;
+}
+
+.du-two {
+  min-width: 0;
+}
+
+@container (width < 340px) {
+  .du-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 진행 화면 */
+.du-scan {
+  gap: 18px;
+}
+
+.du-scan h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 16px;
+}
+
+.du-scan-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(520px, 100%);
+  text-align: left;
+}
+
+.du-scan-size {
+  display: flex;
+  justify-content: space-between;
+}
+
+.du-scan-kv {
+  display: flex;
+  gap: 40px;
+  margin: 0;
+}
+
+.du-scan-kv dt {
+  color: var(--text-muted);
+}
+
+.du-scan-kv dd {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* 기준 크기를 모를 때의 막대 */
+.du-meter.busy .meter-fill {
+  animation: du-busy 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes du-busy {
+  to {
+    transform: translateX(233%);
+  }
+}
+
+/* 결과를 보는 동안 진행 중인 스캔 */
+.du-during {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin: 0 16px 8px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.du-during .du-meter {
+  flex: none;
+  width: 120px;
+}
+
+/* 결과 화면의 탭 */
+.du-result,
+.du-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.du-result {
+  container: du-result / inline-size;
+}
+
+.du-tabs-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px 0 8px;
+  border-bottom: 1px solid var(--window-border);
+}
+
+.du-tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+
+.du-tab {
+  padding: 8px 12px;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.du-tab:hover {
+  color: var(--text);
+}
+
+.du-tab[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.du-tab-select {
+  display: none;
+}
+
+.du-seg {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--hover-bg);
+}
+
+.du-seg button {
+  padding: 3px 10px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.du-seg button[aria-pressed='true'] {
+  background: var(--window-bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.du-whole {
+  flex: none;
+  padding: 8px 16px 0;
+}
+
+.du-filters {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+}
+
+.du-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 4px 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--window-border);
+  border-radius: 6px;
+  background: var(--window-bg);
+  white-space: nowrap;
+}
+
+.du-select:focus-within {
+  border-color: var(--accent);
+}
+
+.du-select select {
+  min-width: 0;
+  max-width: 220px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: var(--window-bg);
+  color: var(--text);
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.du-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 190px;
+  height: 30px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--window-border);
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.du-search:focus-within {
+  border-color: var(--accent);
+}
+
+.du-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+/* 표 */
+.du-split {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.du-col {
+  display: flex;
+  container: du-col / inline-size;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.du-scroll {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.du-scroll.dim {
+  opacity: 0.6;
+}
+
+.du-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  box-sizing: border-box;
+}
+
+.du-t {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.du-t th,
+.du-t td {
+  height: 32px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--window-border);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.du-t th:first-child,
+.du-t td:first-child {
+  padding-left: 12px;
+}
+
+.du-t thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 30px;
+  overflow: hidden;
+  background: var(--window-bg);
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.du-t tr.tall > * {
+  height: 44px;
+}
+
+.du-t tbody tr:hover > * {
+  background: color-mix(in srgb, var(--hover-bg) 60%, transparent);
+}
+
+.du-t tbody tr.sel > * {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.du-t tbody tr:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.du-t .du-r {
+  text-align: right;
+}
+
+.du-t .du-r .du-sort {
+  margin-right: -4px;
+}
+
+.du-c-size {
+  width: 86px;
+}
+
+.du-c-bar {
+  width: 112px;
+}
+
+.du-c-plainbar {
+  width: 16%;
+}
+
+.du-c-delta {
+  width: 84px;
+}
+
+.du-c-files {
+  width: 64px;
+}
+
+.du-c-date {
+  width: 116px;
+}
+
+.du-c-owner {
+  width: 104px;
+}
+
+.du-c-check {
+  width: 40px;
+}
+
+.du-c-action {
+  width: 44px;
+}
+
+.du-c-mode {
+  width: 110px;
+}
+
+.du-c-stored {
+  width: 88px;
+}
+
+.du-c-diverge {
+  width: 24%;
+}
+
+.du-check {
+  display: block;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.du-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.du-indent {
+  padding-left: 38px;
+}
+
+.du-tw {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-muted);
+}
+
+button.du-tw {
+  cursor: pointer;
+}
+
+button.du-tw:hover {
+  background: var(--hover-bg);
+  color: var(--text);
+}
+
+.du-tri {
+  width: 0;
+  height: 0;
+  border-block: 4px solid transparent;
+  border-left: 6px solid currentcolor;
+  transition: rotate 0.12s ease-out;
+}
+
+.du-tri.open {
+  rotate: 90deg;
+}
+
+.du-sort {
+  padding: 2px 4px;
+  margin-left: -4px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.du-sort:hover {
+  background: var(--hover-bg);
+}
+
+.du-sort.on {
+  color: var(--text);
+}
+
+.du-desc {
+  display: inline-block;
+  margin-left: 4px;
+  border-inline: 4px solid transparent;
+  border-top: 5px solid currentcolor;
+  vertical-align: middle;
+}
+
+.du-desc.up {
+  border-top: none;
+  border-bottom: 5px solid currentcolor;
+}
+
+.du-more {
+  padding: 8px 16px;
+  text-align: center;
+}
+
+.du-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 8px;
+}
+
+.du-bar.plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.du-bar i {
+  display: block;
+  min-width: 2px;
+  height: 8px;
+  border-radius: 0 4px 4px 0;
+  background: var(--k);
+}
+
+.du-bar span {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 경로 */
+.du-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.du-path button {
+  max-width: 100%;
+  padding: 4px 6px;
+  overflow: hidden;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.du-path button + button::before {
+  content: '/';
+  margin: 0 8px 0 -4px;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.du-path button:hover {
+  background: var(--hover-bg);
+}
+
+.du-path button:last-child {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* 표 위의 경로 줄. 시각화 칸이 있으면 그 칸이 경로를 보이므로 좁은 창에서만 쓴다. */
+.du-path-row {
+  display: none;
+  flex: none;
+  padding: 6px 10px 0;
+}
+
+.du-path-row.show {
+  display: block;
+}
+
+/* 시각화 */
+.du-chart {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  width: clamp(280px, 38%, 396px);
+  min-height: 0;
+  padding: 10px 12px 12px;
+  box-sizing: border-box;
+  border-left: 1px solid var(--window-border);
+}
+
+.du-map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.du-tile {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  overflow: hidden;
+  border: none;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--k) 34%, var(--window-bg));
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.du-tile:disabled {
+  cursor: default;
+}
+
+.du-tile:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--k) 48%, var(--window-bg));
+}
+
+.du-tile.group {
+  flex-direction: row;
+  gap: 6px;
+  padding: 3px 7px;
+  background: color-mix(in srgb, var(--k) 16%, var(--window-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 55%, transparent);
+}
+
+.du-tile.group:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--k) 26%, var(--window-bg));
+}
+
+.du-tile.sel,
+.du-tile.group.sel {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.du-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.du-tile b,
+.du-tile span {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.du-tile b {
+  font-weight: 600;
+}
+
+.du-tile.group span {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.du-ring {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.du-ring-chart {
+  position: relative;
+  flex: none;
+  width: min(300px, 100%);
+  margin-inline: auto;
+}
+
+.du-ring-chart svg {
+  display: block;
+  width: 100%;
+}
+
+.du-arc {
+  fill: var(--k);
+  outline: none;
+  cursor: pointer;
+}
+
+.du-arc.d2 {
+  fill: color-mix(in srgb, var(--k) 64%, var(--window-bg));
+}
+
+.du-arc.d3 {
+  fill: color-mix(in srgb, var(--k) 38%, var(--window-bg));
+}
+
+.du-arc[role='img'] {
+  cursor: default;
+}
+
+.du-arc:hover {
+  opacity: 0.82;
+}
+
+.du-arc.sel,
+.du-arc:focus-visible {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.du-ring-center {
+  position: absolute;
+  inset: 33%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.du-ring-center > * {
+  max-width: 100%;
+}
+
+.du-ring-center .du-sub {
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.du-ring-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+}
+
+.du-ring-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.du-ring-legend .du-num {
+  margin-left: auto;
+}
+
+/* 파일 종류 */
+.du-stack {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  height: 28px;
+}
+
+.du-stack i {
+  display: block;
+  flex: 0 1 0;
+  min-width: 2px;
+  background: var(--k);
+}
+
+.du-stack i:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.du-stack i:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.du-legend {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.du-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 오래된 파일 */
+.du-ages {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 10px;
+}
+
+.du-ages-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.du-ages-sum b {
+  font-size: 20px;
+}
+
+.du-age-bars {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.du-age {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 2px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.du-age:hover {
+  background: var(--hover-bg);
+}
+
+.du-age-track {
+  display: flex;
+  align-items: flex-end;
+  width: min(56px, 80%);
+  height: 76px;
+  border-bottom: 1px solid var(--window-border);
+}
+
+.du-age-track i {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: light-dark(#c3cad3, #4b525c);
+}
+
+.du-age[aria-pressed='true'] i {
+  background: light-dark(#2a78d6, #3987e5);
+}
+
+/* 소유자 */
+.du-owner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.du-owner-side h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.du-owner-side > .addon-button {
+  align-self: flex-start;
+}
+
+/* 증가량 막대: 가운데 선의 오른쪽이 늘어남, 왼쪽이 줄어듦이다. */
+.du-diverge {
+  position: relative;
+  height: 14px;
+}
+
+.du-diverge::before {
+  content: '';
+  position: absolute;
+  inset: -6px auto -6px 50%;
+  width: 1px;
+  background: var(--window-border);
+}
+
+.du-diverge i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+}
+
+.du-diverge .up {
+  left: 50%;
+  border-radius: 0 4px 4px 0;
+  background: light-dark(#eb6834, #d95926);
+}
+
+.du-diverge .down {
+  right: 50%;
+  border-radius: 4px 0 0 4px;
+  background: light-dark(#2a78d6, #3987e5);
+}
+
+/* 아래 막대 */
+.du-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px 0 16px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--window-border);
+}
+
+.du-foot .du-tool {
+  flex: none;
+}
+
+.du-foot-text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+  padding-block: 6px;
+}
+
+.du-foot-label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.du-foot-note {
+  min-width: 0;
+  color: light-dark(#a35f00, #f5b54a);
+  font-size: 12px;
+  word-break: keep-all;
+}
+
+/* 대화상자 */
+.du-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.du-dialog p {
+  margin: 0;
+  word-break: keep-all;
+}
+
+.du-dialog-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.du-dialog-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+
+.du-choice {
+  display: grid;
+  grid-template-columns: auto 16px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--window-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.du-choice.sel {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.du-choice input {
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.du-choice > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.du-records {
+  max-height: 360px;
+  overflow: auto;
+}
+
+.du-picker {
+  height: 260px;
+  overflow: auto;
+  border: 1px solid var(--window-border);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.du-picker p {
+  padding: 8px;
+}
+
+.du-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding-right: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.du-picker-row:hover {
+  background: var(--hover-bg);
+}
+
+.du-picker-row.sel {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.du-picker-note {
+  min-height: 2.8em;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* 폴더 표는 시각화와 나란히 있어 창보다 먼저 좁아진다. 이름이 읽히게 덜 중요한 열부터 숨긴다. */
+@container du-col (width < 560px) {
+  .du-tree .du-c-files {
+    display: none;
+  }
+}
+
+@container du-col (width < 400px) {
+  .du-tree .du-c-bar {
+    display: none;
+  }
+}
+
+/* 좁은 결과 화면. 시각화는 표 위로 옮기고, 덜 중요한 열과 단추 이름을 숨긴다. */
+@container du-result (width < 760px) {
+  .du-split {
+    flex-direction: column;
+  }
+
+  .du-chart {
+    order: -1;
+    width: auto;
+    height: 240px;
+    border-bottom: 1px solid var(--window-border);
+    border-left: none;
+  }
+
+  .du-owner-side {
+    order: 0;
+    border-top: 1px solid var(--window-border);
+    border-bottom: none;
+  }
+
+  .du-ring {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .du-ring-chart {
+    width: 180px;
+    margin: 0;
+  }
+
+  .du-ring-legend {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .du-ring-center .du-sub {
+    display: none;
+  }
+
+  .du-c-files,
+  .du-c-owner,
+  .du-c-before {
+    display: none;
+  }
+}
+
+@container du-result (width < 620px) {
+  .du-tabs {
+    display: none;
+  }
+
+  .du-tab-select {
+    display: block;
+    padding: 6px 0;
+  }
+
+  .du-select select {
+    max-width: 150px;
+  }
+
+  .du-c-plainbar,
+  .du-c-date,
+  .du-c-action,
+  .du-c-diverge {
+    display: none;
+  }
+
+  .du-c-delta {
+    width: 84px;
+  }
+
+  .du-tool-label {
+    display: none;
+  }
+
+  .du-search {
+    width: 100%;
+  }
+}
+
+.sidebar-layout.narrow .du-head .du-tool-label,
+.sidebar-layout.narrow .du-head-when {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .du-spin,
+  .du-meter.busy .meter-fill {
+    animation-duration: 3s;
+  }
+}

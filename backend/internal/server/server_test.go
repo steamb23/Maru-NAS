@@ -18,8 +18,10 @@ import (
 
 	"maru/backend/internal/addonpkg"
 	"maru/backend/internal/addons"
+	"maru/backend/internal/addons/storage"
 	"maru/backend/internal/api"
 	"maru/backend/internal/auth"
+	"maru/backend/internal/diskusage"
 	helperclient "maru/backend/internal/helper/client"
 	"maru/backend/internal/helper/helperfake"
 	"maru/backend/internal/jobs"
@@ -146,6 +148,11 @@ type envOptions struct {
 	helperSocket string
 	// tailscaleCLI는 가짜 도우미의 tailscale.* 연산이 실행할 가짜 CLI 경로다(helper가 필요하다).
 	tailscaleCLI string
+	// ncdu는 가짜 도우미의 스캔 연산이 실행할 ncdu 경로, diskAccounts는 Config.DiskAccounts, diskUsage는 Config.DiskUsage다.
+	ncdu         string
+	noScan       bool
+	diskAccounts DiskAccounts
+	diskUsage    *diskusage.Manager
 	// terminal이면 가짜 sshd(설정 sshd)를 띄워 웹 터미널을 연결하고 -terminal을 켠다.
 	// terminalOff면 연결은 하되 -terminal을 끈 채로 둔다.
 	terminal    bool
@@ -231,7 +238,7 @@ func newEnv(t *testing.T, o envOptions) *env {
 		var err error
 		fakeHelper, err = helperfake.Start(filepath.Join(dir, "helper.sock"), filepath.Join(dir, "root"),
 			helperfake.DefaultUsers(), helperfake.Options{Now: clk.Now, FailDelay: -1, Logf: func(string, ...any) {},
-				Tailscale: o.tailscaleCLI})
+				Tailscale: o.tailscaleCLI, Ncdu: o.ncdu, NoScanService: o.noScan})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -299,7 +306,15 @@ func newEnv(t *testing.T, o envOptions) *env {
 		}
 		packages = addonpkg.NewManager(o.addons, opt)
 	}
+	systemDir := ""
+	if fakeHelper != nil {
+		systemDir = fakeHelper.System()
+	}
 	srv := NewServer(Config{
+		DiskUsage:         o.diskUsage,
+		DiskAccounts:      o.diskAccounts,
+		SystemDir:         systemDir,
+		DiskStatfs:        func(string) (storage.Usage, error) { return storage.Usage{Total: 1 << 40, Free: 1 << 39}, nil },
 		System:            o.system,
 		Static:            static,
 		OMV:               client,

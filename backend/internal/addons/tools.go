@@ -7,6 +7,7 @@ import (
 
 	"maru/backend/internal/api"
 	"maru/backend/internal/helper/proto"
+	"maru/backend/internal/helper/scan"
 	"maru/backend/internal/helper/tailscalecli"
 )
 
@@ -18,6 +19,7 @@ type ToolFinder func() (string, error)
 // 만들 때 추가하고, 애드온이 그 도구를 실행할 때도 같은 방법(Detector.SetTool로 바꾼 것 포함)으로 찾는다.
 var knownTools = map[string]ToolFinder{
 	"tailscale": tailscalecli.Default.Find,
+	"ncdu":      scan.Ncdu.Find,
 }
 
 // IsKnownTool은 name이 knownTools에 있는지다.

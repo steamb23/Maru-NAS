@@ -70,6 +70,8 @@ interface Runtime {
   scope: DialogScope
   bounds: Size
   ctl: AbortController
+  // onSettled는 복사가 끝난 뒤 할 일이다(CopyRequest).
+  onSettled?: CopyRequest['onSettled']
   // files는 올릴 파일의 내용이다(작업의 files와 같은 순서). 다시 올릴 수 있게 작업이 목록에 있는 동안 둔다.
   files?: readonly File[]
 }
@@ -103,8 +105,8 @@ export interface TransferOrigin {
   bounds: Size
 }
 
-function addJob(job: TransferJob, origin: TransferOrigin, files?: readonly File[]) {
-  runtimes.set(job.id, { scope: origin.scope, bounds: origin.bounds, ctl: new AbortController(), files })
+function addJob(job: TransferJob, origin: TransferOrigin, more: Pick<Runtime, 'files' | 'onSettled'> = {}) {
+  runtimes.set(job.id, { scope: origin.scope, bounds: origin.bounds, ctl: new AbortController(), ...more })
   lastBounds = origin.bounds
   setEntries((entries) => [...(dismissed ? entries.filter((e) => !settled(e.job)) : entries), { job, roots: origin.roots }])
   dismissed = false
@@ -115,11 +117,14 @@ export interface CopyRequest extends TransferOrigin {
   dir: string
   names: readonly string[]
   target: string
+  // onSettled는 복사가 끝난(성공, 실패, 취소) 뒤 할 일이다(다른 디스크로 옮길 때 원본을 휴지통으로 옮긴다). 끝날 때까지
+  // 다음 작업을 시작하지 않는다. scope는 보안 확인 대화상자를 띄울 곳을 그때 고르는 함수다.
+  onSettled?: (job: CopyJob, scope: () => DialogScope) => Promise<void>
 }
 
 // startCopy는 복사 작업을 더한다. 앞의 작업이 끝나면 시작한다.
 export function startCopy(req: CopyRequest): void {
-  addJob(newJob(nextId++, req.dir, req.names, req.target, copyChunks(req.names).length), req)
+  addJob(newJob(nextId++, req.dir, req.names, req.target, copyChunks(req.names).length), req, { onSettled: req.onSettled })
 }
 
 export interface UploadRequest extends TransferOrigin {
@@ -134,7 +139,7 @@ export function startUpload(req: UploadRequest): void {
   addJob(
     newUploadJob(nextId++, req.target, req.uploads),
     req,
-    req.uploads.map((u) => u.file),
+    { files: req.uploads.map((u) => u.file) },
   )
 }
 
@@ -210,8 +215,11 @@ async function runJob(job: TransferJob) {
   const activity = window.setInterval(reportActivity, ACTIVITY_MS)
   window.addEventListener('beforeunload', onBeforeUnload)
   try {
-    if (job.kind === 'copy') await runCopy(job, rt)
-    else await runUpload(job, rt)
+    if (job.kind === 'copy') {
+      await runCopy(job, rt)
+      const end = jobOf(job.id)
+      if (end?.kind === 'copy') await rt.onSettled?.(end, () => liveScope(rt.scope))
+    } else await runUpload(job, rt)
   } finally {
     window.clearTimeout(openTimer)
     window.clearInterval(activity)

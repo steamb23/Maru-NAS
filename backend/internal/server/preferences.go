@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 	"regexp"
+	"slices"
 
 	"maru/backend/internal/addons"
 	"maru/backend/internal/api"
@@ -262,6 +263,24 @@ func (h *handler) setFilesPrefs(w http.ResponseWriter, r *http.Request, s auth.S
 		return
 	}
 	if err := h.Prefs.SetFiles(s.Username, *req.Files); err != nil {
+		log.Printf("preferences: write: %v", err)
+		writeError(w, http.StatusInternalServerError, "", "failed to save preferences")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// setDiskUsagePrefs는 디스크 용량 분석의 보기 설정을 바꾼다. 다른 설정은 그대로 둔다.
+func (h *handler) setDiskUsagePrefs(w http.ResponseWriter, r *http.Request, s auth.Session) {
+	var req api.DiskUsagePrefsRequest
+	if !decodeJSONLimit(w, r, &req, maxPreferencesBodyBytes) {
+		return
+	}
+	if req.DiskUsage == nil || !slices.Contains([]string{api.DiskUsageChartOff, api.DiskUsageChartTreemap, api.DiskUsageChartRing}, req.DiskUsage.Chart) {
+		writeError(w, http.StatusBadRequest, api.ErrBadRequest, "unknown disk usage chart")
+		return
+	}
+	if err := h.Prefs.SetDiskUsage(s.Username, *req.DiskUsage); err != nil {
 		log.Printf("preferences: write: %v", err)
 		writeError(w, http.StatusInternalServerError, "", "failed to save preferences")
 		return

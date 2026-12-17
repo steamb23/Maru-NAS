@@ -6,7 +6,10 @@ import (
 	"path/filepath"
 
 	"maru/backend/internal/addons/storage"
+	"maru/backend/internal/helper/scan"
 	"maru/backend/internal/helper/tailscalecli"
+	"maru/backend/internal/helper/trustedbin"
+	"maru/backend/internal/server"
 )
 
 // envDevUpgradeRoot는 개발 서버(make dev-fake) 전용 환경 변수다. 대시보드에서 업그레이드의 root 쪽 설정 파일과 상태
@@ -38,6 +41,61 @@ func tailscaleLocator() tailscalecli.Locator {
 		return tailscalecli.DevLocator(path)
 	}
 	return tailscalecli.Default
+}
+
+// envDevNcdu는 개발 서버(make dev-fake) 전용 환경 변수다. 가짜 ncdu(cmd/fakencdu)의 경로이며, 실행은 가짜 권한
+// 도우미가 하고 maru는 있는지만 본다. MARU_DEV_TAILSCALE처럼 플래그·가동 설정 목록·설치기 레지스트리에 넣지 않는다.
+const envDevNcdu = "MARU_DEV_NCDU"
+
+// ncduLocator는 ncdu를 찾는 방법이다. 실행은 도우미와 스캔 서비스가 같은 위치의 것으로 한다.
+func ncduLocator() trustedbin.Locator {
+	if path := os.Getenv(envDevNcdu); path != "" {
+		log.Printf("dev ncdu: %s", path)
+		return trustedbin.Locator{Paths: []string{path}, Dev: true}
+	}
+	return scan.Ncdu
+}
+
+// devDiskUsage는 개발 서버에서 디스크 용량 분석이 보는 가짜 시스템 디스크, 디스크 크기, 계정이다. 가짜 디스크(srv 아래
+// 폴더)와 시스템 디스크(srv 옆의 system)는 가짜 도우미와 같은 자리다.
+func devDiskUsage(filesSrv string) (system string, statfs storage.StatfsFunc, accounts server.DiskAccounts) {
+	if filesSrv == "" {
+		return "", nil, nil
+	}
+	system = filepath.Join(filepath.Dir(filesSrv), "system")
+	statfs = func(p string) (storage.Usage, error) {
+		// 파일의 겉보기 크기를 더한 값보다 조금 크게 둔다(집계되지 않은 크기). 디스크의 실제 크기는 보이지 않는다.
+		var used uint64
+		filepath.WalkDir(p, func(_ string, e os.DirEntry, err error) error {
+			if err == nil && !e.IsDir() {
+				if st, err := e.Info(); err == nil {
+					used += uint64(st.Size())
+				}
+			}
+			return nil
+		})
+		used += used / 40
+		total := uint64(64 << 30)
+		for total < used*5/4 {
+			total *= 2
+		}
+		return storage.Usage{Total: total, Free: total - used, Avail: total - used}, nil
+	}
+	return system, statfs, devAccounts{}
+}
+
+// devAccounts는 가짜 도우미의 가짜 계정이다(helperfake.DefaultUsers의 uid). 개발자의 uid는 alice로 보인다.
+type devAccounts struct{}
+
+func (devAccounts) Name(uid uint32) string {
+	if int(uid) == os.Getuid() {
+		return "alice"
+	}
+	return map[uint32]string{0: "root", 33: "www-data", 1001: "user", 1002: "totp"}[uid]
+}
+
+func (devAccounts) Exists(name string) bool {
+	return name == "admin" || name == "user" || name == "totp"
 }
 
 // devDisks는 개발 서버의 가짜 디스크(dir 바로 아래 폴더)다.

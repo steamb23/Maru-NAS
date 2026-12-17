@@ -14,6 +14,8 @@ type Preferences struct {
 	SystemInfo *SystemInfoPrefs `json:"systemInfo,omitempty"`
 	// Files는 파일 탐색기의 보기 설정이다. 한 번도 저장하지 않았으면 없다(프론트가 기본값을 쓴다).
 	Files *FilesPrefs `json:"files,omitempty"`
+	// DiskUsage는 디스크 용량 분석의 보기 설정이다.
+	DiskUsage *DiskUsagePrefs `json:"diskUsage,omitempty"`
 	// Appearance는 화면 설정(테마, 바탕화면 등)이다. 없거나 비어 있는 값은 관리자가 정한 기본 화면을 따른다.
 	Appearance *AppearancePrefs `json:"appearance,omitempty"`
 	// Notifications는 알림 읽음 상태다. 한 번도 저장하지 않았으면 없다.

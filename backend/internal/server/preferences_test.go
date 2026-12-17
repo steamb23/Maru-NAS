@@ -152,6 +152,9 @@ func (failingStore) SetSystemInfo(string, api.SystemInfoPrefs) error {
 func (failingStore) SetFiles(string, api.FilesPrefs) error {
 	return errors.New("disk on fire")
 }
+func (failingStore) SetDiskUsage(string, api.DiskUsagePrefs) error {
+	return errors.New("disk on fire")
+}
 func (failingStore) SetNotifications(string, api.NotificationPrefs) error {
 	return errors.New("disk on fire")
 }

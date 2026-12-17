@@ -5,6 +5,7 @@ import (
 	"maru/backend/internal/addons"
 	"maru/backend/internal/addons/containermanager"
 	"maru/backend/internal/addons/containers"
+	"maru/backend/internal/addons/diskusage"
 	"maru/backend/internal/addons/network"
 	"maru/backend/internal/addons/packages"
 	"maru/backend/internal/addons/services"
@@ -63,6 +64,7 @@ func New(d Deps) *addons.Registry {
 		packages.New(d.Apt),
 		containermanager.New(),
 		tailscale.New(d.Tailscale),
+		diskusage.New(),
 	)
 	if err != nil {
 		panic(err)

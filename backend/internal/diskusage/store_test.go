@@ -89,7 +89,11 @@ func TestStoreKeeps(t *testing.T) {
 func TestStoreChanges(t *testing.T) {
 	s := OpenStore(t.TempDir())
 	s.Now = func() time.Time { return time.Unix(5000, 0) }
-	m, _ := s.Save(meta("/srv/disk", "full", "u", 100), build(t, sample()))
+	// 스캔한 때 집계되지 않은 크기(Used-Size)는 결과를 고쳐도 그대로다.
+	first := meta("/srv/disk", "full", "u", 100)
+	first.Used = 4096 * mib
+	m, _ := s.Save(first, build(t, sample()))
+	missing := m.Used - m.Size
 	got, err := s.MarkRemoved(m.ID, []string{"/srv/disk/미디어/표지.jpg", "/srv/disk/백업/옛 자료.zip", "/srv/other/x", "/srv/disk"}, "trash")
 	if err != nil || got.Changed != 2 || got.Trashed != 33*mib || got.Size != m.Size-33*mib {
 		t.Fatalf("removed = %+v, %v", got, err)
@@ -98,6 +102,9 @@ func TestStoreChanges(t *testing.T) {
 	got, err = s.ReplaceDir(m.ID, "/srv/disk/백업", sub)
 	if err != nil || got.Changed != 1 || got.Trashed != 3*mib || len(got.Rescans) != 1 || got.Rescans[0].At != 5_000_000 {
 		t.Fatalf("replaced = %+v, %v", got, err)
+	}
+	if missing <= 0 || got.Used-got.Size != missing {
+		t.Errorf("uncounted = %d, want %d", got.Used-got.Size, missing)
 	}
 	if got, err = s.ReplaceDir(m.ID, "/srv/disk/백업", nil); err != nil || len(got.Rescans) != 1 {
 		t.Fatalf("gone = %+v, %v", got, err)

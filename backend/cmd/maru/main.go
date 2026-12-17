@@ -17,10 +17,13 @@ import (
 	"maru/backend/config"
 	"maru/backend/internal/addons"
 	"maru/backend/internal/addons/builtin"
+	diskusageaddon "maru/backend/internal/addons/diskusage"
 	"maru/backend/internal/addons/tailscale"
 	"maru/backend/internal/aptindex"
+	"maru/backend/internal/diskusage"
 	"maru/backend/internal/helper/client"
 	"maru/backend/internal/helper/tailscalecli"
+	"maru/backend/internal/helper/trustedbin"
 	"maru/backend/internal/jobs"
 	"maru/backend/internal/notify"
 	"maru/backend/internal/omv"
@@ -75,7 +78,7 @@ func main() {
 	// tailscale CLI는 감지와 실행이 같은 위치를 본다(개발 서버는 가짜 CLI).
 	tsCLI := tailscaleLocator()
 	deps.Tailscale = tailscale.HostDeps(tsCLI)
-	plugins := detectPlugins(tsCLI)
+	plugins := detectPlugins(tsCLI, ncduLocator())
 
 	runtime := o.runtime()
 
@@ -87,6 +90,14 @@ func main() {
 		log.Printf("files: dev disks under %s (%s)", filesSrv, envDevFilesSrv)
 		mounts = devDisks{}
 	}
+
+	systemDir, diskStatfs, diskAccounts := devDiskUsage(filesSrv)
+	// 스캔 기록은 상태 디렉터리의 disk-usage/에 둔다.
+	recordDir := ""
+	if o.stateDir != "" {
+		recordDir = filepath.Join(o.stateDir, "disk-usage")
+	}
+	diskScans := diskusage.NewManager(diskusage.OpenStore(recordDir))
 
 	schedules := newSchedules(store)
 	apt, notices := newNotices(schedules)
@@ -128,6 +139,10 @@ func main() {
 		TerminalEnabled: o.terminalEnabled,
 		Mounts:          mounts,
 		FilesSrvDir:     filesSrv,
+		DiskUsage:       diskScans,
+		SystemDir:       systemDir,
+		DiskStatfs:      diskStatfs,
+		DiskAccounts:    diskAccounts,
 		Upgrade:         upgrades,
 		Notify:          notices,
 		Power:           schedules,
@@ -147,6 +162,8 @@ func main() {
 		<-ctx.Done()
 		// 작업 감시를 멈추고 진행 기록을 남긴다. OMV 쪽 작업은 계속 돌고, 다시 시작하면 이어 지켜본다.
 		jobManager.Close()
+		// 진행 중인 스캔을 멈추고 그때까지의 집계를 남긴다.
+		diskScans.Close()
 		// 애드온 호스트 소켓을 닫는다(소켓 파일도 지워진다. 운영 경로의 패키지별 디렉터리는 남긴다). Shutdown을 부르면 Serve가 바로 돌아와 main이 끝나므로 먼저 닫는다.
 		handler.Close()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -200,11 +217,12 @@ func openStores(stateDir string) (stateStore, jobs.Store) {
 	return fileStore, fileStore
 }
 
-// detectPlugins는 설치된 OMV 플러그인·외부 실행 파일과 OMV 버전을 읽어 기록한다. tailscale은 애드온이 실행할 때와
-// 같은 위치(개발 서버는 가짜 CLI)에서 찾는다.
-func detectPlugins(tailscale tailscalecli.Locator) *addons.Detector {
+// detectPlugins는 설치된 OMV 플러그인·외부 실행 파일과 OMV 버전을 읽어 기록한다. tailscale과 ncdu는 실행할
+// 때와 같은 위치(개발 서버는 가짜 실행 파일)에서 찾는다.
+func detectPlugins(tailscale tailscalecli.Locator, ncdu trustedbin.Locator) *addons.Detector {
 	plugins := addons.NewDetector()
 	plugins.SetTool("tailscale", tailscale.Find)
+	plugins.SetTool(diskusageaddon.Tool, ncdu.Find)
 	plugins.Refresh()
 	log.Printf("detected omv plugins and tools: %v", slices.Sorted(maps.Keys(plugins.Plugins())))
 	if omv := plugins.OMV(); omv.Version != "" && omv.VersionName != "" {

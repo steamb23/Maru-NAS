@@ -14,6 +14,7 @@ import (
 	"maru/backend/internal/addons"
 	"maru/backend/internal/api"
 	"maru/backend/internal/auth"
+	"maru/backend/internal/diskusage"
 	"maru/backend/internal/jobs"
 	"maru/backend/internal/jobs/omvjob"
 )
@@ -128,9 +129,17 @@ func (h *handler) jobOutput(w http.ResponseWriter, r *http.Request, s auth.Sessi
 	writeJSON(w, http.StatusOK, out)
 }
 
-// dismissNotice는 이 사용자의 지울 수 있는 알림(작업 결과) 하나를 지운다(DELETE /api/notifications/{id}).
+// dismissNotice는 이 사용자의 지울 수 있는 알림(작업 결과, 디스크 용량 분석의 스캔 결과) 하나를 지운다(DELETE /api/notifications/{id}).
 func (h *handler) dismissNotice(w http.ResponseWriter, r *http.Request, s auth.Session) {
 	id := r.PathValue("id")
+	if strings.HasPrefix(id, diskusage.NoticePrefix) {
+		if !h.DiskUsage.Dismiss(s.Username, id) {
+			writeError(w, http.StatusNotFound, api.ErrNotFound, "notice cannot be dismissed")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	if !strings.HasPrefix(id, "job-") {
 		writeError(w, http.StatusNotFound, api.ErrNotFound, "notice cannot be dismissed")
 		return
@@ -146,13 +155,27 @@ func (h *handler) dismissNotice(w http.ResponseWriter, r *http.Request, s auth.S
 	}
 }
 
-// dismissNotices는 알림 센터의 "모두 지우기"다(DELETE /api/notifications?through=job-…). through는 화면에 보이는
-// 가장 최근 작업 결과 알림이고, 그 알림과 그보다 먼저 끝난 이 사용자의 작업 결과를 모두 지운다. 출처 알림은 지울 수 없다.
+// dismissNotices는 알림 센터의 "모두 지우기"다(DELETE /api/notifications?through=<id>). through는 화면에 보이는
+// 가장 최근 작업·스캔 결과 알림이고, 그 알림과 그보다 먼저 끝난 이 사용자의 작업 결과를 모두 지운다. 출처 알림은 지울 수 없다.
 func (h *handler) dismissNotices(w http.ResponseWriter, r *http.Request, s auth.Session) {
 	through := r.URL.Query().Get("through")
 	if through == "" {
 		writeError(w, http.StatusBadRequest, api.ErrBadRequest, "through is required")
 		return
+	}
+	// 작업 결과와 스캔 결과는 저장하는 곳이 다르므로, 어느 쪽이 기준이든 그 알림이 생긴 때까지의 것을 양쪽에서 지운다.
+	if at, ok := h.DiskUsage.NoticeTime(s.Username, through); ok {
+		h.DiskUsage.DismissUntil(s.Username, at)
+		if err := h.Jobs.DismissUntil(s.Username, at); err != nil {
+			log.Printf("notifications: dismiss all: %v", err)
+			writeError(w, http.StatusInternalServerError, "", "failed to dismiss notices")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if at, ok := h.Jobs.NoticeTime(s.Username, through); ok {
+		h.DiskUsage.DismissUntil(s.Username, at)
 	}
 	switch err := h.Jobs.DismissThrough(s.Username, through); {
 	case errors.Is(err, jobs.ErrNotFound):

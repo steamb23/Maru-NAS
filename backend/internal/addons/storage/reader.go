@@ -114,11 +114,13 @@ func (r *Reader) kernelName(dev string) string {
 	return deviceName(dev)
 }
 
-// MountLabel은 마운트 지점과 그 파일시스템의 라벨(없으면 빈 값), 장치다.
+// MountLabel은 마운트 지점과 그 파일시스템의 라벨(없으면 빈 값), 장치, 종류다.
 type MountLabel struct {
 	MountPoint string
 	Label      string
 	Device     string
+	// Type은 파일 시스템 종류다.
+	Type string
 }
 
 // MountsUnder는 dir 아래(dir 자신은 빼고)에 마운트된 파일시스템이다(마운트 지점 순). 용량은 읽지 않는다.
@@ -142,7 +144,7 @@ func (r *Reader) MountsUnder(dir string) ([]MountLabel, error) {
 			slices.ContainsFunc(out, func(o MountLabel) bool { return o.MountPoint == m.MountPoint }) {
 			continue
 		}
-		out = append(out, MountLabel{MountPoint: m.MountPoint, Label: labels[r.kernelName(m.Device)], Device: m.Device})
+		out = append(out, MountLabel{MountPoint: m.MountPoint, Label: labels[r.kernelName(m.Device)], Device: m.Device, Type: m.Type})
 	}
 	slices.SortFunc(out, func(a, b MountLabel) int { return strings.Compare(a.MountPoint, b.MountPoint) })
 	return out, nil

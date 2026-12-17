@@ -16,6 +16,7 @@ export type ClientEventCode =
   | 'filesDone'
   | 'filesCopyFailed'
   | 'filesUploadFailed'
+  | 'filesMoveKept'
   | 'addonMessage'
   | 'rebootSoon'
   | 'shutdownSoon'

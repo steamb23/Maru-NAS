@@ -282,3 +282,27 @@ func (m *Manager) DismissThrough(user, noticeID string) error {
 	}
 	return m.store.SaveResults(user, rs)
 }
+
+// NoticeTime은 user의 결과 알림 noticeID의 작업이 끝난 시각이다.
+func (m *Manager) NoticeTime(user, noticeID string) (time.Time, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, r := range m.resultsLocked(user) {
+		if NoticeID(r.ID) == noticeID {
+			return r.EndedAt, true
+		}
+	}
+	return time.Time{}, false
+}
+
+// DismissUntil은 t까지 끝난 user의 결과 알림을 모두 지운다(다른 곳의 알림을 기준으로 모두 지울 때).
+func (m *Manager) DismissUntil(user string, t time.Time) error {
+	m.mu.Lock()
+	rs := m.resultsLocked(user)
+	i := slices.IndexFunc(rs, func(r Result) bool { return !r.EndedAt.After(t) })
+	m.mu.Unlock()
+	if i < 0 {
+		return nil
+	}
+	return m.DismissThrough(user, NoticeID(rs[i].ID))
+}

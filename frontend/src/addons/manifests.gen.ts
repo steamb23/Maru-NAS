@@ -710,6 +710,29 @@ export const MANIFESTS = {
       "tailscale.set"
     ]
   },
+  "disk-usage": {
+    "id": "disk-usage",
+    "title": "apps.diskUsage",
+    "icon": "baobab",
+    "views": {
+      "window": {
+        "defaultSize": {
+          "width": 1180,
+          "height": 720
+        },
+        "minSize": {
+          "width": 420,
+          "height": 380
+        }
+      }
+    },
+    "requires": {
+      "tools": [
+        "ncdu"
+      ]
+    },
+    "rpc": {}
+  },
 } as const satisfies Record<string, AddonManifest>
 
 export type AddonId = keyof typeof MANIFESTS

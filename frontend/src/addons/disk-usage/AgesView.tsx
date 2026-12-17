@@ -1,0 +1,54 @@
+// 오래된 파일 보기: 마지막으로 수정한 때의 구간별 크기와, 고른 구간보다 오래된 파일.
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { fetchDiskUsageAges } from '../../api/diskUsage'
+import { useLanguage } from '../../i18n'
+import { formatBytes, formatCount } from '../common/format'
+import { FileTable } from './FileTable'
+import { AGE_KEYS, AGE_OVER_KEYS, shareOf } from './model'
+import { Failed } from './parts'
+import type { ViewProps } from './result'
+import { useResource } from './useResource'
+
+// DEFAULT_AGE는 처음 고르는 구간이다(2년 넘게 수정하지 않은 파일).
+const DEFAULT_AGE = 3
+
+export function AgesView(p: ViewProps) {
+  const { t } = useTranslation()
+  const lang = useLanguage()
+  const ages = useResource(p.resultKey, (signal) => fetchDiskUsageAges(p.record.id, signal))
+  const [from, setFrom] = useState(DEFAULT_AGE)
+  const [oldest, setOldest] = useState(false)
+  if (ages.error) return <Failed error={ages.error} onRetry={ages.reload} />
+  const list = ages.data ?? []
+  const over = list.slice(from)
+  const files = over.reduce((sum, g) => sum + g.files, 0)
+  const largest = list.reduce((m, g) => Math.max(m, g.size), 0)
+  return (
+    <>
+      <div className="du-ages">
+        <div className="du-ages-sum">
+          <b className="du-num">
+            {formatBytes(
+              over.reduce((sum, g) => sum + g.size, 0),
+              lang,
+            )}
+          </b>
+          <span className="du-mut">{t(AGE_OVER_KEYS[from], { count: files, total: formatCount(files, lang) })}</span>
+        </div>
+        <div className="du-age-bars" role="group" aria-label={t('diskUsage.ages.label')}>
+          {list.map((g, i) => (
+            <button key={AGE_KEYS[i]} type="button" className="du-age" aria-pressed={i >= from} onClick={() => setFrom(i)}>
+              <span className="du-num">{formatBytes(g.size, lang)}</span>
+              <span className="du-age-track" aria-hidden="true">
+                <i style={{ height: `${shareOf(g.size, largest)}%` }} />
+              </span>
+              <span className="du-mut">{t(AGE_KEYS[i])}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <FileTable {...p} top={p.record.target} topName={p.wholeName} bars={false} oldest={oldest} onOldest={setOldest} query={{ dir: p.record.target, minAge: from || undefined }} />
+    </>
+  )
+}

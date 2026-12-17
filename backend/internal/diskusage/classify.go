@@ -98,7 +98,7 @@ var Kinds = []string{KindVideo, KindImage, KindAudio, KindArchive, KindDisk, Kin
 var kindOf = func() map[string]string {
 	m := map[string]string{}
 	for kind, list := range map[string]string{
-		KindVideo:    "mkv mp4 m4v avi mov wmv webm mpg mpeg m2ts mts flv 3gp ogv vob rmvb asf",
+		KindVideo:    "mkv mp4 m4v avi mov wmv webm mpg mpeg m2ts mts flv 3gp ogv vob rmvb asf mxf",
 		KindImage:    "jpg jpeg png gif webp heic heif bmp tif tiff svg avif raw nef cr2 cr3 arw dng orf rw2 raf psd xcf ai",
 		KindAudio:    "mp3 flac wav m4a aac ogg opus wma ape alac aiff aif dsf dff mka mid",
 		KindArchive:  "zip 7z rar tar gz tgz bz2 tbz2 xz txz zst tzst lz4 lzma cab deb rpm jar apk br",

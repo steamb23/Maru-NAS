@@ -70,6 +70,7 @@
 @import './addons/common/common.css';
 @import './addons/container-manager/container-manager.css';
 @import './addons/containers/containers.css';
+@import './addons/disk-usage/disk-usage.css';
 @import './addons/network/network.css';
 @import './addons/packages/packages.css';
 @import './addons/services/services.css';

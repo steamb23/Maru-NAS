@@ -69,7 +69,8 @@ type DiskUsageRecord struct {
 	Dirs    int64 `json:"dirs"`
 	// Unreadable은 읽지 못한 폴더 수다.
 	Unreadable int `json:"unreadable"`
-	// Used는 스캔이 끝났을 때 디스크의 사용량이다(디스크와 시스템만). Size와의 차이가 집계되지 않은 크기다.
+	// Used는 스캔이 끝났을 때 디스크의 사용량이다(디스크와 시스템만). Size와의 차이가 집계되지 않은 크기다. 결과를 고치면
+	// (폴더 다시 스캔, 지운 항목 빼기) 그 차이가 그대로이게 함께 바뀐다.
 	Used int64 `json:"used,omitempty"`
 	// Stored는 이 기록이 저장 공간에서 차지하는 크기다.
 	Stored int64 `json:"stored"`
@@ -102,7 +103,7 @@ type DiskUsageScan struct {
 	Result string `json:"result,omitempty"`
 	Dir    string `json:"dir,omitempty"`
 	State  string `json:"state" tstype:"'running' | 'done' | 'stopped' | 'interrupted'"`
-	// Code는 중단된 이유다(파일 탐색기·도우미 오류 코드).
+	// Code는 중단된 이유다(security_required, restarted, incomplete, save_failed, 도우미 오류 코드).
 	Code    string `json:"code,omitempty"`
 	At      int64  `json:"at"`
 	Seconds int64  `json:"seconds"`
@@ -146,6 +147,8 @@ type DiskUsageScanRequest struct {
 	Mode   string `json:"mode,omitempty" tstype:"'full' | 'own'"`
 	Result string `json:"result,omitempty"`
 	Dir    string `json:"dir,omitempty"`
+	// Gone이면 다시 스캔할 폴더가 없을 때 오류(404) 대신 그 폴더를 결과에서 뺀다.
+	Gone bool `json:"gone,omitempty"`
 }
 
 // DiskUsageRecords는 GET /api/disk-usage/results의 응답이다(최근 것부터).
@@ -273,4 +276,21 @@ type DiskUsageRemovedRequest struct {
 	Paths []string `json:"paths"`
 	// Action은 없어진 이유다. trash면 휴지통을 비울 때 늘어날 공간으로 센다.
 	Action string `json:"action" tstype:"'trash' | 'delete' | 'move'"`
+}
+
+// 폴더 보기의 시각화. DiskUsagePrefs.Chart에 들어간다.
+const (
+	DiskUsageChartOff     = "off"
+	DiskUsageChartTreemap = "treemap"
+	DiskUsageChartRing    = "ring"
+)
+
+// DiskUsagePrefs는 디스크 용량 분석의 보기 설정이다. 정하지 않았으면 트리맵이다.
+type DiskUsagePrefs struct {
+	Chart string `json:"chart" tstype:"'off' | 'treemap' | 'ring'"`
+}
+
+// DiskUsagePrefsRequest는 PUT /api/preferences/disk-usage의 요청 본문이다.
+type DiskUsagePrefsRequest struct {
+	DiskUsage *DiskUsagePrefs `json:"diskUsage"`
 }

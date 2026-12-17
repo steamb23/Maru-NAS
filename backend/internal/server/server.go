@@ -13,9 +13,11 @@ import (
 
 	"maru/backend/internal/addonpkg"
 	"maru/backend/internal/addons"
+	"maru/backend/internal/addons/storage"
 	"maru/backend/internal/api"
 	"maru/backend/internal/auth"
 	"maru/backend/internal/buildinfo"
+	"maru/backend/internal/diskusage"
 	"maru/backend/internal/files"
 	"maru/backend/internal/jobs"
 	"maru/backend/internal/jobs/omvjob"
@@ -119,6 +121,13 @@ type Config struct {
 	Mounts MountSource
 	// FilesSrvDir는 데이터 디스크가 마운트되는 디렉터리다. 비우면 /srv. 개발 서버가 가짜 도우미의 루트로 바꾼다.
 	FilesSrvDir string
+	// DiskUsage는 디스크 용량 분석의 스캔과 기록이다. nil이면 메모리에만 둔다. 서비스를 끝낼 때 부르는 쪽이 Close한다.
+	DiskUsage *diskusage.Manager
+	// SystemDir는 디스크 용량 분석이 시스템 디스크로 보는 디렉터리다(기본 /). DiskStatfs는 디스크의 크기, DiskAccounts는
+	// 소유자 이름을 읽는 방법이다(nil이면 호스트). 개발 서버와 테스트가 바꾼다.
+	SystemDir    string
+	DiskStatfs   storage.StatfsFunc
+	DiskAccounts DiskAccounts
 	// Upgrade는 대시보드에서 업그레이드의 파일(상태 파일, 설정 파일, 확인 요청)이다. nil이면 꺼진 것으로 본다.
 	Upgrade *upgrade.Manager
 	// Notify는 서버 알림을 모은다. nil이면 알림 출처가 없다.
@@ -271,6 +280,9 @@ func NewServer(cfg Config) *Server {
 	}
 	if cfg.Jobs == nil {
 		cfg.Jobs = jobs.New(jobs.Config{Now: cfg.Now})
+	}
+	if cfg.DiskUsage == nil {
+		cfg.DiskUsage = diskusage.NewManager(diskusage.OpenStore(""))
 	}
 	if cfg.Power != nil {
 		cfg.Power.Now = cfg.Now

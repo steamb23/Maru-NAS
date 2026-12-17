@@ -20,6 +20,9 @@
 // logind 형식의 예약 파일만 쓴다(없으면 가짜 도우미 루트 아래). Tailscale root 연산(tailscale.*)은 MARU_DEV_TAILSCALE의
 // 가짜 CLI(cmd/faketailscale)를 실행한다.
 //
+// 디스크 용량 분석의 스캔은 MARU_DEV_NCDU의 가짜 ncdu(cmd/fakencdu)를 실행하고, 큰 희소 파일도 만들어 둔다(diskusage.go).
+// FAKENCDU_SCENARIO가 no-service면 전체 스캔 서비스가 없는 것으로 답한다(나머지 시나리오는 scripts/dev.sh).
+//
 // 가짜 도우미가 있고 MARU_DEV_UPGRADE_ROOT·MARU_STATE_DIR가 있으면 대시보드에서 업그레이드의 가짜 업그레이드
 // 서비스(internal/upgrade/upgradefake)도 띄운다. maru가 그 상태 디렉터리에 남긴 확인 요청과 가짜 도우미가 쓴
 // 적용 요청을 처리해 가짜 루트의 상태 파일에 쓴다. FAKEUPGRADE_SCENARIO로 시나리오(web, manual, latest, check-fail,
@@ -94,7 +97,9 @@ func main() {
 	if sock := os.Getenv("FAKEHELPER_SOCKET"); sock != "" {
 		root := cmp.Or(os.Getenv("FAKEHELPER_ROOT"), filepath.Join(filepath.Dir(sock), "helper-root"))
 		// Tailscale root 연산: maru와 같은 가짜 CLI(MARU_DEV_TAILSCALE)를 쓴다. 비면 없는 경로라 설치되지 않은 것으로 본다.
-		opts := helperfake.Options{Tailscale: os.Getenv("MARU_DEV_TAILSCALE")}
+		opts := helperfake.Options{Tailscale: os.Getenv("MARU_DEV_TAILSCALE"),
+			// 디스크 용량 분석: 가짜 ncdu(cmd/fakencdu). no-service면 전체 스캔 서비스가 없는 설치를 흉내 낸다.
+			Ncdu: os.Getenv("MARU_DEV_NCDU"), NoScanService: os.Getenv("FAKENCDU_SCENARIO") == "no-service"}
 		// 다시 시작 예약: 가짜 logind가 maru가 읽는 가짜 루트(MARU_DEV_NOTIFY_ROOT) 아래에 예약 파일을 쓴다.
 		if notifyRoot := os.Getenv("MARU_DEV_NOTIFY_ROOT"); notifyRoot != "" {
 			opts.ShutdownFile = filepath.Join(notifyRoot, "run", "systemd", "shutdown", "scheduled")
@@ -108,6 +113,7 @@ func main() {
 		log.Printf("fake helper listening on %s (files under %s)", sock, root)
 		// 파일 탐색기: 가짜 디스크에 합성 파일을 만들고 가짜 OMV의 공유 폴더가 그 아래를 가리키게 한다.
 		seedFiles(h.Disk())
+		seedDiskUsage(root, h.Disk(), h.System())
 		pluginData.SharedFolders = devShares(h.Disk())
 		for _, u := range helperfake.DefaultUsers() {
 			log.Printf("  helper account %s uid %d groups %v", u.Name, u.UID, u.Groups)

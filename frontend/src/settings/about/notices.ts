@@ -121,6 +121,14 @@ export const NOTICES: readonly Notice[] = [
     noteKey: 'settings.about.notes.codemirror',
   },
   {
+    name: 'd3-hierarchy',
+    license: 'ISC',
+    copyright: 'Mike Bostock',
+    url: 'https://github.com/d3/d3-hierarchy',
+    packages: ['d3-hierarchy'],
+    noteKey: 'settings.about.notes.d3Hierarchy',
+  },
+  {
     name: 'uqr',
     license: 'MIT',
     copyright: 'Project Nayuki, Anthony Fu',

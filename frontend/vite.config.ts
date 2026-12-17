@@ -11,7 +11,7 @@ const sdkSrc = fromHere('../sdk/js/src')
 const locales = fromHere('src/i18n/locales')
 // 시작할 때 받는 vendor 청크에 넣지 않고 쓰는 보기의 지연 청크에 남기는 패키지(node_modules 아래 첫 경로 조각).
 // 웹 터미널(xterm.js), 인증 앱 QR(uqr), 컨테이너 관리자 편집기(CodeMirror와 그 의존성)다.
-const LAZY_PACKAGES = ['@xterm', 'uqr', '@codemirror', '@lezer', '@marijn', 'crelt', 'style-mod', 'w3c-keyname']
+const LAZY_PACKAGES = ['@xterm', 'uqr', 'd3-hierarchy', '@codemirror', '@lezer', '@marijn', 'crelt', 'style-mod', 'w3c-keyname']
 
 // Colloid의 일부 SVG(external-link-symbolic 등)는 루트 <svg>에 xmlns가 없어 브라우저가 이미지로 읽지 못한다.
 // 그러면 mask-image가 비어 아이콘이 보이지 않는다. 원본(서브모듈)은 고치지 않고, ?url로 불러올 때만

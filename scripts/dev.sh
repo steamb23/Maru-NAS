@@ -120,6 +120,19 @@ if [[ $fake == 1 ]]; then
     fi
   fi
   export MARU_DEV_TAILSCALE
+  # 디스크 용량 분석은 가짜 ncdu(cmd/fakencdu)가 가짜 디스크를 훑는다. 설정은 실행 파일 옆의 fakencdu.json이고 시작할 때마다
+  # FAKENCDU_SCENARIO로 새로 만든다(normal, slow, fail, not-installed, no-service).
+  export FAKENCDU_SCENARIO="${FAKENCDU_SCENARIO:-normal}"
+  build_ncdu=0
+  if [[ -z ${MARU_DEV_NCDU:-} ]]; then
+    if [[ $FAKENCDU_SCENARIO == not-installed ]]; then
+      MARU_DEV_NCDU="$MARU_STATE_DIR/ncdu-fake/not-installed/ncdu"
+    else
+      MARU_DEV_NCDU="$MARU_STATE_DIR/ncdu-fake/ncdu"
+      build_ncdu=1
+    fi
+  fi
+  export MARU_DEV_NCDU
 fi
 
 # 애드온 패키지: MARU_DEV_ADDONS(콜론으로 나눈 풀린 패키지 디렉터리)는 실제·가짜 OMV 모두 절대 경로로 바꿔 넘긴다.
@@ -209,6 +222,20 @@ if [[ $fake == 1 && ${build_tailscale:-0} == 1 ]]; then
   mkdir -p "$(dirname "$MARU_DEV_TAILSCALE")"
   (cd "$root/backend" && go build -o "$MARU_DEV_TAILSCALE" ./cmd/faketailscale)
   "$MARU_DEV_TAILSCALE" fake-init "$tailscale_scenario"
+fi
+
+if [[ $fake == 1 && ${build_ncdu:-0} == 1 ]]; then
+  echo "[dev] fake ncdu: $FAKENCDU_SCENARIO ($MARU_DEV_NCDU)"
+  mkdir -p "$(dirname "$MARU_DEV_NCDU")"
+  (cd "$root/backend" && go build -o "$MARU_DEV_NCDU" ./cmd/fakencdu)
+  ncdu_delay=0 ncdu_fail=false
+  [[ $FAKENCDU_SCENARIO == slow ]] && ncdu_delay=800
+  [[ $FAKENCDU_SCENARIO == fail ]] && ncdu_fail=true
+  cat > "$(dirname "$MARU_DEV_NCDU")/fakencdu.json" <<EOF
+{"delayMs": $ncdu_delay, "fail": $ncdu_fail,
+ "owners": {"/system/": 0, "/docker/": 0, "/docker/volumes/db/": 33, "/photos/": 1002, "/media/": 1001, "/home/totp/": 1002,
+  "/home/user/": 1001, "/home-backup/": 1007}}
+EOF
 fi
 
 pids=()

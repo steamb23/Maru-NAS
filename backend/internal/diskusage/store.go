@@ -534,7 +534,12 @@ func (s *Store) replace(id string, was *Tree, m Meta, t *Tree) (saved Meta, retr
 	if c == nil || c.tree != was {
 		return Meta{}, true, nil
 	}
+	before := m.Size
 	m.summarize(t)
+	if m.Used > 0 {
+		// 결과에서 빠지거나 늘어난 만큼 사용량도 옮긴다. 집계되지 않은 크기(Used-Size)는 스캔한 때의 값으로 둔다.
+		m.Used = max(0, m.Used+m.Size-before)
+	}
 	if m, err = s.write(m, t); err != nil {
 		return Meta{}, false, err
 	}

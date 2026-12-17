@@ -39,6 +39,7 @@ import { InfoPane } from './InfoPane'
 import { type Search, SearchView } from './SearchView'
 import { TrashView } from './TrashView'
 import { startDownload } from './download'
+import { filesStartOf } from './filesNav'
 import { type History, back, canBack, canForward, current, forward, replaceCurrent, startHistory, visit } from './history'
 import { type PreviewKind, isFolderLike, previewKind } from './kinds'
 import { openViewer } from '../viewer/viewerStore'
@@ -162,7 +163,9 @@ export function FilesWindow({ active }: WindowViewProps) {
   const username = useAuthStore((s) => s.user?.username ?? '')
   const [rootsTry, setRootsTry] = useState(0)
   const [rootsResult, setRootsState] = useState<RootsState>({ try: -1, status: 'loading' })
-  const [history, setHistory] = useState<History | null>(null)
+  // start는 다른 앱이 이 창을 열며 정한 폴더와 고를 항목이다(filesNav.ts).
+  const [start] = useState(() => (dialogs.scope.kind === 'window' ? filesStartOf(dialogs.scope.windowId) : null))
+  const [history, setHistory] = useState<History | null>(() => (start ? startHistory(start.path) : null))
   const path = history ? current(history) : null
   const [listingResult, setListingState] = useState<ListingState>({ path: null, status: 'loading' })
   const [reload, setReload] = useState<{ n: number; refresh: boolean }>({ n: 0, refresh: false })
@@ -189,7 +192,9 @@ export function FilesWindow({ active }: WindowViewProps) {
   const [trashReload, setTrashReload] = useState(0)
   const [op, setOp] = useState<Op | null>(null)
   // pendingSelect는 만들거나 이름을 바꾼 항목이다. 목록을 다시 받으면(listingId와 다른 목록) 그 줄을 고른다.
-  const [pendingSelect, setPendingSelect] = useState<{ name: string; listingId: string } | null>(null)
+  const [pendingSelect, setPendingSelect] = useState<{ name: string; listingId: string } | null>(() =>
+    start?.select ? { name: start.select, listingId: '' } : null,
+  )
   // dropList는 바깥에서 끌어 온 파일을 지금 폴더에 놓으려는 중인지다(목록 테두리).
   const [dropList, setDropList] = useState(false)
   const [viewTotal, setViewTotal] = useState<number | null>(null)

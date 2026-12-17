@@ -139,10 +139,10 @@ func TestMountsUnder(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []MountLabel{
-		{MountPoint: "/srv/dev-disk-by-uuid-00000000-0000-4000-8000-000000000001", Label: "my data", Device: "/dev/sda1"},
-		{MountPoint: "/srv/dev-disk-by-uuid-00000000-0000-4000-8000-000000000002", Device: "/dev/sdb1"},
-		{MountPoint: "/srv/mergerfs/pool", Device: "pool:a:b"},
-		{MountPoint: "/srv/my vault", Label: "vault", Device: "/dev/mapper/vault"},
+		{MountPoint: "/srv/dev-disk-by-uuid-00000000-0000-4000-8000-000000000001", Label: "my data", Device: "/dev/sda1", Type: "ext4"},
+		{MountPoint: "/srv/dev-disk-by-uuid-00000000-0000-4000-8000-000000000002", Device: "/dev/sdb1", Type: "ext4"},
+		{MountPoint: "/srv/mergerfs/pool", Device: "pool:a:b", Type: "fuse.mergerfs"},
+		{MountPoint: "/srv/my vault", Label: "vault", Device: "/dev/mapper/vault", Type: "xfs"},
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("mounts under /srv = %+v", got)

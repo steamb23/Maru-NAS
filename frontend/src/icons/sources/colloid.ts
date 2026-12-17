@@ -11,6 +11,7 @@ import editCopy from '@colloid/actions/symbolic/edit-copy-symbolic.svg?url'
 import editDelete from '@colloid/actions/symbolic/edit-delete-symbolic.svg?url'
 import editFind from '@colloid/actions/symbolic/edit-find-symbolic.svg?url'
 import externalLink from '@colloid/actions/symbolic/external-link-symbolic.svg?url'
+import workspacePerson from '@colloid/actions/symbolic/workspacelistentryicon-person-symbolic.svg?url'
 import goNext from '@colloid/actions/symbolic/go-next-symbolic.svg?url'
 import goPrevious from '@colloid/actions/symbolic/go-previous-symbolic.svg?url'
 import goUp from '@colloid/actions/symbolic/go-up-symbolic.svg?url'
@@ -66,6 +67,7 @@ import preferencesSystemSymbolic from '@colloid/apps/symbolic/preferences-system
 import systemUsers from '@colloid/apps/symbolic/system-users-symbolic.svg?url'
 import utilitiesSystemMonitorSymbolic from '@colloid/apps/symbolic/utilities-system-monitor-symbolic.svg?url'
 import preferencesDesktopLocale from '@colloid/categories/symbolic/preferences-desktop-locale-symbolic.svg?url'
+import baobab from '@colloid/apps/scalable/baobab.svg?url'
 import driveHarddisk from '@colloid/devices/scalable/drive-harddisk.svg?url'
 import driveHarddiskSymbolic from '@colloid/devices/symbolic/drive-harddisk-symbolic.svg?url'
 import applicationPdf from '@colloid/mimetypes/scalable/application-pdf.svg?url'
@@ -168,6 +170,7 @@ export const COLLOID_ICONS = {
   'preferences-system-network-server': { url: preferencesSystemNetworkServer, kind: 'color' },
   'software-update-available': { url: softwareUpdateAvailableApp, kind: 'color' },
   'org.gnome.DiskUtility': { url: gnomeDiskUtility, kind: 'color' },
+  baobab: { url: baobab, kind: 'color' },
   'drive-harddisk': { url: driveHarddisk, kind: 'color' },
   folder: { url: folder, kind: 'color' },
   // 파일 작업 창의 복사(폴더로 들어가는 화살표)
@@ -176,6 +179,8 @@ export const COLLOID_ICONS = {
   'utilities-terminal': { url: utilitiesTerminal, kind: 'color' },
   'accessories-image-viewer': { url: accessoriesImageViewer, kind: 'color' },
   'go-previous-symbolic': { url: goPrevious, kind: 'symbolic' },
+  // 사람 한 명의 윤곽. 디스크 용량 분석의 "내 권한으로 스캔"에 쓴다.
+  'workspacelistentryicon-person-symbolic': { url: workspacePerson, kind: 'symbolic' },
   'go-next-symbolic': { url: goNext, kind: 'symbolic' },
   'go-up-symbolic': { url: goUp, kind: 'symbolic' },
   'go-down-symbolic': { url: goDown, kind: 'symbolic' },

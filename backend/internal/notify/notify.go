@@ -164,6 +164,7 @@ var knownCodes = map[string]bool{
 	api.NoticeSample: true, api.NoticeAptUpdates: true, api.NoticeRebootRequired: true,
 	api.NoticeJobSucceeded: true, api.NoticeJobFailed: true, api.NoticeJobUnknown: true,
 	api.NoticeRebootScheduled: true, api.NoticeShutdownScheduled: true,
+	api.NoticeScanDone: true, api.NoticeScanInterrupted: true,
 }
 
 var (

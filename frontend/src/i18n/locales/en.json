@@ -183,6 +183,14 @@
           "succeeded": "{{names}}",
           "failed": "Failed: {{names}} ({{count}} in total)"
         }
+      },
+      "scanDone": {
+        "title": "Disk scan finished",
+        "body": "You can view the disk usage results for {{name}}."
+      },
+      "scanInterrupted": {
+        "title": "Disk scan was interrupted",
+        "body": "{{name}} wasn't scanned to the end."
       }
     },
     "client": {
@@ -226,6 +234,11 @@
         "title_one": "The NAS shuts down in {{count}} minute",
         "title_other": "The NAS shuts down in {{count}} minutes",
         "body": "A shutdown is scheduled for {{at}}. Save your work."
+      },
+      "filesMoveKept": {
+        "title": "Originals were kept",
+        "body_one": "{{count}} original that couldn't be moved to the other disk is still in its folder.",
+        "body_other": "{{count}} originals that couldn't be moved to the other disk are still in their folder."
       }
     },
     "tasks": {
@@ -358,7 +371,8 @@
     "terminal": "Terminal",
     "viewer": "Preview",
     "packages": "System Updates",
-    "tailscale": "Tailscale"
+    "tailscale": "Tailscale",
+    "diskUsage": "Disk Usage"
   },
   "terminal": {
     "connecting": "Connecting to the SSH server as {{user}}…",
@@ -804,7 +818,9 @@
     "backendUnavailableDetail": "Administrators turn addon backends on by running ./install.sh --addon-backends in the repository over SSH, and can check the backend status on the Addons page of the Settings app.",
     "toolMissing": "This app needs a program that is not installed on the server.",
     "requiredTools": "Required programs: {{tools}}",
-    "toolMissingDetail": "It becomes available within a few minutes after an administrator installs it on the server. Only root-owned executables in /usr/bin or /usr/local/bin are used."
+    "toolMissingDetail": "It becomes available within a few minutes after an administrator installs it on the server. Only root-owned executables in /usr/bin or /usr/local/bin are used.",
+    "installCommand": "Run this command on the server, then open this window again.",
+    "copyCommand": "Copy command"
   },
   "widgets": {
     "label": "Widgets",
@@ -1267,6 +1283,7 @@
         "xterm": "Draws the screen of the web terminal.",
         "goX": "SSH client of the web terminal, compiled into the backend.",
         "websocket": "WebSocket connection of the web terminal, compiled into the backend.",
+        "d3Hierarchy": "Computes the treemap and sunburst layouts in Disk Usage.",
         "uqr": "Draws the QR code for setting up an authenticator app.",
         "codemirror": "Draws the compose file editor in Container Manager."
       }
@@ -3268,6 +3285,306 @@
       "allowLanDesc": "When off, other devices on the LAN can't reach this NAS.",
       "forwardingHow": "How to turn it on",
       "forwardingHowText": "Connect to the NAS over SSH and run the command below. It stays on after a restart."
+    }
+  },
+  "diskUsage": {
+    "loading": "Loading locations",
+    "more": "More",
+    "path": "Folder location",
+    "nav": {
+      "label": "Locations to analyze",
+      "disks": "Disks",
+      "shares": "Shared folders",
+      "personal": "Personal"
+    },
+    "target": {
+      "system": "System",
+      "home": "Home folder",
+      "viewOnly": "View only",
+      "pool": "Pooled disks",
+      "never": "Never scanned",
+      "scanned": "Scanned {{when}}",
+      "scanning": "Scanning {{percent}}",
+      "included": "Included in {{name}} results"
+    },
+    "start": {
+      "title": "What do you want to analyze?",
+      "folders": "Shared folders and home",
+      "none": "There are no folders you can analyze.",
+      "open": "View results",
+      "openOf": "View results for {{name}}",
+      "scanOf": "Scan {{name}}",
+      "progress": "View progress",
+      "back": "All locations",
+      "neverOf": "There are no scan results for {{name}} yet.",
+      "detached": "Disconnected locations",
+      "detachedHint": "Records of disks and folders that can't be analyzed right now.",
+      "detachedRecords_one": "{{count}} record · {{size}}",
+      "detachedRecords_other": "{{count}} records · {{size}}"
+    },
+    "mode": {
+      "title": "Scan {{name}}",
+      "label": "Scan type",
+      "full": "Full scan",
+      "own": "Scan with my permissions",
+      "fullShort": "Full",
+      "ownShort": "My permissions",
+      "fullHint": "Counts every user's files in read-only mode. Requires root access.",
+      "ownHint": "Folders you can't read are left out.",
+      "fullNote": "Other users' file names are saved in the record too, and other administrators who can get root access can see them."
+    },
+    "scan": {
+      "start": "Scan",
+      "again": "Scan again",
+      "running": "Scanning {{name}}",
+      "by": "Started by {{user}}.",
+      "progress": "Scan progress",
+      "dirs": "Folders",
+      "elapsed": "Elapsed time",
+      "stop": "Stop",
+      "previous": "View previous results",
+      "background": "The scan continues if you close this window. You'll get a notification when it finishes.",
+      "folder": "Scanning folder \"{{name}}\" again",
+      "target": "Scanning {{name}} again",
+      "failed": "Couldn't start the scan",
+      "stopFailed": "Couldn't stop the scan"
+    },
+    "gone": {
+      "title": "Folder \"{{name}}\" no longer exists",
+      "body": "It was deleted or renamed after the scan. Remove this folder from the results?",
+      "confirm": "Remove from results"
+    },
+    "tabs": {
+      "label": "View",
+      "folders": "Folders",
+      "files": "Large files",
+      "kinds": "File types",
+      "ages": "Old files",
+      "owners": "Owners",
+      "growth": "Growth"
+    },
+    "chart": {
+      "label": "Chart",
+      "off": "Off",
+      "treemap": "Treemap",
+      "ring": "Sunburst",
+      "share": "{{percent}} of {{name}}"
+    },
+    "table": {
+      "name": "Name",
+      "size": "Size",
+      "share": "Of parent",
+      "ratio": "Share",
+      "growth": "Growth",
+      "files": "Files",
+      "modified": "Modified",
+      "owner": "Owner",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "more": "Show {{total}} more",
+      "empty": "There are no files."
+    },
+    "item": {
+      "small": "Small files",
+      "rest": "Everything else",
+      "smallCount_one": "{{total}} small file",
+      "smallCount_other": "{{total}} small files",
+      "files_one": "{{total}} file",
+      "files_other": "{{total}} files",
+      "unreadable": "Partly read",
+      "skipped": "Not counted",
+      "scanning": "Scanning",
+      "latestOnly": "Latest results only",
+      "enter": "Open this folder here",
+      "largeFiles": "View large files",
+      "openFiles": "Open in Files",
+      "rescan": "Scan only this folder again",
+      "copyPath": "Copy path"
+    },
+    "files": {
+      "place": "Location",
+      "whole": "All of {{name}}",
+      "kind": "Type",
+      "any": "Any",
+      "atLeast": "{{size}} or larger",
+      "search": "Find by name",
+      "pickAll": "Select all shown files",
+      "pick": "Select {{name}}",
+      "picked_one": "{{total}} selected",
+      "picked_other": "{{total}} selected",
+      "empty": "No files match these filters.",
+      "minSize": "Files smaller than {{size}} aren't listed because their names aren't saved."
+    },
+    "kind": {
+      "video": "Videos",
+      "image": "Photos",
+      "audio": "Music",
+      "archive": "Archives",
+      "disk": "Disk images",
+      "document": "Documents",
+      "data": "Data",
+      "code": "Code",
+      "other": "Other"
+    },
+    "kinds": {
+      "label": "Share by file type",
+      "rest": "Everything else",
+      "expand": "Expand {{name}}",
+      "collapse": "Collapse {{name}}",
+      "showFiles": "View large files: {{name}}",
+      "noExt": "No extension",
+      "otherExts_one": "{{total}} other extension",
+      "otherExts_other": "{{total}} other extensions"
+    },
+    "age": {
+      "d30": "Last 30 days",
+      "y1": "30 days–1 year",
+      "y2": "1–2 years",
+      "y3": "2–3 years",
+      "y5": "3–5 years",
+      "older": "Over 5 years"
+    },
+    "ages": {
+      "label": "Size by last modified time",
+      "all_one": "{{total}} file in all",
+      "all_other": "{{total}} files in all",
+      "over30d_one": "{{total}} file not modified for over 30 days",
+      "over30d_other": "{{total}} files not modified for over 30 days",
+      "over1y_one": "{{total}} file not modified for over 1 year",
+      "over1y_other": "{{total}} files not modified for over 1 year",
+      "over2y_one": "{{total}} file not modified for over 2 years",
+      "over2y_other": "{{total}} files not modified for over 2 years",
+      "over3y_one": "{{total}} file not modified for over 3 years",
+      "over3y_other": "{{total}} files not modified for over 3 years",
+      "over5y_one": "{{total}} file not modified for over 5 years",
+      "over5y_other": "{{total}} files not modified for over 5 years"
+    },
+    "owner": {
+      "uid": "UID {{uid}}",
+      "unknown": "No account",
+      "system": "System account",
+      "user": "User",
+      "files": "Files owned by {{name}}",
+      "byFolder": "{{size}} · by folder"
+    },
+    "growth": {
+      "before": "Before",
+      "after": "Now",
+      "folder": "Folder",
+      "chart": "Shrunk / Grown",
+      "new": "New",
+      "gone": "Gone",
+      "days_one": "over {{time}}",
+      "days_other": "over {{time}}",
+      "none": "There's no earlier record to compare with. Scan again the same way to see growth.",
+      "partial": "Partial records aren't compared.",
+      "same": "No folder has changed in size."
+    },
+    "records": {
+      "menu": "Scan records…",
+      "manage": "Manage records",
+      "title": "Scan records for {{name}}",
+      "summary_one": "{{count}} record · {{size}} stored",
+      "summary_other": "{{count}} records · {{size}} stored",
+      "when": "Scanned",
+      "mode": "Type",
+      "size": "Counted size",
+      "stored": "Record size",
+      "partial": "Partial",
+      "partialBadge": "Partial results",
+      "open": "Open this record",
+      "pick": "Select the record from {{when}}",
+      "pickAll": "Select all records",
+      "latest": "Latest",
+      "rescanned": "Partly rescanned",
+      "stopped": "Stopped",
+      "interrupted": "Interrupted",
+      "comparing": "Comparing",
+      "none": "There are no scan records.",
+      "delete": "Delete",
+      "deleteButton": "Delete…",
+      "deleteCount_one": "Delete {{count}}…",
+      "deleteCount_other": "Delete {{count}}…",
+      "deleteDetached": "Delete records…",
+      "deleteTitle_one": "Delete {{count}} scan record?",
+      "deleteTitle_other": "Delete {{count}} scan records?",
+      "deleteNote": "Deleted records can't be restored. The files you scanned aren't deleted.",
+      "deleteFailed": "Couldn't delete the records",
+      "detachedBody": "All records for {{name}} are deleted.",
+      "keepButton": "Delete all but the latest…",
+      "keepTitle": "Keep only the latest record?",
+      "keepBody_one": "{{count}} earlier record is deleted and only the one from {{when}} is kept. You can't see growth until you scan again.",
+      "keepBody_other": "{{count}} earlier records are deleted and only the one from {{when}} is kept. You can't see growth until you scan again.",
+      "keepConfirm_one": "Delete {{count}}",
+      "keepConfirm_other": "Delete {{count}}"
+    },
+    "summary": {
+      "counts": "{{size}} · {{files}} files · {{dirs}} folders",
+      "trashed": "Emptying the trash frees {{size}}."
+    },
+    "banner": {
+      "stopped": "The scan was stopped, so only part of the location was counted. It isn't used to compare growth.",
+      "interrupted": "The scan was interrupted, so only part of the location was counted. It isn't used to compare growth.",
+      "old": "You're viewing an earlier record. You can manage files in the latest results.",
+      "showLatest": "View latest results",
+      "unreadable_one": "{{total}} folder couldn't be read.",
+      "unreadable_other": "{{total}} folders couldn't be read.",
+      "unreadableSize_one": "{{total}} folder couldn't be read, so about {{size}} is missing.",
+      "unreadableSize_other": "{{total}} folders couldn't be read, so about {{size}} is missing.",
+      "full": "Full scan…",
+      "whole": "These figures cover all of {{name}}."
+    },
+    "delete": {
+      "trashNote": "You need to empty the trash to free {{size}} of disk space.",
+      "frees": "This frees {{size}} of disk space."
+    },
+    "move": {
+      "open": "Move…",
+      "titleOne": "Move \"{{name}}\"",
+      "titleMany_one": "Move {{count}} item",
+      "titleMany_other": "Move {{count}} items",
+      "folders": "Folder to move to",
+      "button": "Move",
+      "newFolder": "New folder…",
+      "cross": "This is a different disk, so items are copied and then the originals are moved to the trash. You become the owner of the copies.",
+      "sameFolder": "The items are already in this folder.",
+      "inside": "You can't move a folder into itself."
+    },
+    "blocked": {
+      "short": "Not available",
+      "badName": "The name contains characters that can't be used, so it can't be managed here.",
+      "readOnly": "Shared folder privileges are read-only.",
+      "denied": "You don't have permission to change this folder.",
+      "outside": "This location isn't shown in Files.",
+      "root": "The shared folder itself can't be moved or deleted.",
+      "gone": "The folder that contained this item no longer exists.",
+      "system": "The system disk is view only.",
+      "partial": "You can't manage files in partial results.",
+      "old": "You can manage files in the latest results."
+    },
+    "security": {
+      "files": "The security policy for Files requires a check before you can use Disk Usage.",
+      "full": "Full scan results contain every user's file names, so a security check is required."
+    },
+    "errors": {
+      "busy": "Another scan is running. Try again after it finishes.",
+      "unavailable": "The full scan service isn't installed. Run the installer again to add it.",
+      "unsupported": "This file system can't be scanned.",
+      "outdated": "There are newer results. Try again in the latest results.",
+      "toolMissing": "ncdu isn't installed.",
+      "notAllowed": "This account can't use root access.",
+      "notFound": "The folder or record doesn't exist. It may have been deleted.",
+      "denied": "You don't have permission to read this folder.",
+      "outside": "This location isn't shown in Files.",
+      "generic": "The request couldn't be completed."
+    },
+    "ended": {
+      "title": "Scanning {{name}} was interrupted.",
+      "security": "The security policy changed and now requires a check.",
+      "restarted": "The dashboard restarted.",
+      "saveFailed": "The results couldn't be saved.",
+      "timeout": "It took too long.",
+      "incomplete": "The scan tool didn't run to the end."
     }
   }
 }
