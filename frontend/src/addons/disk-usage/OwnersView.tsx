@@ -44,7 +44,7 @@ export function OwnersView({ record, resultKey, base, onShowFiles }: ViewProps) 
                   </button>
                 </Cell>
                 <Cell col="bar">
-                  <Bar hue={1} width={shareOf(o.size, total)} percent={shareOf(o.size, total)} />
+                  <Bar hue={1} percent={shareOf(o.size, total)} />
                 </Cell>
                 <Cell col="size">{formatBytes(o.size, lang)}</Cell>
                 {base && <Delta value={o.delta} />}

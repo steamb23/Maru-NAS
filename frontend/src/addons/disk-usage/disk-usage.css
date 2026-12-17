@@ -753,10 +753,6 @@ button.du-tw:hover {
   gap: 8px;
 }
 
-.du-bar.plain {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 /* 아주 작은 항목도 둥근 끝이 보이게 한다. */
 .du-bar .meter-fill {
   min-width: 4px;

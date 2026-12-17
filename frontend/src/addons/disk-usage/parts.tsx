@@ -7,13 +7,13 @@ import { Cell } from '../common/DataTable'
 import { SecurityGate } from '../../security/SecurityGate'
 import { type Hue, deltaClass, deltaText, errorKey, percentText } from './model'
 
-// Bar는 비율 막대다. width는 채운 길이(0~100), percent가 있으면 옆에 숫자를 쓴다.
-export function Bar({ hue, width, percent }: { hue: Hue; width: number; percent?: number }) {
+// Bar는 비율 막대와 숫자다(0~100).
+export function Bar({ hue, percent }: { hue: Hue; percent: number }) {
   const lang = useLanguage()
   return (
-    <div className={`du-bar du-k${hue}${percent === undefined ? ' plain' : ''}`}>
-      <div className="meter">{width > 0 && <div className="meter-fill" style={{ width: `${width}%` }} />}</div>
-      {percent !== undefined && <span>{percentText(percent, lang)}</span>}
+    <div className={`du-bar du-k${hue}`}>
+      <div className="meter">{percent > 0 && <div className="meter-fill" style={{ width: `${percent}%` }} />}</div>
+      <span>{percentText(percent, lang)}</span>
     </div>
   )
 }

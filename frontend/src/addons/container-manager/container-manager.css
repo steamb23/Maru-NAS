@@ -1492,30 +1492,6 @@
 
 /* 볼륨 보기(VolumesPage.tsx). 이 줄 바로 아래에 볼륨 보기의 규칙을 둔다. */
 /* 크기 칸: 수와 막대. 막대는 가장 큰 볼륨 기준이고, 쓰지 않는 볼륨은 경고색이다. */
-.cmgr-vol-size {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cmgr-vol-size-text {
-  min-width: 64px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
-
-/* 열을 좁히면 막대가 먼저 줄어든다. */
-.cmgr-vol-meter {
-  flex: 1;
-  min-width: 0;
-}
-
-/* 채움은 span이므로 블록으로 바꿔야 너비·높이가 적용된다. */
-.cmgr-vol-meter .meter-fill {
-  display: block;
-}
-
 /* 쓰는 컨테이너 이름은 컨테이너 보기로 가는 링크처럼 보인다. */
 .cmgr-vol-link {
   padding: 0;

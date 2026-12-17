@@ -344,7 +344,7 @@ export function FoldersView({ sort, onSort, record, resultKey, base, top, topNam
                       </Cell>
                       <Cell col="size">{it.skipped ? '' : formatBytes(it.size, lang)}</Cell>
                       <Cell col="bar">
-                        <Bar hue={r.hue} width={shareOf(it.size, r.parentSize)} percent={shareOf(it.size, r.parentSize)} />
+                        <Bar hue={r.hue} percent={shareOf(it.size, r.parentSize)} />
                       </Cell>
                       {base && <Delta value={it.delta} />}
                       <Cell col="files" className="du-mut">{isDir || it.type === 'small' ? formatCount(it.files, lang) : ''}</Cell>

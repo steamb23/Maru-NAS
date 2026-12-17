@@ -26,6 +26,7 @@ paths:
 - 정렬은 쓰는 쪽이 한다(`sortKey`가 있는 열만 머리글이 단추가 된다). 나눠 받는 목록은 서버가 정렬한다
 - 바꾼 너비는 `tableWidthsStore.ts`가 사용자별로 저장한다. 표 id(`<애드온 id>.<표>`)와 열 id를 바꾸면 저장한 너비를 잃는다
 - 양옆 여백은 `--table-gutter`로 맞춘다
+- 크기와 막대를 함께 보일 때는 한 열에 `addons/common/SizeMeter.tsx`를 쓴다(목록에서 가장 큰 항목이 100%)
 
 ## CSS 배치
 

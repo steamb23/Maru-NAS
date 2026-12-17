@@ -207,3 +207,29 @@ button.data-table-head:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+
+/* 크기와 막대(SizeMeter). 열을 좁히면 막대가 먼저 줄어든다. */
+.size-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.size-meter-text {
+  flex: none;
+  min-width: 64px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.size-meter .meter {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 채움은 span이므로 블록으로 바꿔야 너비·높이가 적용된다. 아주 작은 항목도 둥근 끝이 보이게 한다. */
+.size-meter .meter-fill {
+  display: block;
+  min-width: 4px;
+}

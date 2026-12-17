@@ -13,6 +13,7 @@ import { useDialogs } from '../../shell/dialogPresets'
 import { openWorkbenchRoute } from '../../shell/launchApp'
 import { useContextMenuTrigger } from '../../shell/useContextMenuTrigger'
 import { Cell, type Column, DataTable } from '../common/DataTable'
+import { SizeMeter } from '../common/SizeMeter'
 import { formatBytes } from '../common/format'
 import { refreshCaches, rejectedDetail } from './api'
 import { WORKBENCH_SETTINGS_ROUTE } from './projects'
@@ -425,15 +426,7 @@ export function VolumesPage(p: SectionPageProps) {
           {v.size === undefined ? (
             <span className="cmgr-sub">—</span>
           ) : (
-            <span className="cmgr-vol-size">
-              <span className="cmgr-vol-size-text">{formatBytes(v.size, lang)}</span>
-              <span className="meter cmgr-vol-meter" aria-hidden="true">
-                <span
-                  className={`meter-fill${inUse(v) ? '' : ' warn'}`}
-                  style={{ width: v.size > 0 ? `max(2px, ${pct}%)` : 0 }}
-                />
-              </span>
-            </span>
+            <SizeMeter text={formatBytes(v.size, lang)} percent={pct} warn={!inUse(v)} />
           )}
         </Cell>
         <Cell col="containers">

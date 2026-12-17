@@ -8,11 +8,12 @@ import { joinPath } from '../../files/paths'
 import { useLanguage } from '../../i18n'
 import { IconImage } from '../../icons/IconImage'
 import { Cell, type Column, DataTable } from '../common/DataTable'
+import { SizeMeter } from '../common/SizeMeter'
 import { formatBytes, formatCount } from '../common/format'
 import { SelectionBar } from './SelectionBar'
 import type { OpItem } from './fileOps'
 import { placeLabel, shareOf, whenText } from './model'
-import { Bar, Check, Failed } from './parts'
+import { Check, Failed } from './parts'
 import type { ViewProps } from './result'
 import { useBlocked } from './useBlocked'
 import { useResource } from './useResource'
@@ -104,16 +105,17 @@ export function FileTable({ record, resultKey, query, bars, oldest, onOldest, on
       width: 40,
       fixed: true,
     },
-    { id: 'name', label: t('diskUsage.table.name'), flex: true, min: 140 },
-    ...(bars ? [{ id: 'bar', label: t('diskUsage.table.size'), hideLabel: true, width: 140, min: 60, hideBelow: 620 } as const] : []),
-    { id: 'size', label: t('diskUsage.table.size'), sortKey: 'size', align: 'end', width: 96, min: 64 },
+    { id: 'name', label: t('diskUsage.table.name'), flex: true, min: 200 },
+    bars
+      ? { id: 'size', label: t('diskUsage.table.size'), sortKey: 'size', width: 220, min: 90 }
+      : { id: 'size', label: t('diskUsage.table.size'), sortKey: 'size', align: 'end', width: 96, min: 64 },
     { id: 'modified', label: t('diskUsage.table.modified'), sortKey: 'modified', width: 124, min: 80, hideBelow: 620 },
     ...(admin ? [{ id: 'owner', label: t('diskUsage.table.owner'), width: 112, min: 64, hideBelow: 760 } as const] : []),
   ]
   return (
     <>
       <div className={first.stale ? 'du-scroll dim' : 'du-scroll'}>
-        <DataTable id="disk-usage.files" columns={columns} aria-busy={first.stale}
+        <DataTable id={bars ? 'disk-usage.files' : 'disk-usage.old-files'} columns={columns} aria-busy={first.stale}
           sort={{ key: oldest ? 'modified' : 'size', dir: oldest ? 'asc' : 'desc' }} onSort={(k) => onOldest(k === 'modified')}>
           <tbody>
             {files.map((f, i) => {
@@ -148,12 +150,9 @@ export function FileTable({ record, resultKey, query, bars, oldest, onOldest, on
                       </div>
                     </div>
                   </Cell>
-                  {bars && (
-                    <Cell col="bar">
-                      <Bar hue={1} width={shareOf(f.size, largest)} />
-                    </Cell>
-                  )}
-                  <Cell col="size">{formatBytes(f.size, lang)}</Cell>
+                  <Cell col="size">
+                    {bars ? <SizeMeter text={formatBytes(f.size, lang)} percent={shareOf(f.size, largest)} /> : formatBytes(f.size, lang)}
+                  </Cell>
                   <Cell col="modified" className="du-mut">{f.mtime ? whenText(f.mtime, lang, undefined, false) : ''}</Cell>
                   {admin && <Cell col="owner" className="du-mut du-ell">{f.owner || t('diskUsage.owner.uid', { uid: f.uid })}</Cell>}
                 </tr>

@@ -84,7 +84,7 @@ export function KindsView({ record, resultKey, base, onShowFiles }: ViewProps) {
                     </div>
                   </Cell>
                   <Cell col="bar">
-                    <Bar hue={hue} width={shareOf(k.size, total)} percent={shareOf(k.size, total)} />
+                    <Bar hue={hue} percent={shareOf(k.size, total)} />
                   </Cell>
                   <Cell col="size">{formatBytes(k.size, lang)}</Cell>
                   {base && <Delta value={k.delta} />}
@@ -119,7 +119,7 @@ export function KindsView({ record, resultKey, base, onShowFiles }: ViewProps) {
                         </div>
                       </Cell>
                       <Cell col="bar">
-                        <Bar hue={hue} width={shareOf(x.size, total)} percent={shareOf(x.size, total)} />
+                        <Bar hue={hue} percent={shareOf(x.size, total)} />
                       </Cell>
                       <Cell col="size">{formatBytes(x.size, lang)}</Cell>
                       {base && <Delta value={x.delta} />}
