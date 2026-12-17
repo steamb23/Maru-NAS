@@ -21,6 +21,7 @@ Maru NAS is a desktop-like web dashboard that runs on OpenMediaVault 8. If you a
 | [Web terminal](terminal.md) | An SSH shell in a dashboard window |
 | [System updates](system-updates.md) | Checking for and installing all updates, task progress and result notifications |
 | [Container Manager](container-manager.md) | Editing compose files, commands such as up, down and restart, logs, the containers view, the global environment |
+| [Disk usage](disk-usage.md) | Full scans and scans with your permissions, viewing results, cleaning up files, scan records, who can see the results |
 | [Disk health](disk-health.md) | The disk list, per-disk SMART details, when disks wake up |
 | [Tailscale](tailscale.md) | Connecting and signing in, the device list, changing settings, subnet routes and exit nodes |
 | [Addon packages](addons.md) | Installing addons built outside the repository, reviewing their permissions, turning them off and removing them |

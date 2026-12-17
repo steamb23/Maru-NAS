@@ -15,8 +15,12 @@ import (
 )
 
 // planFake는 설정이 모두 있는 설치(helper-loopback 골든), 이 버전의 설치 기록, 요구 범위 안의 node가 있는 가짜 시스템이다.
+// 유지자가 채우는 목록(upgrade_list.go)은 비운다. 목록은 TestUpgradePlanLists가 시험 값으로 본다.
 func planFake(t *testing.T) *fakeSystem {
 	t.Helper()
+	saveM, saveN := manualUpgrades, upgradeNotes
+	t.Cleanup(func() { manualUpgrades, upgradeNotes = saveM, saveN })
+	manualUpgrades, upgradeNotes = nil, nil
 	f := installedFake(t)
 	putRecord(t, f, config.InstallRecord{
 		Format: config.InstallRecordFormat, Version: config.Version, Revision: revA, InstalledAt: "2026-10-01T00:00:00Z",
@@ -306,8 +310,7 @@ func TestUpgradePlanNotInstalled(t *testing.T) {
 // 새 버전이 정한 수동 재설치 경계와 업그레이드 뒤 할 일은 설치된 버전과 비교한다. --reinstall 항목이 하나라도 있으면
 // 명령은 --reinstall이다.
 func TestUpgradePlanLists(t *testing.T) {
-	saveM, saveN := manualUpgrades, upgradeNotes
-	t.Cleanup(func() { manualUpgrades, upgradeNotes = saveM, saveN })
+	f := planFake(t)
 	manualUpgrades = []manualUpgrade{
 		{Below: "0.0.1", Reason: L("too old", "너무 오래됨"), Command: config.UpgradeCommandInstall},
 		{Below: "99.0.0", Reason: L("socket moved", "소켓 이동"), Command: config.UpgradeCommandReinstall},
@@ -317,7 +320,7 @@ func TestUpgradePlanLists(t *testing.T) {
 		{Since: "0.0.1", Text: L("old note", "옛 안내")},
 		{Since: "99.0.0", Text: L("recreate the proxy container", "프록시 컨테이너를 다시 만드세요")},
 	}
-	p, _, _ := runPlan(t, planFake(t))
+	p, _, _ := runPlan(t, f)
 	if p.Web || p.Command != config.UpgradeCommandReinstall || len(p.Manual) != 2 ||
 		p.Manual[0].Text != (config.LocalizedText{En: "socket moved", Ko: "소켓 이동"}) || p.Manual[0].ID != config.UpgradeReasonManualList ||
 		p.Manual[1].Command != config.UpgradeCommandInstall {

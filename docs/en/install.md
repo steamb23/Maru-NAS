@@ -79,8 +79,9 @@ If Maru NAS is already installed, it does not ask for settings and upgrades with
 |---|---|
 | `/usr/local/bin/maru` | The dashboard executable. It runs as the service user (`maru` by default, created as a system user if missing) |
 | `/etc/default/maru`, `/etc/systemd/system/maru.service` | The [configuration](configuration.md) file and the systemd unit |
-| `/var/lib/maru` | The dashboard's own state: user settings (widget layout, shortcuts, screen settings), the administrators' global settings, uploaded wallpapers, sign-in methods of the security hardening mode |
+| `/var/lib/maru` | The dashboard's own state: user settings (widget layout, shortcuts, screen settings), the administrators' global settings, uploaded wallpapers, sign-in methods of the security hardening mode, scan records of disk usage |
 | `/usr/local/bin/maru-helper`, `/etc/default/maru-helper`, `maru-helper.socket` and `.service` | The [privileged helper](helper.md) (installed by default) |
+| `maru-scan.socket` and `maru-scan@.service` | The full scan service of [disk usage](disk-usage.md). Installed together with the privileged helper |
 | `/etc/default/maru-upgrade`, `maru-upgrade.service` and `.path` | When [upgrading from the dashboard](upgrade.md#upgrading-from-the-dashboard) is allowed |
 | `maru-addon@.socket` and `.service` with the units of the same shape for each network permission, `maru-addons.path` and `.service`, `/var/lib/maru-addons` | When [addon backends](#addon-backends) are turned on |
 | `/usr/local/lib/maru/maru-install` | A root-owned copy of the installer that the two root services above run. When upgrading from the dashboard is allowed or addon backends are turned on |

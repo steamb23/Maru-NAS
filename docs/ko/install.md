@@ -79,8 +79,9 @@ cd maru-nas
 |---|---|
 | `/usr/local/bin/maru` | 대시보드 실행 파일. 서비스 사용자(기본값 `maru`, 없으면 시스템 사용자로 만듦)로 실행합니다 |
 | `/etc/default/maru`, `/etc/systemd/system/maru.service` | [설정](configuration.md) 파일과 systemd 유닛 |
-| `/var/lib/maru` | 대시보드 자신의 상태: 사용자 설정(위젯 배치, 바로가기, 화면 설정), 관리자의 전역 설정, 올린 배경 이미지, 보안 강화 모드의 인증 수단 |
+| `/var/lib/maru` | 대시보드 자신의 상태: 사용자 설정(위젯 배치, 바로가기, 화면 설정), 관리자의 전역 설정, 올린 배경 이미지, 보안 강화 모드의 인증 수단, 디스크 용량 분석의 스캔 기록 |
 | `/usr/local/bin/maru-helper`, `/etc/default/maru-helper`, `maru-helper.socket`·`.service` | [권한 도우미](helper.md)(기본으로 설치) |
+| `maru-scan.socket`·`maru-scan@.service` | [디스크 용량 분석](disk-usage.md)의 전체 스캔 서비스. 권한 도우미와 함께 설치합니다 |
 | `/etc/default/maru-upgrade`, `maru-upgrade.service`·`.path` | [대시보드에서 업그레이드](upgrade.md#대시보드에서-업그레이드)를 허용했을 때 |
 | `maru-addon@.socket`·`.service`와 네트워크 권한별 같은 꼴의 유닛, `maru-addons.path`·`.service`, `/var/lib/maru-addons` | [애드온 백엔드](#애드온-백엔드)를 켰을 때 |
 | `/usr/local/lib/maru/maru-install` | 위 두 root 서비스가 실행하는 설치기의 root 소유 복사본. 대시보드에서 업그레이드를 허용했거나 애드온 백엔드를 켰을 때 |

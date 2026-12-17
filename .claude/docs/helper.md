@@ -13,6 +13,7 @@
 - 대시보드에서 업그레이드(`upgrade.apply`, 아래 "대시보드에서 업그레이드")를 켜면 상승한 티켓으로 할 수 있는 일이 `id`에서 "설치된 저장소로 업그레이드"로 넓어진다. 업그레이드는 저장소에서 빌드한 코드를 root로 실행하므로 저장소 소유자 계정은 업그레이드로 root 코드를 실행할 수 있다(sudo로 `./install.sh`를 실행할 때와 같다). OMV 관리자는 원래 root와 같은 일을 할 수 있으므로 관리자에게 새로운 권한은 아니며, 끌 수 있는 선택 설정(`--no-web-upgrade`)이다
 - 애드온 백엔드(설치기 `--addon-backends`)의 root 동기화(`maru-addons.service`, 설치기 복사본의 `--addon-sync`)는 도우미 밖의 별도 root 서비스다. maru가 쓴 원하는 상태를 믿지 않고 다시 검사하며, 고정 템플릿 인스턴스를 id로 켜고 끄고 그 백엔드 데이터를 지우는 일만 한다(패키지 파일을 읽거나 실행하지 않는다). 뚫린 maru가 이 경로로 할 수 있는 일은 상태 디렉터리에 둔 코드를 패키지 샌드박스(동적 uid, `maru.service`보다 엄격)에서 실행하는 것까지이고, 도우미 티켓과 root에는 닿지 않는다. 도우미 프로토콜·유닛은 바뀌지 않는다
 - 디스크 휴지통 만들기(`trash.prepare`, 아래 "휴지통")는 상승한 티켓으로 `/srv` 아래 마운트 지점 맨 위에 1777(sticky) `.Trash` 폴더 하나만 만든다(경로는 받지 않고 디스크만 받는다). 그 디스크에서 모든 사용자가 자기 휴지통(`.Trash/<uid>`)을 만들 수 있게 되는 것뿐이고, sticky 비트 때문에 남의 휴지통 폴더는 지우거나 옮길 수 없다. OMV 관리자는 원래 root와 같은 일을 할 수 있으므로 새 권한은 아니다
+- 전체 스캔(`disk.scan`, 아래 "디스크 스캔")은 상승한 티켓으로 디스크 전체의 이름·크기·시각·소유자를 읽게 한다. 파일 내용은 나가지 않는다. 남의 파일을 읽는 권한(`CAP_DAC_READ_SEARCH`)은 도우미가 아니라 읽기 전용 별도 서비스만 가지며 도우미 유닛에는 더하지 않는다. maru가 저장한 결과는 티켓 없이도 읽힌다(`disk-usage.md`의 "위협 모델")
 - 다시 시작 예약(`power.schedule`·`power.cancel`, 아래 "다시 시작 예약")은 상승한 티켓으로 systemd-logind에 다시 시작을 예약하거나 예약된 종료를 취소하는 것뿐이다. 시각만 받고 종류는 늘 reboot이다. OMV 관리자는 원래 OMV RPC(`System.reboot`, `System.shutdown`)로 바로 끄고 켤 수 있으므로 새 권한은 아니다
 - Tailscale 연산(`tailscale.up`·`down`·`logout`·`set`, 아래 "Tailscale")은 상승한 티켓으로 Tailscale 연결과 정한 설정 14개만 바꾼다. CLI 실행 파일은 worker가 정한 경로의 root 소유 파일만 쓰고 인자는 타입 있는 값으로 직접 만든다. 이 연산으로 할 수 있는 일 중 큰 것은 테일넷의 다른 기기가 이 NAS에 닿는 길(서브넷 공유, 출구 노드, Tailscale SSH)을 여는 것이다. 테일넷 접근 규칙이 허용한 사용자는 Tailscale SSH로 OMV의 SSH 설정과 상관없이 로그인할 수 있다. OMV 관리자는 원래 root와 같은 일을 할 수 있으므로 새 권한은 아니지만, 확인 화면이 경고한다. maru 서비스 사용자를 tailscaled의 운영자(`--operator`)로 두는 길은 쓰지 않는다(maru가 뚫리면 도우미 없이 바꿀 수 있게 된다)
 - 웹 터미널의 임시 SSH 키(`ssh.authorize`)는 새 권한이 아니다. 티켓을 가진 쪽은 원래 `fs.write`로 사용자 홈의 `~/.ssh/authorized_keys`를 쓸 수 있다. 그래도 키 줄은 worker가 직접 만들고(옵션을 maru가 정할 수 없다) ed25519 공개 키만 받는다
@@ -31,7 +32,8 @@
 |---|---|
 | `internal/helper/proto` | 프레임 프로토콜, 요청·응답·결과 타입, 오류 코드, 범위별 연산 목록(`Actions`) |
 | `internal/helper/daemon` | root 부모: 소켓 활성화, 상대 uid 확인, 티켓, 실패 제한, 계정·상승 정책, worker 실행, 감사 로그, 유휴 종료 |
-| `internal/helper/worker` | 자식 프로세스의 연산 구현(`id`, `fs.*`, `ssh.*`, `upgrade.apply`, `trash.prepare`, `power.*`, `tailscale.*`). 연결을 fd 3으로 받아 응답·본문을 직접 주고받는다 |
+| `internal/helper/worker` | 자식 프로세스의 연산 구현(`id`, `fs.*`, `ssh.*`, `upgrade.apply`, `trash.prepare`, `power.*`, `tailscale.*`, `disk.scan`). 연결을 fd 3으로 받아 응답·본문을 직접 주고받는다 |
+| `internal/helper/scan` | `ncdu` 실행과 대상 검사, 전체 스캔 서비스(`maru-helper scan`). 아래 "디스크 스캔" |
 | `internal/helper/client` | maru 쪽 클라이언트 |
 | `internal/helper/tailscalecli` | tailscale CLI 찾기(정한 경로, root 소유 확인)와 실행(빈 환경 변수, 시간 제한, 출력 상한). maru의 읽기와 worker가 함께 쓰고 표준 라이브러리만 쓴다 |
 | `internal/helper/helperfake` | 테스트·`make dev-fake`용 가짜 도우미(진짜 데몬 + 가짜 계정·비밀번호 + 프로세스 없는 worker) |
@@ -44,8 +46,8 @@
 - 요청 머리는 모르는 필드를 거부한다. 비밀번호와 티켓이 들어 있으므로 요청을 로그에 남기지 않는다
 - 티켓 관리: `session.open`(사용자, 비밀번호, pending), `session.activate`, `session.close`, `session.reset`, `session.status`, `session.elevate`(비밀번호), `session.drop`
 - 연산: `run`(티켓, 범위 `user`|`root`, 연산, 인자, `size`). 연산 목록은 `proto.Actions`
-  - 사용자 범위: `id`(티켓 사용자의 홈 `home`도 준다), `fs.list`, `fs.stat`, `fs.read`(offset·length, 응답 뒤 스트림), `fs.write`(요청 뒤 스트림, 같은 폴더 임시 파일에 받은 뒤 이름 바꾸기), `fs.mkdir`, `fs.rename`, `fs.remove`(`recursive`), 파일 탐색기의 `fs.names`·`fs.statmany`·`fs.info`(아래 "파일 탐색기 연산"), `ssh.authorize`·`ssh.revoke`(웹 터미널의 임시 SSH 키, 아래 "임시 SSH 키"), 휴지통의 `fs.trash`·`fs.trashdirs`·`fs.trashlist`·`fs.trashrestore`·`fs.trashpurge`·`fs.trashempty`(아래 "휴지통"), 복사의 `fs.copy`(아래 "복사"), 하위 폴더 검색의 `fs.search`(아래 "하위 폴더 검색")
-  - root 범위: `id`, `upgrade.apply`(대시보드에서 업그레이드의 적용 요청, 아래 "대시보드에서 업그레이드"), `trash.prepare`(디스크 맨 위의 공유 휴지통 `.Trash` 만들기, 아래 "휴지통"), `power.schedule`·`power.cancel`(다시 시작 예약·취소, 아래 "다시 시작 예약"), `tailscale.up`·`tailscale.down`·`tailscale.logout`·`tailscale.set`(Tailscale 연결과 설정, 아래 "Tailscale")
+  - 사용자 범위: `id`(티켓 사용자의 홈 `home`도 준다), `fs.list`, `fs.stat`, `fs.read`(offset·length, 응답 뒤 스트림), `fs.write`(요청 뒤 스트림, 같은 폴더 임시 파일에 받은 뒤 이름 바꾸기), `fs.mkdir`, `fs.rename`, `fs.remove`(`recursive`), 파일 탐색기의 `fs.names`·`fs.statmany`·`fs.info`(아래 "파일 탐색기 연산"), `ssh.authorize`·`ssh.revoke`(웹 터미널의 임시 SSH 키, 아래 "임시 SSH 키"), 휴지통의 `fs.trash`·`fs.trashdirs`·`fs.trashlist`·`fs.trashrestore`·`fs.trashpurge`·`fs.trashempty`(아래 "휴지통"), 복사의 `fs.copy`(아래 "복사"), 하위 폴더 검색의 `fs.search`(아래 "하위 폴더 검색"), 디스크 용량 분석의 `fs.scan`(아래 "디스크 스캔")
+  - root 범위: `id`, `upgrade.apply`(대시보드에서 업그레이드의 적용 요청, 아래 "대시보드에서 업그레이드"), `trash.prepare`(디스크 맨 위의 공유 휴지통 `.Trash` 만들기, 아래 "휴지통"), `power.schedule`·`power.cancel`(다시 시작 예약·취소, 아래 "다시 시작 예약"), `tailscale.up`·`tailscale.down`·`tailscale.logout`·`tailscale.set`(Tailscale 연결과 설정, 아래 "Tailscale"), `disk.scan`(디스크 전체 스캔, 아래 "디스크 스캔")
 - 오류는 코드만 준다(`proto.Code*`). 경로·사용자 이름 같은 세부는 도우미 로그에만 남긴다. maru는 코드를 HTTP 오류 코드(`api.Err*`)로 바꾼다
 
 ## 티켓과 상승
@@ -63,7 +65,7 @@
 - 사용자 범위는 사용자 uid·기본 gid·보조 그룹(`os/user`, 로컬 파일)으로 강등한다. root 범위도 도우미의 보조 그룹은 넘기지 않는다. worker는 시작할 때 범위와 실제 uid가 맞는지 다시 확인한다(사용자 범위가 root로 돌면 거절)
 - 결과 코드는 종료 코드(0 성공, 2 연산 실패 + stderr `code=<코드>`, 그 밖은 실행 오류)로 부모에 알려 감사 로그에 쓴다
 - 감사 로그(journal)는 비밀번호 확인 결과, 모든 root 연산, 쓰기 연산의 경로, 내려받기(`fs.read`)의 연산·결과를 남긴다. 정보 읽기 연산(`fs.list`, `fs.stat`, `fs.names`, `fs.statmany`, `fs.info`, `fs.trashdirs`, `fs.trashlist`, `fs.search`, `daemon.quietActions`)은 파일 탐색기가 폴더를 열고 스크롤하고 찾을 때마다 부르므로 남기지 않는다. 미리보기 창의 내용도 `fs.read`라 남는다(동영상은 탐색할 때마다 범위 요청 하나씩). 휴지통 쓰기 연산은 휴지통 디렉터리와 이름(`trash=`, `name=`, 되돌리기는 `to=`)을, `trash.prepare`는 디스크(`disk=`)를, `power.schedule`은 시각(`at=`, UTC)을, `tailscale.set`은 바꾼 설정 이름과 값(서브넷 경로는 수만, 받은 값 그대로라 `%q`)을, `fs.copy`는 원본 폴더·이름 수·대상 폴더(`dir=`, `names=`, `to=`, 이름은 남기지 않는다)를 남긴다
-- 시간 제한: 목록·정보 30초(부모), 삭제(`fs.remove`, `fs.trashpurge`, `fs.trashempty`) 10분(큰 폴더를 통째로 지우면 30초를 넘을 수 있다. 넘으면 worker를 끝내므로 일부만 지운 채 남고, 다시 지우면 이어서 지운다), 스트림과 복사(`fs.copy`) 6시간(부모) + 60초 무진행(worker의 연결 마감 시각), 하위 폴더 검색(`fs.search`) 30분, `tailscale.*` 1분. 클라이언트는 각각 조금 더 기다린다(복사·검색은 진행 응답 사이 2분)
+- 시간 제한: 목록·정보 30초(부모), 삭제(`fs.remove`, `fs.trashpurge`, `fs.trashempty`) 10분(큰 폴더를 통째로 지우면 30초를 넘을 수 있다. 넘으면 worker를 끝내므로 일부만 지운 채 남고, 다시 지우면 이어서 지운다), 스트림과 복사(`fs.copy`) 6시간(부모) + 60초 무진행(worker의 연결 마감 시각), 하위 폴더 검색(`fs.search`) 30분, 디스크 스캔(`fs.scan`, `disk.scan`) 6시간, `tailscale.*` 1분. 클라이언트는 각각 조금 더 기다린다(복사·검색은 진행 응답 사이 2분)
 - 동시 실행: 전체 16개, 사용자당 4개. 연결은 동시 64개
 
 ## 파일 연산의 경로 정책
@@ -191,6 +193,15 @@ FreeDesktop 휴지통 규격을 trash-cli의 `trash-put`과 같은 곳·형식�
 - 대시보드에서 업그레이드를 켜면 `RuntimeDirectory=maru-upgrade`, `RuntimeDirectoryMode=0700`, `RuntimeDirectoryPreserve=yes`를 더한다(`upgrade.apply`의 요청 디렉터리. 유휴 종료로 도우미가 멈춰도 남는다). 끄면 이 줄을 빼고 설치기가 디렉터리를 지운다
 - 소켓 활성화로 띄우고, 티켓과 연결이 없이 10분이면 스스로 끝난다(`-idle-exit`). 티켓이 있으면 끝나지 않는다
 - maru 유닛은 바꾸지 않는다(`ProtectSystem=strict`에서도 소켓 connect는 된다). `Wants=`·`After=maru-helper.socket`만 더한다
+
+## 디스크 스캔(fs.scan, disk.scan)
+
+- 디스크 용량 분석([disk-usage.md](disk-usage.md))이 쓴다. 둘 다 `ncdu`를 셸 없이 고정 인자와 빈 환경 변수로 실행하고 출력을 조각(`proto/scan.go`)으로 흘려보낸다. 실행과 대상 검사는 `internal/helper/scan`에 있다
+- `fs.scan`(사용자 범위): worker가 그 사용자로 강등된 채 실행한다. 대상은 기준 디렉터리 안의 폴더다
+- `disk.scan`(root 범위): worker가 스캔 소켓(`/run/maru-scan.sock`, root 전용 0600)에 접속해 요청을 넘기고 출력을 중계한다. 스캔 서비스(`maru-helper scan`, `maru-scan@.service`, 임시 사용자)가 대상이 `/`나 `/srv` 아래 마운트 지점인지, 폴더가 그 안인지 다시 검사한다. 서비스가 없으면 `scan_unavailable`이다
+- 대상부터 폴더까지 심볼릭 링크를 따라가지 않고 열어(`OpenDir`, `O_PATH|O_NOFOLLOW`) 그 폴더로 옮겨 간 뒤 `.`을 스캔한다(`ncdu`는 인자의 링크를 따라간다)
+- 받는 쪽이 연결을 끊으면 `ncdu`도 끝난다. 시작한 뒤에는 티켓을 다시 보지 않으므로 상승이 끝나도 이어진다
+- 감사 로그에는 `disk.scan`의 디스크와 결과만 남기고 폴더 경로는 남기지 않는다
 
 ## root 연산을 더할 때
 

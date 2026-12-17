@@ -14,7 +14,7 @@ paths:
 
 ## 접근과 범위
 
-- 접근은 파일 시스템 권한을 따른다. OMV 공유 폴더 권한(Privileges)은 관리자가 "OMV 공유 폴더 권한 따르기"를 켰을 때만 더한다(아래 "공유 폴더 권한 따르기"). 관리자도 자기 계정의 권한으로 보며, root로 둘러보는 기능은 만들지 않는다
+- 접근은 파일 시스템 권한을 따른다. OMV 공유 폴더 권한(Privileges)은 관리자가 "OMV 공유 폴더 권한 따르기"를 켰을 때만 더한다(아래 "공유 폴더 권한 따르기"). 관리자도 자기 계정의 권한으로 보며, root로 둘러보는 기능은 만들지 않는다. 예외는 디스크 용량 분석의 전체 스캔뿐이고 이름·크기 집계에만 적용한다(`.claude/docs/disk-usage.md`). 거기서도 파일을 지우고 옮기는 일은 이 탐색기의 API로 자기 권한으로만 한다
 - 보이는 폴더(`handler.roots`): 홈(도우미 `id`의 `home`, 세션별로 `files.Cache`에 기억) + 공유 폴더 스냅숏 + 디스크. 디스크는 스냅숏이 없을 때(`SharesUpdatedAt` 빈 값, 대체) 모두에게, 관리자가 "디스크 최상위 보기"(`SiteFiles.ShowDisks`)를 켜면 관리자에게 보인다. 스냅숏이 있는데 공유 폴더가 없으면(OMV에 공유 폴더가 없음) 디스크도 보이지 않으므로 사이드바가 그 사정을 안내한다(`files.nav.noShares`)
 - `/api/files/*`는 보이는 폴더 밖 경로를 도우미에 보내기 전에 403 `outside_roots`로 거른다(`allowedPath`). 실제 범위는 도우미가 기준 디렉터리로 다시 정한다. `/srv/` 아래가 아닌 공유 폴더(sharerootfs)는 `reachable: false`이고 열 수 없다(도우미 추가 기준 경로는 로드맵)
 - **공유 폴더 스냅숏**: `ShareMgmt.enumerateSharedFolders`는 관리자 전용이라 관리자 세션이 받아 `site.json`의 `files.shares`에 둔다. `startSession`이 관리자이고 도우미가 있으면 뒤에서(10초, 로그인 응답을 기다리게 하지 않음) 받고, 설정 앱의 "지금 받기"(`POST /api/site/files/refresh`)가 바로 받는다. 고정 메서드 호출(`sharesMethods`, `NoTouch`)이고, 성공했을 때만 바꾼다. 서버가 스스로 `site.json`을 쓰는 유일한 경우이며, 메모리(`handler.filesSite`)와 함께 바꾼다
@@ -79,7 +79,7 @@ paths:
 - `POST /api/files/copy {dir, names, to}`(`internal/server/files_copy.go`, 쓰기 라우트): `dir` 안의 이름(512개까지, 새 이름과 같은 검사)을 `to`에 같은 이름으로 복사한다. 이름이 `to`를 품으면(폴더를 자기 안으로) 400이고, 인자 JSON이 도우미 요청 머리에 들어가지 않으면 400이다. 도우미 `fs.copy`(`.claude/docs/helper.md`의 "복사")가 하고, 진행은 요청이 열려 있는 동안 `text/event-stream`(`data:` 줄마다 `api.FilesCopyEvent`, `X-Accel-Buffering: no`)으로 보낸다. 서버에 백그라운드 작업은 없다
   - 시작하기 전의 실패(보안 정책, 범위, 대상이 폴더가 아님)는 보통의 오류 응답이라 `withStepUp`이 그대로 받는다. 첫 진행 뒤에 멈추면 마지막 사건이 `error`(보통의 응답이었다면 받았을 오류와 HTTP 상태, `writeFilesError`를 메모리에 받아 만든다)다. 이름마다의 실패는 결과의 `failed`(API 오류 코드)에 담긴다
   - 브라우저가 요청을 끊으면 도우미 연결이 닫히고, 도우미는 하던 항목의 임시 이름을 지우고 멈춘다(이미 복사한 항목은 남는다)
-- 프런트: 탐색기 창이 `startCopy`로 파일 작업 목록에 작업을 더한다(아래 "파일 작업"). 계산은 `copyJobs.ts`
+- 프런트: 탐색기 창이 `startCopy`로 파일 작업 목록에 작업을 더한다(아래 "파일 작업"). 복사가 끝난 뒤 할 일이 있으면 `onSettled`를 넘긴다(디스크 용량 분석이 다른 디스크로 옮길 때 온전히 복사한 원본을 휴지통으로 보낸다. 창을 닫아도 불린다). 계산은 `copyJobs.ts`
   - 이름이 많으면 512개·JSON 40KiB(`goJSONLength`, Go가 쓰는 길이의 상한)씩 요청을 나눈다(`copyChunks`). 진행률은 요청이 하나면 바이트, 여럿이면 끝난 요청 수에 지금 요청의 비율을 더한다. 남은 시간은 요청이 하나일 때만 보인다
   - 요청이 끝날 때마다 대상 폴더를 변경 알림으로 알리고, 취소·실패 뒤에는 2초 뒤 한 번 더 알린다(도우미가 연결이 끊긴 것을 안 뒤에 임시 이름을 지우므로)
 
@@ -106,7 +106,7 @@ paths:
 
 ## 창(프런트)
 
-- `src/files/`: `FilesWindow.tsx`(사이드바·도구 막대·상태 표시줄, 상태와 이동, 만들기·이름 바꾸기·삭제·옮기기), `FileList.tsx`(가상 목록과 아이콘 보기, 고르기, 끌어서 옮기기), `SearchView.tsx`(하위 폴더 검색 결과), `viewPrefs.ts`(보기 설정 저장소: 보기 모양, 숨긴 공유 폴더), `InfoPane.tsx`(정보 패널), `ConflictBody.tsx`·`conflictDialog.tsx`(이름 충돌), `NameForm.tsx`·`nameDialog.tsx`(이름 입력), `DeleteBody.tsx`(삭제 확인, 하지 못한 항목 안내), `TrashView.tsx`(휴지통 보기), `TransfersWindow.tsx`·`transferStore.ts`(파일 작업 창과 작업 목록), `TaskProgress.tsx`(진행 막대·지금 항목·창 안 진행 배너), `uploads.ts`(올리기 전 이름 확인), `stepUp.ts`(쓰기 요청의 보안 확인), 순수 모듈 `paths.ts`, `copyJobs.ts`, `history.ts`, `virtual.ts`, `pageCache.ts`, `kinds.ts`, `uploadJobs.ts`, `messages.ts`, `selection.ts`, `ops.ts`(Vitest `files.test.ts`)
+- `src/files/`: `filesNav.ts`(다른 앱에서 폴더를 열고 항목을 고른 채로 탐색기 창 열기, `openFilesAt`), `FilesWindow.tsx`(사이드바·도구 막대·상태 표시줄, 상태와 이동, 만들기·이름 바꾸기·삭제·옮기기), `FileList.tsx`(가상 목록과 아이콘 보기, 고르기, 끌어서 옮기기), `SearchView.tsx`(하위 폴더 검색 결과), `viewPrefs.ts`(보기 설정 저장소: 보기 모양, 숨긴 공유 폴더), `InfoPane.tsx`(정보 패널), `ConflictBody.tsx`·`conflictDialog.tsx`(이름 충돌), `NameForm.tsx`·`nameDialog.tsx`(이름 입력), `DeleteBody.tsx`(삭제 확인, 하지 못한 항목 안내), `TrashView.tsx`(휴지통 보기), `TransfersWindow.tsx`·`transferStore.ts`(파일 작업 창과 작업 목록), `TaskProgress.tsx`(진행 막대·지금 항목·창 안 진행 배너), `uploads.ts`(올리기 전 이름 확인), `stepUp.ts`(쓰기 요청의 보안 확인), 순수 모듈 `paths.ts`, `copyJobs.ts`, `history.ts`, `virtual.ts`, `pageCache.ts`, `kinds.ts`, `uploadJobs.ts`, `messages.ts`, `selection.ts`, `ops.ts`(Vitest `files.test.ts`)
 - 셸 앱이고 창을 여러 개 연다(`multiInstance`). 상태는 창마다 컴포넌트에 두며 모듈 저장소에 두지 않는다. 권한 도우미가 없으면(`capabilities.helper`) 앱은 그대로 보이고 창 안에 못 쓰는 이유를 안내한다(`appAccess`의 `helper_missing`, `AddonUnavailable`). 도우미는 설정되어 있는데 닿지 않거나 티켓이 없으면 창이 `/api/files/roots`의 오류(`helper_unavailable`·`helper_reauth`)를 보인다
 - 시안: Design 캔버스의 AC-Main·AC-Selected(정보 패널은 파일을 눌렀을 때만, 폴더는 고르기만), AC-Large(가상 스크롤·자리 표시·위치 말풍선), AC-Large-Sort(날짜순 준비 배너), S-Locked(보안 확인), S-Fallback(대체 안내)
 - 틀은 `SidebarLayout`의 `header`(도구 막대)를 쓰고 좁은 기준은 720px다. 정보 패널은 내용 너비 640px 아래(컨테이너 쿼리)에서 목록 위에 덮는다

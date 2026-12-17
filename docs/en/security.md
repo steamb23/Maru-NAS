@@ -12,6 +12,7 @@ An administrator chooses a level for each feature on the "Security policy" page 
 | Password again | The password must be entered once more in that session. The password entered at sign-in does not count. |
 | Two-step verification | A passkey, an authenticator app (TOTP) or a recovery code is required. A session signed in with OpenMediaVault two-factor authentication also counts as having passed two-step verification. |
 
+- [Disk usage](disk-usage.md) follows the level of the file explorer. Full scans and viewing their results also require the level of root elevation.
 - By default the file explorer checks even for browsing folders and downloading. If you change "File explorer check scope" to "Writes and deletions only", browsing and downloading need no check, and the check is asked only before uploading, creating folders, renaming, moving, deleting and trash operations. Changing the scope requires a session that has passed that level.
 - The same page also sets how long [passkey sign-in](passkey-login.md) lasts.
 - A check stays with the session. You are not asked again until you sign out or the session expires (no input for the OMV automatic logout time). If OMV automatic logout is turned off, a checked session lasts until sign-out, so the Security policy page shows a warning.

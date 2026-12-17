@@ -382,6 +382,10 @@ compose 플러그인의 Files 탭(compose 파일)이 하는 일을 대시보드�
   - 편집기(`CodeEditor.tsx`, CodeMirror 6, `React.lazy` 지연 청크): YAML(`@codemirror/lang-yaml`)과 환경 변수 파일(작은 `StreamLanguage`)의 구문 강조, 찾기·바꾸기(`@codemirror/search`, 문구는 `EditorState.phrases`로 번역), 탭 문자 표시, 저장 거절 줄 표시. 탭마다(본문, env, override) 편집기 하나다. 도움말(OMV가 저장할 때 바꾸는 자리 표시자)은 단추를 눌렀을 때만 편집기 옆에 펼친다
   - CodeMirror가 `cm-*` 클래스를 쓰므로 창 클래스 접두사는 `cmgr-`, 강조 클래스는 `cme-*`다. CodeMirror 스타일은 style-mod가 넣으므로 CSS 파일을 import하지 않고, 덮어쓰는 규칙은 `container-manager.css`에서 `.cme .cm-editor …`로 명시도를 높인다
 
+#### 디스크 용량 분석 (`disk-usage`)
+
+설계는 [disk-usage.md](disk-usage.md). 애드온 계약은 앱 등록(manifest, capability)에만 쓰고 `Fetch`·`Actions`가 없다. 스캔은 요청 하나가 끝까지 기다리는 조작에 맞지 않으므로 자체 라우트(`/api/disk-usage/*`)를 둔다. `requires.tools`는 `ncdu`이고 관리자 전용이 아니다(일반 사용자는 홈과 공유 폴더). 창 하나이고 위젯은 없다.
+
 #### Tailscale (`tailscale`)
 
 OMV에는 Tailscale 플러그인이 없어 OMV RPC 경로가 없다. 그래서 NAS에 설치된 tailscale CLI(Debian 패키지, 1.104.7에서 확인)를 직접 쓴다. CLI 명령·설정을 어디까지 다루는지와 출력 형식은 [data-sources.md](data-sources.md)의 "Tailscale CLI", root 연산은 [helper.md](helper.md)의 "Tailscale"에 있다. 시안은 Design 캔버스 "Tailscale 애드온 시안"의 A(사이드바)다.
@@ -476,7 +480,7 @@ OMV에는 Tailscale 플러그인이 없어 OMV RPC 경로가 없다. 그래서 N
 
 ### 새 애드온 추가 체크리스트
 
-1. 데이터 출처를 정하고 [data-sources.md](data-sources.md)에 추가한다. root가 필요한 정보는 OMV RPC로만 가져온다
+1. 데이터 출처를 정하고 [data-sources.md](data-sources.md)에 추가한다. root가 필요한 정보는 OMV RPC로만 가져온다(디스크 전체 스캔은 예외, `data-sources.md`의 "원칙")
 2. RPC 메서드 이름과 역할은 추측하지 않는다. `/usr/share/openmediavault/engined/rpc/*.inc`에서 확인한다
 3. manifest의 `requires`와 `rpc.read`를 채운다. `rpc.write`는 조작(`Addon.Actions`)이 부를 메서드만 채운다
    - 새 플러그인이 필요하면 `knownPlugins`에 패키지와 `.inc` 파일을 추가한다(`dpkg -S`로 확인)

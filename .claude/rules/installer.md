@@ -27,7 +27,7 @@ paths:
   - `plan.go`: 업그레이드 계획(`--upgrade-plan`, 아래 "업그레이드 계획"). `upgrade_list.go`: 수동 재설치 경계와 업그레이드 뒤 할 일 목록(유지자가 고치는 곳). `version.go`: `X.Y.Z` 비교, Node.js 범위, 요구 도구 버전 상수
   - `system.go`: System 인터페이스와 실제 구현. `system_dryrun.go`: 파일 쓰기·root 명령을 보여 주기만 하고 읽기·확인·빌드는 실제로 한다. 테스트의 `fake_test.go`: 가짜 루트(임시 디렉터리)와 명령 기록
   - `envfile.go`: 환경 파일 읽기(source 안 함. 마지막 `KEY=` 줄, 값을 감싼 큰따옴표 한 쌍은 벗김)와 쓰기(내용이 같으면 "unchanged", 바뀌면 환경 파일만 `.bak-<시각>` 백업, 유닛은 백업 없이 덮어씀)
-  - `templates/*.tmpl`: 유닛 템플릿 9개(maru, 도우미 소켓·서비스, 업그레이드 서비스·경로, 애드온 백엔드 소켓·서비스(네트워크 단계 4개로 그려 유닛 파일 8개), 애드온 동기화 경로·서비스. embed, `text/template`). 하드닝 줄을 바꾸는 일은 이 파일을 고치는 것이다
+  - `templates/*.tmpl`: 유닛 템플릿 11개(maru, 도우미 소켓·서비스, 전체 스캔 소켓·서비스(`maru-scan`, 도우미와 함께 설치·제거), 업그레이드 서비스·경로, 애드온 백엔드 소켓·서비스(네트워크 단계 4개로 그려 유닛 파일 8개), 애드온 동기화 경로·서비스. embed, `text/template`). 하드닝 줄을 바꾸는 일은 이 파일을 고치는 것이다
   - `text.go`: 문구 `L(en, ko)`와 로캘 언어 선택(`--lang`, 아니면 `LC_ALL`·`LC_MESSAGES`·`LANG`이 ko로 시작하면 ko). 문구는 쓰는 곳(설정·단계 파일) 옆에 둔다
 - `internal/prompt`: Prompter(Input, Select, Confirm, Note). huh(표준 입력·출력이 터미널, `TERM≠dumb`, `--plain` 아님), 줄 단위(그 밖), 테스트용 `Script`(질문 ID별 답)와 `Fail`(질문하면 실패). 두 실제 구현 모두 잘못된 입력은 다시 묻는다
 
@@ -130,7 +130,7 @@ paths:
 
 ## 불변 조건
 
-- 생성하는 파일(유닛 파일 15개, `/etc/default/maru`, `/etc/default/maru-helper`, `/etc/default/maru-upgrade`, 빈 애드온 동기화 결과. 목록은 `fake_test.go`의 `configFiles`)은 골든과 바이트 단위로 같고 명령 순서(`commands`)도 같아야 한다(`TestGoldenServiceInstall`). 골든은 bash `install.sh`의 출력에서 시작했고, bash에 없던 설정(대시보드에서 업그레이드, 애드온 백엔드)은 Go 설치기 출력으로 만든 케이스로 본다(`testdata/golden/README`). 생성 파일의 주석은 영어로 쓰고 진입점을 `install.sh`라고 부른다
+- 생성하는 파일(유닛 파일 17개, `/etc/default/maru`, `/etc/default/maru-helper`, `/etc/default/maru-upgrade`, 빈 애드온 동기화 결과. 목록은 `fake_test.go`의 `configFiles`)은 골든과 바이트 단위로 같고 명령 순서(`commands`)도 같아야 한다(`TestGoldenServiceInstall`). 골든은 bash `install.sh`의 출력에서 시작했고, bash에 없던 설정(대시보드에서 업그레이드, 애드온 백엔드)은 Go 설치기 출력으로 만든 케이스로 본다(`testdata/golden/README`). 생성 파일의 주석은 영어로 쓰고 진입점을 `install.sh`라고 부른다
 - 의도한 차이는 레지스트리가 관리하지 않는 기존 `MARU_*` 줄을 파일 끝 "Kept from the previous file" 주석 아래에 보존하는 것뿐이다. 그런 줄이 없으면 주석도 쓰지 않는다
 - 설치 기록은 설치 시각이 들어가므로 골든 대상이 아니다(`record_test.go`가 본다). 파일 쓰기는 명령 기록에 남지 않으므로 골든의 `commands`도 그대로다
 - bash `install.sh`가 만든 설치(같은 경로·환경 변수 키·유닛의 `User=`)를 업그레이드(옵션 없음 또는 `--upgrade`)로 읽는다. 설정이 모두 있는 설치의 업그레이드는 설정 질문이 없고(옵션 없는 터미널 실행은 요약 뒤 선택 하나), 설정을 모두 준 `--service-install`(`docs/ko/install.md`의 "자동화" 예시, 테스트 VM의 설치 시험)은 설치 여부와 상관없이 질문 없이 끝나야 한다

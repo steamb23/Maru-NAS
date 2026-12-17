@@ -35,6 +35,7 @@ The workbench address (`-workbench-url`), the SMART check time (`-smart-refresh-
     - Addon packages are in `addons/` (installed packages and the install record) and `addon-data/` (the values users saved in packages).
     - On installations with [addon backends](addons.md#addon-backends) turned on, there are also `addon-backends.json` (the list of backends to keep on) and `addon-sync.json` (a sync request, gone once it is picked up). The dashboard rewrites the backend list from the installed packages, so without a backup only a backend data deletion that has not been processed yet is lost.
 - The data addon backends saved is outside the state directory, in `/var/lib/private/maru-addon/<id>`, readable only by root. Back it up separately as root if you need it.
+- `disk-usage/` holds the scan records of [disk usage](disk-usage.md). Full scan records contain the file names of every user, so you can leave them out of the backup if you don't need them.
 - The sign-in method records contain authenticator app secrets, so protect the backups too ([Design and limitations](security.md#design-and-limitations)).
 
 ## Opening the OMV Workbench

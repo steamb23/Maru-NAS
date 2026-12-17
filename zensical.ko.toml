@@ -26,6 +26,7 @@ nav = [
     "terminal.md",
     "system-updates.md",
     "container-manager.md",
+    "disk-usage.md",
     "disk-health.md",
     "tailscale.md",
     "addons.md",
