@@ -51,4 +51,40 @@ describe('arcsOf', () => {
     const [only] = arcsOf(dir('', 10, [dir('all', 10)]), 340)
     expect(only.d.match(/Z/g)).toHaveLength(2)
   })
+
+  // 큰 폴더 하나와 비슷한 크기의 작은 파일 여럿
+  const files = (count: number, size: number): DiskUsageNode[] =>
+    Array.from({ length: count }, (_, i) => ({ name: `clip-${i}.mp4`, path: `/d/clip-${i}.mp4`, type: 'file', size }))
+  const tops = (arcs: ReturnType<typeof arcsOf>) => arcs.filter((a) => a.depth === 1)
+
+  it('작은 항목은 버리지 않고 나머지로 묶어 크기의 합을 지킨다', () => {
+    const many = dir('', 1000, [dir('big', 350, files(88, 350 / 88)), ...files(200, 3), { name: '', type: 'rest', size: 50 }])
+    const arcs = arcsOf(many, 340)
+    expect(tops(arcs).map((a) => [a.node.type, a.node.size, a.hue])).toEqual([
+      ['dir', 350, 1],
+      ['rest', 650, 0],
+    ])
+    expect(tops(arcs)[1].folded).toHaveLength(200)
+    // 안의 항목이 모두 작은 폴더는 바깥 고리를 두지 않는다.
+    expect(arcs).toHaveLength(2)
+  })
+
+  it('하위 단계의 나머지도 폴더를 채우고 같은 색이다', () => {
+    const nested = dir('', 1000, [dir('big', 1000, [dir('sub', 600), ...files(100, 4)])])
+    expect(arcsOf(nested, 340).filter((a) => a.depth === 2).map((a) => [a.node.type, a.node.size, a.hue])).toEqual([
+      ['dir', 600, 1],
+      ['rest', 400, 1],
+    ])
+  })
+
+  it('모두 작으면 큰 것 몇 개를 남기고 묶는다', () => {
+    const arcs = arcsOf(dir('', 1000, files(100, 10)), 340)
+    expect(arcs.map((a) => a.hue)).toEqual([1, 2, 3, 4, 5, 0])
+    expect(arcs.reduce((sum, a) => sum + a.node.size, 0)).toBe(1000)
+  })
+
+  it('혼자 작은 항목은 묶지 않는다', () => {
+    const arcs = arcsOf(dir('', 1000, [dir('a', 990), ...files(1, 10)]), 340)
+    expect(arcs.map((a) => a.node.type)).toEqual(['dir', 'file'])
+  })
 })

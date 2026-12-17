@@ -1,7 +1,7 @@
 // 트리맵과 원형 그래프의 배치 계산(d3-hierarchy). 그리기는 Charts.tsx가 한다. DOM에 의존하지 않아 node 환경에서 테스트한다.
 import { type HierarchyRectangularNode, hierarchy, partition, treemap } from 'd3-hierarchy'
 import type { DiskUsageNode } from '../../api/types.gen'
-import { type Hue, hueOf } from './model'
+import { HUES, type Hue, hueOf } from './model'
 
 interface Plain {
   node: DiskUsageNode
@@ -27,7 +27,7 @@ function plain(node: DiskUsageNode, depth: number, hue: Hue, key: string): Plain
 }
 
 // sized는 하위 항목의 크기로 상위 항목의 크기를 정한다(d3는 잎의 값을 더한다).
-const sized = (root: Plain) => hierarchy(root, (d) => d.children).sum((d) => (d.children ? 0 : Math.max(0, d.node.size)))
+const sized = <T extends Plain & { children?: T[] }>(root: T) => hierarchy<T>(root, (d) => d.children).sum((d) => (d.children ? 0 : Math.max(0, d.node.size)))
 
 export interface Tile {
   key: string
@@ -86,6 +86,8 @@ export interface Arc {
   hue: Hue
   depth: 1 | 2 | 3
   d: string
+  // folded는 이 호(나머지)에 묶은 항목이다.
+  folded?: readonly DiskUsageNode[]
 }
 
 // 고리의 안쪽·바깥쪽 반지름(전체 반지름에 대한 비율). 안쪽 고리가 맨 위 단계다.
@@ -94,7 +96,9 @@ const RINGS = [
   [0.62, 0.82],
   [0.83, 0.99],
 ] as const
-// 바깥쪽 길이(px)가 이보다 짧은 호는 그리지 않는다. 간격보다 조금 길어야 호로 보인다.
+// 바깥쪽 길이(px)가 이보다 짧은 항목은 나머지로 묶는다. 빼고 그리면 그만큼 빈자리가 남아 비율이 틀려 보인다.
+const FOLD_ARC = 12
+// 이보다 짧은 호는 간격과 구분되지 않아 그리지 않는다(묶고도 남은 아주 작은 나머지뿐이다).
 const MIN_ARC = 4
 // 이웃한 호 사이의 간격(px)
 const ARC_GAP = 2
@@ -115,17 +119,47 @@ function arcPath(c: number, r0: number, r1: number, a0: number, a1: number): str
   return `M${at(r1, a0 + p1)}A${f(r1)} ${f(r1)} 0 ${large(p1)} 1 ${at(r1, a1 - p1)}L${at(r0, a1 - p0)}A${f(r0)} ${f(r0)} 0 ${large(p0)} 0 ${at(r0, a0 + p0)}Z`
 }
 
+interface Folded extends Plain {
+  children?: Folded[]
+  folded?: DiskUsageNode[]
+}
+
+// fold는 폴더마다 작은 항목을 나머지 하나로 묶는다. perByte는 1바이트가 차지하는 각도, c는 전체 반지름이다.
+function fold(p: Plain, perByte: number, c: number, depth = 0): Folded {
+  if (!p.children) return p
+  const arc = (k: Plain) => k.node.size * perByte * RINGS[depth][1] * c
+  const named = p.children.filter((k) => k.node.type !== 'rest')
+  let keep = named.filter((k) => arc(k) >= FOLD_ARC)
+  if (keep.length === 0) {
+    // 모두 작으면 묶음 하나가 폴더 전체와 같으므로 바깥 고리를 두지 않는다. 맨 위에서는 큰 것 몇 개라도 남긴다.
+    if (depth > 0) return { ...p, children: undefined }
+    keep = named.filter((k) => arc(k) >= MIN_ARC).slice(0, HUES)
+  }
+  const small = named.filter((k) => !keep.includes(k))
+  const rest = p.children.find((k) => k.node.type === 'rest')
+  const children: Folded[] = keep.map((k) => fold(k, perByte, c, depth + 1))
+  if (small.length === 1 && !rest && arc(small[0]) >= MIN_ARC) children.push({ ...small[0], children: undefined })
+  else if (small.length > 0 || rest) {
+    const size = small.reduce((sum, k) => sum + k.node.size, rest?.node.size ?? 0)
+    children.push({ node: { name: '', type: 'rest', size }, hue: depth === 0 ? 0 : p.hue, key: `${p.key}/rest`, folded: small.map((k) => k.node) })
+  }
+  return { ...p, children }
+}
+
 // arcsOf는 원형 그래프의 호다(세 단계). size는 정사각형의 한 변이다.
 export function arcsOf(root: DiskUsageNode, size: number): Arc[] {
   if (!root.children?.length) return []
-  const laid: HierarchyRectangularNode<Plain> = partition<Plain>().size([Math.PI * 2, 1])(sized(plain(root, RINGS.length, 0, '')))
   const c = size / 2
+  const whole = root.children.reduce((sum, n) => sum + Math.max(0, n.size), 0)
+  if (whole === 0) return []
+  const tree = fold(plain(root, RINGS.length, 0, ''), (Math.PI * 2) / whole, c)
+  const laid: HierarchyRectangularNode<Folded> = partition<Folded>().size([Math.PI * 2, 1])(sized(tree))
   return laid
     .descendants()
     .filter((n) => n.depth > 0 && (n.x1 - n.x0) * RINGS[n.depth - 1][1] * c >= MIN_ARC)
     .map((n) => {
       const depth = n.depth as Arc['depth']
       const [r0, r1] = RINGS[depth - 1]
-      return { key: n.data.key, node: n.data.node, hue: n.data.hue, depth, d: arcPath(c, r0 * c, r1 * c, n.x0, n.x1) }
+      return { key: n.data.key, node: n.data.node, hue: n.data.hue, depth, d: arcPath(c, r0 * c, r1 * c, n.x0, n.x1), folded: n.data.folded }
     })
 }

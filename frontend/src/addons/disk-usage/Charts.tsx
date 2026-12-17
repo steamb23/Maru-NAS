@@ -4,9 +4,9 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DiskUsageNode } from '../../api/types.gen'
 import { useLanguage } from '../../i18n'
-import { formatBytes, formatPercent } from '../common/format'
-import { arcsOf, tilesOf } from './layout'
-import { nodeKey, shareOf } from './model'
+import { formatBytes } from '../common/format'
+import { type Arc, arcsOf, tilesOf } from './layout'
+import { nodeKey, percentText, shareOf } from './model'
 
 interface ChartProps {
   root: DiskUsageNode
@@ -83,7 +83,7 @@ export function Treemap({ root, selected, onSelect, onEnter }: ChartProps) {
 }
 
 const RING_SIZE = 340
-// LEGEND는 범례에 보이는 맨 위 폴더 수다.
+// LEGEND는 범례에 보이는 맨 위 항목 수다. 나머지는 클 수 있어 이 수와 관계없이 보인다.
 const LEGEND = 8
 
 export function Ring({ root, rootName, selected, onSelect, onEnter }: ChartProps) {
@@ -92,8 +92,12 @@ export function Ring({ root, rootName, selected, onSelect, onEnter }: ChartProps
   const name = useNodeName()
   const arcs = useMemo(() => arcsOf(root, RING_SIZE), [root])
   const [hover, setHover] = useState<string | null>(null)
-  const shown = arcs.find((a) => a.key === hover) ?? arcs.find((a) => a.node.path && a.node.path === selected)
+  // 고른 항목이 나머지에 묶였으면 묶음의 테두리를 켜고 가운데에는 그 항목을 보인다.
+  const within = (a: Arc) => (selected ? (a.node.path === selected ? a.node : a.folded?.find((n) => n.path === selected)) : undefined)
+  const picked = arcs.find(within)
+  const shown = arcs.find((a) => a.key === hover)?.node ?? (picked && within(picked))
   const top = arcs.filter((a) => a.depth === 1)
+  const legend = [...top.filter((a) => a.node.type !== 'rest').slice(0, LEGEND), ...top.filter((a) => a.node.type === 'rest')]
   return (
     <div className="du-ring">
       <div className="du-ring-chart" onPointerLeave={() => setHover(null)}>
@@ -105,7 +109,7 @@ export function Ring({ root, rootName, selected, onSelect, onEnter }: ChartProps
               <path
                 key={a.key}
                 d={a.d}
-                className={`du-arc du-k${a.hue} d${a.depth}${path && path === selected ? ' sel' : ''}`}
+                className={`du-arc du-k${a.hue} d${a.depth}${a === picked ? ' sel' : ''}`}
                 role={path ? 'button' : 'img'}
                 aria-label={label}
                 tabIndex={path && a.depth === 1 ? 0 : -1}
@@ -124,17 +128,17 @@ export function Ring({ root, rootName, selected, onSelect, onEnter }: ChartProps
           })}
         </svg>
         <div className="du-ring-center" aria-hidden="true">
-          <b className="du-ell">{shown ? name(shown.node) : rootName}</b>
-          <span className="du-num">{formatBytes(shown?.node.size ?? root.size, lang)}</span>
+          <b className="du-ell">{shown ? name(shown) : rootName}</b>
+          <span className="du-num">{formatBytes(shown?.size ?? root.size, lang)}</span>
           {shown && (
             <span className="du-sub">
-              {t('diskUsage.chart.share', { name: rootName, percent: formatPercent(shareOf(shown.node.size, root.size), lang, 0) })}
+              {t('diskUsage.chart.share', { name: rootName, percent: percentText(shareOf(shown.size, root.size), lang) })}
             </span>
           )}
         </div>
       </div>
       <ul className="du-ring-legend">
-        {top.slice(0, LEGEND).map((a) => (
+        {legend.map((a) => (
           <li key={a.key} className={`du-k${a.hue}`}>
             <i className="du-sw" aria-hidden="true" />
             <span className="du-ell">{name(a.node)}</span>
