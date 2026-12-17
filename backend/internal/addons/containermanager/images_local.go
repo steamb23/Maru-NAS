@@ -158,6 +158,9 @@ type localImageRow struct {
 	Size       string `json:"Size"`
 }
 
+// fullImageID는 --no-trunc로 받은 docker 이미지 id다. Podman은 sha256: 없이 주므로 다른 형식으로 본다(사용 여부를 맞출 수 없다).
+var fullImageID = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+
 // imageUserPattern은 imageUsersArgs 출력의 한 줄이다(이미지 id, 있으면 compose 프로젝트).
 var imageUserPattern = regexp.MustCompile(`^(sha256:[0-9a-f]{64})(?:\s+(\S+))?\s*$`)
 
@@ -184,7 +187,7 @@ func ParseLocalImages(images, users string) ([]api.ComposeImage, error) {
 			continue
 		}
 		var r localImageRow
-		if err := json.Unmarshal([]byte(line), &r); err != nil || !validImageID(r.ID) || r.Repository == "" {
+		if err := json.Unmarshal([]byte(line), &r); err != nil || !fullImageID.MatchString(r.ID) || r.Repository == "" {
 			return nil, errLocalImages
 		}
 		projects, inUse := used[r.ID]

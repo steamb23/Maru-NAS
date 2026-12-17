@@ -622,7 +622,8 @@ func TestParseLocalImages(t *testing.T) {
 		t.Errorf("empty = %+v, %v", got, err)
 	}
 	// 다른 형식(Podman의 JSON 배열, 소문자 칸만 있는 행)은 빈 목록이 아니라 오류다.
-	for _, bad := range []string{"[\n {\n  \"Id\": \"x\"\n }\n]", `{"Id": "x", "Names": ["example/web:1.0"]}`, "{broken"} {
+	for _, bad := range []string{"[\n {\n  \"Id\": \"x\"\n }\n]", `{"Id": "x", "Names": ["example/web:1.0"]}`, "{broken",
+		`{"Id": "` + strings.Repeat("a", 64) + `", "repository": "example/web", "tag": "1.0"}`} {
 		if _, err := ParseLocalImages(bad, ""); !errors.Is(err, errLocalImages) {
 			t.Errorf("ParseLocalImages(%q) err = %v", bad, err)
 		}
