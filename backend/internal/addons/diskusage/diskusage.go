@@ -19,7 +19,7 @@ const Tool = "ncdu"
 var Manifest = api.Manifest{
 	ID:    ID,
 	Title: "apps.diskUsage",
-	Icon:  "baobab",
+	Icon:  "maru-disk-usage",
 	Views: api.AddonViews{
 		// 크기는 브라우저 실측으로 정한다. 내용을 바꾸면 다시 잰다.
 		Window: &api.WindowView{

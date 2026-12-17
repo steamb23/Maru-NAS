@@ -713,7 +713,7 @@ export const MANIFESTS = {
   "disk-usage": {
     "id": "disk-usage",
     "title": "apps.diskUsage",
-    "icon": "baobab",
+    "icon": "maru-disk-usage",
     "views": {
       "window": {
         "defaultSize": {

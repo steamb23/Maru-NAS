@@ -67,7 +67,6 @@ import preferencesSystemSymbolic from '@colloid/apps/symbolic/preferences-system
 import systemUsers from '@colloid/apps/symbolic/system-users-symbolic.svg?url'
 import utilitiesSystemMonitorSymbolic from '@colloid/apps/symbolic/utilities-system-monitor-symbolic.svg?url'
 import preferencesDesktopLocale from '@colloid/categories/symbolic/preferences-desktop-locale-symbolic.svg?url'
-import baobab from '@colloid/apps/scalable/baobab.svg?url'
 import driveHarddisk from '@colloid/devices/scalable/drive-harddisk.svg?url'
 import driveHarddiskSymbolic from '@colloid/devices/symbolic/drive-harddisk-symbolic.svg?url'
 import applicationPdf from '@colloid/mimetypes/scalable/application-pdf.svg?url'
@@ -170,7 +169,6 @@ export const COLLOID_ICONS = {
   'preferences-system-network-server': { url: preferencesSystemNetworkServer, kind: 'color' },
   'software-update-available': { url: softwareUpdateAvailableApp, kind: 'color' },
   'org.gnome.DiskUtility': { url: gnomeDiskUtility, kind: 'color' },
-  baobab: { url: baobab, kind: 'color' },
   'drive-harddisk': { url: driveHarddisk, kind: 'color' },
   folder: { url: folder, kind: 'color' },
   // 파일 작업 창의 복사(폴더로 들어가는 화살표)

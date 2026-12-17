@@ -1,0 +1,43 @@
+<!--
+  maru-disk-usage: 마루 NAS가 직접 그린 디스크 용량 분석 앱 아이콘. 다른 아이콘 테마의 그림을 쓰지 않았다.
+  디스크 원판 둘레에 사용량 눈금(파랑, 청록, 주황)을 두르고, 헤드가 오른쪽 아래 축에서 25도로 누워 들어온다.
+  - 타일은 Colloid 앱 아이콘과 같은 자리(64칸 중 가운데 56칸, 모서리 13칸)이고 빛·음영의 위치도 맞췄다
+  - 헤드는 원판 중심을 넘지 않는다(넘으면 시곗바늘로 보인다). 축은 눈금의 빈 구간 위에 둬서 색을 가리지 않는다
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <filter id="shadow" x="-.1" y="-.1" width="1.2" height="1.25"><feGaussianBlur stdDeviation="1"/></filter>
+    <linearGradient id="tile" x1="0" y1="4" x2="0" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fbfcfd"/><stop offset="1" stop-color="#e6eaf0"/></linearGradient>
+    <linearGradient id="platter" x1="0" y1="16" x2="0" y2="48" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c3ccd6"/><stop offset="1" stop-color="#98a4b1"/></linearGradient>
+  </defs>
+  <!-- 타일과 그림자 -->
+  <rect x="4" y="5" width="56" height="56" rx="13" opacity=".28" filter="url(#shadow)"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#tile)"/>
+  <!-- 사용량 눈금: 빈 바탕 위에 세 구간 -->
+  <g fill="none" stroke-width="5.4">
+    <circle cx="32" cy="32" r="20.5" stroke="#c9d0d9"/>
+    <path d="M34.85 52.3A20.5 20.5 0 0 1 16.3 18.82" stroke="#3a8ffb"/>
+    <path d="M17.76 17.25A20.5 20.5 0 0 1 37.65 12.29" stroke="#2fc7b4"/>
+    <path d="M39.68 12.99A20.5 20.5 0 0 1 49 20.54" stroke="#ffb938"/>
+  </g>
+  <!-- 원판 -->
+  <circle cx="32" cy="32" r="15.6" fill="url(#platter)"/>
+  <circle cx="32" cy="32" r="11.4" fill="none" stroke="#fff" stroke-width=".8" opacity=".6"/>
+  <circle cx="32" cy="32" r="4.6" fill="#f4f6f9"/>
+  <circle cx="32" cy="32" r="1.95" fill="#7d8794"/>
+  <!-- 헤드 암: 그림자, 암과 헤드, 축 -->
+  <g transform="translate(.6 1.1)" opacity=".2">
+    <path d="M51.55 44.9 35.36 39.39 34.22 41.84 48.85 50.7Z" stroke="#000" stroke-width=".8" stroke-linejoin="round"/>
+    <rect x="-2.1" y="-2.1" width="4.2" height="4.2" rx=".9" transform="translate(34.79 40.62) rotate(25)"/>
+    <circle cx="50.2" cy="47.8" r="5.5"/>
+  </g>
+  <g fill="#3b424e">
+    <path d="M51.55 44.9 35.36 39.39 34.22 41.84 48.85 50.7Z" stroke="#3b424e" stroke-width=".8" stroke-linejoin="round"/>
+    <rect x="-2.1" y="-2.1" width="4.2" height="4.2" rx=".9" transform="translate(34.79 40.62) rotate(25)"/>
+    <circle cx="50.2" cy="47.8" r="5.5"/>
+  </g>
+  <circle cx="50.2" cy="47.8" r="1.98" fill="#aeb7c2"/>
+  <!-- 타일 아래쪽 음영과 위쪽 빛 -->
+  <path d="M4 46v1a13 13 0 0 0 13 13h30a13 13 0 0 0 13-13v-1a13 13 0 0 1-13 13H17A13 13 0 0 1 4 46" opacity=".1"/>
+  <path d="M4 18v-1A13 13 0 0 1 17 4h30a13 13 0 0 1 13 13v1A13 13 0 0 0 47 5H17A13 13 0 0 0 4 18" fill="#fff" opacity=".6"/>
+</svg>

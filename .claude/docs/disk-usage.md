@@ -177,7 +177,7 @@ TreeSize처럼 폴더별 용량을 분석하고, 큰 항목을 그 자리에서 
 
 ## 아이콘
 
-앱 아이콘은 Colloid `baobab`, 전체 스캔은 `drive-harddisk-symbolic`, 내 권한으로 스캔은 `workspacelistentryicon-person-symbolic`이다.
+앱 아이콘은 직접 그린 `maru-disk-usage`(`frontend/src/icons/original/`)로, 하드디스크 원판 둘레에 사용량 눈금을 두른 모양이다. Colloid `baobab`은 GNOME 디스크 사용량 분석기 자신의 아이콘이라 쓰지 않는다. 스캔 방식 아이콘은 전체 스캔이 `drive-harddisk-symbolic`, 내 권한으로 스캔이 `workspacelistentryicon-person-symbolic`이다.
 
 ## 구현 위치
 
