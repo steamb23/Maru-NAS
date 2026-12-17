@@ -123,6 +123,8 @@ import type {
   StartUpgradeRequest,
   StepUpInfo,
   SystemInfoPrefs,
+  TableColumns,
+  TableColumnsRequest,
   SystemInfoRequest,
   SystemResponse,
   TOTPConfirmRequest,
@@ -857,6 +859,11 @@ function isSeenMap(v: unknown): v is Record<string, string> {
   return isObj(v) && Object.values(v).every(isStr)
 }
 
+// isTableColumns는 표 id → 열 id → 너비인지 본다.
+function isTableColumns(v: unknown): v is TableColumns {
+  return isObj(v) && Object.values(v).every((w) => isObj(w) && Object.values(w).every(isNum))
+}
+
 // isDiskUsagePrefs는 값이 문자열인지만 본다. 모르는 값은 화면이 트리맵으로 다룬다(addons/disk-usage/chartStore.ts).
 function isDiskUsagePrefs(v: unknown): v is DiskUsagePrefs {
   return isObj(v) && isStr(v.chart)
@@ -1120,6 +1127,7 @@ export function isPreferences(v: unknown): v is Preferences {
     isOptional(v.appearance, isAppearancePrefs) &&
     isOptional(v.notifications, isNotificationPrefs) &&
     isOptional(v.diskUsage, isDiskUsagePrefs) &&
+    isOptional(v.tableColumns, isTableColumns) &&
     isOptional(v.wallpaperImage, isImageInfo) &&
     isOptional(v.avatarImage, isImageInfo)
   )
@@ -1185,6 +1193,12 @@ export async function saveDrawer(drawer: DrawerPrefs): Promise<void> {
 export async function saveSystemInfoPrefs(prefs: SystemInfoPrefs): Promise<void> {
   const body: SystemInfoRequest = { systemInfo: { ...prefs } }
   await request('PUT', '/preferences/system-info', { body })
+}
+
+// saveTableColumns는 사용자가 바꾼 표의 열 너비 전체를 저장한다. 다른 설정은 바꾸지 않는다.
+export async function saveTableColumns(tables: Readonly<Record<string, Readonly<Record<string, number>>>>): Promise<void> {
+  const body: TableColumnsRequest = { tableColumns: { ...tables } }
+  await request('PUT', '/preferences/table-columns', { body })
 }
 
 // saveFilesPrefs는 파일 탐색기 보기 설정 전체를 저장한다. 다른 설정은 바꾸지 않는다.

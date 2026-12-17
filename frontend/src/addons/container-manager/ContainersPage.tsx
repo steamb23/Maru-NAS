@@ -1,7 +1,7 @@
 // 컨테이너 표(시안 K1): 도구 막대(고른 컨테이너의 시작·정지·다시 시작, 하나를 골랐을 때의 로그·상세 정보, 더 보기, 상태로
 // 거르기, 찾기)와 컨테이너마다 한 행. 프로젝트 표와 같은 문법이다: 행을 누르면 고르고, 행 끝 단추·우클릭 메뉴로 그 컨테이너
 // 하나를 다룬다. CPU·메모리는 목록과 따로 받아 받는 동안 칸에 표시만 한다.
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type {
   ComposeContainerInfo,
@@ -16,6 +16,7 @@ import type { ContextMenuAction, ContextMenuItem } from '../../shell/contextMenu
 import { useContextMenuStore } from '../../shell/contextMenuStore'
 import { openWorkbenchRoute } from '../../shell/launchApp'
 import { useContextMenuTrigger } from '../../shell/useContextMenuTrigger'
+import { Cell, type Column, DataTable } from '../common/DataTable'
 import { actionErrorKey } from '../common/actionErrors'
 import type { ConnectionStatus } from '../common/usePolledData'
 import { formatBytes, formatPercent } from '../common/format'
@@ -36,7 +37,7 @@ import {
 } from './containers'
 import { CONTAINER_COMMAND_ICONS, CONTAINER_COMMAND_LABELS, CONTAINER_RUNNING_LABELS } from './labels'
 import { WORKBENCH_SETTINGS_ROUTE, portLabel, portURL } from './projects'
-import { HeaderCheck, RunningBar, SortHeader } from './tableParts'
+import { HeaderCheck, RunningBar } from './tableParts'
 import type { ContainerOps } from './useContainers'
 
 // 도구 막대에 늘 보이는 조작과 "더 보기" 메뉴의 조작.
@@ -200,23 +201,10 @@ export function ContainersPage(p: Props) {
     },
   })
 
-  // CPU·메모리 열은 표 영역 너비의 컨테이너 쿼리가 숨긴다(CSS). 기준을 두 곳에 두지 않도록 표 영역 크기가 바뀔 때마다
-  // 열 머리가 그려지는지 본다. 열이 숨으면 더 보기 메뉴에서 실시간 갱신 항목을 빼고 창에 알려 CPU·메모리 요청을 멈춘다.
-  const wrapRef = useRef<HTMLDivElement>(null)
+  // CPU·메모리 열은 표 영역이 좁으면 숨는다(열 정의의 hideBelow). 숨으면 더 보기 메뉴에서 실시간 갱신 항목을 빼고 창에
+  // 알려 CPU·메모리 요청을 멈춘다.
   const [statsShown, setStatsShown] = useState(true)
-  const hasTable = containers.length > 0
-  useLayoutEffect(() => {
-    const wrap = wrapRef.current
-    if (!wrap) return
-    const check = () => {
-      const head = wrap.querySelector('th.cmgr-num')
-      setStatsShown(!head || getComputedStyle(head).display !== 'none')
-    }
-    check()
-    const observer = new ResizeObserver(check)
-    observer.observe(wrap)
-    return () => observer.disconnect()
-  }, [hasTable])
+  const onColumns = useCallback((ids: readonly string[]) => setStatsShown(ids.includes('cpu')), [])
   const { onStatsShown } = p
   useEffect(() => {
     onStatsShown(statsShown)
@@ -267,16 +255,30 @@ export function ContainersPage(p: Props) {
 
   const one = selected.length === 1 ? selected[0] : null
   const statsFailed = p.statsStatus === 'disconnected' && !p.disconnected
-  const sortHeader = (key: ContainerSortKey, label: string, className?: string) => (
-    <SortHeader
-      key={key}
-      sortKey={key}
-      label={label}
-      className={className}
-      sort={sort}
-      onSort={(k) => p.onSort(nextContainerSort(sort, k))}
-    />
-  )
+  const columns: Column<ContainerSortKey>[] = [
+    {
+      id: 'check',
+      label: t('containerManager.containers.selectAll'),
+      header: (
+        <HeaderCheck
+          checked={allShown}
+          indeterminate={someShown && !allShown}
+          disabled={shown.length === 0}
+          label={t('containerManager.containers.selectAll')}
+          onChange={toggleAll}
+        />
+      ),
+      width: 40,
+      fixed: true,
+    },
+    { id: 'name', label: t('containerManager.columns.name'), sortKey: 'name', flex: true, min: 140 },
+    { id: 'state', label: t('containerManager.columns.state'), sortKey: 'state', width: 150, min: 80 },
+    { id: 'image', label: t('containerManager.containers.columns.image'), sortKey: 'image', width: 200, min: 80, hideBelow: 956 },
+    { id: 'cpu', label: t('containerManager.containers.columns.cpu'), sortKey: 'cpu', align: 'end', width: 76, hideBelow: 606 },
+    { id: 'memory', label: t('containerManager.containers.columns.memory'), sortKey: 'memory', align: 'end', width: 96, hideBelow: 606 },
+    { id: 'ports', label: t('containerManager.columns.ports'), sortKey: 'ports', width: 160, min: 80, hideBelow: 766 },
+    { id: 'actions', label: t('containerManager.columns.actions'), hideLabel: true, width: 92, fixed: true },
+  ]
 
   return (
     <div className="cmgr-page">
@@ -399,30 +401,8 @@ export function ContainersPage(p: Props) {
         </div>
       )}
       {containers.length > 0 && (
-        <div ref={wrapRef} className={`cmgr-table-wrap cmgr-containers-wrap${p.disconnected ? ' dim' : ''}`}>
-          <table className="cmgr-table cmgr-containers">
-            <thead>
-              <tr>
-                <th className="tight">
-                  <HeaderCheck
-                    checked={allShown}
-                    indeterminate={someShown && !allShown}
-                    disabled={shown.length === 0}
-                    label={t('containerManager.containers.selectAll')}
-                    onChange={toggleAll}
-                  />
-                </th>
-                {sortHeader('name', t('containerManager.columns.name'), 'cmgr-col-name')}
-                {sortHeader('state', t('containerManager.columns.state'))}
-                {sortHeader('image', t('containerManager.containers.columns.image'), 'cmgr-col-image')}
-                {sortHeader('cpu', t('containerManager.containers.columns.cpu'), 'cmgr-num')}
-                {sortHeader('memory', t('containerManager.containers.columns.memory'), 'cmgr-num')}
-                {sortHeader('ports', t('containerManager.columns.ports'), 'cmgr-col-ports')}
-                <th className="tight">
-                  <span className="cmgr-visually-hidden">{t('containerManager.columns.actions')}</span>
-                </th>
-              </tr>
-            </thead>
+        <div className={`cmgr-table-wrap${p.disconnected ? ' dim' : ''}`}>
+          <DataTable id="container-manager.containers" className="cmgr-table" columns={columns} sort={sort} onSort={(k) => p.onSort(nextContainerSort(sort, k))} onColumns={onColumns}>
             <tbody>
               {shown.map((c) => {
                 const st = ops.state.targets[c.name]
@@ -462,7 +442,7 @@ export function ContainersPage(p: Props) {
                       )
                     }
                   >
-                    <td className="cmgr-col-name">
+                    <Cell col="name">
                       <div className="cmgr-name cmgr-ellipsis" title={c.name}>
                         {c.name}
                       </div>
@@ -471,8 +451,8 @@ export function ContainersPage(p: Props) {
                           ? [c.project, c.service].filter(Boolean).join(' · ')
                           : t('containerManager.containers.outside')}
                       </div>
-                    </td>
-                    <td>
+                    </Cell>
+                    <Cell col="state">
                       {st?.kind === 'running' || st?.kind === 'settling' ? (
                         <span className="cmgr-state busy" role="status">
                           <span className="row-actions-spinner" aria-hidden="true" />
@@ -487,25 +467,24 @@ export function ContainersPage(p: Props) {
                       <div className="cmgr-sub cmgr-ellipsis cmgr-status" title={c.status}>
                         {c.status}
                       </div>
-                    </td>
-                    <td className="cmgr-col-image">
+                    </Cell>
+                    <Cell col="image">
                       <div className="cmgr-mono cmgr-ellipsis" title={c.image}>
                         {c.image}
                       </div>
-                    </td>
-                    <td className="cmgr-num">
+                    </Cell>
+                    <Cell col="cpu">
                       {s ? (
-                        <span className="cmgr-mono">{formatPercent(s.cpu, lang)}</span>
+                        <span>{formatPercent(s.cpu, lang)}</span>
                       ) : statsLoading ? (
                         <span className="cmgr-spinner small" role="img" aria-label={t('containerManager.containers.statsLoading')} />
                       ) : (
                         <span className="cmgr-sub">—</span>
                       )}
-                    </td>
-                    <td className="cmgr-num">
+                    </Cell>
+                    <Cell col="memory">
                       {s ? (
                         <span
-                          className="cmgr-mono"
                           title={t('containerManager.containers.memoryTitle', {
                             used: formatBytes(s.memoryUsed, lang),
                             limit: formatBytes(s.memoryLimit, lang),
@@ -518,8 +497,8 @@ export function ContainersPage(p: Props) {
                       ) : (
                         <span className="cmgr-sub">—</span>
                       )}
-                    </td>
-                    <td className="cmgr-col-ports">
+                    </Cell>
+                    <Cell col="ports">
                       <div className="cmgr-states">
                         {ports.length === 0 && <span className="cmgr-sub">{t('containerManager.containers.noPorts')}</span>}
                         {ports.map((port) => {
@@ -540,8 +519,8 @@ export function ContainersPage(p: Props) {
                           <span className="cmgr-sub">{t('containerManager.projects.morePorts', { count: morePorts })}</span>
                         )}
                       </div>
-                    </td>
-                    <td className="tight">
+                    </Cell>
+                    <Cell col="actions">
                       <span className="row-actions">
                         <button
                           type="button"
@@ -566,12 +545,12 @@ export function ContainersPage(p: Props) {
                           <IconImage name="view-more-symbolic" size={16} />
                         </button>
                       </span>
-                    </td>
+                    </Cell>
                   </ContainerRow>
                 )
               })}
             </tbody>
-          </table>
+          </DataTable>
           {shown.length === 0 && <p className="cmgr-nomatch">{t('containerManager.containers.noMatch')}</p>}
         </div>
       )}
@@ -604,7 +583,7 @@ function ContainerRow({ name, selected, handlers, onToggle, error, children }: R
           onToggle()
         }}
       >
-        <td className="tight">
+        <Cell col="check">
           <input
             type="checkbox"
             className="cmgr-check"
@@ -612,12 +591,12 @@ function ContainerRow({ name, selected, handlers, onToggle, error, children }: R
             aria-label={t('containerManager.projects.select', { name })}
             onChange={onToggle}
           />
-        </td>
+        </Cell>
         {children}
       </tr>
       {error && (
         <tr className="cmgr-row-error" data-name={name}>
-          <td colSpan={8}>{error}</td>
+          <Cell full>{error}</Cell>
         </tr>
       )}
     </>

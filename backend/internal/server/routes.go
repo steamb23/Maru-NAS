@@ -110,6 +110,7 @@ func (h *handler) routes() *http.ServeMux {
 	mux.HandleFunc("PUT /api/preferences/system-info", h.requireSession(h.setSystemInfo))
 	mux.HandleFunc("PUT /api/preferences/files", h.requireSession(h.setFilesPrefs))
 	mux.HandleFunc("PUT /api/preferences/disk-usage", h.requireSession(h.setDiskUsagePrefs))
+	mux.HandleFunc("PUT /api/preferences/table-columns", h.requireSession(h.setTableColumns))
 	mux.HandleFunc("PUT /api/preferences/notifications", h.requireSession(h.setNotificationPrefs))
 	mux.HandleFunc("GET /api/preferences/addons/{id}", h.requireSession(h.addonStorage))
 	mux.HandleFunc("PUT /api/preferences/addons/{id}", h.requireSession(h.setAddonStorage))

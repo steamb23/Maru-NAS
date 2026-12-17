@@ -1,3 +1,209 @@
 /* 애드온 공통 클래스는 애드온 패키지 프레임과 함께 쓰므로 SDK 원본에 있다(sdk/js/src/components.css, MIT).
    내장 애드온만 쓰는 규칙이 생기면 이 파일의 @import 아래에 둔다. */
 @import '@maru-sdk/components.css';
+
+/* 내장 애드온의 표(DataTable.tsx). 시스템 정보, 컨테이너 관리자, 디스크 용량 분석이 같은 모양을 쓴다.
+   --table-gutter는 표 양 끝의 여백이다. 창의 제목·도구 막대와 왼쪽 선을 맞추도록 쓰는 쪽이 바꾼다.
+   border-collapse는 separate여야 붙박이 머리글의 아래 선이 스크롤할 때 함께 남는다. */
+.data-table {
+  --table-gutter: 16px;
+  /* 머리글의 z-index가 표 밖(대화상자, 메뉴)과 겨루지 않게 한다. */
+  isolation: isolate;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table :is(th, td) {
+  box-sizing: border-box;
+  height: 34px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--window-border);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table tbody :is(th, td) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 고르기 상자가 글줄에 얹히지 않고 칸의 가운데에 오게 한다. */
+.data-table input[type='checkbox'] {
+  display: block;
+  margin: 0;
+}
+
+.data-table tbody [colspan] {
+  white-space: normal;
+}
+
+.data-table :is(th, td).end {
+  text-align: right;
+}
+
+.data-table tbody :is(th, td):first-child {
+  padding-left: var(--table-gutter);
+}
+
+.data-table tbody :is(th, td):last-child {
+  padding-right: var(--table-gutter);
+}
+
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  height: 32px;
+  padding: 0;
+  background: var(--window-bg);
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* 머리글 칸. 정렬할 수 있으면 칸 전체가 단추다. */
+.data-table-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 31px;
+  padding: 0 8px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+th:first-child > .data-table-head {
+  padding-left: var(--table-gutter);
+}
+
+th:last-child > .data-table-head {
+  padding-right: var(--table-gutter);
+}
+
+/* 오른쪽에 맞춘 열은 정렬 표시를 이름 앞에 두어, 이름이 값과 같은 선에서 끝나게 한다. */
+.data-table th.end > .data-table-head {
+  flex-direction: row-reverse;
+}
+
+button.data-table-head {
+  cursor: pointer;
+}
+
+button.data-table-head:hover {
+  background: var(--hover-bg);
+  color: var(--text);
+}
+
+button.data-table-head:active {
+  background: var(--press-bg);
+}
+
+button.data-table-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.data-table-head.sorted {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.data-table-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.data-table-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.data-table-sort {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-inline: 4px solid transparent;
+}
+
+.data-table-sort.asc {
+  border-bottom: 5px solid currentcolor;
+}
+
+.data-table-sort.desc {
+  border-top: 5px solid currentcolor;
+}
+
+/* 열 너비 손잡이. 두 열의 경계에 걸쳐 있고, 평소에는 짧은 선만 보인다. */
+.data-table-grip {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  width: 10px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.data-table-grip::after {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 4px;
+  width: 1px;
+  background: var(--window-border);
+  content: '';
+}
+
+.data-table-grip:is(:hover, :focus-visible, .dragging)::after {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+}
+
+.data-table-grip:focus {
+  outline: none;
+}
+
+@media (pointer: coarse) {
+  .data-table-grip {
+    right: -10px;
+    width: 20px;
+  }
+
+  .data-table-grip::after {
+    left: 9px;
+  }
+}
+
+.data-table tbody tr:hover > * {
+  background: var(--hover-bg);
+}
+
+.data-table tbody tr.sel > * {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.data-table tbody tr.sel:hover > * {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.data-table tbody tr:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

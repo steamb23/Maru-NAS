@@ -174,6 +174,36 @@ func TestStoreSystemInfo(t *testing.T) {
 	}
 }
 
+func TestStoreTableColumns(t *testing.T) {
+	for name, s := range stores(t) {
+		t.Run(name, func(t *testing.T) {
+			if err := s.SetDiskUsage("alice", api.DiskUsagePrefs{Chart: api.DiskUsageChartRing}); err != nil {
+				t.Fatal(err)
+			}
+			in := api.TableColumns{"a": {"x": 100}}
+			if err := s.SetTableColumns("alice", in); err != nil {
+				t.Fatal(err)
+			}
+			in["a"]["x"] = 1
+			p, err := s.Get("alice")
+			if err != nil || p.TableColumns["a"]["x"] != 100 {
+				t.Fatalf("after set: %+v, %v", p.TableColumns, err)
+			}
+			if p.DiskUsage == nil || p.DiskUsage.Chart != api.DiskUsageChartRing {
+				t.Errorf("table columns save dropped disk usage: %+v", p.DiskUsage)
+			}
+			// 돌려준 값을 바꿔도 저장값은 그대로다.
+			p.TableColumns["a"]["x"] = 2
+			if p, _ := s.Get("alice"); p.TableColumns["a"]["x"] != 100 {
+				t.Errorf("stored table columns changed: %+v", p.TableColumns)
+			}
+			if p, _ := s.Get("bob"); p.TableColumns != nil {
+				t.Errorf("bob sees %+v", p.TableColumns)
+			}
+		})
+	}
+}
+
 func TestStoreReturnsCopies(t *testing.T) {
 	for name, s := range stores(t) {
 		t.Run(name, func(t *testing.T) {

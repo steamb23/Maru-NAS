@@ -8,9 +8,10 @@
 
 ## Project list
 
-- Each compose file is one project. The table shows the name and description, the state (number of running and stopped containers), services and images, ports, and when the file was modified.
+- Each compose file is one project. The table shows the name and description, the state (number of running and stopped containers), services and images, ports, and when the file was modified. When the table area is narrow, the modified, services and images, and port columns are hidden in that order.
 - Clicking a port opens it in a new tab. The host is the same one the OMV Workbench uses for port links (the host name of the URL in the compose settings, or the NAS's fully qualified host name). Ports published only on loopback and UDP ports have no link.
 - Click a column header (Name, State, Services · Images, Ports, Modified) to sort by that column, and click it again to reverse the order. When the window opens, the table is sorted by state so running projects come first (all running, partly running, stopped, down, then optional services only). Projects with the same value are in name order, and projects without containers, ports or a modified time stay at the bottom in either direction. The sort is kept until you close the window.
+- Drag the line between two column headers to change the width of the columns on both sides, and double-click it to go back to the default width. With the keyboard, focus the line, use the Left and Right arrow keys to resize, and press Enter to reset. The widths you set are saved per user. The container, image, network and volume tables, the process table in System Information and the tables in [Disk Usage](disk-usage.md) work the same way.
 - The list refreshes every 10 seconds while the window is visible. It also refreshes right after a command finishes, and when you click the refresh button in the toolbar.
 - Click a row to select it, and double-click it to open the editor. When a single project is selected, "Edit" in the toolbar also opens it. The row's "More actions" button or the right-click menu offers commands, Check file, Containers, Logs, Reload from file, and Delete.
 - If no shared folder is set in the compose settings, a notice appears instead of the list. Choose a shared folder in the compose settings of the OMV Workbench first.

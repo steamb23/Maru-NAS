@@ -128,7 +128,9 @@ export interface ResultQuery {
   minSize?: number
   minAge?: number
   q?: string
-  sort?: 'oldest'
+  // sort는 파일 목록이면 oldest, 폴더 안의 항목이면 나머지다. order는 폴더 안의 항목에만 쓴다.
+  sort?: 'oldest' | 'size' | 'name' | 'delta' | 'files'
+  order?: 'asc' | 'desc'
 }
 
 function resultPath(id: string, view: string, query: ResultQuery = {}): string {

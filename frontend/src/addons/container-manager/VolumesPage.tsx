@@ -12,11 +12,12 @@ import { useContextMenuStore } from '../../shell/contextMenuStore'
 import { useDialogs } from '../../shell/dialogPresets'
 import { openWorkbenchRoute } from '../../shell/launchApp'
 import { useContextMenuTrigger } from '../../shell/useContextMenuTrigger'
+import { Cell, type Column, DataTable } from '../common/DataTable'
 import { formatBytes } from '../common/format'
 import { refreshCaches, rejectedDetail } from './api'
 import { WORKBENCH_SETTINGS_ROUTE } from './projects'
 import type { SectionPageProps } from './section'
-import { HeaderCheck, RunningBar, SortHeader } from './tableParts'
+import { HeaderCheck, RunningBar } from './tableParts'
 import { VolumeCreateDialog } from './VolumeCreateDialog'
 import { VolumeInspectDialog } from './VolumeInspectDialog'
 import {
@@ -50,9 +51,6 @@ const WORKBENCH_BIND_PATH_ROUTE = 'services/compose/volumes/createpath'
 const MAX_CONTAINERS = 2
 // 정리 확인 대화상자의 대상 줄에 이름을 보일 볼륨 수. 나머지는 수로 줄인다.
 const MAX_PRUNE_NAMES = 3
-
-// 표의 칸 수(고르기, 이름, 크기, 쓰는 컨테이너, 드라이버, 조작). 묶음 줄과 실패 줄이 모든 칸을 덮는다.
-const COLUMNS = 6
 
 export function VolumesPage(p: SectionPageProps) {
   const { t } = useTranslation()
@@ -346,16 +344,28 @@ export function VolumesPage(p: SectionPageProps) {
   }
 
   const one = selected.length === 1 && actionableName(selected[0].name) ? selected[0] : null
-  const sortHeader = (key: VolumeSortKey, label: string, className?: string) => (
-    <SortHeader
-      key={key}
-      sortKey={key}
-      label={label}
-      className={className}
-      sort={sort}
-      onSort={(k) => setSort(nextVolumeSort(sort, k))}
-    />
-  )
+  const columns: Column<VolumeSortKey>[] = [
+    {
+      id: 'check',
+      label: t('containerManager.volumes.selectAll'),
+      header: (
+        <HeaderCheck
+          checked={allShown}
+          indeterminate={someShown && !allShown}
+          disabled={visible.length === 0}
+          label={t('containerManager.volumes.selectAll')}
+          onChange={toggleAll}
+        />
+      ),
+      width: 40,
+      fixed: true,
+    },
+    { id: 'name', label: t('containerManager.columns.name'), sortKey: 'name', flex: true, min: 140 },
+    { id: 'size', label: t('containerManager.volumes.columns.size'), sortKey: 'size', width: 200, min: 90 },
+    { id: 'containers', label: t('containerManager.volumes.columns.containers'), sortKey: 'containers', width: 180, min: 80, hideBelow: 616 },
+    { id: 'driver', label: t('containerManager.volumes.columns.driver'), sortKey: 'driver', width: 100, min: 64, hideBelow: 776 },
+    { id: 'actions', label: t('containerManager.columns.actions'), hideLabel: true, width: 92, fixed: true },
+  ]
 
   const row = (v: ComposeVolume) => {
     const st = ops.state.targets[v.name]
@@ -396,7 +406,7 @@ export function VolumesPage(p: SectionPageProps) {
           )
         }
       >
-        <td className="cmgr-col-name">
+        <Cell col="name">
           <div className="cmgr-name cmgr-ellipsis" title={v.name}>
             {shortName(v)}
           </div>
@@ -410,8 +420,8 @@ export function VolumesPage(p: SectionPageProps) {
           ) : project ? (
             <div className="cmgr-sub cmgr-ellipsis">{project.name}</div>
           ) : null}
-        </td>
-        <td className="cmgr-vol-col-size">
+        </Cell>
+        <Cell col="size">
           {v.size === undefined ? (
             <span className="cmgr-sub">—</span>
           ) : (
@@ -425,8 +435,8 @@ export function VolumesPage(p: SectionPageProps) {
               </span>
             </span>
           )}
-        </td>
-        <td className="cmgr-vol-col-containers">
+        </Cell>
+        <Cell col="containers">
           <div className="cmgr-states">
             {users.length === 0 && <span className="cmgr-sub">{t('containerManager.volumes.noContainers')}</span>}
             {users.map((c) => (
@@ -446,11 +456,11 @@ export function VolumesPage(p: SectionPageProps) {
               </span>
             )}
           </div>
-        </td>
-        <td className="cmgr-vol-col-driver">
+        </Cell>
+        <Cell col="driver">
           <span className="cmgr-mono">{v.driver}</span>
-        </td>
-        <td className="tight">
+        </Cell>
+        <Cell col="actions">
           <span className="row-actions">
             <button
               type="button"
@@ -476,7 +486,7 @@ export function VolumesPage(p: SectionPageProps) {
               <IconImage name="view-more-symbolic" size={16} />
             </button>
           </span>
-        </td>
+        </Cell>
       </VolumeRow>
     )
   }
@@ -487,7 +497,7 @@ export function VolumesPage(p: SectionPageProps) {
     const label = t(`containerManager.volumes.groups.${group}`)
     return (
       <tr key={`group:${group}`} className="cmgr-vol-group">
-        <td colSpan={COLUMNS}>
+        <Cell full>
           <div className="cmgr-vol-group-head">
             <button
               type="button"
@@ -521,7 +531,7 @@ export function VolumesPage(p: SectionPageProps) {
               </button>
             )}
           </div>
-        </td>
+        </Cell>
       </tr>
     )
   }
@@ -642,34 +652,14 @@ export function VolumesPage(p: SectionPageProps) {
         </div>
       )}
       {volumes.length > 0 && (
-        <div className={`cmgr-table-wrap cmgr-vol-wrap${disconnected ? ' dim' : ''}`}>
-          <table className="cmgr-table cmgr-vol-table">
-            <thead>
-              <tr>
-                <th className="tight">
-                  <HeaderCheck
-                    checked={allShown}
-                    indeterminate={someShown && !allShown}
-                    disabled={visible.length === 0}
-                    label={t('containerManager.volumes.selectAll')}
-                    onChange={toggleAll}
-                  />
-                </th>
-                {sortHeader('name', t('containerManager.columns.name'), 'cmgr-col-name')}
-                {sortHeader('size', t('containerManager.volumes.columns.size'), 'cmgr-vol-col-size')}
-                {sortHeader('containers', t('containerManager.volumes.columns.containers'), 'cmgr-vol-col-containers')}
-                {sortHeader('driver', t('containerManager.volumes.columns.driver'), 'cmgr-vol-col-driver')}
-                <th className="tight">
-                  <span className="cmgr-visually-hidden">{t('containerManager.columns.actions')}</span>
-                </th>
-              </tr>
-            </thead>
+        <div className={`cmgr-table-wrap${disconnected ? ' dim' : ''}`}>
+          <DataTable id="container-manager.volumes" className="cmgr-table" columns={columns} sort={sort} onSort={(k) => setSort(nextVolumeSort(sort, k))}>
             <tbody>
               {groups
                 ? groups.flatMap((g) => [groupRow(g.group, g.volumes), ...(collapsed.has(g.group) ? [] : g.volumes.map(row))])
                 : shown.map(row)}
             </tbody>
-          </table>
+          </DataTable>
           {shown.length === 0 && <p className="cmgr-nomatch">{t('containerManager.volumes.noMatch')}</p>}
         </div>
       )}
@@ -720,7 +710,7 @@ function VolumeRow({ name, label, selected, handlers, onToggle, error, children 
           onToggle()
         }}
       >
-        <td className="tight">
+        <Cell col="check">
           <input
             type="checkbox"
             className="cmgr-check"
@@ -728,12 +718,12 @@ function VolumeRow({ name, label, selected, handlers, onToggle, error, children 
             aria-label={t('containerManager.projects.select', { name: label })}
             onChange={onToggle}
           />
-        </td>
+        </Cell>
         {children}
       </tr>
       {error && (
         <tr className="cmgr-row-error" data-name={name}>
-          <td colSpan={COLUMNS}>{error}</td>
+          <Cell full>{error}</Cell>
         </tr>
       )}
     </>

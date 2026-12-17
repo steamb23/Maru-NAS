@@ -7,6 +7,7 @@ import { kindIcon, kindOf } from '../../files/kinds'
 import { joinPath } from '../../files/paths'
 import { useLanguage } from '../../i18n'
 import { IconImage } from '../../icons/IconImage'
+import { Cell, type Column, DataTable } from '../common/DataTable'
 import { formatBytes, formatCount } from '../common/format'
 import { SelectionBar } from './SelectionBar'
 import type { OpItem } from './fileOps'
@@ -87,46 +88,33 @@ export function FileTable({ record, resultKey, query, bars, oldest, onOldest, on
 
   if (first.error) return <Failed error={first.error} onRetry={first.reload} />
   const largest = files.reduce((m, f) => Math.max(m, f.size), 0)
-  const sortable = (old: boolean, label: string) => (
-    <button type="button" className={oldest === old ? 'du-sort on' : 'du-sort'} onClick={() => onOldest(old)}>
-      {label}
-      {oldest === old && <span className={old ? 'du-desc up' : 'du-desc'} aria-hidden="true" />}
-    </button>
-  )
+  const columns: Column<'size' | 'modified'>[] = [
+    {
+      id: 'check',
+      label: t('diskUsage.files.pickAll'),
+      header: (
+        <Check
+          checked={items.length > 0 && items.length === usable.length}
+          partial={items.length > 0 && items.length < usable.length}
+          disabled={usable.length === 0}
+          label={t('diskUsage.files.pickAll')}
+          onChange={(on) => setPicked(new Set(on ? usable.map(pathOf) : []))}
+        />
+      ),
+      width: 40,
+      fixed: true,
+    },
+    { id: 'name', label: t('diskUsage.table.name'), flex: true, min: 140 },
+    ...(bars ? [{ id: 'bar', label: t('diskUsage.table.size'), hideLabel: true, width: 140, min: 60, hideBelow: 620 } as const] : []),
+    { id: 'size', label: t('diskUsage.table.size'), sortKey: 'size', align: 'end', width: 96, min: 64 },
+    { id: 'modified', label: t('diskUsage.table.modified'), sortKey: 'modified', width: 124, min: 80, hideBelow: 620 },
+    ...(admin ? [{ id: 'owner', label: t('diskUsage.table.owner'), width: 112, min: 64, hideBelow: 760 } as const] : []),
+  ]
   return (
     <>
       <div className={first.stale ? 'du-scroll dim' : 'du-scroll'}>
-        <table className="du-t du-files" aria-busy={first.stale}>
-          <thead>
-            <tr>
-              <th scope="col" className="du-c-check">
-                <Check
-                  checked={items.length > 0 && items.length === usable.length}
-                  partial={items.length > 0 && items.length < usable.length}
-                  disabled={usable.length === 0}
-                  label={t('diskUsage.files.pickAll')}
-                  onChange={(on) => setPicked(new Set(on ? usable.map(pathOf) : []))}
-                />
-              </th>
-              <th scope="col">{t('diskUsage.table.name')}</th>
-              {bars && (
-                <th scope="col" className="du-c-plainbar">
-                  <span className="du-hidden">{t('diskUsage.table.size')}</span>
-                </th>
-              )}
-              <th scope="col" className="du-r du-c-size" aria-sort={oldest ? undefined : 'descending'}>
-                {sortable(false, t('diskUsage.table.size'))}
-              </th>
-              <th scope="col" className="du-c-date" aria-sort={oldest ? 'ascending' : undefined}>
-                {sortable(true, t('diskUsage.table.modified'))}
-              </th>
-              {admin && (
-                <th scope="col" className="du-c-owner">
-                  {t('diskUsage.table.owner')}
-                </th>
-              )}
-            </tr>
-          </thead>
+        <DataTable id="disk-usage.files" columns={columns} aria-busy={first.stale}
+          sort={{ key: oldest ? 'modified' : 'size', dir: oldest ? 'asc' : 'desc' }} onSort={(k) => onOldest(k === 'modified')}>
           <tbody>
             {files.map((f, i) => {
               const path = pathOf(f)
@@ -134,20 +122,20 @@ export function FileTable({ record, resultKey, query, bars, oldest, onOldest, on
               return (
                 <tr
                   key={`${path}\n${i}`}
-                  className={on ? 'tall sel' : 'tall'}
+                  className={on ? 'sel' : undefined}
                   tabIndex={i === 0 ? 0 : -1}
                   onClick={() => !f.badName && only(path)}
                   onKeyDown={(e) => onKeyDown(e, path)}
                 >
-                  <td className="du-c-check">
+                  <Cell col="check">
                     <Check
                       checked={on}
                       disabled={f.badName}
                       label={t('diskUsage.files.pick', { name: f.name })}
                       onChange={(v) => toggle(path, v)}
                     />
-                  </td>
-                  <th scope="row">
+                  </Cell>
+                  <Cell col="name" head>
                     <div className="du-cell">
                       <IconImage name={kindIcon(kindOf({ name: f.name, type: 'file' }))} size={16} />
                       <div className="du-two">
@@ -159,20 +147,20 @@ export function FileTable({ record, resultKey, query, bars, oldest, onOldest, on
                         </div>
                       </div>
                     </div>
-                  </th>
+                  </Cell>
                   {bars && (
-                    <td className="du-c-plainbar">
+                    <Cell col="bar">
                       <Bar hue={1} width={shareOf(f.size, largest)} />
-                    </td>
+                    </Cell>
                   )}
-                  <td className="du-r du-num du-c-size">{formatBytes(f.size, lang)}</td>
-                  <td className="du-num du-mut du-c-date">{f.mtime ? whenText(f.mtime, lang, undefined, false) : ''}</td>
-                  {admin && <td className="du-mut du-ell du-c-owner">{f.owner || t('diskUsage.owner.uid', { uid: f.uid })}</td>}
+                  <Cell col="size">{formatBytes(f.size, lang)}</Cell>
+                  <Cell col="modified" className="du-mut">{f.mtime ? whenText(f.mtime, lang, undefined, false) : ''}</Cell>
+                  {admin && <Cell col="owner" className="du-mut du-ell">{f.owner || t('diskUsage.owner.uid', { uid: f.uid })}</Cell>}
                 </tr>
               )
             })}
           </tbody>
-        </table>
+        </DataTable>
         {data && files.length === 0 && <p className="du-empty">{t('diskUsage.files.empty')}</p>}
         {data && files.length < data.total && !first.stale && (
           <div className="du-more">

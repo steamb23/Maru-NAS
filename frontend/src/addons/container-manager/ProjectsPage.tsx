@@ -10,11 +10,12 @@ import type { ContextMenuAction, ContextMenuItem } from '../../shell/contextMenu
 import { useContextMenuStore } from '../../shell/contextMenuStore'
 import { openWorkbenchRoute } from '../../shell/launchApp'
 import { useContextMenuTrigger } from '../../shell/useContextMenuTrigger'
+import { Cell, type Column, DataTable } from '../common/DataTable'
 import { formatDateTime, formatTime } from '../common/format'
 import type { OutputKind } from './api'
 import type { ComposeCommand } from './jobs'
 import { COMMAND_ARGS, COMMAND_ICONS, COMMAND_LABELS, type StartError } from './labels'
-import { HeaderCheck, RunningBar, SortHeader } from './tableParts'
+import { HeaderCheck, RunningBar } from './tableParts'
 import {
   type ProjectSort,
   type ProjectSortKey,
@@ -75,16 +76,6 @@ export function ProjectsPage(p: Props) {
   const shown = useMemo(
     () => sortProjects(projects.filter((x) => matchProject(x, query)), sort, collator.compare),
     [projects, query, sort, collator],
-  )
-  const sortHeader = (key: ProjectSortKey, label: string, className?: string) => (
-    <SortHeader
-      key={key}
-      sortKey={key}
-      label={label}
-      className={className}
-      sort={sort}
-      onSort={(k) => p.onSort(nextProjectSort(sort, k))}
-    />
   )
   const host = data?.linkHost || location.hostname
 
@@ -198,6 +189,30 @@ export function ProjectsPage(p: Props) {
   // 편집기는 프로젝트 하나만 열므로 하나를 골랐을 때만 연다. 진행 중인 작업이 있어도 편집은 막지 않는다(행 메뉴와 같다).
   const editTarget = selected.length === 1 ? selected[0] : null
 
+  const columns: Column<ProjectSortKey>[] = [
+    {
+      id: 'check',
+      label: t('containerManager.projects.selectAll'),
+      header: (
+        <HeaderCheck
+          checked={allShown}
+          indeterminate={someShown && !allShown}
+          disabled={shown.length === 0}
+          label={t('containerManager.projects.selectAll')}
+          onChange={toggleAll}
+        />
+      ),
+      width: 40,
+      fixed: true,
+    },
+    { id: 'name', label: t('containerManager.columns.name'), sortKey: 'name', flex: true, min: 110 },
+    { id: 'state', label: t('containerManager.columns.state'), sortKey: 'state', width: 116, min: 80 },
+    { id: 'services', label: t('containerManager.columns.services'), sortKey: 'services', width: 160, min: 80, hideBelow: 560 },
+    { id: 'ports', label: t('containerManager.columns.ports'), sortKey: 'ports', width: 110, min: 64, hideBelow: 440 },
+    { id: 'modified', label: t('containerManager.columns.modified'), sortKey: 'modified', width: 146, min: 72, hideBelow: 640 },
+    { id: 'actions', label: t('containerManager.columns.actions'), hideLabel: true, width: 92, fixed: true },
+  ]
+
   return (
     <div className="cmgr-page">
       {p.disconnected && (
@@ -306,28 +321,7 @@ export function ProjectsPage(p: Props) {
       )}
       {data?.configured && projects.length > 0 && (
         <div className={`cmgr-table-wrap${p.disconnected ? ' dim' : ''}`}>
-          <table className="cmgr-table">
-            <thead>
-              <tr>
-                <th className="tight">
-                  <HeaderCheck
-                    checked={allShown}
-                    indeterminate={someShown && !allShown}
-                    disabled={shown.length === 0}
-                    label={t('containerManager.projects.selectAll')}
-                    onChange={toggleAll}
-                  />
-                </th>
-                {sortHeader('name', t('containerManager.columns.name'), 'cmgr-col-name')}
-                {sortHeader('state', t('containerManager.columns.state'))}
-                {sortHeader('services', t('containerManager.columns.services'))}
-                {sortHeader('ports', t('containerManager.columns.ports'))}
-                {sortHeader('modified', t('containerManager.columns.modified'), 'cmgr-col-modified')}
-                <th className="tight">
-                  <span className="cmgr-visually-hidden">{t('containerManager.columns.actions')}</span>
-                </th>
-              </tr>
-            </thead>
+          <DataTable id="container-manager.projects" className="cmgr-table" columns={columns} sort={sort} onSort={(k) => p.onSort(nextProjectSort(sort, k))}>
             <tbody>
               {shown.map((x) => (
                 <ProjectRow
@@ -345,7 +339,7 @@ export function ProjectsPage(p: Props) {
                 />
               ))}
             </tbody>
-          </table>
+          </DataTable>
           {shown.length === 0 && <p className="cmgr-nomatch">{t('containerManager.projects.noMatch')}</p>}
         </div>
       )}
@@ -384,7 +378,7 @@ function ProjectRow({ project: x, host, selected, handlers, onToggle, onEdit, on
         onEdit()
       }}
     >
-      <td className="tight">
+      <Cell col="check">
         <input
           type="checkbox"
           className="cmgr-check"
@@ -392,15 +386,15 @@ function ProjectRow({ project: x, host, selected, handlers, onToggle, onEdit, on
           aria-label={t('containerManager.projects.select', { name: x.name })}
           onChange={onToggle}
         />
-      </td>
-      <td className="cmgr-col-name">
+      </Cell>
+      <Cell col="name">
         <div className="cmgr-name">
           {x.name}
           {x.build && <span className="badge">{t('containerManager.projects.build')}</span>}
         </div>
-        {x.description && <div className="cmgr-sub">{x.description}</div>}
-      </td>
-      <td>
+        {x.description && <div className="cmgr-sub cmgr-ellipsis" title={x.description}>{x.description}</div>}
+      </Cell>
+      <Cell col="state">
         <div className="cmgr-states">
           {stateBadges(x).map((b) => (
             <span key={b.kind} className={`cmgr-state${b.level === 'warn' ? ' level-warn' : ''}`}>
@@ -409,8 +403,8 @@ function ProjectRow({ project: x, host, selected, handlers, onToggle, onEdit, on
             </span>
           ))}
         </div>
-      </td>
-      <td>
+      </Cell>
+      <Cell col="services">
         {sum.services.length > 0 ? (
           <>
             <div className="cmgr-ellipsis" title={sum.services.join(', ')}>
@@ -427,8 +421,8 @@ function ProjectRow({ project: x, host, selected, handlers, onToggle, onEdit, on
         ) : (
           <span className="cmgr-sub">{t('containerManager.projects.noContainers')}</span>
         )}
-      </td>
-      <td>
+      </Cell>
+      <Cell col="ports">
         <div className="cmgr-states">
           {ports.map((port) => {
             const label = portLabel(port)
@@ -446,11 +440,11 @@ function ProjectRow({ project: x, host, selected, handlers, onToggle, onEdit, on
           })}
           {morePorts > 0 && <span className="cmgr-sub">{t('containerManager.projects.morePorts', { count: morePorts })}</span>}
         </div>
-      </td>
-      <td className="cmgr-sub cmgr-nowrap cmgr-col-modified" title={x.fileDate ? formatDateTime(x.fileDate, lang) : undefined}>
+      </Cell>
+      <Cell col="modified" className="cmgr-sub" title={x.fileDate ? formatDateTime(x.fileDate, lang) : undefined}>
         {x.fileDate ? formatTime(x.fileDate, lang) : ''}
-      </td>
-      <td className="tight">
+      </Cell>
+      <Cell col="actions">
         <span className="row-actions">
           <button
             type="button"
@@ -472,7 +466,7 @@ function ProjectRow({ project: x, host, selected, handlers, onToggle, onEdit, on
             <IconImage name="view-more-symbolic" size={16} />
           </button>
         </span>
-      </td>
+      </Cell>
     </tr>
   )
 }

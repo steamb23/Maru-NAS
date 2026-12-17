@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { fetchDiskUsageGrowth } from '../../api/diskUsage'
 import type { DiskUsageRecord } from '../../api/types.gen'
 import { useLanguage } from '../../i18n'
+import { Cell, type Column, DataTable } from '../common/DataTable'
 import { formatBytes, formatUnit } from '../common/format'
 import { comparable, deltaClass, deltaText, placeLabel, whenText } from './model'
 import { Failed, Select } from './parts'
@@ -33,6 +34,13 @@ export function GrowthView({ record, resultKey, base, records, onRecord, onBase,
       {r.mode === 'own' && ` · ${t('diskUsage.mode.ownShort')}`}
     </option>
   )
+  const columns: Column[] = [
+    { id: 'name', label: t('diskUsage.growth.folder'), flex: true, min: 140 },
+    { id: 'chart', label: t('diskUsage.growth.chart'), width: 200, min: 80, hideBelow: 620 },
+    { id: 'delta', label: t('diskUsage.table.growth'), align: 'end', width: 100, min: 64 },
+    { id: 'before', label: t('diskUsage.growth.before'), align: 'end', width: 96, min: 64, hideBelow: 760 },
+    { id: 'after', label: t('diskUsage.growth.after'), align: 'end', width: 100, min: 64 },
+  ]
   return (
     <>
       <div className="du-filters">
@@ -72,31 +80,14 @@ export function GrowthView({ record, resultKey, base, records, onRecord, onBase,
         <div className={growth.stale ? 'du-scroll dim' : 'du-scroll'} aria-busy={!g}>
           {g && g.items.length === 0 && <p className="du-empty">{t('diskUsage.growth.same')}</p>}
           {g && g.items.length > 0 && (
-            <table className="du-t du-growth">
-              <thead>
-                <tr>
-                  <th scope="col">{t('diskUsage.growth.folder')}</th>
-                  <th scope="col" className="du-c-diverge">
-                    {t('diskUsage.growth.chart')}
-                  </th>
-                  <th scope="col" className="du-r du-c-delta">
-                    {t('diskUsage.table.growth')}
-                  </th>
-                  <th scope="col" className="du-r du-c-size du-c-before">
-                    {t('diskUsage.growth.before')}
-                  </th>
-                  <th scope="col" className="du-r du-c-size">
-                    {t('diskUsage.growth.after')}
-                  </th>
-                </tr>
-              </thead>
+            <DataTable id="disk-usage.growth" columns={columns}>
               <tbody>
                 {g.items.map((it) => {
                   const delta = it.after - it.before
                   const label = placeLabel(record.target, wholeName, it.path)
                   return (
-                    <tr key={it.path} className="tall">
-                      <th scope="row">
+                    <tr key={it.path}>
+                      <Cell col="name" head>
                         <div className="du-cell">
                           {it.state === 'gone' ? (
                             <span className="du-ell" title={it.path}>
@@ -109,22 +100,22 @@ export function GrowthView({ record, resultKey, base, records, onRecord, onBase,
                           )}
                           {it.state && <span className={it.state === 'new' ? 'badge du-accent' : 'badge'}>{t(it.state === 'new' ? 'diskUsage.growth.new' : 'diskUsage.growth.gone')}</span>}
                         </div>
-                      </th>
-                      <td className="du-c-diverge">
+                      </Cell>
+                      <Cell col="chart">
                         <div className="du-diverge" aria-hidden="true">
                           <i className={delta > 0 ? 'up' : 'down'} style={{ width: `${largest > 0 ? (Math.abs(delta) / largest) * 50 : 0}%` }} />
                         </div>
-                      </td>
-                      <td className="du-r du-num du-c-delta">
+                      </Cell>
+                      <Cell col="delta">
                         <b>{deltaText(delta, lang)}</b>
-                      </td>
-                      <td className="du-r du-num du-mut du-c-size du-c-before">{it.state === 'new' ? '—' : formatBytes(it.before, lang)}</td>
-                      <td className="du-r du-num du-c-size">{it.state === 'gone' ? '—' : formatBytes(it.after, lang)}</td>
+                      </Cell>
+                      <Cell col="before" className="du-mut">{it.state === 'new' ? '—' : formatBytes(it.before, lang)}</Cell>
+                      <Cell col="after">{it.state === 'gone' ? '—' : formatBytes(it.after, lang)}</Cell>
                     </tr>
                   )
                 })}
               </tbody>
-            </table>
+            </DataTable>
           )}
         </div>
       )}

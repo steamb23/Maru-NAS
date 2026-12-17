@@ -288,6 +288,43 @@ func (h *handler) setDiskUsagePrefs(w http.ResponseWriter, r *http.Request, s au
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// setTableColumns는 표의 열 너비 전체를 바꾼다. 다른 설정은 그대로 둔다.
+func (h *handler) setTableColumns(w http.ResponseWriter, r *http.Request, s auth.Session) {
+	var req api.TableColumnsRequest
+	if !decodeJSONLimit(w, r, &req, maxPreferencesBodyBytes) {
+		return
+	}
+	if req.TableColumns == nil || !validTableColumns(req.TableColumns) {
+		writeError(w, http.StatusBadRequest, api.ErrBadRequest, "invalid table columns")
+		return
+	}
+	if err := h.Prefs.SetTableColumns(s.Username, req.TableColumns); err != nil {
+		log.Printf("preferences: write: %v", err)
+		writeError(w, http.StatusInternalServerError, "", "failed to save preferences")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// validTableColumns는 열 너비의 모양만 본다(개수, 이름 길이, 너비 범위). 표와 열이 있는지는 프론트만 안다.
+func validTableColumns(v api.TableColumns) bool {
+	validID := func(id string) bool { return id != "" && len(id) <= api.MaxTableColumnID }
+	if len(v) > api.MaxTableColumnTables {
+		return false
+	}
+	for table, widths := range v {
+		if !validID(table) || len(widths) > api.MaxTableColumnsEach {
+			return false
+		}
+		for col, px := range widths {
+			if !validID(col) || px < api.MinTableColumnWidth || px > api.MaxTableColumnWidth {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // validHiddenShares는 숨긴 공유 폴더 목록의 모양만 본다(개수, 빈 값·길이, 중복). uuid가 스냅숏에 있는지는 보지 않는다.
 func validHiddenShares(uuids []string) bool {
 	if len(uuids) > api.MaxHiddenShares {

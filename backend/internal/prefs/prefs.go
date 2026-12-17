@@ -31,6 +31,8 @@ type Store interface {
 	SetFiles(username string, files api.FilesPrefs) error
 	// SetDiskUsage는 디스크 용량 분석의 보기 설정만 바꾼다.
 	SetDiskUsage(username string, p api.DiskUsagePrefs) error
+	// SetTableColumns는 표의 열 너비만 바꾼다. 다른 설정은 그대로 둔다. 검사는 호출하는 쪽이 한다.
+	SetTableColumns(username string, v api.TableColumns) error
 	// SetNotifications는 알림 읽음 상태만 바꾼다. 다른 설정은 그대로 둔다. 검사는 호출하는 쪽이 한다.
 	SetNotifications(username string, n api.NotificationPrefs) error
 	// UpdateAppearance는 화면 설정만 바꾼다. apply는 지금 값(저장한 적 없으면 빈 값)을 받아 고친다.
@@ -97,6 +99,11 @@ func (m *MemoryStore) SetDiskUsage(username string, v api.DiskUsagePrefs) error 
 	return nil
 }
 
+func (m *MemoryStore) SetTableColumns(username string, v api.TableColumns) error {
+	m.update(username, func(p *api.Preferences) { p.TableColumns = cloneTableColumns(v) })
+	return nil
+}
+
 func (m *MemoryStore) SetNotifications(username string, n api.NotificationPrefs) error {
 	m.update(username, func(p *api.Preferences) { p.Notifications = cloneNotifications(&n) })
 	return nil
@@ -137,9 +144,23 @@ func clonePrefs(p api.Preferences) api.Preferences {
 		f.HiddenShares = slices.Clone(f.HiddenShares)
 		p.Files = &f
 	}
+	if p.DiskUsage != nil {
+		d := *p.DiskUsage
+		p.DiskUsage = &d
+	}
+	p.TableColumns = cloneTableColumns(p.TableColumns)
 	p.Appearance = cloneAppearance(p.Appearance)
 	p.Notifications = cloneNotifications(p.Notifications)
 	return p
+}
+
+// cloneTableColumns는 열 너비를 표 안의 맵까지 복사한다.
+func cloneTableColumns(v api.TableColumns) api.TableColumns {
+	out := maps.Clone(v)
+	for table, widths := range out {
+		out[table] = maps.Clone(widths)
+	}
+	return out
 }
 
 // cloneNotifications는 읽음 상태를 복사한다. 읽은 것이 없으면 nil 맵 대신 빈 맵이다.

@@ -53,10 +53,6 @@
 }
 
 /* 공통 */
-.du-pane .du-c-bar {
-  width: 24%;
-}
-
 .du-num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -98,15 +94,6 @@
 
 .du-spacer {
   flex: 1;
-}
-
-.du-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .du-sw {
@@ -665,7 +652,6 @@
 
 .du-col {
   display: flex;
-  container: du-col / inline-size;
   flex: 1;
   flex-direction: column;
   min-width: 0;
@@ -692,113 +678,14 @@
   box-sizing: border-box;
 }
 
-.du-t {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  table-layout: fixed;
+/* 표의 공통 모양은 common.css의 .data-table이다. 여백이 있는 칸과 대화상자 안에서는 표 양 끝의 여백을 줄인다. */
+:is(.du-pane, .du-records) .data-table {
+  --table-gutter: 8px;
 }
 
-.du-t th,
-.du-t td {
-  height: 32px;
-  padding: 0 8px;
-  box-sizing: border-box;
-  border-bottom: 1px solid var(--window-border);
-  font-weight: 400;
-  text-align: left;
-  vertical-align: middle;
-}
-
-.du-t th:first-child,
-.du-t td:first-child {
-  padding-left: 12px;
-}
-
-.du-t thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  height: 30px;
-  overflow: hidden;
-  background: var(--window-bg);
-  color: var(--text-muted);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.du-t tr.tall > * {
-  height: 44px;
-}
-
-.du-t tbody tr:hover > * {
-  background: color-mix(in srgb, var(--hover-bg) 60%, transparent);
-}
-
-.du-t tbody tr.sel > * {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-}
-
-.du-t tbody tr:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.du-t .du-r {
-  text-align: right;
-}
-
-.du-t .du-r .du-sort {
-  margin-right: -4px;
-}
-
-.du-c-size {
-  width: 86px;
-}
-
-.du-c-bar {
-  width: 112px;
-}
-
-.du-c-plainbar {
-  width: 16%;
-}
-
-.du-c-delta {
-  width: 84px;
-}
-
-.du-c-files {
-  width: 64px;
-}
-
-.du-c-date {
-  width: 116px;
-}
-
-.du-c-owner {
-  width: 104px;
-}
-
-.du-c-check {
-  width: 40px;
-}
-
-.du-c-action {
-  width: 44px;
-}
-
-.du-c-mode {
-  width: 110px;
-}
-
-.du-c-stored {
-  width: 88px;
-}
-
-.du-c-diverge {
-  width: 24%;
+/* 두 줄인 칸의 높이를 다른 앱의 표와 맞춘다. */
+.data-table .du-sub {
+  line-height: 1.5;
 }
 
 .du-check {
@@ -852,38 +739,6 @@ button.du-tw:hover {
 
 .du-tri.open {
   rotate: 90deg;
-}
-
-.du-sort {
-  padding: 2px 4px;
-  margin-left: -4px;
-  border: none;
-  border-radius: 4px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.du-sort:hover {
-  background: var(--hover-bg);
-}
-
-.du-sort.on {
-  color: var(--text);
-}
-
-.du-desc {
-  display: inline-block;
-  margin-left: 4px;
-  border-inline: 4px solid transparent;
-  border-top: 5px solid currentcolor;
-  vertical-align: middle;
-}
-
-.du-desc.up {
-  border-top: none;
-  border-bottom: 5px solid currentcolor;
 }
 
 .du-more {
@@ -1402,19 +1257,6 @@ button.du-tw:hover {
   overflow: auto;
 }
 
-/* 폴더 표는 시각화와 나란히 있어 창보다 먼저 좁아진다. 이름이 읽히게 덜 중요한 열부터 숨긴다. */
-@container du-col (width < 560px) {
-  .du-tree .du-c-files {
-    display: none;
-  }
-}
-
-@container du-col (width < 400px) {
-  .du-tree .du-c-bar {
-    display: none;
-  }
-}
-
 /* 좁은 결과 화면. 시각화는 표 위로 옮기고, 덜 중요한 열과 단추 이름을 숨긴다. */
 @container du-result (width < 760px) {
   .du-split {
@@ -1453,12 +1295,6 @@ button.du-tw:hover {
   .du-ring-center .du-sub {
     display: none;
   }
-
-  .du-c-files,
-  .du-c-owner,
-  .du-c-before {
-    display: none;
-  }
 }
 
 @container du-result (width < 620px) {
@@ -1473,17 +1309,6 @@ button.du-tw:hover {
 
   .du-select select {
     max-width: 150px;
-  }
-
-  .du-c-plainbar,
-  .du-c-date,
-  .du-c-action,
-  .du-c-diverge {
-    display: none;
-  }
-
-  .du-c-delta {
-    width: 84px;
   }
 
   .du-tool-label {

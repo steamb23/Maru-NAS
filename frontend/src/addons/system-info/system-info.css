@@ -611,7 +611,6 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  container-type: inline-size;
   transition: opacity 0.2s;
 }
 
@@ -619,98 +618,9 @@
   opacity: 0.45;
 }
 
+/* 표의 공통 모양은 common.css의 .data-table이다. */
 .sysinfo-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.sysinfo-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: 0;
-  border-bottom: 1px solid var(--window-border);
-  background: var(--window-bg);
-  font-weight: 600;
-  text-align: left;
-}
-
-.sysinfo-table th button {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  padding: 6px 8px;
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.sysinfo-table th.num button {
-  justify-content: flex-end;
-}
-
-.sysinfo-table th[aria-sort] button {
-  color: var(--text);
-}
-
-.sysinfo-table th button:hover {
-  background: var(--hover-bg);
-}
-
-.sysinfo-table th button:active {
-  background: var(--press-bg);
-}
-
-.sysinfo-sort {
-  font-size: 9px;
-}
-
-.sysinfo-table td {
-  padding: 5px 8px;
-  overflow: hidden;
-  border-bottom: 1px solid var(--sysinfo-grid);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: top;
-}
-
-.sysinfo-table td.num {
-  text-align: right;
-}
-
-.sysinfo-table th:first-child button,
-.sysinfo-table td:first-child {
-  padding-left: var(--sysinfo-gutter);
-}
-
-.sysinfo-table th:last-child button,
-.sysinfo-table td:last-child {
-  padding-right: var(--sysinfo-gutter);
-}
-
-.sysinfo-table tbody tr:hover {
-  background: var(--hover-bg);
-}
-
-.sysinfo-table .col-pid,
-.sysinfo-table .col-cpu {
-  width: 72px;
-}
-
-.sysinfo-table .col-user,
-.sysinfo-table .col-state {
-  width: 96px;
-}
-
-.sysinfo-table .col-memory {
-  width: 104px;
+  --table-gutter: var(--sysinfo-gutter);
 }
 
 .sysinfo-proc-name,
@@ -720,7 +630,8 @@
 }
 
 .sysinfo-proc-cmd {
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--text-muted);
 }
 
@@ -728,19 +639,6 @@
   margin: 16px;
   color: var(--text-muted);
   text-align: center;
-}
-
-/* 좁은 창에서는 덜 쓰는 열부터 숨긴다. */
-@container (max-width: 600px) {
-  .sysinfo-table .col-state {
-    display: none;
-  }
-}
-
-@container (max-width: 480px) {
-  .sysinfo-table .col-user {
-    display: none;
-  }
 }
 
 /* 위젯(SystemInfoWidget). .sysinfo-detail, .sysinfo-bar*는 위젯이 쓴다. */

@@ -16,6 +16,8 @@ type Preferences struct {
 	Files *FilesPrefs `json:"files,omitempty"`
 	// DiskUsage는 디스크 용량 분석의 보기 설정이다.
 	DiskUsage *DiskUsagePrefs `json:"diskUsage,omitempty"`
+	// TableColumns는 사용자가 바꾼 표의 열 너비(px)다. 표 id → 열 id → 너비이고, 바꾸지 않은 열은 없다.
+	TableColumns TableColumns `json:"tableColumns,omitempty"`
 	// Appearance는 화면 설정(테마, 바탕화면 등)이다. 없거나 비어 있는 값은 관리자가 정한 기본 화면을 따른다.
 	Appearance *AppearancePrefs `json:"appearance,omitempty"`
 	// Notifications는 알림 읽음 상태다. 한 번도 저장하지 않았으면 없다.
@@ -195,4 +197,21 @@ type WidgetPlacement struct {
 // WidgetsRequest는 PUT /api/preferences/widgets의 요청 본문이다. 위젯 배치 전체를 바꾼다.
 type WidgetsRequest struct {
 	Widgets []WidgetPlacement `json:"widgets"`
+}
+
+// TableColumns는 표 id → 열 id → 너비(px)다. 표와 열은 프론트가 정하므로 백엔드는 모양만 검사한다.
+type TableColumns map[string]map[string]int
+
+// TableColumns의 한도. 너비는 프론트의 최소 너비보다 느슨하다.
+const (
+	MaxTableColumnTables = 64
+	MaxTableColumnsEach  = 32
+	MaxTableColumnID     = 64
+	MinTableColumnWidth  = 16
+	MaxTableColumnWidth  = 4000
+)
+
+// TableColumnsRequest는 PUT /api/preferences/table-columns의 요청 본문이다. 전체를 바꾼다.
+type TableColumnsRequest struct {
+	TableColumns TableColumns `json:"tableColumns"`
 }

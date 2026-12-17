@@ -18,7 +18,7 @@ import { KindsView } from './KindsView'
 import { OwnersView } from './OwnersView'
 import { ScanProgress } from './ScanPage'
 import { CHARTS, type Chart, useChartStore } from './chartStore'
-import { TABS, TAB_KEYS, type Tab, baseFor, blocksScan, isLatest, resultKeyOf, scanPercent, scopeOf } from './model'
+import { type FolderSort, TABS, TAB_KEYS, type Tab, baseFor, blocksScan, isLatest, resultKeyOf, scanPercent, scopeOf } from './model'
 import { Select } from './parts'
 import type { FilesPreset, ViewProps } from './result'
 import { useDiskOps } from './useDiskOps'
@@ -60,9 +60,11 @@ interface Props {
   // onWhole은 기록 전체의 대상으로 옮겨 간다(보고 있는 공유 폴더 밖의 폴더를 열 때).
   onWhole: (start: ResultStart) => void
   onChanged: () => void
+  folderSort: FolderSort
+  onFolderSort: (sort: FolderSort) => void
 }
 
-export function ResultPage({ target, name, wholeName, latest, chosen, onRecord, version, start, admin, scan, dialogs, rootRef, onRescanFolder, onScan, onStop, onManage, onWhole, onChanged }: Props) {
+export function ResultPage({ target, name, wholeName, latest, chosen, onRecord, version, start, admin, scan, dialogs, rootRef, onRescanFolder, onScan, onStop, onManage, onWhole, onChanged, folderSort, onFolderSort }: Props) {
   const { t } = useTranslation()
   const lang = useLanguage()
   const [tab, setTab] = useState<Tab>(start.files ? 'files' : 'folders')
@@ -249,7 +251,7 @@ export function ResultPage({ target, name, wholeName, latest, chosen, onRecord, 
         </div>
       )}
       <div className="du-view" role="tabpanel" aria-label={t(TAB_KEYS[tab])}>
-        {tab === 'folders' && <FoldersView {...view} />}
+        {tab === 'folders' && <FoldersView {...view} sort={folderSort} onSort={onFolderSort} />}
         {tab === 'files' && <FilesView key={preset.n} {...view} preset={preset.value} />}
         {tab === 'kinds' && <KindsView {...view} />}
         {tab === 'ages' && <AgesView {...view} />}

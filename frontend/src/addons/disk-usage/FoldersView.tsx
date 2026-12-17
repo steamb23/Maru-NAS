@@ -6,17 +6,18 @@ import { useTranslation } from 'react-i18next'
 import { fetchDiskUsageChildren, fetchDiskUsageMap } from '../../api/diskUsage'
 import type { DiskUsageItem } from '../../api/types.gen'
 import { kindIcon, kindOf } from '../../files/kinds'
-import { joinPath, within } from '../../files/paths'
+import { dirName, joinPath, within } from '../../files/paths'
 import { useLanguage } from '../../i18n'
 import { IconImage } from '../../icons/IconImage'
 import type { ContextMenuItem } from '../../shell/contextMenu'
 import { useContextMenuTrigger } from '../../shell/useContextMenuTrigger'
+import { Cell, type Column, DataTable } from '../common/DataTable'
 import { formatBytes, formatCount } from '../common/format'
 import { Ring, Treemap } from './Charts'
 import { SelectionBar } from './SelectionBar'
 import { useChartStore } from './chartStore'
 import { type OpItem, itemOf } from './fileOps'
-import { type Hue, ancestorsIn, crumbsIn, folderHues, shareOf } from './model'
+import { type FolderSort, type FolderSortKey, type Hue, ancestorsIn, crumbsIn, folderSortFor, hueOf, nextFolderSort, shareOf } from './model'
 import { Bar, Delta, Failed, Spinner } from './parts'
 import type { ViewProps } from './result'
 import { canOpen, useBlocked } from './useBlocked'
@@ -46,7 +47,13 @@ interface Row {
   hue: Hue
 }
 
-export function FoldersView({ record, resultKey, base, top, topName, dir, onDir, ops, fixedBlock, rescan, canRescan, rescanning, onShowFiles, onOpenFiles, idle }: ViewProps) {
+interface Props extends ViewProps {
+  // sort는 사용자가 고른 순서다. 다른 탭에 다녀와도 남도록 창이 들고 있다.
+  sort: FolderSort
+  onSort: (sort: FolderSort) => void
+}
+
+export function FoldersView({ sort, onSort, record, resultKey, base, top, topName, dir, onDir, ops, fixedBlock, rescan, canRescan, rescanning, onShowFiles, onOpenFiles, idle }: Props) {
   const { t } = useTranslation()
   const lang = useLanguage()
   const chart = useChartStore((s) => s.chart)
@@ -55,7 +62,15 @@ export function FoldersView({ record, resultKey, base, top, topName, dir, onDir,
   const [selected, setSelected] = useState<string | null>(null)
   const asked = useRef(new Set<string>())
   const tableRef = useRef<HTMLTableSectionElement>(null)
-  const key = `${resultKey}|${base?.id ?? ''}`
+  const order = folderSortFor(sort, base !== null)
+  // seek는 그래프에서 고른 항목이다. 크기순이 아니면 아직 받지 않은 쪽에 있을 수 있어 찾을 때까지 이어 받는다.
+  const [seek, setSeek] = useState<{ path: string; key: string } | null>(null)
+  const key = `${resultKey}|${base?.id ?? ''}|${order.key}|${order.dir}`
+  // latest는 지금 보는 결과와 순서다. 순서를 잇달아 바꾸면 늦게 온 이전 응답을 버린다.
+  const latest = useRef(key)
+  useEffect(() => {
+    latest.current = key
+  }, [key])
   const mapKey = chart && chart !== 'off' ? `${resultKey}|${dir}` : null
   const map = useResource(mapKey, (signal) => fetchDiskUsageMap(record.id, { dir }, signal))
 
@@ -64,20 +79,24 @@ export function FoldersView({ record, resultKey, base, top, topName, dir, onDir,
       const ask = `${key}|${path}|${offset}`
       if (asked.current.has(ask)) return
       asked.current.add(ask)
-      fetchDiskUsageChildren(record.id, { dir: path, base: base?.id, offset, limit }).then(
-        (c) =>
+      fetchDiskUsageChildren(record.id, { dir: path, base: base?.id, sort: order.key, order: order.dir, offset, limit }).then(
+        (c) => {
+          asked.current.delete(ask)
+          if (latest.current !== key) return
           setFolders((s) => {
             const prev = s[path]
             const items = offset > 0 && prev?.key === key ? [...prev.items, ...c.items] : c.items
             return { ...s, [path]: { key, items, total: c.total, size: c.size } }
-          }),
+          })
+        },
         (error: unknown) => {
           asked.current.delete(ask)
+          if (latest.current !== key) return
           setFolders((s) => ({ ...s, [path]: { key, items: [], total: 0, size: 0, error } }))
         },
       )
     },
-    [key, record.id, base?.id],
+    [key, record.id, base?.id, order.key, order.dir],
   )
 
   // 보이는 폴더 가운데 지금 결과로 받지 않은 것을 받는다. 결과를 고쳐 다시 받을 때는 보던 만큼 한 번에 받는다.
@@ -89,17 +108,25 @@ export function FoldersView({ record, resultKey, base, top, topName, dir, onDir,
     }
   }, [dir, open, folders, key, load])
 
+  useEffect(() => {
+    if (seek?.key !== key) return
+    const parent = dirName(seek.path)
+    const f = folders[parent]
+    if (f?.key !== key || f.items.length >= f.total || f.items.some((it) => joinPath(parent, it.name) === seek.path)) return
+    load(parent, f.items.length, MAX_LIMIT)
+  }, [seek, folders, key, load])
+
   const { rows, more } = useMemo(() => {
     const rows: Row[] = []
     // more는 받지 않은 항목이 남은 폴더다(그 폴더의 마지막 줄 뒤에 단추를 둔다).
     const more = new Map<string, { dir: string; left: number; depth: number }>()
-    const hues = folderHues(dir, folders[dir]?.items ?? [])
     const walk = (path: string, depth: number, hue: Hue | null) => {
       const f = folders[path]
       if (!f) return
       for (const item of f.items) {
         const p = item.type === 'small' || item.badName ? null : joinPath(path, item.name)
-        const h = hue ?? (p ? (hues.get(p) ?? 0) : 0)
+        // 색은 정렬과 관계없이 크기 순위를 따른다(그래프와 같은 색).
+        const h = hue ?? (item.rank ? hueOf(item.rank - 1) : 0)
         rows.push({ id: p ?? `${path}\n${item.type}:${item.name}`, item, path: p, parent: path, parentSize: f.size, depth, hue: h })
         if (p && item.type === 'dir' && open.has(p)) walk(p, depth + 1, h)
       }
@@ -131,6 +158,7 @@ export function FoldersView({ record, resultKey, base, top, topName, dir, onDir,
   const reveal = (path: string) => {
     setOpen((s) => new Set([...s, ...ancestorsIn(dir, path)]))
     setSelected(path)
+    setSeek({ path, key })
   }
   // 고른 줄이 화면 밖이면 보이게 한다(그래프에서 골랐거나 펼친 폴더를 막 받았을 때).
   const shown = row !== null
@@ -248,32 +276,20 @@ export function FoldersView({ record, resultKey, base, top, topName, dir, onDir,
     )
   }
 
+  const columns: Column<FolderSortKey>[] = [
+    { id: 'name', label: t('diskUsage.table.name'), sortKey: 'name', flex: true, min: 140 },
+    { id: 'size', label: t('diskUsage.table.size'), sortKey: 'size', align: 'end', width: 96, min: 64 },
+    { id: 'bar', label: t('diskUsage.table.share'), width: 124, min: 72, hideBelow: 400 },
+    ...(base ? [{ id: 'delta', sortKey: 'delta', label: t('diskUsage.table.growth'), align: 'end', width: 96, min: 64 } as const] : []),
+    { id: 'files', label: t('diskUsage.table.files'), sortKey: 'files', align: 'end', width: 80, min: 56, hideBelow: 560 },
+  ]
   return (
     <>
       <div className="du-split">
         <div className="du-col">
           {dir !== top && <div className={hasChart ? 'du-path-row' : 'du-path-row show'}>{path}</div>}
           <div className={current && current.key !== key ? 'du-scroll dim' : 'du-scroll'}>
-            <table className="du-t du-tree" role="treegrid" aria-label={t('diskUsage.tabs.folders')} aria-busy={!current}>
-              <thead>
-                <tr>
-                  <th scope="col">{t('diskUsage.table.name')}</th>
-                  <th scope="col" className="du-r du-c-size" aria-sort="descending">
-                    {t('diskUsage.table.size')} <span className="du-desc" aria-hidden="true" />
-                  </th>
-                  <th scope="col" className="du-c-bar">
-                    {t('diskUsage.table.share')}
-                  </th>
-                  {base && (
-                    <th scope="col" className="du-r du-c-delta">
-                      {t('diskUsage.table.growth')}
-                    </th>
-                  )}
-                  <th scope="col" className="du-r du-c-files">
-                    {t('diskUsage.table.files')}
-                  </th>
-                </tr>
-              </thead>
+            <DataTable id="disk-usage.folders" columns={columns} sort={order} onSort={(k) => onSort(nextFolderSort(order, k))} role="treegrid" aria-label={t('diskUsage.tabs.folders')} aria-busy={!current}>
               <tbody ref={tableRef}>
                 {rows.map((r, i) => {
                   const it = r.item
@@ -298,7 +314,7 @@ export function FoldersView({ record, resultKey, base, top, topName, dir, onDir,
                       onClick={() => setSelected(r.id)}
                       onDoubleClick={() => isDir && it.more && r.path && enter(r.path)}
                     >
-                      <th scope="row">
+                      <Cell col="name" head>
                         <div className="du-cell" style={{ paddingLeft: r.depth * 18 }}>
                           {isDir && it.more && r.path ? (
                             <button
@@ -325,29 +341,29 @@ export function FoldersView({ record, resultKey, base, top, topName, dir, onDir,
                           {it.skipped && <span className="badge">{t('diskUsage.item.skipped')}</span>}
                           {busy && <Spinner label={t('diskUsage.item.scanning')} />}
                         </div>
-                      </th>
-                      <td className="du-r du-num du-c-size">{it.skipped ? '' : formatBytes(it.size, lang)}</td>
-                      <td className="du-c-bar">
+                      </Cell>
+                      <Cell col="size">{it.skipped ? '' : formatBytes(it.size, lang)}</Cell>
+                      <Cell col="bar">
                         <Bar hue={r.hue} width={shareOf(it.size, r.parentSize)} percent={shareOf(it.size, r.parentSize)} />
-                      </td>
+                      </Cell>
                       {base && <Delta value={it.delta} />}
-                      <td className="du-r du-num du-mut du-c-files">{isDir || it.type === 'small' ? formatCount(it.files, lang) : ''}</td>
+                      <Cell col="files" className="du-mut">{isDir || it.type === 'small' ? formatCount(it.files, lang) : ''}</Cell>
                     </tr>,
                     left && (
                       <tr key={`${left.dir}\nmore`}>
-                        <td colSpan={base ? 5 : 4}>
+                        <Cell full>
                           <div className="du-cell" style={{ paddingLeft: left.depth * 18 + 22 }}>
                             <button type="button" className="du-link" onClick={() => load(left.dir, folders[left.dir].items.length, PAGE)}>
                               {t('diskUsage.table.more', { total: formatCount(left.left, lang) })}
                             </button>
                           </div>
-                        </td>
+                        </Cell>
                       </tr>
                     ),
                   ]
                 })}
               </tbody>
-            </table>
+            </DataTable>
             {current && current.items.length === 0 && <p className="du-empty">{t('diskUsage.table.empty')}</p>}
           </div>
         </div>

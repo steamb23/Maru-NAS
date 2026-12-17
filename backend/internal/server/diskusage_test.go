@@ -190,6 +190,14 @@ func TestDiskUsageOwnScan(t *testing.T) {
 	if !slices.Equal(names(c), []string{"clip.mp4"}) {
 		t.Fatalf("sub = %+v", c)
 	}
+	c = decode[api.DiskUsageChildren](t, b.do(http.MethodGet, res+"/children?sort=name&order=asc", nil))
+	if !slices.Equal(names(c), []string{"sub", "movie.mkv"}) || c.Items[0].Rank != 2 {
+		t.Fatalf("by name = %+v", c)
+	}
+	// 모르는 순서와, 비교 기록 없는 증가량순은 거절한다.
+	for _, bad := range []string{"sort=owner", "sort=size&order=up", "sort=delta"} {
+		wantCode(t, b.do(http.MethodGet, res+"/children?"+bad, nil), http.StatusBadRequest, api.ErrBadRequest)
+	}
 	wantStatus(t, b.do(http.MethodGet, res+"/children?dir="+q(media+"/none"), nil), http.StatusNotFound)
 	wantStatus(t, b.do(http.MethodGet, res+"/children?dir="+q("/etc"), nil), http.StatusBadRequest)
 	n := decode[api.DiskUsageNode](t, b.do(http.MethodGet, res+"/map", nil))

@@ -8,6 +8,7 @@ import { useNotificationStore } from '../notifications/store'
 import type { SettingsPageId } from '../settings/pages'
 import { useSettingsNavStore } from '../settings/navStore'
 import { useAuthStore } from '../auth/store'
+import { useTableWidthsStore } from '../addons/common/tableWidthsStore'
 import { useShortcutStore } from '../shortcuts/store'
 import { clearUpgradeHint, hasUpgradeHint } from '../upgrade/resultHint'
 import type { Size } from '../windows/geometry'
@@ -90,6 +91,12 @@ export function Desktop() {
   useEffect(() => {
     const timer = window.setTimeout(() => setCapsWaited(true), 1500)
     return () => window.clearTimeout(timer)
+  }, [])
+  // 표의 열 너비. 창을 열었을 때 기본 너비로 보였다가 움직이지 않게 로그인하면 미리 가져온다.
+  useEffect(() => {
+    const widths = useTableWidthsStore.getState()
+    void widths.load()
+    return widths.clear
   }, [])
   const iconsReady = shortcutsLoaded && (capsSettled || capsWaited)
   // 창은 처음 열린 순서대로 그린다. 앞뒤는 z-index가 정하므로, 작업표시줄에서 순서를 바꿔도

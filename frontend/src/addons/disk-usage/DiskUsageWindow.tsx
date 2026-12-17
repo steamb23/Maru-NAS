@@ -17,7 +17,7 @@ import { ResultPage, type ResultStart } from './ResultPage'
 import { ScanPage } from './ScanPage'
 import { StartPage } from './StartPage'
 import { chooseMode, confirmDelete, manageRecords } from './diskDialogs'
-import { MODE_ICONS, MODE_KEYS, type Mode, TARGET_ICONS, blocksScan, endedKey, errorKey, scanFor, whenText } from './model'
+import { DEFAULT_FOLDER_SORT, MODE_ICONS, MODE_KEYS, type Mode, TARGET_ICONS, blocksScan, endedKey, errorKey, scanFor, whenText } from './model'
 import { Failed, Spinner } from './parts'
 import { startScan } from './scans'
 import { useTargetName } from './useTargetName'
@@ -60,6 +60,8 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
   const [ended, setEnded] = useState<readonly Ended[]>([])
   // deleted는 기록을 지운 횟수다.
   const [deleted, setDeleted] = useState(0)
+  // folderSort는 폴더 표의 순서다. 다른 대상이나 탭으로 가도 창을 닫을 때까지 유지한다.
+  const [folderSort, setFolderSort] = useState(DEFAULT_FOLDER_SORT)
   const refresh = useCallback(() => setRound((n) => n + 1), [])
 
   const scanning = (data?.scans.length ?? 0) > 0
@@ -315,6 +317,8 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
             onManage={(r, baseId) => void manage(r, wholeTarget ? nameOf(wholeTarget) : r.name, baseId)}
             onWhole={(start) => wholeTarget && select(wholeTarget, start)}
             onChanged={refresh}
+            folderSort={folderSort}
+            onFolderSort={setFolderSort}
           />
         ) : (
           <div className="du-center">

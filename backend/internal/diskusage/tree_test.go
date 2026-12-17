@@ -151,7 +151,7 @@ func TestBadNames(t *testing.T) {
 		t.Error("깨진 이름의 경로를 쓸 수 있다고 함")
 	}
 	v := View{Root: "/srv/d", Tree: tr, Base: tr}
-	c, _ := v.Children("", 0, 10)
+	c, _ := v.Children("", BySize, 0, 10)
 	if !c.Items[0].BadName || c.Items[0].Delta != nil {
 		t.Errorf("item = %+v", c.Items[0])
 	}
@@ -351,18 +351,63 @@ func TestWithout(t *testing.T) {
 	}
 }
 
+// TestChildSort는 순서마다 이름과, 순서와 관계없이 같은 크기 순위를 본다.
+func TestChildSort(t *testing.T) {
+	grown := func(n int64) []*node {
+		return []*node{dir("b", file("x.bin", n*mib)), dir("a10", file("x.bin", 20*mib), file("y.bin", 2*mib)), dir("A2", file("x.bin", 5*mib)),
+			file("0.mkv", 10*mib), file("작은.txt", 100)}
+	}
+	base := build(t, dir("/r", append(grown(40), dir("gone", file("x.bin", 3*mib)))...))
+	v := View{Root: "/r", Tree: build(t, dir("/r", grown(30)...)), Base: base}
+	ranks := map[string]int{"b": 1, "a10": 2, "0.mkv": 3, "A2": 4, "": 0}
+	for _, tc := range []struct {
+		sort ChildSort
+		want []string
+	}{
+		{BySize, []string{"b", "a10", "0.mkv", "A2", ""}},
+		{ChildSort{By: api.DiskUsageSortSize, Asc: true}, []string{"", "A2", "0.mkv", "a10", "b"}},
+		// 이름순은 폴더가 먼저이고 묶음은 방향과 관계없이 마지막이다.
+		{ChildSort{By: api.DiskUsageSortName, Asc: true}, []string{"A2", "a10", "b", "0.mkv", ""}},
+		{ChildSort{By: api.DiskUsageSortName}, []string{"b", "a10", "A2", "0.mkv", ""}},
+		{ChildSort{By: api.DiskUsageSortFiles}, []string{"a10", "b", "0.mkv", "A2", ""}},
+		{ChildSort{By: api.DiskUsageSortDelta, Asc: true}, []string{"b", "a10", "0.mkv", "A2", ""}},
+	} {
+		// 두 쪽으로 나눠 받아도 순서가 이어진다.
+		one, _ := v.Children("", tc.sort, 0, 2)
+		two, _ := v.Children("", tc.sort, 2, 10)
+		var got []string
+		for _, it := range append(one.Items, two.Items...) {
+			got = append(got, it.Name)
+			if it.Rank != ranks[it.Name] {
+				t.Errorf("%+v: rank of %q = %d", tc.sort, it.Name, it.Rank)
+			}
+		}
+		if len(one.Items) != 2 || one.Total != 5 || !slices.Equal(got, tc.want) {
+			t.Errorf("%+v = %q, want %q", tc.sort, got, tc.want)
+		}
+	}
+	// 증가량을 모르는 항목은 방향과 관계없이 뒤에 둔다.
+	n := int64(-1)
+	known, unknown := api.DiskUsageItem{Delta: &n}, api.DiskUsageItem{}
+	for _, asc := range []bool{true, false} {
+		if s := (ChildSort{By: api.DiskUsageSortDelta, Asc: asc}); s.compare(known, unknown) >= 0 || s.compare(unknown, known) <= 0 {
+			t.Errorf("asc=%v: unknown delta is not last", asc)
+		}
+	}
+}
+
 func TestQueries(t *testing.T) {
 	tr := build(t, sample())
 	v := View{Root: "/srv/disk", Tree: tr}
-	c, ok := v.Children("", 0, 2)
+	c, ok := v.Children("", BySize, 0, 2)
 	if !ok || c.Total != 4 || len(c.Items) != 2 || c.Items[0].Name != "미디어" || c.Items[1].Name != "백업" || !c.Items[0].More {
 		t.Fatalf("children = %+v", c)
 	}
-	c, _ = v.Children("", 2, 10)
+	c, _ = v.Children("", BySize, 2, 10)
 	if len(c.Items) != 2 || c.Items[0].Name != "빈 폴더" || c.Items[0].More || c.Items[1].Type != "small" || c.Items[1].Files != 1 {
 		t.Fatalf("children rest = %+v", c.Items)
 	}
-	if _, ok := v.Children("없음", 0, 10); ok {
+	if _, ok := v.Children("없음", BySize, 0, 10); ok {
 		t.Error("없는 폴더")
 	}
 	fs, _ := v.Files(FileFilter{Kind: KindVideo}, 0, 10)
@@ -425,7 +470,7 @@ func TestGrowth(t *testing.T) {
 	if i := slices.IndexFunc(items, func(i api.DiskUsageGrowthItem) bool { return i.State == "gone" }); i < 0 || items[i].Path != "/srv/disk/새것" {
 		t.Errorf("gone = %+v", items)
 	}
-	c, _ := v.Children("", 0, 10)
+	c, _ := v.Children("", BySize, 0, 10)
 	if c.Items[0].Delta == nil || *c.Items[0].Delta != 80*mib {
 		t.Errorf("delta = %+v", c.Items[0])
 	}

@@ -2120,9 +2120,29 @@ export interface DiskUsageItem {
    * BadName은 이름에 쓸 수 없는 글자가 있어 파일 작업을 할 수 없다는 뜻이다.
    */
   badName?: boolean;
+  /**
+   * Rank는 그 폴더에서 크기순으로 몇 번째인지다(1부터, 묶음은 세지 않고 0). 다르게 정렬해도 그래프와 같은 색을 쓰게 한다.
+   */
+  rank?: number /* int */;
 }
 /**
- * DiskUsageChildren은 폴더 하나의 하위 항목이다(큰 것부터).
+ * 폴더의 하위 항목을 놓는 기준(GET /api/disk-usage/results/{id}/children의 sort). 기본은 크기다.
+ */
+export const DiskUsageSortSize = "size";
+/**
+ * 폴더의 하위 항목을 놓는 기준(GET /api/disk-usage/results/{id}/children의 sort). 기본은 크기다.
+ */
+export const DiskUsageSortName = "name";
+/**
+ * 폴더의 하위 항목을 놓는 기준(GET /api/disk-usage/results/{id}/children의 sort). 기본은 크기다.
+ */
+export const DiskUsageSortDelta = "delta";
+/**
+ * 폴더의 하위 항목을 놓는 기준(GET /api/disk-usage/results/{id}/children의 sort). 기본은 크기다.
+ */
+export const DiskUsageSortFiles = "files";
+/**
+ * DiskUsageChildren은 폴더 하나의 하위 항목이다(정하지 않으면 큰 것부터).
  */
 export interface DiskUsageChildren {
   dir: string;
@@ -3686,6 +3706,10 @@ export interface Preferences {
    */
   diskUsage?: DiskUsagePrefs;
   /**
+   * TableColumns는 사용자가 바꾼 표의 열 너비(px)다. 표 id → 열 id → 너비이고, 바꾸지 않은 열은 없다.
+   */
+  tableColumns?: TableColumns;
+  /**
    * Appearance는 화면 설정(테마, 바탕화면 등)이다. 없거나 비어 있는 값은 관리자가 정한 기본 화면을 따른다.
    */
   appearance?: AppearancePrefs;
@@ -3924,6 +3948,36 @@ export interface WidgetPlacement {
  */
 export interface WidgetsRequest {
   widgets: WidgetPlacement[];
+}
+/**
+ * TableColumns는 표 id → 열 id → 너비(px)다. 표와 열은 프론트가 정하므로 백엔드는 모양만 검사한다.
+ */
+export type TableColumns = { [key: string]: { [key: string]: number /* int */}};
+/**
+ * TableColumns의 한도. 너비는 프론트의 최소 너비보다 느슨하다.
+ */
+export const MaxTableColumnTables = 64;
+/**
+ * TableColumns의 한도. 너비는 프론트의 최소 너비보다 느슨하다.
+ */
+export const MaxTableColumnsEach = 32;
+/**
+ * TableColumns의 한도. 너비는 프론트의 최소 너비보다 느슨하다.
+ */
+export const MaxTableColumnID = 64;
+/**
+ * TableColumns의 한도. 너비는 프론트의 최소 너비보다 느슨하다.
+ */
+export const MinTableColumnWidth = 16;
+/**
+ * TableColumns의 한도. 너비는 프론트의 최소 너비보다 느슨하다.
+ */
+export const MaxTableColumnWidth = 4000;
+/**
+ * TableColumnsRequest는 PUT /api/preferences/table-columns의 요청 본문이다. 전체를 바꾼다.
+ */
+export interface TableColumnsRequest {
+  tableColumns: TableColumns;
 }
 
 //////////

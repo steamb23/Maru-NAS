@@ -160,7 +160,7 @@ TreeSize처럼 폴더별 용량을 분석하고, 큰 항목을 그 자리에서 
 | `GET /api/disk-usage/scans/{id}`, `DELETE …` | 진행 상황, 중지 |
 | `GET /api/disk-usage/results?target=` | 스캔 기록 목록(시각, 방식, 크기, 저장 크기) |
 | `POST /api/disk-usage/results/delete` `{ids}` | 고른 기록 지우기 |
-| `GET /api/disk-usage/results/{id}/children?dir=` | 폴더의 하위 항목(크기순, 나눠 받음) |
+| `GET /api/disk-usage/results/{id}/children?dir=&sort=&order=` | 폴더의 하위 항목(나눠 받음). 정렬은 `size`(기본)·`name`·`delta`·`files`와 `asc`·`desc` |
 | `GET …/map?dir=` | 트리맵·원형 그래프용 하위 트리(큰 것부터 500개까지) |
 | `GET …/files`, `…/kinds`, `…/ages`, `…/owners` | 분석 보기 |
 | `GET …/growth?base=` | 두 결과의 비교 |
@@ -168,6 +168,10 @@ TreeSize처럼 폴더별 용량을 분석하고, 큰 항목을 그 자리에서 
 
 - 애드온 조작(`/api/addons/{id}/actions`)은 요청 하나가 끝까지 기다리는 구조라 스캔에 맞지 않는다. 파일 탐색기처럼 자체 라우트를 두고, 앱 등록(manifest, capability)만 애드온 계약을 쓴다
 - `disk-usage` manifest의 보기는 창 하나다. 창은 좁은 폭에서 탭이 선택 상자로, 사이드바가 덮는 패널로 바뀐다
+- 폴더 표는 나눠 받으므로 정렬을 서버가 한다(`ChildSort`). 이름순은 폴더를 먼저 두고, 합친 작은 파일 묶음은 어느 순서든 마지막이며, 증가량을 모르는 항목은 뒤에 둔다. 비교 기록이 없는데 `delta`를 요청하면 400이다
+- 하위 항목마다 크기 순위(`rank`, 1부터, 묶음은 0)를 함께 준다. 막대의 색은 표의 순서가 아니라 이 순위로 정해 그래프와 같게 유지한다
+- 그래프에서 고른 항목이 아직 받지 않은 쪽에 있으면 찾을 때까지 이어 받는다
+- 폴더 표의 정렬은 창 상태라 저장하지 않는다
 - 고른 시각화(끄기·트리맵·원형)는 사용자 설정에 저장한다. 기본은 트리맵이다
 - 스캔이 끝나면 시작한 사용자에게 지울 수 있는 알림을 남긴다
 

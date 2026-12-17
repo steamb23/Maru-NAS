@@ -35,12 +35,14 @@ After cleaning up, right-click a folder in the folder view and choose "Scan only
 
 ## Viewing results
 
-- **Folders**: expand folders to see their size and their share of the parent folder. Choose the chart with "Off", "Treemap" and "Sunburst" at the top right; your choice is saved per user. Selecting an area of the treemap or sunburst also selects that item in the list.
+- **Folders**: expand folders to see their size and their share of the parent folder. Choose the chart with "Off", "Treemap" and "Sunburst" at the top right; your choice is saved per user. Selecting an area of the treemap or sunburst also selects that item in the list. Click a column header (Name, Size, Growth, Files) to sort by that column, and click it again to reverse the order. The list starts with the largest items, and sorting by name shows folders first. The sort is kept until you close the window.
 - **Large files**: large files in order of size. Filter by location, type and size, and find files by name.
 - **File types**: size by type, such as videos, photos and archives, and by extension. The type is decided by the extension.
 - **Old files**: size by the time files were last modified. Select a bar to see only files older than that. The last opened time is often not recorded, so it is not used.
 - **Owners**: the size each account takes up. Shown only to administrators. Files whose account no longer exists are shown by UID.
 - **Growth**: compares two records of the same location scanned the same way and shows the folders that grew or shrank. Records of a full scan and of a scan with your permissions are not compared with each other.
+
+Drag the line between two column headers in a table to change the column widths, and double-click it to go back to the default width. The widths you set are saved per user.
 
 ## Cleaning up files
 

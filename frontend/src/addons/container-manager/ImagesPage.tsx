@@ -13,6 +13,7 @@ import { useContextMenuStore } from '../../shell/contextMenuStore'
 import { useDialogs } from '../../shell/dialogPresets'
 import { openWorkbenchRoute } from '../../shell/launchApp'
 import { useContextMenuTrigger } from '../../shell/useContextMenuTrigger'
+import { Cell, type Column, DataTable } from '../common/DataTable'
 import { formatBytes } from '../common/format'
 import { formatElapsed } from '../common/jobOutput'
 import { refreshCaches, rejectedDetail } from './api'
@@ -53,7 +54,7 @@ import { useImageList, useNow } from './imagesData'
 import { composeJobHeading } from './jobs'
 import { WORKBENCH_SETTINGS_ROUTE } from './projects'
 import type { SectionPageProps } from './section'
-import { HeaderCheck, RunningBar, SortHeader } from './tableParts'
+import { HeaderCheck, RunningBar } from './tableParts'
 
 const FILTER_LABELS: Record<ImageFilter, ParseKeys> = {
   all: 'containerManager.images.filter.all',
@@ -467,9 +468,29 @@ export function ImagesPage(p: SectionPageProps) {
   const loadingFor = data?.loadingSince ? Math.max(0, Math.round((now - Date.parse(data.loadingSince)) / 1000)) : 0
   const loadingText = t('containerManager.images.loadingFor', { elapsed: formatElapsed(loadingFor, lang) })
   const canPullSelected = pullRefs(selected).length > 0
-  const sortHeader = (key: ImageSortKey, label: string, className?: string) => (
-    <SortHeader key={key} sortKey={key} label={label} className={className} sort={sort} onSort={(k) => setSort(nextImageSort(sort, k))} />
-  )
+  const columns: Column<ImageSortKey>[] = [
+    {
+      id: 'check',
+      label: t('containerManager.images.selectAll'),
+      header: (
+        <HeaderCheck
+          checked={allShown}
+          indeterminate={someShown && !allShown}
+          disabled={shown.length === 0}
+          label={t('containerManager.images.selectAll')}
+          onChange={toggleAll}
+        />
+      ),
+      width: 40,
+      fixed: true,
+    },
+    { id: 'name', label: t('containerManager.images.columns.image'), sortKey: 'name', flex: true, min: 140 },
+    { id: 'usage', label: t('containerManager.images.columns.usage'), sortKey: 'usage', width: 150, min: 72, hideBelow: 536 },
+    { id: 'update', label: t('containerManager.images.columns.update'), sortKey: 'update', width: 130, min: 72, hideBelow: 656 },
+    { id: 'size', label: t('containerManager.images.columns.size'), sortKey: 'size', align: 'end', width: 100, min: 72 },
+    { id: 'created', label: t('containerManager.images.columns.created'), sortKey: 'created', width: 120, min: 72, hideBelow: 776 },
+    { id: 'actions', label: t('containerManager.columns.actions'), hideLabel: true, width: 64, fixed: true },
+  ]
   const rowProps = (im: ComposeImage) => ({
     image: im,
     selected: picked.has(imageKey(im)),
@@ -528,29 +549,8 @@ export function ImagesPage(p: SectionPageProps) {
     )
   } else {
     body = (
-      <div className={`cmgr-table-wrap cmgr-img-wrap${disconnected ? ' dim' : ''}`}>
-        <table className="cmgr-table cmgr-img-table">
-          <thead>
-            <tr>
-              <th className="tight">
-                <HeaderCheck
-                  checked={allShown}
-                  indeterminate={someShown && !allShown}
-                  disabled={shown.length === 0}
-                  label={t('containerManager.images.selectAll')}
-                  onChange={toggleAll}
-                />
-              </th>
-              {sortHeader('name', t('containerManager.images.columns.image'), 'cmgr-col-name')}
-              {sortHeader('usage', t('containerManager.images.columns.usage'), 'cmgr-img-col-usage')}
-              {sortHeader('update', t('containerManager.images.columns.update'), 'cmgr-img-col-update')}
-              {sortHeader('size', t('containerManager.images.columns.size'), 'cmgr-num')}
-              {sortHeader('created', t('containerManager.images.columns.created'), 'cmgr-img-col-created')}
-              <th className="tight">
-                <span className="cmgr-visually-hidden">{t('containerManager.columns.actions')}</span>
-              </th>
-            </tr>
-          </thead>
+      <div className={`cmgr-table-wrap${disconnected ? ' dim' : ''}`}>
+        <DataTable id="container-manager.images" className="cmgr-table" columns={columns} sort={sort} onSort={(k) => setSort(nextImageSort(sort, k))}>
           <tbody>
             {groups
               ? groups.map((g) =>
@@ -568,7 +568,7 @@ export function ImagesPage(p: SectionPageProps) {
                 )
               : shown.map((im) => <ImageRow key={imageKey(im)} {...rowProps(im)} />)}
           </tbody>
-        </table>
+        </DataTable>
         {shown.length === 0 && <p className="cmgr-nomatch">{t('containerManager.images.noMatch')}</p>}
       </div>
     )
@@ -803,7 +803,7 @@ function ImageRow({ image: im, selected, handlers, projects, onToggle, onProject
         onToggle()
       }}
     >
-      <td className="tight">
+      <Cell col="check">
         <input
           type="checkbox"
           className="cmgr-check"
@@ -811,8 +811,8 @@ function ImageRow({ image: im, selected, handlers, projects, onToggle, onProject
           aria-label={t('containerManager.projects.select', { name: label })}
           onChange={onToggle}
         />
-      </td>
-      <td className="cmgr-col-name">
+      </Cell>
+      <Cell col="name">
         <div className="cmgr-img-name cmgr-ellipsis" title={im.ref || label}>
           {parts.name ? (
             <>
@@ -829,8 +829,8 @@ function ImageRow({ image: im, selected, handlers, projects, onToggle, onProject
           )}
         </div>
         {sub && <div className="cmgr-sub cmgr-mono cmgr-ellipsis">{sub}</div>}
-      </td>
-      <td className="cmgr-img-col-usage">
+      </Cell>
+      <Cell col="usage">
         {!im.inUse ? (
           <span className="cmgr-sub">{t('containerManager.images.usage.unused')}</span>
         ) : im.projects.length === 0 ? (
@@ -848,8 +848,8 @@ function ImageRow({ image: im, selected, handlers, projects, onToggle, onProject
             )}
           </span>
         )}
-      </td>
-      <td className="cmgr-img-col-update">
+      </Cell>
+      <Cell col="update">
         {im.update === 'available' ? (
           <span className="badge cmgr-img-update">{t(UPDATE_LABELS.available)}</span>
         ) : (
@@ -858,10 +858,10 @@ function ImageRow({ image: im, selected, handlers, projects, onToggle, onProject
             <span className={dot ? undefined : 'cmgr-sub'}>{t(UPDATE_LABELS[im.update])}</span>
           </span>
         )}
-      </td>
-      <td className="cmgr-num cmgr-mono">{sizeText(im.size, sizeIsLowerBound(im), t, lang)}</td>
-      <td className="cmgr-img-col-created">{im.created ? formatDate(im.created, lang) : <span className="cmgr-sub">—</span>}</td>
-      <td className="tight">
+      </Cell>
+      <Cell col="size">{sizeText(im.size, sizeIsLowerBound(im), t, lang)}</Cell>
+      <Cell col="created">{im.created ? formatDate(im.created, lang) : <span className="cmgr-sub">—</span>}</Cell>
+      <Cell col="actions">
         <span className="row-actions">
           <button
             type="button"
@@ -874,7 +874,7 @@ function ImageRow({ image: im, selected, handlers, projects, onToggle, onProject
             <IconImage name="view-more-symbolic" size={16} />
           </button>
         </span>
-      </td>
+      </Cell>
     </tr>
   )
 }
@@ -892,8 +892,8 @@ function GroupRows(p: {
   return (
     <>
       <tr className="cmgr-img-group">
-        <td className="tight" />
-        <td className="cmgr-col-name">
+        <Cell col="check" />
+        <Cell col="name">
           {g.untagged ? (
             <div className="cmgr-img-group-head">
               <span className="cmgr-name">{t('containerManager.images.groupUntagged', { count: g.count })}</span>
@@ -907,20 +907,20 @@ function GroupRows(p: {
               <span className="cmgr-img-count cmgr-sub">{t('containerManager.images.groupTags', { count: g.count })}</span>
             </div>
           )}
-        </td>
-        <td className="cmgr-img-col-usage">
+        </Cell>
+        <Cell col="usage">
           {g.inUse ? (
             <span>{g.projects.length > 0 ? g.projects.join(', ') : t('containerManager.images.usage.outside')}</span>
           ) : (
             <span className="cmgr-sub">{t('containerManager.images.usage.unused')}</span>
           )}
-        </td>
-        <td className="cmgr-img-col-update">
+        </Cell>
+        <Cell col="update">
           {g.updates > 0 && <span className="badge cmgr-img-update">{t('containerManager.images.groupUpdates', { count: g.updates })}</span>}
-        </td>
-        <td className="cmgr-num cmgr-mono">{sizeText(g.size, g.sizeAtLeast, t, lang)}</td>
-        <td className="cmgr-img-col-created" />
-        <td className="tight" />
+        </Cell>
+        <Cell col="size">{sizeText(g.size, g.sizeAtLeast, t, lang)}</Cell>
+        <Cell col="created" />
+        <Cell col="actions" />
       </tr>
       {g.images.map((im) => (
         <ImageRow key={imageKey(im)} {...p.rowProps(im)} inGroup />

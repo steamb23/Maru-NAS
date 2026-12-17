@@ -2,7 +2,7 @@
 // 환경에서 테스트한다.
 import type { ParseKeys } from 'i18next'
 import { ApiError } from '../../api/client'
-import type { DiskUsageItem, DiskUsageKind, DiskUsageNode, DiskUsageRecord, DiskUsageScan, DiskUsageTarget } from '../../api/types.gen'
+import type { DiskUsageKind, DiskUsageNode, DiskUsageRecord, DiskUsageScan, DiskUsageTarget } from '../../api/types.gen'
 import { type Crumb, joinPath, within } from '../../files/paths'
 import type { IconName } from '../../icons/resolver'
 import { formatBytes, formatPercent } from '../common/format'
@@ -122,16 +122,23 @@ export const HUES = 5
 // hueOf는 크기순으로 index번째 폴더의 색이다. 다섯을 넘으면 회색이다.
 export const hueOf = (index: number): Hue => (index < HUES ? ((index + 1) as Hue) : 0)
 
-// folderHues는 한 폴더 안 항목의 색이다(경로별). 트리 표와 그래프가 같은 색을 쓴다. 이름 없는 묶음은 세지 않는다.
-export function folderHues(dir: string, items: readonly Pick<DiskUsageItem, 'name' | 'type'>[]): Map<string, Hue> {
-  const out = new Map<string, Hue>()
-  for (const it of items) {
-    if (it.type === 'small') continue
-    out.set(joinPath(dir, it.name), hueOf(out.size))
-    if (out.size >= HUES) break
-  }
-  return out
+// FolderSort는 폴더 표의 순서다. 항목을 나눠 받으므로 정렬은 서버가 한다.
+export type FolderSortKey = 'size' | 'name' | 'delta' | 'files'
+export interface FolderSort {
+  key: FolderSortKey
+  dir: 'asc' | 'desc'
 }
+
+export const DEFAULT_FOLDER_SORT: FolderSort = { key: 'size', dir: 'desc' }
+
+// nextFolderSort는 열 머리글을 눌렀을 때의 순서다. 같은 열이면 뒤집고, 다른 열이면 이름은 가나다순, 값은 큰 것부터다.
+export function nextFolderSort(cur: FolderSort, key: FolderSortKey): FolderSort {
+  if (cur.key === key) return { key, dir: cur.dir === 'asc' ? 'desc' : 'asc' }
+  return { key, dir: key === 'name' ? 'asc' : 'desc' }
+}
+
+// folderSortFor는 지금 쓸 순서다. 비교할 기록이 없으면 증가량 열이 없으므로 기본 순서를 쓴다.
+export const folderSortFor = (sort: FolderSort, hasBase: boolean): FolderSort => (sort.key === 'delta' && !hasBase ? DEFAULT_FOLDER_SORT : sort)
 
 // KIND_HUES는 파일 종류의 색이다. 크기 순서가 바뀌어도 종류의 색은 바뀌지 않는다.
 export const KIND_HUES: Record<DiskUsageKind['kind'], Hue> = {

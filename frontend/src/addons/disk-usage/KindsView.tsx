@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { fetchDiskUsageKinds } from '../../api/diskUsage'
 import { useLanguage } from '../../i18n'
 import { IconImage } from '../../icons/IconImage'
+import { Cell, type Column, DataTable } from '../common/DataTable'
 import { formatBytes, formatCount } from '../common/format'
 import { KIND_HUES, KIND_KEYS, percentText, shareOf } from './model'
 import { Bar, Delta, Failed } from './parts'
@@ -30,6 +31,14 @@ export function KindsView({ record, resultKey, base, onShowFiles }: ViewProps) {
       if (!next.delete(kind)) next.add(kind)
       return next
     })
+  const columns: Column[] = [
+    { id: 'name', label: t('diskUsage.files.kind'), flex: true, min: 140 },
+    { id: 'bar', label: t('diskUsage.table.ratio'), width: 240, min: 80 },
+    { id: 'size', label: t('diskUsage.table.size'), align: 'end', width: 96, min: 64 },
+    ...(base ? [{ id: 'delta', label: t('diskUsage.table.growth'), align: 'end', width: 96, min: 64 } as const] : []),
+    { id: 'files', label: t('diskUsage.table.files'), align: 'end', width: 88, min: 56, hideBelow: 600 },
+    { id: 'action', label: t('diskUsage.item.largeFiles'), hideLabel: true, width: 52, fixed: true },
+  ]
   if (total === 0) return <p className="du-empty">{t('diskUsage.table.empty')}</p>
   return (
     <div className={kinds.stale ? 'du-scroll du-pane dim' : 'du-scroll du-pane'}>
@@ -46,29 +55,7 @@ export function KindsView({ record, resultKey, base, onShowFiles }: ViewProps) {
           </span>
         ))}
       </div>
-      <table className="du-t">
-        <thead>
-          <tr>
-            <th scope="col">{t('diskUsage.files.kind')}</th>
-            <th scope="col" className="du-c-bar">
-              {t('diskUsage.table.ratio')}
-            </th>
-            <th scope="col" className="du-r du-c-size">
-              {t('diskUsage.table.size')}
-            </th>
-            {base && (
-              <th scope="col" className="du-r du-c-delta">
-                {t('diskUsage.table.growth')}
-              </th>
-            )}
-            <th scope="col" className="du-r du-c-files">
-              {t('diskUsage.table.files')}
-            </th>
-            <th scope="col" className="du-c-action">
-              <span className="du-hidden">{t('diskUsage.item.largeFiles')}</span>
-            </th>
-          </tr>
-        </thead>
+      <DataTable id="disk-usage.kinds" columns={columns}>
         <tbody>
           {list.map((k) => {
             const hue = KIND_HUES[k.kind]
@@ -76,8 +63,8 @@ export function KindsView({ record, resultKey, base, onShowFiles }: ViewProps) {
             const name = t(KIND_KEYS[k.kind])
             return (
               <Fragment key={k.kind}>
-                <tr className="tall" onClick={() => k.exts.length > 0 && toggle(k.kind)}>
-                  <th scope="row">
+                <tr onClick={() => k.exts.length > 0 && toggle(k.kind)}>
+                  <Cell col="name" head>
                     <div className={`du-cell du-k${hue}`}>
                       <button
                         type="button"
@@ -95,14 +82,14 @@ export function KindsView({ record, resultKey, base, onShowFiles }: ViewProps) {
                       <i className="du-sw" aria-hidden="true" />
                       <b className="du-ell">{name}</b>
                     </div>
-                  </th>
-                  <td className="du-c-bar">
+                  </Cell>
+                  <Cell col="bar">
                     <Bar hue={hue} width={shareOf(k.size, total)} percent={shareOf(k.size, total)} />
-                  </td>
-                  <td className="du-r du-num du-c-size">{formatBytes(k.size, lang)}</td>
+                  </Cell>
+                  <Cell col="size">{formatBytes(k.size, lang)}</Cell>
                   {base && <Delta value={k.delta} />}
-                  <td className="du-r du-num du-mut du-c-files">{formatCount(k.files, lang)}</td>
-                  <td className="du-c-action">
+                  <Cell col="files" className="du-mut">{formatCount(k.files, lang)}</Cell>
+                  <Cell col="action">
                     <button
                       type="button"
                       className="du-icobtn"
@@ -115,12 +102,12 @@ export function KindsView({ record, resultKey, base, onShowFiles }: ViewProps) {
                     >
                       <IconImage name="edit-find-symbolic" size={16} />
                     </button>
-                  </td>
+                  </Cell>
                 </tr>
                 {isOpen &&
                   k.exts.map((x) => (
                     <tr key={x.others ? '\n' : x.ext} className="du-child">
-                      <th scope="row">
+                      <Cell col="name" head>
                         <div className="du-cell du-indent">
                           <span className="du-ell">
                             {x.others
@@ -130,21 +117,21 @@ export function KindsView({ record, resultKey, base, onShowFiles }: ViewProps) {
                                 : t('diskUsage.kinds.noExt')}
                           </span>
                         </div>
-                      </th>
-                      <td className="du-c-bar">
+                      </Cell>
+                      <Cell col="bar">
                         <Bar hue={hue} width={shareOf(x.size, total)} percent={shareOf(x.size, total)} />
-                      </td>
-                      <td className="du-r du-num du-c-size">{formatBytes(x.size, lang)}</td>
+                      </Cell>
+                      <Cell col="size">{formatBytes(x.size, lang)}</Cell>
                       {base && <Delta value={x.delta} />}
-                      <td className="du-r du-num du-mut du-c-files">{formatCount(x.files, lang)}</td>
-                      <td className="du-c-action" />
+                      <Cell col="files" className="du-mut">{formatCount(x.files, lang)}</Cell>
+                      <Cell col="action" />
                     </tr>
                   ))}
               </Fragment>
             )
           })}
         </tbody>
-      </table>
+      </DataTable>
     </div>
   )
 }

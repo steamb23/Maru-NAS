@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -155,6 +156,9 @@ func (failingStore) SetFiles(string, api.FilesPrefs) error {
 func (failingStore) SetDiskUsage(string, api.DiskUsagePrefs) error {
 	return errors.New("disk on fire")
 }
+func (failingStore) SetTableColumns(string, api.TableColumns) error {
+	return errors.New("disk on fire")
+}
 func (failingStore) SetNotifications(string, api.NotificationPrefs) error {
 	return errors.New("disk on fire")
 }
@@ -174,7 +178,8 @@ func TestPreferencesStoreError(t *testing.T) {
 		"/api/preferences/system-info": api.SystemInfoRequest{
 			SystemInfo: &api.SystemInfoPrefs{CPUScale: api.CPUScaleMachine, CPUGraph: api.CPUGraphOverall},
 		},
-		"/api/preferences/files": api.FilesPrefsRequest{Files: &api.FilesPrefs{View: api.FilesViewGrid}},
+		"/api/preferences/files":         api.FilesPrefsRequest{Files: &api.FilesPrefs{View: api.FilesViewGrid}},
+		"/api/preferences/table-columns": api.TableColumnsRequest{TableColumns: api.TableColumns{}},
 		"/api/preferences/notifications": api.NotificationPrefsRequest{
 			Notifications: &api.NotificationPrefs{Seen: map[string]string{}},
 		},
@@ -184,6 +189,42 @@ func TestPreferencesStoreError(t *testing.T) {
 		if strings.Contains(rec.Body.String(), "disk on fire") {
 			t.Errorf("%s: internal error leaked: %s", path, rec.Body.String())
 		}
+	}
+}
+
+func TestTableColumnsRoundTrip(t *testing.T) {
+	e := prefsEnv(t, nil)
+	b := e.browser()
+	wantStatus(t, b.do(http.MethodPut, "/api/preferences/table-columns", api.TableColumnsRequest{TableColumns: api.TableColumns{}}), http.StatusUnauthorized)
+	wantStatus(t, b.login("admin", "admin"), http.StatusOK)
+
+	want := api.TableColumns{"system-info.processes": {"user": 120, "cpu": 80}}
+	wantStatus(t, b.do(http.MethodPut, "/api/preferences/table-columns", api.TableColumnsRequest{TableColumns: want}), http.StatusNoContent)
+	got := decode[api.Preferences](t, b.do(http.MethodGet, "/api/preferences", nil))
+	if !reflect.DeepEqual(got.TableColumns, want) {
+		t.Fatalf("table columns = %+v", got.TableColumns)
+	}
+
+	long := strings.Repeat("x", api.MaxTableColumnID+1)
+	many := api.TableColumns{}
+	for i := range api.MaxTableColumnTables + 1 {
+		many[strconv.Itoa(i)] = map[string]int{}
+	}
+	for name, v := range map[string]api.TableColumns{
+		"missing":     nil,
+		"too narrow":  {"t": {"a": api.MinTableColumnWidth - 1}},
+		"too wide":    {"t": {"a": api.MaxTableColumnWidth + 1}},
+		"empty table": {"": {"a": 100}},
+		"long column": {"t": {long: 100}},
+		"many tables": many,
+	} {
+		t.Run(name, func(t *testing.T) {
+			wantCode(t, b.do(http.MethodPut, "/api/preferences/table-columns", api.TableColumnsRequest{TableColumns: v}), http.StatusBadRequest, api.ErrBadRequest)
+		})
+	}
+	got = decode[api.Preferences](t, b.do(http.MethodGet, "/api/preferences", nil))
+	if !reflect.DeepEqual(got.TableColumns, want) {
+		t.Fatalf("rejected request changed table columns: %+v", got.TableColumns)
 	}
 }
 

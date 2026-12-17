@@ -871,6 +871,10 @@
     "readOnly": "읽기 전용",
     "usage": "{{total}} 중 {{used}} 사용 · {{free}} 남음"
   },
+  "table": {
+    "resize": "{{column}} 열 너비",
+    "resizeHint": "끌어서 열 너비 조절, 더블클릭하면 기본값"
+  },
   "addonWindow": {
     "disconnected": "연결 끊김 — 다시 연결하는 중…",
     "partial": "일부 정보를 가져오지 못했습니다."

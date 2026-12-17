@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DiskUsageRecord } from '../../api/types.gen'
-import { ancestorsIn, baseFor, blocksScan, comparable, crumbsIn, deltaText, folderHues, isLatest, keepLatest, placeLabel, scanFor, scanPercent, scopeOf, whenText } from './model'
+import { DEFAULT_FOLDER_SORT, ancestorsIn, baseFor, blocksScan, comparable, crumbsIn, deltaText, folderSortFor, isLatest, keepLatest, nextFolderSort, placeLabel, scanFor, scanPercent, scopeOf, whenText } from './model'
 
 const NOW = new Date(2026, 11, 17, 15, 0)
 
@@ -88,19 +88,16 @@ describe('경로', () => {
     expect(ancestorsIn('/srv/disk', '/srv/disk')).toEqual([])
   })
 
-  it('이름 없는 묶음은 색 순서에서 뺀다', () => {
-    const hues = folderHues('/x', [
-      { name: 'a', type: 'dir' },
-      { name: '', type: 'small' },
-      ...['b', 'c', 'd', 'e', 'f'].map((name) => ({ name, type: 'dir' as const })),
-    ])
-    expect([...hues.entries()]).toEqual([
-      ['/x/a', 1],
-      ['/x/b', 2],
-      ['/x/c', 3],
-      ['/x/d', 4],
-      ['/x/e', 5],
-    ])
+  it('폴더 표의 정렬은 열마다 처음 방향이 있고, 다시 누르면 뒤집는다', () => {
+    expect(nextFolderSort(DEFAULT_FOLDER_SORT, 'name')).toEqual({ key: 'name', dir: 'asc' })
+    expect(nextFolderSort({ key: 'name', dir: 'asc' }, 'name')).toEqual({ key: 'name', dir: 'desc' })
+    expect(nextFolderSort({ key: 'name', dir: 'asc' }, 'files')).toEqual({ key: 'files', dir: 'desc' })
+  })
+
+  it('비교할 기록이 없으면 증가량순 대신 크기순으로 보인다', () => {
+    const sort = { key: 'delta', dir: 'asc' } as const
+    expect(folderSortFor(sort, true)).toBe(sort)
+    expect(folderSortFor(sort, false)).toEqual(DEFAULT_FOLDER_SORT)
   })
 })
 

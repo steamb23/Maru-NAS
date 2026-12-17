@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { fetchDiskUsageMap, fetchDiskUsageOwners } from '../../api/diskUsage'
 import type { DiskUsageOwner } from '../../api/types.gen'
 import { useLanguage } from '../../i18n'
+import { Cell, type Column, DataTable } from '../common/DataTable'
 import { formatBytes, formatCount } from '../common/format'
 import { Treemap } from './Charts'
 import { shareOf } from './model'
@@ -22,48 +23,36 @@ export function OwnersView({ record, resultKey, base, onShowFiles }: ViewProps) 
   if (owners.error) return <Failed error={owners.error} onRetry={owners.reload} />
   const total = list.reduce((sum, o) => sum + o.size, 0)
   const nameOf = (o: DiskUsageOwner) => o.name || t('diskUsage.owner.uid', { uid: o.uid })
+  const columns: Column[] = [
+    { id: 'name', label: t('diskUsage.table.owner'), flex: true, min: 120 },
+    { id: 'bar', label: t('diskUsage.table.ratio'), width: 180, min: 80, hideBelow: 420 },
+    { id: 'size', label: t('diskUsage.table.size'), align: 'end', width: 96, min: 64 },
+    ...(base ? [{ id: 'delta', label: t('diskUsage.table.growth'), align: 'end', width: 96, min: 64 } as const] : []),
+    { id: 'files', label: t('diskUsage.table.files'), align: 'end', width: 88, min: 56, hideBelow: 520 },
+  ]
   return (
     <div className="du-split">
       <div className={owners.stale ? 'du-scroll du-pane dim' : 'du-scroll du-pane'} aria-busy={!owners.data}>
-        <table className="du-t">
-          <thead>
-            <tr>
-              <th scope="col">{t('diskUsage.table.owner')}</th>
-              <th scope="col" className="du-c-bar">
-                {t('diskUsage.table.ratio')}
-              </th>
-              <th scope="col" className="du-r du-c-size">
-                {t('diskUsage.table.size')}
-              </th>
-              {base && (
-                <th scope="col" className="du-r du-c-delta">
-                  {t('diskUsage.table.growth')}
-                </th>
-              )}
-              <th scope="col" className="du-r du-c-files">
-                {t('diskUsage.table.files')}
-              </th>
-            </tr>
-          </thead>
+        <DataTable id="disk-usage.owners" columns={columns}>
           <tbody>
             {list.map((o) => (
-              <tr key={o.uid} className={o === one ? 'tall sel' : 'tall'} onClick={() => setUid(o.uid)}>
-                <th scope="row">
+              <tr key={o.uid} className={o === one ? 'sel' : undefined} onClick={() => setUid(o.uid)}>
+                <Cell col="name" head>
                   <button type="button" className="du-owner" aria-pressed={o === one}>
                     <span className="du-ell">{nameOf(o)}</span>
                     <span className="du-sub">{t(!o.name ? 'diskUsage.owner.unknown' : o.system ? 'diskUsage.owner.system' : 'diskUsage.owner.user')}</span>
                   </button>
-                </th>
-                <td className="du-c-bar">
+                </Cell>
+                <Cell col="bar">
                   <Bar hue={1} width={shareOf(o.size, total)} percent={shareOf(o.size, total)} />
-                </td>
-                <td className="du-r du-num du-c-size">{formatBytes(o.size, lang)}</td>
+                </Cell>
+                <Cell col="size">{formatBytes(o.size, lang)}</Cell>
                 {base && <Delta value={o.delta} />}
-                <td className="du-r du-num du-mut du-c-files">{formatCount(o.files, lang)}</td>
+                <Cell col="files" className="du-mut">{formatCount(o.files, lang)}</Cell>
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </div>
       {one && (
         <aside className="du-chart du-owner-side" aria-label={t('diskUsage.owner.files', { name: nameOf(one) })}>

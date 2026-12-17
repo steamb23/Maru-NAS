@@ -5,6 +5,7 @@ import { fetchDiskUsageRecords } from '../../api/diskUsage'
 import type { DiskUsageRecord } from '../../api/types.gen'
 import { useLanguage } from '../../i18n'
 import type { Dialogs } from '../../shell/dialogPresets'
+import { Cell, type Column, DataTable } from '../common/DataTable'
 import { formatBytes, formatCount } from '../common/format'
 import { confirmDelete } from './diskDialogs'
 import { keepLatest, whenText } from './model'
@@ -71,6 +72,27 @@ export function RecordsBody({ target, baseId, onChanged, dialogs, onOpen, onClos
     )
   }
   if (records.error) return <Failed error={records.error} onRetry={records.reload} />
+  const columns: Column[] = [
+    {
+      id: 'check',
+      label: t('diskUsage.records.pickAll'),
+      header: (
+        <Check
+          checked={list.length > 0 && chosen.length === list.length}
+          partial={chosen.length > 0 && chosen.length < list.length}
+          disabled={list.length === 0}
+          label={t('diskUsage.records.pickAll')}
+          onChange={(on) => setPicked(new Set(on ? list.map((r) => r.id) : []))}
+        />
+      ),
+      width: 34,
+      fixed: true,
+    },
+    { id: 'name', label: t('diskUsage.records.when'), flex: true, min: 120 },
+    { id: 'mode', label: t('diskUsage.records.mode'), width: 112, min: 64 },
+    { id: 'size', label: t('diskUsage.records.size'), align: 'end', width: 92, min: 64 },
+    { id: 'stored', label: t('diskUsage.records.stored'), align: 'end', width: 96, min: 64 },
+  ]
   return (
     <>
       <div className="du-dialog">
@@ -84,37 +106,14 @@ export function RecordsBody({ target, baseId, onChanged, dialogs, onOpen, onClos
           })}
         </div>
         <div className="du-records">
-          <table className="du-t" aria-busy={!records.data}>
-            <thead>
-              <tr>
-                <th scope="col" className="du-c-check">
-                  <Check
-                    checked={list.length > 0 && chosen.length === list.length}
-                    partial={chosen.length > 0 && chosen.length < list.length}
-                    disabled={list.length === 0}
-                    label={t('diskUsage.records.pickAll')}
-                    onChange={(on) => setPicked(new Set(on ? list.map((r) => r.id) : []))}
-                  />
-                </th>
-                <th scope="col">{t('diskUsage.records.when')}</th>
-                <th scope="col" className="du-c-mode">
-                  {t('diskUsage.records.mode')}
-                </th>
-                <th scope="col" className="du-r du-c-size">
-                  {t('diskUsage.records.size')}
-                </th>
-                <th scope="col" className="du-r du-c-stored">
-                  {t('diskUsage.records.stored')}
-                </th>
-              </tr>
-            </thead>
+          <DataTable id="disk-usage.records" columns={columns} aria-busy={!records.data}>
             <tbody>
               {list.map((r) => {
                 const when = whenText(r.at, lang)
                 const on = picked.has(r.id)
                 return (
                   <tr key={r.id} className={on ? 'sel' : undefined}>
-                    <td className="du-c-check">
+                    <Cell col="check">
                       <Check
                         checked={on}
                         label={t('diskUsage.records.pick', { when })}
@@ -127,8 +126,8 @@ export function RecordsBody({ target, baseId, onChanged, dialogs, onOpen, onClos
                           })
                         }
                       />
-                    </td>
-                    <th scope="row">
+                    </Cell>
+                    <Cell col="name" head>
                       <div className="du-cell">
                         {r.hidden ? (
                           <span className="du-nowrap">{when}</span>
@@ -139,20 +138,20 @@ export function RecordsBody({ target, baseId, onChanged, dialogs, onOpen, onClos
                         )}
                         <RecordBadges record={r} latest={r.id === latest} comparing={r.id === baseId} />
                       </div>
-                    </th>
-                    <td className="du-mut du-c-mode">
+                    </Cell>
+                    <Cell col="mode" className="du-mut">
                       <div className="du-ell" title={r.user}>
                         {t(r.mode === 'full' ? 'diskUsage.mode.fullShort' : 'diskUsage.mode.ownShort')}
                         {r.hidden && ` · ${r.user}`}
                       </div>
-                    </td>
-                    <td className={r.state === 'done' ? 'du-r du-num du-c-size' : 'du-r du-mut du-c-size'}>{r.state === 'done' ? formatBytes(r.size, lang) : t('diskUsage.records.partial')}</td>
-                    <td className="du-r du-num du-mut du-c-stored">{formatBytes(r.stored, lang)}</td>
+                    </Cell>
+                    <Cell col="size" className={r.state === 'done' ? undefined : 'du-mut'}>{r.state === 'done' ? formatBytes(r.size, lang) : t('diskUsage.records.partial')}</Cell>
+                    <Cell col="stored" className="du-mut">{formatBytes(r.stored, lang)}</Cell>
                   </tr>
                 )
               })}
             </tbody>
-          </table>
+          </DataTable>
           {records.data && list.length === 0 && <p className="du-empty">{t('diskUsage.records.none')}</p>}
         </div>
       </div>

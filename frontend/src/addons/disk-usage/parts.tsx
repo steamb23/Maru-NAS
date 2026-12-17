@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
 import { useLanguage } from '../../i18n'
+import { Cell } from '../common/DataTable'
 import { SecurityGate } from '../../security/SecurityGate'
 import { type Hue, deltaClass, deltaText, errorKey, percentText } from './model'
 
@@ -19,7 +20,11 @@ export function Bar({ hue, width, percent }: { hue: Hue; width: number; percent?
 
 export function Delta({ value }: { value: number | undefined }) {
   const lang = useLanguage()
-  return <td className={`du-r du-num du-c-delta ${deltaClass(value)}`}>{value === undefined ? null : deltaText(value, lang)}</td>
+  return (
+    <Cell col="delta" className={deltaClass(value)}>
+      {value === undefined ? null : deltaText(value, lang)}
+    </Cell>
+  )
 }
 
 // Failed는 받지 못한 이유와 다시 시도 단추다. 전체 스캔의 결과를 볼 단계를 거치지 않았으면 보안 확인을 보인다.

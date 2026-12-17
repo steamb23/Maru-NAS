@@ -181,9 +181,19 @@ type DiskUsageItem struct {
 	Skipped    bool `json:"skipped,omitempty"`
 	// BadName은 이름에 쓸 수 없는 글자가 있어 파일 작업을 할 수 없다는 뜻이다.
 	BadName bool `json:"badName,omitempty"`
+	// Rank는 그 폴더에서 크기순으로 몇 번째인지다(1부터, 묶음은 세지 않고 0). 다르게 정렬해도 그래프와 같은 색을 쓰게 한다.
+	Rank int `json:"rank,omitempty"`
 }
 
-// DiskUsageChildren은 폴더 하나의 하위 항목이다(큰 것부터).
+// 폴더의 하위 항목을 놓는 기준(GET /api/disk-usage/results/{id}/children의 sort). 기본은 크기다.
+const (
+	DiskUsageSortSize  = "size"
+	DiskUsageSortName  = "name"
+	DiskUsageSortDelta = "delta"
+	DiskUsageSortFiles = "files"
+)
+
+// DiskUsageChildren은 폴더 하나의 하위 항목이다(정하지 않으면 큰 것부터).
 type DiskUsageChildren struct {
 	Dir   string          `json:"dir"`
 	Size  int64           `json:"size"`

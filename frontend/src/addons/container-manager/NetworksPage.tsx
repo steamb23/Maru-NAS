@@ -12,6 +12,7 @@ import { useContextMenuStore } from '../../shell/contextMenuStore'
 import { useDialogs } from '../../shell/dialogPresets'
 import { openWorkbenchRoute } from '../../shell/launchApp'
 import { useContextMenuTrigger } from '../../shell/useContextMenuTrigger'
+import { Cell, type Column, DataTable } from '../common/DataTable'
 import { createSharedPoll } from '../common/sharedPoll'
 import { usePolledData } from '../common/usePolledData'
 import { refreshCaches, rejectedDetail } from './api'
@@ -41,7 +42,7 @@ import {
 import { disconnectNetwork, fetchNetworks, pruneNetworks, removeNetwork } from './networksApi'
 import { WORKBENCH_SETTINGS_ROUTE } from './projects'
 import type { SectionPageProps } from './section'
-import { HeaderCheck, RunningBar, SortHeader } from './tableParts'
+import { HeaderCheck, RunningBar } from './tableParts'
 
 // 목록(Compose.getNetworks)은 OMV가 docker network ls와 네트워크마다 inspect를 실행해 만든다. 연결된 컨테이너의 상태가
 // 바뀌는 것을 따라가되 컨테이너 보기보다 드물게 본다. 조작·새로 고침은 캐시를 비우고 바로 다시 받는다.
@@ -55,9 +56,6 @@ const networksPoll = createSharedPoll({
 
 // OMV 워크벤치의 compose 네트워크 화면(이 보기에 없는 드라이버·옵션).
 const WORKBENCH_NETWORKS_ROUTE = 'services/compose/networks'
-
-// 표의 열 수(펼치기, 고르기, 이름, 드라이버, 서브넷, 연결된 컨테이너, 행 끝 단추).
-const COLUMNS = 7
 
 // Failure는 마지막 조작의 실패다. detail은 docker 출력이다.
 interface Failure {
@@ -472,16 +470,29 @@ export function NetworksPage(p: SectionPageProps) {
     useContextMenuStore.getState().openAt({ x: r.left, y: r.bottom + 4 }, items, viaKeyboard)
   }
 
-  const sortHeader = (key: NetworkSortKey, label: string, className?: string) => (
-    <SortHeader
-      key={key}
-      sortKey={key}
-      label={label}
-      className={className}
-      sort={sort}
-      onSort={(k) => setSort(nextNetworkSort(sort, k))}
-    />
-  )
+  const columns: Column<NetworkSortKey>[] = [
+    { id: 'expand', label: t('containerManager.networks.expandColumn'), hideLabel: true, width: 48, fixed: true },
+    {
+      id: 'check',
+      label: t('containerManager.networks.selectAll'),
+      header: (
+        <HeaderCheck
+          checked={allShown}
+          indeterminate={someShown && !allShown}
+          disabled={selectable.length === 0}
+          label={t('containerManager.networks.selectAll')}
+          onChange={toggleAll}
+        />
+      ),
+      width: 32,
+      fixed: true,
+    },
+    { id: 'name', label: t('containerManager.columns.name'), sortKey: 'name', flex: true, min: 110 },
+    { id: 'driver', label: t('containerManager.networks.columns.driver'), sortKey: 'driver', width: 130, min: 72, hideBelow: 776 },
+    { id: 'subnet', label: t('containerManager.networks.columns.subnet'), sortKey: 'subnet', width: 170, min: 80, hideBelow: 616 },
+    { id: 'members', label: t('containerManager.networks.columns.members'), sortKey: 'members', width: 220, min: 90 },
+    { id: 'actions', label: t('containerManager.columns.actions'), hideLabel: true, width: 92, fixed: true },
+  ]
 
   // 연결 대화상자의 네트워크가 목록에서 사라지면 대화상자를 닫고 잊는다(같은 이름이 다시 생겨도 저절로 열리지 않게).
   // 목록을 받기 전(data가 없을 때)에는 그대로 둔다.
@@ -525,30 +536,7 @@ export function NetworksPage(p: SectionPageProps) {
   } else {
     body = (
       <div className={`cmgr-table-wrap cmgr-net-wrap${disconnected ? ' dim' : ''}`}>
-        <table className="cmgr-table cmgr-net-table">
-          <thead>
-            <tr>
-              <th className="tight">
-                <span className="cmgr-visually-hidden">{t('containerManager.networks.expandColumn')}</span>
-              </th>
-              <th className="tight">
-                <HeaderCheck
-                  checked={allShown}
-                  indeterminate={someShown && !allShown}
-                  disabled={selectable.length === 0}
-                  label={t('containerManager.networks.selectAll')}
-                  onChange={toggleAll}
-                />
-              </th>
-              {sortHeader('name', t('containerManager.columns.name'), 'cmgr-col-name')}
-              {sortHeader('driver', t('containerManager.networks.columns.driver'), 'cmgr-net-col-driver')}
-              {sortHeader('subnet', t('containerManager.networks.columns.subnet'), 'cmgr-net-col-subnet')}
-              {sortHeader('members', t('containerManager.networks.columns.members'), 'cmgr-net-col-members')}
-              <th className="tight">
-                <span className="cmgr-visually-hidden">{t('containerManager.columns.actions')}</span>
-              </th>
-            </tr>
-          </thead>
+        <DataTable id="container-manager.networks" className="cmgr-table" columns={columns} sort={sort} onSort={(k) => setSort(nextNetworkSort(sort, k))}>
           <tbody>
             {shown.map((nw) => (
               <NetworkRows
@@ -572,7 +560,7 @@ export function NetworksPage(p: SectionPageProps) {
               />
             ))}
           </tbody>
-        </table>
+        </DataTable>
         {shown.length === 0 && <p className="cmgr-nomatch">{t('containerManager.networks.noMatch')}</p>}
       </div>
     )
@@ -728,7 +716,7 @@ function NetworkRows(p: RowsProps) {
           if (!nw.builtin) p.onToggle()
         }}
       >
-        <td className="tight">
+        <Cell col="expand">
           <button
             type="button"
             className="row-action-button cmgr-net-expand"
@@ -740,8 +728,8 @@ function NetworkRows(p: RowsProps) {
           >
             <IconImage name="pan-end-symbolic" size={14} />
           </button>
-        </td>
-        <td className="tight">
+        </Cell>
+        <Cell col="check">
           <input
             type="checkbox"
             className="cmgr-check"
@@ -750,18 +738,18 @@ function NetworkRows(p: RowsProps) {
             aria-label={t('containerManager.projects.select', { name: nw.name })}
             onChange={p.onToggle}
           />
-        </td>
-        <td className="cmgr-col-name">
+        </Cell>
+        <Cell col="name">
           <div className="cmgr-name cmgr-ellipsis" title={nw.name}>
             {nw.name}
           </div>
           {sub && <div className="cmgr-sub cmgr-ellipsis">{sub}</div>}
-        </td>
-        <td className="cmgr-net-col-driver">
+        </Cell>
+        <Cell col="driver">
           <div className="cmgr-mono">{nw.driver || '—'}</div>
           {driverSub && <div className="cmgr-sub cmgr-mono cmgr-ellipsis">{driverSub}</div>}
-        </td>
-        <td className="cmgr-net-col-subnet">
+        </Cell>
+        <Cell col="subnet">
           {nw.subnets.length === 0 ? (
             <span className="cmgr-sub">—</span>
           ) : (
@@ -778,8 +766,8 @@ function NetworkRows(p: RowsProps) {
               )}
             </>
           )}
-        </td>
-        <td className="cmgr-net-col-members">
+        </Cell>
+        <Cell col="members">
           {op?.kind === 'running' ? (
             <span className="cmgr-state busy" role="status">
               <span className="row-actions-spinner" aria-hidden="true" />
@@ -804,8 +792,8 @@ function NetworkRows(p: RowsProps) {
               </div>
             </>
           )}
-        </td>
-        <td className="tight">
+        </Cell>
+        <Cell col="actions">
           <span className="row-actions">
             <button
               type="button"
@@ -830,22 +818,22 @@ function NetworkRows(p: RowsProps) {
               <IconImage name="view-more-symbolic" size={16} />
             </button>
           </span>
-        </td>
+        </Cell>
       </tr>
       {op?.kind === 'error' && (
         <tr className="cmgr-row-error" data-name={nw.name}>
-          <td colSpan={COLUMNS}>
+          <Cell full>
             <FailureLine
               action={t('containerManager.networks.remove')}
               failure={op}
               onDismiss={p.onDismiss}
             />
-          </td>
+          </Cell>
         </tr>
       )}
       {p.expanded && (
         <tr className="cmgr-net-detail" data-name={nw.name}>
-          <td colSpan={COLUMNS}>
+          <Cell full>
             <div className="cmgr-net-members">
               {nw.members.length === 0 && <p className="cmgr-sub">{t('containerManager.networks.noMembers')}</p>}
               {nw.members.length > 0 && (
@@ -916,7 +904,7 @@ function NetworkRows(p: RowsProps) {
                 </div>
               )}
             </div>
-          </td>
+          </Cell>
         </tr>
       )}
     </>

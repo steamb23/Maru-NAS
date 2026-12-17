@@ -94,6 +94,27 @@
   white-space: nowrap;
 }
 
+/* 표의 칸에서는 열 너비만큼 쓴다. */
+.cmgr-table .cmgr-ellipsis {
+  display: block;
+  max-width: 100%;
+}
+
+/* 상태와 포트처럼 줄을 나눈 값도 열보다 길면 말줄임한다. */
+.cmgr-table .cmgr-state,
+.cmgr-table .cmgr-states > * {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmgr-table .cmgr-state > :is(.status-dot, .row-actions-spinner) {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
 .cmgr-visually-hidden {
   position: absolute;
   width: 1px;
@@ -397,7 +418,7 @@
 .cmgr-table-wrap {
   flex: 1;
   min-height: 0;
-  padding: 0 8px 8px;
+  padding-bottom: 8px;
   overflow: auto;
 }
 
@@ -405,101 +426,13 @@
   opacity: 0.6;
 }
 
-.cmgr-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.cmgr-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--window-border);
-  background: var(--window-bg);
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 400;
-  text-align: left;
-  white-space: nowrap;
-}
-
-/* 정렬할 수 있는 열 머리글. 글자만 단추로 두고, 정렬 중인 열은 진하게 보이며 방향 삼각형을 붙인다. */
-.cmgr-sort-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.cmgr-sort-button:hover,
-.cmgr-sort-button.sorted {
-  color: var(--text);
-}
-
-.cmgr-sort-button.sorted {
-  font-weight: 600;
-}
-
-.cmgr-sort {
-  width: 0;
-  height: 0;
-  border-right: 4px solid transparent;
-  border-left: 4px solid transparent;
-}
-
-.cmgr-sort.asc {
-  border-bottom: 5px solid currentColor;
-}
-
-.cmgr-sort.desc {
-  border-top: 5px solid currentColor;
-}
-
-.cmgr-table td {
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--window-border);
-  vertical-align: top;
-}
-
+/* 표의 공통 모양은 common.css의 .data-table이다. */
 .cmgr-table tbody tr {
   cursor: default;
 }
 
-.cmgr-table tbody tr:hover td {
-  background: var(--hover-bg);
-}
-
-.cmgr-table tbody tr.sel td {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-.cmgr-table tbody tr.sel:hover td {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-}
-
-.cmgr-table .tight {
-  width: 1%;
-  padding-right: 0;
-}
-
-.cmgr-table td.tight .row-actions {
-  padding-right: 6px;
-}
-
-.cmgr-table .cmgr-col-name {
-  min-width: 140px;
-}
-
-/* 좁은 창에서는 수정 시각 칸을 숨겨 행 끝의 단추가 보이게 한다. */
-.sidebar-layout.narrow .cmgr-col-modified {
-  display: none;
+.cmgr-table .row-actions {
+  margin: -2px 0;
 }
 
 .cmgr-check {
@@ -1198,30 +1131,6 @@
   border-width: 1.5px;
 }
 
-.cmgr-table .cmgr-num {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.cmgr-table th.cmgr-num .cmgr-sort-button {
-  flex-direction: row-reverse;
-}
-
-/* 긴 값(이름, docker 상태 문구, 이미지, 포트)은 한 줄에서 줄임표로 자르고 전체는 title로 보인다. 칸이 내용을 따라
-   늘어 행 끝 단추가 표 밖으로 밀리지 않게 한다. */
-.cmgr-containers .cmgr-col-name .cmgr-ellipsis {
-  display: block;
-  max-width: 180px;
-}
-
-.cmgr-containers .cmgr-status {
-  max-width: 130px;
-}
-
-.cmgr-col-image .cmgr-ellipsis {
-  max-width: 160px;
-}
-
 /* 조작이 진행 중인 행은 상태 칸에 스피너와 진행 문구를 한 줄로 보인다(행 끝 칸은 단추 너비 그대로). */
 .cmgr-state.busy {
   color: var(--text-muted);
@@ -1229,10 +1138,6 @@
 
 .cmgr-state .row-actions-spinner {
   flex: none;
-}
-
-.cmgr-containers .cmgr-col-ports .cmgr-ellipsis {
-  max-width: 130px;
 }
 
 /* 행 아래 줄의 실패 문구. 위 행과 한 덩어리로 보이게 위 칸의 경계선을 지운다. */
@@ -1246,30 +1151,6 @@
 
 .cmgr-table tbody tr.cmgr-row-error:hover td {
   background: none;
-}
-
-/* 표 영역이 좁으면 이미지, 포트, CPU·메모리 순서로 칸을 숨겨 행 끝 단추가 늘 보이게 한다. 기준은 창이 아니라 표 영역의
-   너비이므로 사이드바가 보이는지와 관계없다. 값은 위 줄임표 너비로 칸이 가장 넓을 때 잰 표 너비다. */
-.cmgr-containers-wrap {
-  container-type: inline-size;
-}
-
-@container (max-width: 940px) {
-  .cmgr-containers .cmgr-col-image {
-    display: none;
-  }
-}
-
-@container (max-width: 750px) {
-  .cmgr-containers .cmgr-col-ports {
-    display: none;
-  }
-}
-
-@container (max-width: 590px) {
-  .cmgr-containers .cmgr-num {
-    display: none;
-  }
 }
 
 /* 상세 정보 대화상자 */
@@ -1302,6 +1183,16 @@
   margin: 0;
 }
 
+/* 이름과 값의 표. 머리글이 없고, 긴 값은 줄을 바꿔 모두 보인다. */
+.cmgr-kv {
+  --table-gutter: 8px;
+}
+
+.data-table.cmgr-kv td {
+  white-space: normal;
+  vertical-align: top;
+}
+
 .cmgr-kv td:first-child {
   width: 40%;
 }
@@ -1329,7 +1220,6 @@
 /* 이름 칸: 저장소 경로는 흐리게, 마지막 이름은 진하게, 태그는 작은 칩으로 한 줄에 두고 길면 줄임표로 자른다. */
 .cmgr-img-name {
   display: block;
-  max-width: 300px;
 }
 
 .cmgr-img-name > .cmgr-name,
@@ -1374,10 +1264,6 @@
   color: var(--accent);
 }
 
-.cmgr-img-table .cmgr-img-col-created {
-  white-space: nowrap;
-}
-
 /* 묶기: 묶음 머리 줄은 옅은 바탕으로, 묶음 안의 행은 이름 칸을 들여 쓴다. */
 .cmgr-table tbody tr.cmgr-img-group td {
   background: color-mix(in srgb, var(--text) 4%, transparent);
@@ -1394,7 +1280,7 @@
   gap: 4px 10px;
 }
 
-.cmgr-img-member .cmgr-col-name {
+.cmgr-table .cmgr-img-member > :nth-child(2) {
   padding-left: 26px;
 }
 
@@ -1416,54 +1302,7 @@
   margin-left: auto;
 }
 
-/* 표 영역이 좁으면 만든 때, 업데이트, 사용 순서로 칸을 숨겨 행 끝 단추가 늘 보이게 한다(컨테이너 표와 같은 방식). */
-.cmgr-img-wrap {
-  container-type: inline-size;
-}
-
-@container (max-width: 760px) {
-  .cmgr-img-table .cmgr-img-col-created {
-    display: none;
-  }
-}
-
-@container (max-width: 640px) {
-  .cmgr-img-table .cmgr-img-col-update {
-    display: none;
-  }
-}
-
-@container (max-width: 520px) {
-  .cmgr-img-table .cmgr-img-col-usage {
-    display: none;
-  }
-}
-
-
 /* 네트워크 보기(NetworksPage.tsx). 이 줄 바로 아래에 네트워크 보기의 규칙을 둔다. */
-.cmgr-net-table .cmgr-col-name .cmgr-ellipsis {
-  display: block;
-  max-width: 200px;
-}
-
-.cmgr-net-col-driver .cmgr-ellipsis {
-  max-width: 140px;
-}
-
-.cmgr-net-col-subnet .cmgr-ellipsis {
-  max-width: 200px;
-}
-
-/* 연결된 컨테이너 칸은 남는 너비만 쓰고 넘치면 말줄임한다. 최대 너비로 버티면 표가 표 영역보다 넓어져 행 끝 단추가 잘린다. */
-.cmgr-net-table .cmgr-net-col-members {
-  width: 100%;
-  max-width: 0;
-}
-
-.cmgr-net-col-members .cmgr-ellipsis {
-  display: block;
-}
-
 /* 펼치기 단추. 펼치면 삼각형이 아래를 본다. */
 .cmgr-net-expand .symbolic-icon,
 .cmgr-net-disclosure .symbolic-icon {
@@ -1640,33 +1479,18 @@
   }
 }
 
-/* 표 영역이 좁으면 드라이버, 서브넷 순서로 칸을 숨겨 행 끝 단추가 늘 보이게 한다(컨테이너 표와 같이 표 영역 너비 기준). */
+/* 좁은 표에서는 펼친 줄의 들여쓰기를 줄인다. */
 .cmgr-net-wrap {
   container-type: inline-size;
 }
 
-@container (max-width: 760px) {
-  .cmgr-net-table .cmgr-net-col-driver {
-    display: none;
-  }
-}
-
 @container (max-width: 600px) {
-  .cmgr-net-table .cmgr-net-col-subnet {
-    display: none;
-  }
-
   .cmgr-net-members {
     padding-left: 8px;
   }
 }
 
 /* 볼륨 보기(VolumesPage.tsx). 이 줄 바로 아래에 볼륨 보기의 규칙을 둔다. */
-.cmgr-vol-table .cmgr-col-name .cmgr-ellipsis {
-  display: block;
-  max-width: 220px;
-}
-
 /* 크기 칸: 수와 막대. 막대는 가장 큰 볼륨 기준이고, 쓰지 않는 볼륨은 경고색이다. */
 .cmgr-vol-size {
   display: flex;
@@ -1681,9 +1505,10 @@
   white-space: nowrap;
 }
 
+/* 열을 좁히면 막대가 먼저 줄어든다. */
 .cmgr-vol-meter {
-  flex: none;
-  width: 96px;
+  flex: 1;
+  min-width: 0;
 }
 
 /* 채움은 span이므로 블록으로 바꿔야 너비·높이가 적용된다. */
@@ -1693,7 +1518,6 @@
 
 /* 쓰는 컨테이너 이름은 컨테이너 보기로 가는 링크처럼 보인다. */
 .cmgr-vol-link {
-  max-width: 160px;
   padding: 0;
   border: none;
   background: none;
@@ -1756,29 +1580,6 @@
 @media (prefers-reduced-motion: reduce) {
   .cmgr-vol-chevron {
     transition: none;
-  }
-}
-
-/* 표 영역이 좁으면 드라이버, 쓰는 컨테이너, 크기 막대 순서로 숨겨 행 끝 단추가 늘 보이게 한다(컨테이너 표와 같다). */
-.cmgr-vol-wrap {
-  container-type: inline-size;
-}
-
-@container (max-width: 760px) {
-  .cmgr-vol-table .cmgr-vol-col-driver {
-    display: none;
-  }
-}
-
-@container (max-width: 600px) {
-  .cmgr-vol-table .cmgr-vol-col-containers {
-    display: none;
-  }
-}
-
-@container (max-width: 440px) {
-  .cmgr-vol-table .cmgr-vol-meter {
-    display: none;
   }
 }
 

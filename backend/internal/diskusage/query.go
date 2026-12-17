@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"maru/backend/internal/api"
+	"maru/backend/internal/files"
 )
 
 // View는 조회할 결과 하나다. Root는 대상의 절대 경로다. Base는 비교할 이전 결과이고 없으면 nil이다.
@@ -36,8 +37,52 @@ func ms(sec int64) int64 { return sec * 1000 }
 
 func ptr(v int64) *int64 { return &v }
 
-// Children은 폴더 rel 바로 안의 항목을 큰 것부터 offset에서 limit개 준다. 폴더가 없으면 false다.
-func (v View) Children(rel string, offset, limit int) (api.DiskUsageChildren, bool) {
+// ChildSort는 하위 항목의 순서다. By는 api.DiskUsageSort* 가운데 하나다.
+type ChildSort struct {
+	By  string
+	Asc bool
+}
+
+// BySize는 기본 순서(큰 것부터)다.
+var BySize = ChildSort{By: api.DiskUsageSortSize}
+
+// compare는 a와 b의 순서다. 견줄 값이 없는 항목(이름 없는 묶음의 이름, 증가량을 모르는 항목)은 방향과 관계없이
+// 뒤에 둔다. 이름순은 파일 탐색기처럼 폴더를 먼저 둔다.
+func (s ChildSort) compare(a, b api.DiskUsageItem) int {
+	last := func(a, b bool) int {
+		switch {
+		case a == b:
+			return 0
+		case a:
+			return 1
+		}
+		return -1
+	}
+	c := 0
+	switch s.By {
+	case api.DiskUsageSortName:
+		if l := cmp.Or(last(a.Type == "small", b.Type == "small"), last(a.Type != "dir", b.Type != "dir")); l != 0 {
+			return l
+		}
+		c = files.CompareNames(a.Name, b.Name)
+	case api.DiskUsageSortDelta:
+		if a.Delta == nil || b.Delta == nil {
+			return last(a.Delta == nil, b.Delta == nil)
+		}
+		c = cmp.Compare(*a.Delta, *b.Delta)
+	case api.DiskUsageSortFiles:
+		c = cmp.Compare(a.Files, b.Files)
+	default:
+		c = cmp.Compare(a.Size, b.Size)
+	}
+	if !s.Asc {
+		c = -c
+	}
+	return c
+}
+
+// Children은 폴더 rel 바로 안의 항목을 sort 순서로 offset에서 limit개 준다. 폴더가 없으면 false다.
+func (v View) Children(rel string, sort ChildSort, offset, limit int) (api.DiskUsageChildren, bool) {
 	t := v.Tree
 	d, ok := t.Find(rel)
 	if !ok {
@@ -60,15 +105,19 @@ func (v View) Children(rel string, offset, limit int) (api.DiskUsageChildren, bo
 	}
 	dirs, files := t.subdirs(d), t.filesIn(d)
 	n, size := t.small(d)
-	items := make([]api.DiskUsageItem, 0, min(len(dirs)+len(files)+1, offset+limit+1))
 	total := len(dirs) + len(files)
 	small := n > 0 || t.Dirs[d].Folded > 0
 	if small {
 		total++
 	}
-	// 폴더와 파일은 각각 큰 것부터 놓여 있으므로 필요한 만큼만 합친다.
+	// 폴더와 파일은 각각 큰 것부터 놓여 있으므로 기본 순서면 필요한 만큼만 합친다. 다른 순서는 모두 합친 뒤 정렬한다.
+	need := total
+	if sort == BySize {
+		need = min(total, offset+limit)
+	}
+	items := make([]api.DiskUsageItem, 0, need)
 	i, j, done := 0, 0, !small
-	for len(items) < offset+limit && (i < len(dirs) || j < len(files) || !done) {
+	for len(items) < need && (i < len(dirs) || j < len(files) || !done) {
 		ds, fs, ss := int64(-1), int64(-1), int64(-1)
 		if i < len(dirs) {
 			ds = t.Dirs[dirs[i]].Size
@@ -81,8 +130,10 @@ func (v View) Children(rel string, offset, limit int) (api.DiskUsageChildren, bo
 		}
 		switch {
 		case ds >= fs && ds >= ss:
-			items = append(items, v.dirItem(dirs[i], dirsBefore))
+			it := v.dirItem(dirs[i], dirsBefore)
 			i++
+			it.Rank = i + j
+			items = append(items, it)
 		case fs >= ss:
 			f := t.Files[files[j]]
 			it := api.DiskUsageItem{Name: f.Name, Type: "file", Size: f.Size, Files: 1, MTime: ms(f.MTime), UID: f.UID, BadName: f.BadName}
@@ -90,8 +141,9 @@ func (v View) Children(rel string, offset, limit int) (api.DiskUsageChildren, bo
 			if hasBase && !f.BadName {
 				it.Delta = ptr(f.Size - filesBefore[f.Name])
 			}
-			items = append(items, it)
 			j++
+			it.Rank = i + j
+			items = append(items, it)
 		default:
 			it := api.DiskUsageItem{Type: "small", Size: size, Files: n, Dirs: t.Dirs[d].Folded}
 			if hasBase {
@@ -101,7 +153,11 @@ func (v View) Children(rel string, offset, limit int) (api.DiskUsageChildren, bo
 			done = true
 		}
 	}
-	return api.DiskUsageChildren{Dir: v.abs(rel), Size: t.Dirs[d].Size, Total: total, Items: items[min(offset, len(items)):]}, true
+	if sort != BySize {
+		slices.SortStableFunc(items, sort.compare)
+	}
+	from := min(offset, len(items))
+	return api.DiskUsageChildren{Dir: v.abs(rel), Size: t.Dirs[d].Size, Total: total, Items: items[from:min(from+limit, len(items))]}, true
 }
 
 func (v View) dirItem(k int32, before map[string]int64) api.DiskUsageItem {

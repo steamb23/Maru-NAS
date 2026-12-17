@@ -256,7 +256,7 @@ function KeyValueTable({ list, reveal, mask = false }: { list: readonly ComposeK
   const { t } = useTranslation()
   if (list.length === 0) return <p className="cmgr-hint">{t('containerManager.inspect.none')}</p>
   return (
-    <table className="cmgr-table cmgr-kv">
+    <table className="data-table cmgr-kv">
       <tbody>
         {list.map((kv, i) => (
           <tr key={`${kv.name}\0${i}`}>

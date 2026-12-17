@@ -543,6 +543,31 @@ func diskPage(q url.Values) (offset, limit int) {
 	return max(offset, 0), limit
 }
 
+// childSort는 하위 항목의 순서(sort, order)를 읽는다. 없으면 큰 것부터다. 증가량순은 비교 기록이 있을 때만 쓴다.
+func childSort(q url.Values, base bool) (diskusage.ChildSort, bool) {
+	s := diskusage.BySize
+	switch by := q.Get("sort"); by {
+	case "":
+	case api.DiskUsageSortSize, api.DiskUsageSortName, api.DiskUsageSortFiles:
+		s.By = by
+	case api.DiskUsageSortDelta:
+		if !base {
+			return s, false
+		}
+		s.By = by
+	default:
+		return s, false
+	}
+	switch q.Get("order") {
+	case "", "desc":
+	case "asc":
+		s.Asc = true
+	default:
+		return s, false
+	}
+	return s, true
+}
+
 func diskUID(q url.Values) *uint32 {
 	if n, err := strconv.ParseUint(q.Get("uid"), 10, 32); err == nil {
 		v := uint32(n)
@@ -572,12 +597,18 @@ func (h *handler) diskChildren(w http.ResponseWriter, r *http.Request, s auth.Se
 	if !ok {
 		return
 	}
-	rel, ok := diskDir(w, r.URL.Query(), v.Root)
+	q := r.URL.Query()
+	rel, ok := diskDir(w, q, v.Root)
 	if !ok {
 		return
 	}
-	offset, limit := diskPage(r.URL.Query())
-	c, ok := v.Children(rel, offset, limit)
+	sort, ok := childSort(q, v.Base != nil)
+	if !ok {
+		writeError(w, http.StatusBadRequest, api.ErrBadRequest, "unknown sort")
+		return
+	}
+	offset, limit := diskPage(q)
+	c, ok := v.Children(rel, sort, offset, limit)
 	if !ok {
 		writeError(w, http.StatusNotFound, api.ErrNotFound, "folder not found")
 		return
