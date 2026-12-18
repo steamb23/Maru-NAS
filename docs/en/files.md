@@ -71,12 +71,23 @@ The extension decides which format a file opens in. For files without an extensi
 
 ### Trash
 
-Deleting moves items to the trash. It is the same trash, in the same place and format, as trash-cli on the server, so `trash-list`, `trash-restore` and `trash-empty` on the server work on the same trash. It is separate from the SMB recycle bin (`.recycle`).
+Deleting moves items to the trash. It is the same trash, in the same place and format, as trash-cli on the server, so `trash-list`, `trash-restore` and `trash-empty` on the server work on the same trash. Items deleted in the file explorer do not go to the SMB recycle bin (`.recycle`), but files deleted over SMB appear in the trash too (see "SMB recycle bin" below).
 
 - Items from your home folder go to the home trash (`~/.local/share/Trash`), and items on a disk go to `.Trash/<uid>` or `.Trash-<uid>` at the top of that disk. Nothing is copied to another disk.
 - The top of an OMV data disk is usually owned by root, so users cannot create a trash folder there. On such disks, it warns before deleting that the deletion is permanent. When an administrator presses "Create trash" for a disk under "File explorer" on the "Server" page of the Settings app (root elevation required), a `.Trash` folder shared by all users is created on that disk, and from then on deleted items go to the trash.
 - "Trash" at the end of the sidebar shows the items with their original location and date deleted, and lets you restore them, delete them permanently or empty the trash. If the original location has an item with the same name, restoring asks for a new name. Dragging selected items onto "Trash" in the sidebar also moves them to the trash.
 - Choosing "Delete permanently…" in the confirmation dialog, or pressing Shift+Delete, deletes without going through the trash. Permanent deletion cannot be undone, and for a folder it deletes all the files and folders inside.
+
+### SMB recycle bin
+
+When "Recycle bin" is turned on for an SMB share in OMV, files deleted over SMB (a Windows network drive, for example) are moved to `.recycle/<user name>` inside the shared folder. The file explorer's trash also shows the SMB recycle bins that your account owns in the shared folders you can see and in your home folder.
+
+- In the details panel, "Stored in" shows "SMB recycle bin of <shared folder>". Restoring, deleting permanently and emptying the trash work as for other items. Restoring creates the original folder if it is missing, and removes folders inside `.recycle` that become empty.
+- Samba moves files, not folders, so a folder deleted over SMB shows up as the files it contained. A file deleted several times with the same name (`Copy #1 of <name>`) is restored under its original name, and if that name is taken, you are asked for a new one.
+- The date deleted is the access time Samba recorded, so it may not be exact. Opening a file in the recycle bin can change it.
+- If "Follow OMV shared folder privileges" is on, the SMB recycle bins of shared folders you have no access to are not shown, and those of shared folders you can only read are view-only (emptying the trash skips them too).
+- OMV deletes items automatically after the period set in its SMB recycle bin settings. Change those settings, or empty a share's whole recycle bin, in the OMV workbench.
+- If there are very many items (10,000), only some of them are shown.
 
 ## Moving and copying
 

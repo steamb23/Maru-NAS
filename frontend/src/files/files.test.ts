@@ -33,6 +33,8 @@ import {
   rootsOf,
   splitShares,
   stemLength,
+  trashItemName,
+  trashStoreOf,
   uploadNameOk,
   volumeOf,
 } from './paths'
@@ -629,6 +631,26 @@ describe('휴지통 볼륨', () => {
     expect(volumeOf(volumes, '/srv/d1/media/x')?.kind).toBe('none')
     expect(volumeOf(volumes, '/srv/d1/pool/x')?.kind).toBe('shared')
     expect(volumeOf(volumes, '/srv/d10/x')).toBeNull()
+  })
+})
+
+describe('휴지통 항목', () => {
+  const roots = [
+    { kind: 'home', name: 'alice', path: '/home/alice', reachable: true },
+    { kind: 'share', name: '미디어', path: '/srv/d1/media', reachable: true },
+    { kind: 'disk', name: 'data1', path: '/srv/d1', reachable: true },
+  ] as const
+  it('SMB 휴지통 항목은 원래 경로의 이름을 보인다', () => {
+    expect(trashItemName({ name: 'sub/Copy #1 of a.txt', path: '/srv/d1/media/sub/a.txt', smb: true })).toBe('a.txt')
+    expect(trashItemName({ name: 'a.txt_1', path: '/srv/d1/media/a.txt' })).toBe('a.txt_1')
+  })
+  it('보관한 곳을 고른다', () => {
+    expect(trashStoreOf({ trash: '/home/alice/.local/share/Trash' }, roots)).toEqual({ kind: 'home' })
+    expect(trashStoreOf({ trash: '/srv/d1/.Trash-1000' }, roots)).toEqual({ kind: 'disk', disk: 'data1' })
+    expect(trashStoreOf({ trash: '/srv/d1/.Trash/1000' }, roots)).toEqual({ kind: 'disk', disk: 'data1' })
+    expect(trashStoreOf({ trash: '/srv/d1/media/.recycle/alice', smb: true }, roots)).toEqual({ kind: 'smb', share: '미디어', home: false })
+    expect(trashStoreOf({ trash: '/home/alice/.recycle/alice', smb: true }, roots)).toEqual({ kind: 'smb', share: 'alice', home: true })
+    expect(trashStoreOf({ trash: '/srv/d2/other/.recycle/alice', smb: true }, roots)).toEqual({ kind: 'smb', share: 'other', home: false })
   })
 })
 

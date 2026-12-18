@@ -273,7 +273,20 @@ const (
 	TrashOwn = "own"
 	// TrashNone은 쓸 수 있는 휴지통이 없다는 뜻이다(영구 삭제만).
 	TrashNone = "none"
+	// TrashSMB는 Samba vfs_recycle의 SMB 휴지통(<공유 폴더>/.recycle/<사용자>)이다. 넣지는 않고 보기·되돌리기·
+	// 영구 삭제·비우기만 한다.
+	TrashSMB = "smb"
 )
+
+// MaxRecycleRoots는 SMB 휴지통을 찾을 폴더(RecycleParams.Recycle)의 최대 개수다.
+const MaxRecycleRoots = 1024
+
+// RecycleParams는 fs.trashdirs·fs.trashlist·fs.trashempty의 인자다. Recycle은 SMB 휴지통(.recycle)을 찾을
+// 폴더(공유 폴더와 홈)다. worker는 공유 폴더를 모르므로 maru가 보이는 폴더를 보내고, worker는 그 안의
+// .recycle/<사용자 소유 폴더>만 휴지통으로 본다. 비우면 SMB 휴지통은 보지 않는다.
+type RecycleParams struct {
+	Recycle []string `json:"recycle,omitempty"`
+}
 
 // TrashVolume은 기준 디렉터리 하나의 휴지통이다.
 type TrashVolume struct {
@@ -306,6 +319,9 @@ type TrashItem struct {
 	ModTime int64 `json:"modTime"`
 	// BadName은 이름이나 원래 경로가 UTF-8이 아니라는 뜻이다. JSON으로 바이트를 옮길 수 없어 되돌리거나 지울 수 없다.
 	BadName bool `json:"badName,omitempty"`
+	// SMB는 SMB 휴지통(.recycle)의 항목이라는 뜻이다. 그때 Name은 휴지통 안의 상대 경로(폴더 구조를 그대로 둔다)이고,
+	// DeletedAt은 Samba가 지울 때 바꾼 접근 시각이다.
+	SMB bool `json:"smb,omitempty"`
 }
 
 // TrashListResult는 fs.trashlist의 결과다(지운 시각이 늦은 것부터).
@@ -316,6 +332,7 @@ type TrashListResult struct {
 }
 
 // TrashItemParams는 휴지통 항목 하나를 가리키는 인자다(fs.trashpurge). Trash는 사용자의 휴지통 디렉터리여야 한다.
+// SMB 휴지통이면 Name은 그 안의 상대 경로다(ValidRelName).
 type TrashItemParams struct {
 	Trash string `json:"trash"`
 	Name  string `json:"name"`

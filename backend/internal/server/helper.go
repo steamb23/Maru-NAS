@@ -43,11 +43,11 @@ type Helper interface {
 	Search(ctx context.Context, ticket string, p proto.SearchParams, progress func(proto.SearchProgress)) (proto.SearchResult, error)
 	// 휴지통(files_trash.go). TrashPrepare만 root 연산이다(상승한 티켓).
 	Trash(ctx context.Context, ticket, path string) (proto.TrashResult, error)
-	TrashDirs(ctx context.Context, ticket string) (proto.TrashDirsResult, error)
-	TrashList(ctx context.Context, ticket string) (proto.TrashListResult, error)
+	TrashDirs(ctx context.Context, ticket string, recycle []string) (proto.TrashDirsResult, error)
+	TrashList(ctx context.Context, ticket string, recycle []string) (proto.TrashListResult, error)
 	TrashRestore(ctx context.Context, ticket, trash, name, to string) (proto.Entry, error)
 	TrashPurge(ctx context.Context, ticket, trash, name string) error
-	TrashEmpty(ctx context.Context, ticket string) error
+	TrashEmpty(ctx context.Context, ticket string, recycle []string) error
 	TrashPrepare(ctx context.Context, ticket, disk string) error
 	// PowerSchedule, PowerCancel은 systemd-logind의 예약된 다시 시작을 정하고 취소한다(root 연산, 상승한 티켓).
 	PowerSchedule(ctx context.Context, ticket string, at time.Time) error

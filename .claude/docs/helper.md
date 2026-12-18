@@ -64,7 +64,7 @@
 - 부모(root)는 머리를 읽고 티켓·범위·연산 허용·상승을 확인한 뒤, `/proc/self/exe worker`를 `SysProcAttr{Credential, Setsid, Pdeathsig: SIGKILL}`, 빈 환경 변수, cwd `/`로 실행한다. 작업(`worker.Job`: 범위, 연산, 인자, 본문 크기, 사용자 이름·홈)은 stdin, 연결은 `ExtraFiles`(fd 3)로 넘긴다. 부모는 사용자 데이터를 읽거나 쓰지 않는다
 - 사용자 범위는 사용자 uid·기본 gid·보조 그룹(`os/user`, 로컬 파일)으로 강등한다. root 범위도 도우미의 보조 그룹은 넘기지 않는다. worker는 시작할 때 범위와 실제 uid가 맞는지 다시 확인한다(사용자 범위가 root로 돌면 거절)
 - 결과 코드는 종료 코드(0 성공, 2 연산 실패 + stderr `code=<코드>`, 그 밖은 실행 오류)로 부모에 알려 감사 로그에 쓴다
-- 감사 로그(journal)는 비밀번호 확인 결과, 모든 root 연산, 쓰기 연산의 경로, 내려받기(`fs.read`)의 연산·결과를 남긴다. 정보 읽기 연산(`fs.list`, `fs.stat`, `fs.names`, `fs.statmany`, `fs.info`, `fs.trashdirs`, `fs.trashlist`, `fs.search`, `daemon.quietActions`)은 파일 탐색기가 폴더를 열고 스크롤하고 찾을 때마다 부르므로 남기지 않는다. 미리보기 창의 내용도 `fs.read`라 남는다(동영상은 탐색할 때마다 범위 요청 하나씩). 휴지통 쓰기 연산은 휴지통 디렉터리와 이름(`trash=`, `name=`, 되돌리기는 `to=`)을, `trash.prepare`는 디스크(`disk=`)를, `power.schedule`은 시각(`at=`, UTC)을, `tailscale.set`은 바꾼 설정 이름과 값(서브넷 경로는 수만, 받은 값 그대로라 `%q`)을, `fs.copy`는 원본 폴더·이름 수·대상 폴더(`dir=`, `names=`, `to=`, 이름은 남기지 않는다)를 남긴다
+- 감사 로그(journal)는 비밀번호 확인 결과, 모든 root 연산, 쓰기 연산의 경로, 내려받기(`fs.read`)의 연산·결과를 남긴다. 정보 읽기 연산(`fs.list`, `fs.stat`, `fs.names`, `fs.statmany`, `fs.info`, `fs.trashdirs`, `fs.trashlist`, `fs.search`, `daemon.quietActions`)은 파일 탐색기가 폴더를 열고 스크롤하고 찾을 때마다 부르므로 남기지 않는다. 미리보기 창의 내용도 `fs.read`라 남는다(동영상은 탐색할 때마다 범위 요청 하나씩). 휴지통 쓰기 연산은 휴지통 디렉터리와 이름(`trash=`, `name=`, 되돌리기는 `to=`, SMB 휴지통을 함께 비우면 찾을 폴더 수 `recycle=`)을, `trash.prepare`는 디스크(`disk=`)를, `power.schedule`은 시각(`at=`, UTC)을, `tailscale.set`은 바꾼 설정 이름과 값(서브넷 경로는 수만, 받은 값 그대로라 `%q`)을, `fs.copy`는 원본 폴더·이름 수·대상 폴더(`dir=`, `names=`, `to=`, 이름은 남기지 않는다)를 남긴다
 - 시간 제한: 목록·정보 30초(부모), 삭제(`fs.remove`, `fs.trashpurge`, `fs.trashempty`) 10분(큰 폴더를 통째로 지우면 30초를 넘을 수 있다. 넘으면 worker를 끝내므로 일부만 지운 채 남고, 다시 지우면 이어서 지운다), 스트림과 복사(`fs.copy`) 6시간(부모) + 60초 무진행(worker의 연결 마감 시각), 하위 폴더 검색(`fs.search`) 30분, 디스크 스캔(`fs.scan`, `disk.scan`) 6시간, `tailscale.*` 1분. 클라이언트는 각각 조금 더 기다린다(복사·검색은 진행 응답 사이 2분)
 - 동시 실행: 전체 16개, 사용자당 4개. 연결은 동시 64개
 
@@ -114,6 +114,16 @@ FreeDesktop 휴지통 규격을 trash-cli의 `trash-put`과 같은 곳·형식�
   - 맨 위에 사용자가 쓸 수 있는 디스크에서는 사용자가 `.Trash`를 미리 심볼릭 링크로 둘 수 있으므로, `Lstat`으로 심볼릭 링크·폴더가 아닌 것을 거절하고(`not_dir`), `O_NOFOLLOW|O_DIRECTORY`로 연 fd가 root 소유 폴더인지 다시 확인한 뒤 그 fd에 `fchmod`한다. 이미 있으면 권한만 고친다
   - 유닛 권한은 바꾸지 않았다(`/srv`는 이미 `ReadWritePaths`이고 새 capability가 필요 없다)
 - maru 쪽은 `client.Client`의 `Trash`, `TrashDirs`, `TrashList`, `TrashRestore`, `TrashPurge`, `TrashEmpty`, `TrashPrepare`
+
+### SMB 휴지통
+
+OMV가 SMB 공유에 "휴지통"을 켜면 Samba vfs_recycle이 SMB로 지운 파일을 공유 폴더 안 `.recycle/%U`로 옮긴다(OMV 기본값: keeptree, versions의 `Copy #N of <이름>`, touch로 접근 시각을 지운 시각으로, directory_mode 0777·subdir_mode 0700). 같은 휴지통 연산이 이것도 다룬다. 넣기(`fs.trash`)는 하지 않는다. 구현은 `worker/recycle.go`.
+
+- **찾기**: 공유 폴더는 마운트 지점이 아니라 worker가 찾을 수 없으므로, `fs.trashdirs`·`fs.trashlist`·`fs.trashempty`는 인자 `recycle`(`proto.RecycleParams`, 1024개까지, 없으면 SMB 휴지통을 보지 않음)로 찾을 폴더를 받는다. 기준 안의 폴더만 보고(아니면 건너뜀), 그 아래 `.recycle`(심볼릭 링크가 아닌 폴더) 안의 심볼릭 링크가 아니고 사용자 소유인 폴더가 사용자의 휴지통이다. `%U`는 SMB 세션 이름이라 계정 이름과 대소문자가 다를 수 있어 이름이 아니라 소유자로 찾는다. 소유자는 chown 없이 바꿀 수 없으므로 `.recycle`이 0777이어도 남이 내 휴지통을 만들 수 없다(내 휴지통 안에 항목을 넣을 수는 있으나 모두 내 권한으로 다루므로 새 권한은 아니다)
+- `fs.trashrestore`·`fs.trashpurge`는 `trash`가 `<폴더>/.recycle/<이름>`이면 같은 검사로 확인한다(maru가 폴더를 보내지 않아도 된다). 이름은 휴지통 안의 상대 경로(`proto.ValidRelName`: 구성 요소마다 `ValidName`)이고 폴더는 항목이 아니다(`bad_request`)
+- **목록**: 휴지통 안을 `os.Root`로 깊이 우선으로 읽고(링크는 따라가지 않음) 폴더가 아닌 것을 항목(`smb`)으로 담는다. 원래 경로는 휴지통을 품은 폴더 + 상대 경로(`Copy #N of ` 접두사를 뗌), 지운 시각은 접근 시각이다. 읽는 디렉터리 항목은 `MaxRecycleVisit`(20만)까지이고 결과 상한은 FreeDesktop 휴지통과 함께 센다. `fs.trashdirs`의 `items`에도 더한다
+- **되돌리기·영구 삭제**: 이름을 바꾸거나(`to`는 같은 기준 안) 지운 뒤 비게 된 휴지통 안 폴더를 휴지통 폴더 바로 아래까지 지운다(OMV의 정리 cron도 빈 폴더를 지운다). **비우기**는 휴지통 폴더 안을 모두 지우고 폴더는 둔다
+- 감사 로그: 되돌리기·영구 삭제는 다른 휴지통과 같고(`trash=`, `name=`, `to=`), 비우기는 찾을 폴더 수(`recycle=`)만 남긴다
 
 ## 복사(fs.copy)
 

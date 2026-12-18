@@ -260,6 +260,9 @@ type TrashItem struct {
 	ModTime int64 `json:"modTime"`
 	// BadName은 이름이나 원래 경로가 UTF-8이 아니라 되돌리거나 지울 수 없다는 뜻이다.
 	BadName bool `json:"badName,omitempty"`
+	// SMB는 SMB 휴지통(<공유 폴더>/.recycle/<사용자>, SMB로 지운 파일)의 항목이라는 뜻이다. 그때 Name은 휴지통 안의
+	// 상대 경로이고, DeletedAt은 Samba가 지울 때 바꾼 접근 시각이다(파일을 열어 보면 바뀔 수 있다).
+	SMB bool `json:"smb,omitempty"`
 }
 
 // FilesTrashList는 GET /api/files/trash의 응답이다(지운 시각이 늦은 것부터).

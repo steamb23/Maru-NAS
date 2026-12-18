@@ -553,6 +553,8 @@ func (s *Server) audit(user string, req proto.Request, code string) {
 			Names []string `json:"names"`
 			// power.schedule: 다시 시작할 시각(Unix 초)
 			At int64 `json:"at"`
+			// fs.trashempty: SMB 휴지통을 찾을 폴더 수(경로는 남기지 않는다)
+			Recycle []string `json:"recycle"`
 		}
 		if json.Unmarshal(req.Params, &p) == nil {
 			switch {
@@ -574,6 +576,8 @@ func (s *Server) audit(user string, req proto.Request, code string) {
 				detail = fmt.Sprintf(" target=%q settings=%q", p.Target, strings.Join(names, ","))
 			case p.At != 0:
 				detail = " at=" + time.Unix(p.At, 0).UTC().Format(time.RFC3339)
+			case len(p.Recycle) > 0:
+				detail = fmt.Sprintf(" recycle=%d", len(p.Recycle))
 			}
 			if p.Recursive {
 				detail += " recursive"

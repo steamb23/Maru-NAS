@@ -16,6 +16,40 @@ import (
 // 파일 탐색기의 휴지통 API. 휴지통은 권한 도우미가 FreeDesktop 휴지통 규격(trash-put과 같은 곳·형식)으로 다룬다
 // (fs.trash, fs.trashdirs, fs.trashlist, fs.trashrestore, fs.trashpurge, fs.trashempty). 디스크 맨 위의 공유
 // 휴지통(.Trash)은 관리자가 설정 앱에서 root 권한 상승 뒤 만든다(trash.prepare).
+//
+// SMB 휴지통(Samba vfs_recycle의 <공유 폴더>/.recycle/<사용자>)도 같은 목록에 보이고 되돌리기·영구 삭제·비우기를
+// 한다. 도우미는 공유 폴더를 모르므로 보이는 폴더(홈, 닿을 수 있는 공유 폴더)를 함께 보낸다(recycleRoots).
+
+// recycleRoots는 SMB 휴지통(.recycle)을 찾을 폴더다: 홈과 닿을 수 있는 공유 폴더. writable이면 읽기 전용 공유
+// 폴더(공유 폴더 권한 따르기)는 뺀다. 숨긴 공유 폴더는 roots에 없다.
+func recycleRoots(roots fileRoots, writable bool) []string {
+	var out []string
+	if roots.Home != nil {
+		out = append(out, roots.Home.Path)
+	}
+	for _, sh := range roots.Shares {
+		if sh.Reachable && files.ValidPath(sh.Path) && !(writable && readOnlyAt(roots, sh.Path)) {
+			out = append(out, sh.Path)
+		}
+	}
+	if len(out) > proto.MaxRecycleRoots {
+		out = out[:proto.MaxRecycleRoots]
+	}
+	return out
+}
+
+// recycleBin은 trash가 SMB 휴지통(<폴더>/.recycle/<사용자>)의 꼴인지다. 실제로 사용자의 휴지통인지는 도우미가 본다.
+func recycleBin(trash string) bool {
+	return path.Base(path.Dir(trash)) == ".recycle"
+}
+
+// validTrashName은 휴지통 항목 이름으로 받을 수 있는지다. SMB 휴지통은 그 안의 상대 경로다.
+func validTrashName(trash, name string) bool {
+	if recycleBin(trash) {
+		return proto.ValidRelName(name)
+	}
+	return proto.ValidName(name)
+}
 
 // filesTrash는 항목 하나를 휴지통으로 옮긴다. 보이는 폴더 자신과 그것을 품은 폴더는 넣지 않는다.
 func (h *handler) filesTrash(w http.ResponseWriter, r *http.Request, s auth.Session, ticket string) {
@@ -41,7 +75,12 @@ func (h *handler) filesTrash(w http.ResponseWriter, r *http.Request, s auth.Sess
 
 // filesTrashVolumes는 홈 폴더와 디스크마다 휴지통 종류다(삭제 대화상자가 휴지통으로 옮길 수 있는지 고를 때).
 func (h *handler) filesTrashVolumes(w http.ResponseWriter, r *http.Request, s auth.Session, ticket string) {
-	res, err := h.Helper.TrashDirs(r.Context(), ticket)
+	roots, err := h.roots(r.Context(), s, ticket)
+	if err != nil {
+		h.writeFilesError(w, s, err)
+		return
+	}
+	res, err := h.Helper.TrashDirs(r.Context(), ticket, recycleRoots(roots, false))
 	if err != nil {
 		h.writeFilesError(w, s, err)
 		return
@@ -55,7 +94,12 @@ func (h *handler) filesTrashVolumes(w http.ResponseWriter, r *http.Request, s au
 
 // filesTrashList는 사용자의 모든 휴지통 항목이다.
 func (h *handler) filesTrashList(w http.ResponseWriter, r *http.Request, s auth.Session, ticket string) {
-	res, err := h.Helper.TrashList(r.Context(), ticket)
+	roots, err := h.roots(r.Context(), s, ticket)
+	if err != nil {
+		h.writeFilesError(w, s, err)
+		return
+	}
+	res, err := h.Helper.TrashList(r.Context(), ticket, recycleRoots(roots, false))
 	if err != nil {
 		h.writeFilesError(w, s, err)
 		return
@@ -63,24 +107,28 @@ func (h *handler) filesTrashList(w http.ResponseWriter, r *http.Request, s auth.
 	out := api.FilesTrashList{Items: make([]api.TrashItem, 0, len(res.Items)), Truncated: res.Truncated}
 	for _, it := range res.Items {
 		out.Items = append(out.Items, api.TrashItem{Trash: it.Trash, Name: it.Name, Path: it.Path, DeletedAt: it.DeletedAt * 1000,
-			Type: it.Type, Size: it.Size, ModTime: it.ModTime * 1000, BadName: it.BadName})
+			Type: it.Type, Size: it.Size, ModTime: it.ModTime * 1000, BadName: it.BadName, SMB: it.SMB})
 	}
 	writeJSON(w, http.StatusOK, out)
 }
 
 // filesTrashRestore는 휴지통 항목 하나를 To로 되돌린다. To는 보이는 폴더 안의 새 경로여야 한다(원래 경로든 새 이름이든
-// 이 백엔드가 먼저 거른다).
+// 이 백엔드가 먼저 거른다). SMB 휴지통은 공유 폴더 안이므로 휴지통도 보이고 쓸 수 있는 폴더 안이어야 한다.
 func (h *handler) filesTrashRestore(w http.ResponseWriter, r *http.Request, s auth.Session, ticket string) {
 	var req api.FilesTrashRestoreRequest
 	if !decodeJSON(w, r, &req) {
 		return
 	}
 	dir, _, ok := splitNew(req.To)
-	if !ok || !files.ValidPath(req.Trash) || !proto.ValidName(req.Name) {
+	if !ok || !files.ValidPath(req.Trash) || !validTrashName(req.Trash, req.Name) {
 		writeError(w, http.StatusBadRequest, api.ErrBadRequest, "invalid trash item or name")
 		return
 	}
-	if _, ok := h.allowedWritePaths(w, r, s, ticket, dir); !ok {
+	ps := []string{dir}
+	if recycleBin(req.Trash) {
+		ps = append(ps, req.Trash)
+	}
+	if _, ok := h.allowedWritePaths(w, r, s, ticket, ps...); !ok {
 		return
 	}
 	e, err := h.Helper.TrashRestore(r.Context(), ticket, req.Trash, req.Name, req.To)
@@ -97,9 +145,16 @@ func (h *handler) filesTrashPurge(w http.ResponseWriter, r *http.Request, s auth
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	if !files.ValidPath(req.Trash) || !proto.ValidName(req.Name) {
+	if !files.ValidPath(req.Trash) || !validTrashName(req.Trash, req.Name) {
 		writeError(w, http.StatusBadRequest, api.ErrBadRequest, "invalid trash item")
 		return
+	}
+	// SMB 휴지통은 공유 폴더 안이므로 보이고 쓸 수 있는 폴더 안이어야 한다(FreeDesktop 휴지통은 휴지통 디렉터리만
+	// 다루므로 거르지 않는다).
+	if recycleBin(req.Trash) {
+		if _, ok := h.allowedWritePaths(w, r, s, ticket, req.Trash); !ok {
+			return
+		}
 	}
 	if err := h.Helper.TrashPurge(r.Context(), ticket, req.Trash, req.Name); err != nil {
 		h.writeFilesError(w, s, err)
@@ -108,12 +163,17 @@ func (h *handler) filesTrashPurge(w http.ResponseWriter, r *http.Request, s auth
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// filesTrashEmpty는 사용자의 모든 휴지통을 비운다.
+// filesTrashEmpty는 사용자의 모든 휴지통을 비운다. SMB 휴지통은 쓸 수 있는 공유 폴더와 홈의 것만 비운다.
 func (h *handler) filesTrashEmpty(w http.ResponseWriter, r *http.Request, s auth.Session, ticket string) {
 	if !requireJSON(w, r) {
 		return
 	}
-	if err := h.Helper.TrashEmpty(r.Context(), ticket); err != nil {
+	roots, err := h.roots(r.Context(), s, ticket)
+	if err != nil {
+		h.writeFilesError(w, s, err)
+		return
+	}
+	if err := h.Helper.TrashEmpty(r.Context(), ticket, recycleRoots(roots, true)); err != nil {
 		h.writeFilesError(w, s, err)
 		return
 	}
@@ -123,7 +183,7 @@ func (h *handler) filesTrashEmpty(w http.ResponseWriter, r *http.Request, s auth
 // siteTrashDisks는 디스크마다 공유 휴지통(.Trash)이 있는지다(관리자, 설정 앱). 관리자의 사용자 권한으로 본다.
 func (h *handler) siteTrashDisks(ctx context.Context, ticket string) (api.SiteTrashDisks, error) {
 	out := api.SiteTrashDisks{Disks: []api.SiteTrashDisk{}}
-	res, err := h.Helper.TrashDirs(ctx, ticket)
+	res, err := h.Helper.TrashDirs(ctx, ticket, nil)
 	if err != nil {
 		return out, err
 	}

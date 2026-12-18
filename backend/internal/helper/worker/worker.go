@@ -214,9 +214,21 @@ func Serve(job Job, conn net.Conn, cfg Config) error {
 	case proto.ActionTrash:
 		err = withPath(job, c, func(p proto.PathParams) (any, error) { return trash(job, cfg, p) })
 	case proto.ActionTrashDirs:
-		err = reply(c, func() (any, error) { return trashVolumes(job, cfg) })
+		err = reply(c, func() (any, error) {
+			p, err := recycleParams(job)
+			if err != nil {
+				return nil, err
+			}
+			return trashVolumes(job, cfg, p)
+		})
 	case proto.ActionTrashList:
-		err = reply(c, func() (any, error) { return trashList(job, cfg) })
+		err = reply(c, func() (any, error) {
+			p, err := recycleParams(job)
+			if err != nil {
+				return nil, err
+			}
+			return trashList(job, cfg, p)
+		})
 	case proto.ActionTrashRestore:
 		err = reply(c, func() (any, error) {
 			var p proto.TrashRestoreParams
@@ -234,7 +246,13 @@ func Serve(job Job, conn net.Conn, cfg Config) error {
 			return nil, trashPurge(job, cfg, p)
 		})
 	case proto.ActionTrashEmpty:
-		err = reply(c, func() (any, error) { return nil, trashEmpty(job, cfg) })
+		err = reply(c, func() (any, error) {
+			p, err := recycleParams(job)
+			if err != nil {
+				return nil, err
+			}
+			return nil, trashEmpty(job, cfg, p)
+		})
 	case proto.ActionTrashPrepare:
 		err = reply(c, func() (any, error) { return nil, trashPrepare(job, cfg) })
 	case proto.ActionPowerSchedule:

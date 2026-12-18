@@ -2171,7 +2171,8 @@ const isTrashItem = (v: unknown): v is TrashItem =>
   isOneOf(v.type, FILE_TYPES) &&
   isNum(v.size) &&
   isNum(v.modTime) &&
-  isOptional(v.badName, isBool)
+  isOptional(v.badName, isBool) &&
+  isOptional(v.smb, isBool)
 
 // trashFile은 항목 하나를 휴지통으로 옮긴다. 그 디스크에 휴지통이 없으면 no_trash다.
 export async function trashFile(path: string): Promise<FilesTrashResult> {
@@ -2205,7 +2206,7 @@ export function restoreTrash(trash: string, name: string, to: string): Promise<F
   return fileItemFrom('/files/trash/restore', postJSON('/files/trash/restore', { body }))
 }
 
-// purgeTrash는 휴지통 항목 하나를 영구 삭제한다.
+// purgeTrash는 휴지통 항목 하나를 영구 삭제한다. SMB 휴지통 항목이면 name은 휴지통 안의 상대 경로다.
 export async function purgeTrash(trash: string, name: string): Promise<void> {
   const body: FilesTrashItemRequest = { trash, name }
   await request('POST', '/files/trash/purge', { body })

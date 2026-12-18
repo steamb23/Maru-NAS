@@ -268,17 +268,18 @@ func (c *Client) Trash(ctx context.Context, ticket, path string) (proto.TrashRes
 	return res, err
 }
 
-// TrashDirs는 기준 디렉터리마다 휴지통을 쓸 수 있는지다(사용자 권한).
-func (c *Client) TrashDirs(ctx context.Context, ticket string) (proto.TrashDirsResult, error) {
+// TrashDirs는 기준 디렉터리마다 휴지통을 쓸 수 있는지다(사용자 권한). recycle(공유 폴더와 홈) 안의 SMB 휴지통
+// 항목도 센다.
+func (c *Client) TrashDirs(ctx context.Context, ticket string, recycle []string) (proto.TrashDirsResult, error) {
 	var res proto.TrashDirsResult
-	err := c.run(ctx, ticket, proto.ScopeUser, proto.ActionTrashDirs, nil, &res)
+	err := c.run(ctx, ticket, proto.ScopeUser, proto.ActionTrashDirs, proto.RecycleParams{Recycle: recycle}, &res)
 	return res, err
 }
 
-// TrashList는 사용자의 모든 휴지통 항목이다(사용자 권한).
-func (c *Client) TrashList(ctx context.Context, ticket string) (proto.TrashListResult, error) {
+// TrashList는 사용자의 모든 휴지통 항목이다(사용자 권한). recycle(공유 폴더와 홈) 안의 SMB 휴지통 항목도 담는다.
+func (c *Client) TrashList(ctx context.Context, ticket string, recycle []string) (proto.TrashListResult, error) {
 	var res proto.TrashListResult
-	err := c.run(ctx, ticket, proto.ScopeUser, proto.ActionTrashList, nil, &res)
+	err := c.run(ctx, ticket, proto.ScopeUser, proto.ActionTrashList, proto.RecycleParams{Recycle: recycle}, &res)
 	return res, err
 }
 
@@ -289,14 +290,14 @@ func (c *Client) TrashRestore(ctx context.Context, ticket, trash, name, to strin
 	return e, err
 }
 
-// TrashPurge는 휴지통 항목 하나를 영구 삭제한다(사용자 권한).
+// TrashPurge는 휴지통 항목 하나를 영구 삭제한다(사용자 권한). SMB 휴지통이면 name은 그 안의 상대 경로다.
 func (c *Client) TrashPurge(ctx context.Context, ticket, trash, name string) error {
 	return c.run(ctx, ticket, proto.ScopeUser, proto.ActionTrashPurge, proto.TrashItemParams{Trash: trash, Name: name}, nil)
 }
 
-// TrashEmpty는 사용자의 모든 휴지통을 비운다(사용자 권한).
-func (c *Client) TrashEmpty(ctx context.Context, ticket string) error {
-	return c.run(ctx, ticket, proto.ScopeUser, proto.ActionTrashEmpty, nil, nil)
+// TrashEmpty는 사용자의 모든 휴지통을 비운다(사용자 권한). recycle(공유 폴더와 홈) 안의 SMB 휴지통도 비운다.
+func (c *Client) TrashEmpty(ctx context.Context, ticket string, recycle []string) error {
+	return c.run(ctx, ticket, proto.ScopeUser, proto.ActionTrashEmpty, proto.RecycleParams{Recycle: recycle}, nil)
 }
 
 // TrashPrepare는 데이터 디스크 맨 위에 모든 사용자가 쓰는 휴지통 .Trash(1777)를 만든다(root 연산, 상승한 티켓).

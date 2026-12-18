@@ -1,6 +1,6 @@
 // 파일 탐색기의 경로 계산. 경로는 백엔드와 같은 절대 경로이고, 화면에는 보이는 폴더(홈, 공유 폴더, 디스크)의
 // 이름부터 그린다. DOM에 의존하지 않아 node 환경에서 테스트한다.
-import type { FilesRoots, TrashVolume } from '../api/types.gen'
+import type { FilesRoots, TrashItem, TrashVolume } from '../api/types.gen'
 
 export type RootKind = 'home' | 'share' | 'disk'
 
@@ -165,4 +165,27 @@ export function volumeOf(volumes: readonly TrashVolume[], path: string): TrashVo
     if (within(path, v.top) && (!best || v.top.length > best.top.length)) best = v
   }
   return best
+}
+
+// trashItemName은 휴지통 항목을 화면에 보일 이름이다. SMB 휴지통 항목은 name이 휴지통 안의 상대 경로("Copy #1 of"
+// 이름일 수 있음)라 원래 경로의 이름을 보인다.
+export function trashItemName(it: Pick<TrashItem, 'name' | 'path' | 'smb'>): string {
+  return it.smb ? baseName(it.path) : it.name
+}
+
+// TrashStore는 휴지통 항목을 보관한 곳이다: 홈 폴더의 휴지통, 디스크의 휴지통, 공유 폴더(또는 홈)의 SMB 휴지통.
+export type TrashStore = { kind: 'home' } | { kind: 'disk'; disk: string } | { kind: 'smb'; share: string; home: boolean }
+
+// trashStoreOf는 항목이 든 휴지통이다. 디스크는 보이는 디스크 이름, 없으면 마운트 지점 이름이다.
+export function trashStoreOf(it: Pick<TrashItem, 'trash' | 'smb'>, roots: readonly Root[]): TrashStore {
+  if (it.smb) {
+    const top = dirName(dirName(it.trash))
+    const root = roots.find((r) => r.kind !== 'disk' && r.path === top)
+    return { kind: 'smb', share: root?.name ?? baseName(top), home: root?.kind === 'home' }
+  }
+  const home = roots.find((r) => r.kind === 'home')
+  if (home && within(it.trash, home.path)) return { kind: 'home' }
+  const top = it.trash.replace(/\/\.Trash(-\d+|\/\d+)$/, '')
+  const disk = roots.find((r) => r.kind === 'disk' && r.path === top)
+  return { kind: 'disk', disk: disk?.name ?? baseName(top) }
 }

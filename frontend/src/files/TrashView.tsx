@@ -26,7 +26,7 @@ import { KIND_KEYS, kindIcon, kindOf } from './kinds'
 import { errorKey } from './messages'
 import { askName } from './nameDialog'
 import { type RunOp, onFilesChanged, opErrorKey } from './ops'
-import { type Root, TRASH, baseName, dirName, joinPath, locationLabel, volumeOf, within } from './paths'
+import { type Root, TRASH, type TrashStore, baseName, dirName, joinPath, locationLabel, trashItemName, trashStoreOf, volumeOf } from './paths'
 import {
   NO_SELECTION,
   type Selection,
@@ -93,7 +93,7 @@ export function TrashView({ query, roots, dialogs, canWrite, runOp, changed, rel
   const all = useMemo(() => (list.status === 'ready' ? list.items : []), [list])
   const items = useMemo(() => {
     const q = query.toLowerCase()
-    return q ? all.filter((i) => i.name.toLowerCase().includes(q)) : all
+    return q ? all.filter((i) => trashItemName(i).toLowerCase().includes(q)) : all
   }, [all, query])
   // 찾기어가 바뀌면 고르기를 지운다(자리가 바뀐다).
   const [prevQuery, setPrevQuery] = useState(query)
@@ -145,13 +145,13 @@ export function TrashView({ query, roots, dialogs, canWrite, runOp, changed, rel
           })
           if (done) changed([TRASH, dir])
         } else if (!(err instanceof ApiError && (err.status === 401 || err.code === 'security_required'))) {
-          await dialogs.alert({ title: it.name, message: t(opErrorKey(err)) })
+          await dialogs.alert({ title: trashItemName(it), message: t(opErrorKey(err)) })
         }
       }
       return
     }
     await runOp('restore', usable, (it) => restoreTrash(it.trash, it.name, it.path), {
-      nameOf: (i) => i.name,
+      nameOf: trashItemName,
       change: (done) => ({ dirs: [TRASH, ...new Set(done.map((i) => dirName(i.path)))], gone: [] }),
     })
   }
@@ -159,15 +159,16 @@ export function TrashView({ query, roots, dialogs, canWrite, runOp, changed, rel
   const purgeItems = async (picked: readonly TrashItem[]) => {
     const usable = picked.filter((i) => !i.badName)
     if (usable.length === 0 || !canWrite) return
+    const named = usable.map((i) => ({ ...i, name: trashItemName(i) }))
     const ok = await dialogs.confirm({
-      title: <DeleteTitle items={usable} mode="purge" />,
-      message: <DeleteBody items={usable} mode="purge" />,
+      title: <DeleteTitle items={named} mode="purge" />,
+      message: <DeleteBody items={named} mode="purge" />,
       confirmLabel: t('files.delete.confirm'),
       danger: true,
     })
     if (!ok) return
     await runOp('purge', usable, (it) => purgeTrash(it.trash, it.name), {
-      nameOf: (i) => i.name,
+      nameOf: trashItemName,
       change: () => ({ dirs: [TRASH], gone: [] }),
     })
   }
@@ -291,14 +292,19 @@ export function TrashView({ query, roots, dialogs, canWrite, runOp, changed, rel
 
   const homeName = t('files.nav.home')
   const where = (it: TrashItem) => locationLabel(roots, it.path, homeName)
-  const storedLabel = (st: Stored) =>
-    st.kind === 'home' ? t('files.trash.storedHome', { home: homeName }) : t('files.trash.storedDisk', { disk: st.disk })
+  const storedLabel = (st: TrashStore) =>
+    st.kind === 'home'
+      ? t('files.trash.storedHome', { home: homeName })
+      : st.kind === 'smb'
+        ? t('files.trash.storedSmb', { share: st.home ? homeName : st.share })
+        : t('files.trash.storedDisk', { disk: st.disk })
   const rows = []
   for (let i = lay.first; i < lay.last; i++) {
     const it = items[i]
     if (!it) continue
     const isSel = isSelected(sel, i)
-    const kind = kindOf({ name: it.name, type: it.type })
+    const name = trashItemName(it)
+    const kind = kindOf({ name, type: it.type })
     rows.push(
       <div
         key={`${it.trash}/${it.name}`}
@@ -321,7 +327,7 @@ export function TrashView({ query, roots, dialogs, canWrite, runOp, changed, rel
           <span className="files-icon">
             <IconImage name={kindIcon(kind)} size={20} />
           </span>
-          <span className="files-name">{it.name}</span>
+          <span className="files-name">{name}</span>
         </span>
         <span className="files-cell from" role="gridcell" title={it.path}>
           {where(it)}
@@ -430,7 +436,7 @@ export function TrashView({ query, roots, dialogs, canWrite, runOp, changed, rel
           <TrashPane
             item={current}
             location={where(current)}
-            stored={storedLabel(storedIn(current, roots))}
+            stored={storedLabel(trashStoreOf(current, roots))}
             canWrite={canWrite}
             onRestore={() => void restoreItems([current])}
             onClose={() => setSel(NO_SELECTION)}
@@ -445,17 +451,6 @@ export function TrashView({ query, roots, dialogs, canWrite, runOp, changed, rel
       </footer>
     </>
   )
-}
-
-type Stored = { kind: 'home' } | { kind: 'disk'; disk: string }
-
-// storedIn은 항목이 든 휴지통이다: 홈 폴더의 휴지통, 또는 그 디스크(보이는 디스크 이름, 없으면 마운트 지점 이름).
-function storedIn(it: TrashItem, roots: readonly Root[]): Stored {
-  const home = roots.find((r) => r.kind === 'home')
-  if (home && within(it.trash, home.path)) return { kind: 'home' }
-  const top = it.trash.replace(/\/\.Trash(-\d+|\/\d+)$/, '')
-  const disk = roots.find((r) => r.kind === 'disk' && r.path === top)
-  return { kind: 'disk', disk: disk?.name ?? baseName(top) }
 }
 
 function TrashPane({
@@ -475,7 +470,8 @@ function TrashPane({
 }) {
   const { t } = useTranslation()
   const lang = useLanguage()
-  const kind = kindOf({ name: item.name, type: item.type })
+  const name = trashItemName(item)
+  const kind = kindOf({ name, type: item.type })
   return (
     <aside className="files-info" aria-label={t('files.info.label')}>
       <button type="button" className="files-icon-button files-info-close" aria-label={t('files.info.close')} title={t('files.info.close')} onClick={onClose}>
@@ -483,7 +479,7 @@ function TrashPane({
       </button>
       <div className="files-info-head">
         <IconImage name={kindIcon(kind)} size={72} />
-        <h2 className="selectable">{item.name}</h2>
+        <h2 className="selectable">{name}</h2>
         <p>{item.type === 'file' ? t('files.info.kindSize', { kind: t(KIND_KEYS[kind]), size: formatBytes(item.size, lang) }) : t(KIND_KEYS[kind])}</p>
       </div>
       <div className="files-info-actions">
@@ -502,7 +498,7 @@ function TrashPane({
         <dd>{stored}</dd>
       </dl>
       <div className="files-info-note">
-        <p>{t('files.trash.note')}</p>
+        <p>{t(item.smb ? 'files.trash.noteSmb' : 'files.trash.note')}</p>
       </div>
     </aside>
   )

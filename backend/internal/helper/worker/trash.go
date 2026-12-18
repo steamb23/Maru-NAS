@@ -327,7 +327,7 @@ func trash(job Job, cfg Config, p proto.PathParams) (proto.TrashResult, error) {
 }
 
 // trashVolumes는 기준 디렉터리마다 휴지통을 쓸 수 있는지다(fs.trashdirs). 만들지 않고 보기만 한다.
-func trashVolumes(job Job, cfg Config) (proto.TrashDirsResult, error) {
+func trashVolumes(job Job, cfg Config, p proto.RecycleParams) (proto.TrashDirsResult, error) {
 	bs, err := bases(job, cfg)
 	if err != nil {
 		return proto.TrashDirsResult{}, err
@@ -379,6 +379,11 @@ func trashVolumes(job Job, cfg Config) (proto.TrashDirsResult, error) {
 		}
 		r.Close()
 	}
+	bins, err := recycleBins(job, cfg, p.Recycle)
+	if err != nil {
+		return out, err
+	}
+	out.Items += recycleCount(bins)
 	return out, nil
 }
 
@@ -438,9 +443,14 @@ func findTrashDir(job Job, cfg Config, abs string) (trashDir, error) {
 	return trashDir{}, proto.NewError(proto.CodeNotFound)
 }
 
-// trashList는 사용자의 모든 휴지통 항목이다(fs.trashlist). 짝이 없는 trashinfo나 파일은 뺀다.
-func trashList(job Job, cfg Config) (proto.TrashListResult, error) {
+// trashList는 사용자의 모든 휴지통 항목이다(fs.trashlist). 짝이 없는 trashinfo나 파일은 뺀다. p.Recycle 안의
+// SMB 휴지통 항목도 담는다.
+func trashList(job Job, cfg Config, p proto.RecycleParams) (proto.TrashListResult, error) {
 	dirs, err := userTrashDirs(job, cfg)
+	if err != nil {
+		return proto.TrashListResult{}, err
+	}
+	bins, err := recycleBins(job, cfg, p.Recycle)
 	if err != nil {
 		return proto.TrashListResult{}, err
 	}
@@ -497,6 +507,9 @@ func trashList(job Job, cfg Config) (proto.TrashListResult, error) {
 		}
 		r.Close()
 	}
+	if !res.Truncated {
+		recycleList(bins, &res, &size)
+	}
 	slices.SortStableFunc(res.Items, func(a, b proto.TrashItem) int {
 		if a.DeletedAt != b.DeletedAt {
 			if a.DeletedAt > b.DeletedAt {
@@ -523,13 +536,17 @@ func readSmall(r *os.Root, rel string) ([]byte, error) {
 }
 
 // trashRestore는 휴지통 항목 하나를 To로 되돌린다(fs.trashrestore). To의 폴더가 없으면 만든다(trash-restore와 같다).
+// SMB 휴지통 항목이면 Name은 휴지통 안의 상대 경로이고, 옮긴 뒤 비게 된 휴지통 안 폴더를 지운다.
 func trashRestore(job Job, cfg Config, p proto.TrashRestoreParams) (proto.Entry, error) {
-	if !proto.ValidName(p.Name) {
+	if !proto.ValidRelName(p.Name) {
 		return proto.Entry{}, proto.NewError(proto.CodeBadRequest)
 	}
-	d, err := findTrashDir(job, cfg, p.Trash)
+	d, err := findAnyTrashDir(job, cfg, p.Trash)
 	if err != nil {
 		return proto.Entry{}, err
+	}
+	if d.kind != proto.TrashSMB && !proto.ValidName(p.Name) {
+		return proto.Entry{}, proto.NewError(proto.CodeBadRequest)
 	}
 	bs, err := bases(job, cfg)
 	if err != nil {
@@ -551,7 +568,11 @@ func trashRestore(job Job, cfg Config, p proto.TrashRestoreParams) (proto.Entry,
 	}
 	defer r.Close()
 	src := path.Join(d.rel, "files", p.Name)
-	if _, err := r.Lstat(src); err != nil {
+	if d.kind == proto.TrashSMB {
+		if src, err = recycleItem(r, d, p.Name); err != nil {
+			return proto.Entry{}, err
+		}
+	} else if _, err := r.Lstat(src); err != nil {
 		return proto.Entry{}, err
 	}
 	if _, err := r.Lstat(to.rel); err == nil {
@@ -567,6 +588,10 @@ func trashRestore(job Job, cfg Config, p proto.TrashRestoreParams) (proto.Entry,
 	if err := r.Rename(src, to.rel); err != nil {
 		return proto.Entry{}, err
 	}
+	if d.kind == proto.TrashSMB {
+		pruneRecycleDirs(r, d, p.Name)
+		return statAt(r, to)
+	}
 	if err := r.Remove(path.Join(d.rel, "info", p.Name+trashInfoSuffix)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return proto.Entry{}, err
 	}
@@ -575,18 +600,32 @@ func trashRestore(job Job, cfg Config, p proto.TrashRestoreParams) (proto.Entry,
 
 // trashPurge는 휴지통 항목 하나를 영구 삭제한다(fs.trashpurge).
 func trashPurge(job Job, cfg Config, p proto.TrashItemParams) error {
-	if !proto.ValidName(p.Name) {
+	if !proto.ValidRelName(p.Name) {
 		return proto.NewError(proto.CodeBadRequest)
 	}
-	d, err := findTrashDir(job, cfg, p.Trash)
+	d, err := findAnyTrashDir(job, cfg, p.Trash)
 	if err != nil {
 		return err
+	}
+	if d.kind != proto.TrashSMB && !proto.ValidName(p.Name) {
+		return proto.NewError(proto.CodeBadRequest)
 	}
 	r, err := os.OpenRoot(d.base)
 	if err != nil {
 		return err
 	}
 	defer r.Close()
+	if d.kind == proto.TrashSMB {
+		src, err := recycleItem(r, d, p.Name)
+		if err != nil {
+			return err
+		}
+		if err := r.Remove(src); err != nil {
+			return err
+		}
+		pruneRecycleDirs(r, d, p.Name)
+		return nil
+	}
 	file := path.Join(d.rel, "files", p.Name)
 	info := path.Join(d.rel, "info", p.Name+trashInfoSuffix)
 	_, ferr := r.Lstat(file)
@@ -605,9 +644,14 @@ func trashPurge(job Job, cfg Config, p proto.TrashItemParams) error {
 	return nil
 }
 
-// trashEmpty는 사용자의 모든 휴지통을 비운다(fs.trashempty). 휴지통 폴더 자신은 둔다.
-func trashEmpty(job Job, cfg Config) error {
+// trashEmpty는 사용자의 모든 휴지통을 비운다(fs.trashempty). p.Recycle 안의 SMB 휴지통도 비운다. 휴지통 폴더
+// 자신은 둔다.
+func trashEmpty(job Job, cfg Config, p proto.RecycleParams) error {
 	dirs, err := userTrashDirs(job, cfg)
+	if err != nil {
+		return err
+	}
+	bins, err := recycleBins(job, cfg, p.Recycle)
 	if err != nil {
 		return err
 	}
@@ -636,7 +680,7 @@ func trashEmpty(job Job, cfg Config) error {
 		}
 		r.Close()
 	}
-	return nil
+	return recycleEmpty(bins)
 }
 
 // trashPrepare는 데이터 디스크 맨 위에 모든 사용자가 쓰는 휴지통 .Trash(1777)를 만든다(trash.prepare, root 범위).

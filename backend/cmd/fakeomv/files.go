@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"maru/backend/internal/omv/omvfake"
 )
@@ -94,8 +95,46 @@ func seedFiles(disk string) {
 			log.Printf("fake files: %v", err)
 		}
 	}
+	seedRecycle(disk)
 	if n, err := strconv.Atoi(os.Getenv("FAKEFILES_LARGE")); err == nil && n > 0 {
 		seedLarge(filepath.Join(disk, "photos", "휴대폰 백업"), n)
+	}
+}
+
+// seedRecycle은 공유 폴더 문서·미디어에 SMB 휴지통(Samba vfs_recycle의 .recycle/%U, keeptree·versions)을 만든다.
+// 가짜 도우미는 개발 사용자 권한으로 돌므로 모든 가짜 계정에게 자기 휴지통으로 보인다. .recycle이 이미 있으면(비웠거나
+// 되돌렸어도) 다시 만들지 않는다. 지운 시각은 접근 시각이다.
+func seedRecycle(disk string) {
+	items := []struct {
+		rel string
+		ago time.Duration
+	}{
+		{"docs/.recycle/user/회의록 2026-09.txt", 2 * time.Hour},
+		{"docs/.recycle/user/보고서/Copy #1 of 2026 하반기 초안.docx", 26 * time.Hour},
+		{"docs/.recycle/user/보고서/2026 하반기 초안.docx", 50 * time.Hour},
+		{"media/.recycle/user/음악/옛 노래/노래 3.mp3", 5 * 24 * time.Hour},
+		{"media/.recycle/user/음악/옛 노래/노래 4.mp3", 5 * 24 * time.Hour},
+	}
+	for _, share := range []string{"docs", "media"} {
+		if _, err := os.Lstat(filepath.Join(disk, share, ".recycle")); err == nil {
+			return
+		}
+	}
+	now := time.Now()
+	for _, it := range items {
+		p := filepath.Join(disk, filepath.FromSlash(it.rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+			log.Printf("fake files: %v", err)
+			return
+		}
+		if err := os.WriteFile(p, make([]byte, 4096), 0o644); err != nil {
+			log.Printf("fake files: %v", err)
+			return
+		}
+		at := now.Add(-it.ago)
+		if err := os.Chtimes(p, at, at.Add(-30*24*time.Hour)); err != nil {
+			log.Printf("fake files: %v", err)
+		}
 	}
 }
 

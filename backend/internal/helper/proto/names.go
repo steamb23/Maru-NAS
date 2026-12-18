@@ -84,3 +84,20 @@ func ValidName(name string) bool {
 	return name != "" && name != "." && name != ".." && len(name) <= MaxNameBytes &&
 		!strings.ContainsAny(name, "/\x00")
 }
+
+// ValidRelName은 폴더 안의 상대 경로로 쓸 수 있는지다: "/"로 나눈 구성 요소가 모두 ValidName이고 maxPath 이하다
+// (SMB 휴지통 항목의 이름).
+func ValidRelName(name string) bool {
+	if name == "" || len(name) > MaxRelNameBytes {
+		return false
+	}
+	for part := range strings.SplitSeq(name, "/") {
+		if !ValidName(part) {
+			return false
+		}
+	}
+	return true
+}
+
+// MaxRelNameBytes는 ValidRelName이 받는 상대 경로의 최대 바이트 수(PATH_MAX)다.
+const MaxRelNameBytes = 4096

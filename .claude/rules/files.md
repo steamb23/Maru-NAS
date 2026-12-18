@@ -79,7 +79,7 @@ paths:
 - **보이는 폴더 지키기**(`rootFolder`): 도우미는 자기 기준 디렉터리(홈, `/srv` 아래 마운트 지점)만 지키고 공유 폴더는 지키지 않는다. 그래서 maru가 보이는 폴더(홈, 스냅숏의 공유 폴더 전부, 디스크) 자신이거나 그것을 품은 경로의 이름 바꾸기·옮기기·삭제를 409 `root_folder`로 막는다(디스크 최상위 보기에서는 공유 폴더가 디스크의 한 폴더로 보인다). 스냅숏이 없는 대체 상태에서는 공유 폴더를 모르므로 파일 시스템 권한(디스크 맨 위는 보통 root 소유)에 맡긴다
 - 새 이름(`splitNew`, `newNameOK`)은 올리기와 같은 검사(`proto.ValidName`, UTF-8, `.maru-upload-` 접두사 금지)를 거친다. 폴더를 자기 안으로 옮기는 요청(`to`가 `from` 안)과 같은 경로는 400이다. 프런트도 같은 검사(`paths.ts`의 `nameProblem`, `moveAllowed`)를 먼저 한다
 - 옮기기는 이름 바꾸기 하나다. 다른 기준 디렉터리나 다른 파일시스템이면 도우미가 `cross_device`(409)를 주고 복사하지 않는다. 대상이 있으면 덮어쓰지 않는다(`file_exists`). 다른 디스크로 끌어 놓으면 아래 "복사"를 쓴다
-- `POST /api/files/delete`는 SMB 휴지통(`.recycle`)을 거치지 않는 영구 삭제다(삭제의 기본은 아래 "휴지통"). `recursive`는 목록에서 폴더(`type`이 `dir`, 심볼릭 링크 아님)인 항목에만 보내고, 그 밖의 항목이 실제로는 비어 있지 않은 폴더면 `not_empty`(409)다. 목록이 낡아 파일로 보인 폴더를 통째로 지우지 않게 하기 위해서다. 도우미는 `fs.remove`를 10분까지 기다리고, 넘으면 일부만 지운 채 `transfer_timeout`이다(다시 지우면 이어서 지운다)
+- `POST /api/files/delete`는 SMB 휴지통(`.recycle`)도 거치지 않는 영구 삭제다(삭제의 기본은 아래 "휴지통"). `recursive`는 목록에서 폴더(`type`이 `dir`, 심볼릭 링크 아님)인 항목에만 보내고, 그 밖의 항목이 실제로는 비어 있지 않은 폴더면 `not_empty`(409)다. 목록이 낡아 파일로 보인 폴더를 통째로 지우지 않게 하기 위해서다. 도우미는 `fs.remove`를 10분까지 기다리고, 넘으면 일부만 지운 채 `transfer_timeout`이다(다시 지우면 이어서 지운다)
 - `GET /api/files/list/{id}/find?name=&sort=&order=&q=`는 보기에서 그 이름의 자리다(`Listing.IndexOf`, 없으면 -1). 만들거나 이름을 바꾼 뒤 다시 받은 목록에서 그 줄을 고를 때 쓰며 도우미를 부르지 않는다
 - 바꾼 뒤 프런트는 목록을 `refresh=1`로 다시 연다. 폴더 mtime이 거친 파일시스템에서도 낡은 목록을 다시 쓰지 않게 하기 위해서다
 
@@ -113,6 +113,10 @@ paths:
 - 프런트 삭제(`FilesWindow`의 `deleteItems`): 지금 폴더의 볼륨(`fetchTrashVolumes` + `paths.ts`의 `volumeOf`)이 `none`이면 영구 삭제 확인(`DeleteBody` `noTrash`), 아니면 시안 S-Delete의 세 단추(영구 삭제… / 취소 / 휴지통으로 옮기기, 휴지통 단추에 포커스)다. Shift+Delete는 영구 삭제 확인으로 바로 간다. 휴지통에 넣지 못한 항목(`no_trash`, `cross_device`)은 `runOp`의 `keep`으로 모아 영구 삭제를 따로 묻는다. 사이드바의 휴지통 항목은 `data-drop-path`가 `TRASH`(`'trash:'`)라 끌어 놓으면 휴지통으로 옮긴다
 - **휴지통 보기**(`TrashView.tsx`, 시안 AC-Trash): `FilesWindow`의 `trashOpen`이면 목록 대신 그린다(둘러보던 폴더·기록은 그대로, 뒤로 단추와 사이드바 항목으로 나간다). 모든 휴지통 항목을 지운 시각 순으로 이름·원래 위치·지운 날짜·크기 열에 보이고(`virtual.ts`로 보이는 줄만, `selection.ts`로 고르기), 찾기는 도구 막대 찾기어로 이름을 거른다. 되돌리기·영구 삭제·휴지통 비우기와 정보 패널(원래 위치, 지운 날짜, 보관한 곳)을 둔다. 하나를 되돌릴 때 원래 자리에 같은 이름이 있으면 `askName`(`restore`)으로 새 이름을 묻는다. 휴지통이 없는 보이는 폴더는 위에 알린다
 - 휴지통이 바뀌면 변경 알림의 `dirs`에 `TRASH`를 넣는다. 사이드바의 항목 수와 휴지통 보기가 다시 받는다
+- **SMB 휴지통**(Samba vfs_recycle, OMV 기본값 `.recycle/%U`·keeptree·versions·touch): 보기·되돌리기·영구 삭제·비우기만 하고 넣지는 않는다(탐색기의 삭제는 FreeDesktop 휴지통). 도우미는 공유 폴더를 모르므로 maru가 볼륨·목록·비우기에 찾을 폴더(`recycleRoots`: 홈과 닿을 수 있는 공유 폴더, 숨긴 공유 폴더는 없음, 비우기는 읽기 전용 공유 폴더도 뺌)를 보내고, 도우미가 그 안의 `.recycle/<사용자 소유 폴더>`를 찾는다(`.claude/docs/helper.md`의 "SMB 휴지통"). OMV SMB 설정(`SMB.getShareList`, 관리자 전용)은 읽지 않는다
+  - 항목(`TrashItem.smb`)은 휴지통 안의 폴더가 아닌 것이고 `name`은 휴지통 기준 상대 경로, `path`는 공유 폴더 + 상대 경로(`Copy #N of ` 접두사를 뗌), `deletedAt`은 접근 시각이다. 화면 이름은 `path`의 이름(`paths.ts`의 `trashItemName`), 보관한 곳은 `trashStoreOf`
+  - 되돌리기·영구 삭제는 `trash`가 `<폴더>/.recycle/<이름>` 꼴이면 상대 경로 이름(`proto.ValidRelName`)을 받고, 휴지통도 `allowedWritePaths`로 거른다(공유 폴더 안이므로 숨긴 공유 폴더는 `outside_roots`, 읽기 전용은 `share_read_only`)
+  - OMV `SMB.emptyRecycleBin`은 쓰지 않는다(관리자 전용, root로 그 공유의 모든 사용자 휴지통을 지운다)
 
 ## 창(프런트)
 
@@ -147,13 +151,13 @@ paths:
 ## 테스트
 
 - Go: `internal/files`(정렬, 스냅숏 해석 8.0·8.1+, 보기·찾기·자리, 캐시 상한·유휴), `internal/server/files_test.go`(`envOptions{files: true}`가 가짜 도우미 디스크를 디스크·`FilesSrvDir`로 둔다: 뿌리·스냅숏·관리자 로그인 갱신, 범위 밖 403, 목록·범위·prepare·find·410, 내려받기 헤더·Range·If-Range, 올리기 형식·길이·이름·덮어쓰기, 만들기·이름 바꾸기·옮기기(같은 디스크, 홈으로는 `cross_device`)·삭제(`not_empty`)와 `root_folder`(디스크 최상위 보기 포함), 보안 정책)
-- Go(휴지통): `TestFilesTrash`(홈·디스크 휴지통, 볼륨 종류, 되돌리기 범위·충돌, 영구 삭제, 비우기), `TestSiteTrashPrepare`(관리자, 상승 필요, 만든 뒤 `.Trash/<uid>`), `TestFilesSecurityWritesOnly`·`TestFilesScopeChangeNeedsStepUp`(쓰기 전용 범위)
+- Go(휴지통): `TestFilesTrash`(홈·디스크 휴지통, 볼륨 종류, 되돌리기 범위·충돌, 영구 삭제, 비우기), `worker/recycle_test.go`·`TestFilesTrashSMB`(SMB 휴지통 찾기·링크 거절·상한, 되돌리기와 빈 폴더 정리, 이름 검사, 숨긴·읽기 전용 공유 폴더, 비우기), `TestSiteTrashPrepare`(관리자, 상승 필요, 만든 뒤 `.Trash/<uid>`), `TestFilesSecurityWritesOnly`·`TestFilesScopeChangeNeedsStepUp`(쓰기 전용 범위)
 - Go(올리기): `TestFilesUploadCheck`(가드·이름·범위, 만들지 않음), `TestDrainRejected`(남은 본문을 받는 양과 상한, 다 받으면 연결 유지, 성공·본문 뒤 오류는 그대로), `TestFilesUploadEarlyRejectNoReset`(본문을 끝까지 보내는 클라이언트가 실제 TCP에서 RST 없이 403을 받음, 루프백 버퍼보다 큰 32MiB)
 - Go(복사): `worker/copy_test.go`(다른 디스크로 파일·폴더·링크, 특수 파일 건너뛰기, 시각·실행 비트, 이름마다의 실패, 시작 전 실패, 끊으면 임시 이름 지우기), `TestFilesCopy`(사건 흐름, 같은 이름, 시작 전 오류 응답, 인자 크기)
 - Go(3단계): `TestPreviewType`·`TestSniffPreviewType`·`TestPreviewHeaders`·`TestFilesPreview`(형식·CSP·inline·범위, `as`로 고른 형식과 내용으로 정한 형식의 범위 요청, 모르는 `as` 400), `TestSetOpenWithPrefs`·`TestStoreOpenWith`(연결 저장, 탐색기 보기 저장과 서로 지우지 않음, 모양 거절), `worker/search_test.go`(찾기, 링크 안 따라감, 상한·묶음, 거절, 읽지 못한 폴더, 끊으면 멈춤), `TestFilesSearch`(사건 흐름, 시작 전 오류), `TestParseSharesPrivileges`·`TestShareAccess`(권한 해석·계산), `TestRootsFollowPrivileges`(도우미 없이 뿌리·숨김·읽기 전용), `TestFilesFollowPrivileges`(숨김 403, 읽기 전용 쓰기 거절, 디스크 최상위 보기·검색, 끄기), `TestSetFilesPrefs`(보기, 숨긴 공유 폴더 목록과 그 상한·빈 값·길이·중복 거절), `TestStoreFiles`(숨긴 목록 복사)
 - Vitest: 고르기 구간, 새 이름 검사·확장자 앞 고르기, 아이콘 보기 배치·키 이동, 보기 설정 저장소(숨긴 공유 폴더 바꾸기와 두 값 함께 저장, 다른 사용자면 비우기), `splitShares`, `isFilesPrefs`(`client.test.ts`), `previewKind`, 다른 형식으로 열기와 연결(`openWith.test.ts`: `openableFile`, `resolveKind`, 열쇠, `withRule`, `parseExt`, 하위 메뉴, 열기 항목, 연결 저장소), 텍스트 보기(`viewer/formats/text/text.test.ts`), 미리보기 주소의 `as`(`client.test.ts`), 검색 사건 읽기·미리보기 범위(`client.test.ts`), `moveAllowed`, `volumeOf`, `runEach` 중지·실패 묶기, 변경 알림, 끌어 놓기의 할 일(`dropMode`), 복사 요청 나누기·진행률·속도, 올리기 작업(차례, 다시 올리기·덮어쓰기, 멈추기, 양), 복사 응답 사건 읽기와 올리기 사전 확인(거절하면 본문을 보내지 않음, `client.test.ts`)
 - 브라우저(복사): 가짜 홈과 가짜 디스크는 기준 디렉터리가 달라 홈 ↔ 디스크가 복사다. 작업 창을 보려면 파일 수만 개짜리 폴더를 쓴다(큰 파일 하나는 로컬 디스크에서 금방 끝난다)
 - 브라우저(휴지통): 가짜 디스크 맨 위(`helper-root/srv/disk1`)는 개발 사용자 소유라 처음에는 `own`이다. `none`(휴지통 없음 안내)은 맨 위를 잠시 `chmod 0555`로 바꿔 보고, 디스크 휴지통 만들기는 상승할 수 있는 `totp`로 확인한다. 서버의 `trash-list --trash-dir=<휴지통>`으로 형식 호환을 볼 수 있다
-- `make dev-fake`: 가짜 OMV가 가짜 도우미 디스크(`helper-root/srv/disk1`)에 합성 파일과 공유 폴더(문서, 미디어, 사진, 관리, 폴더 없는 백업, 루트 파일시스템의 kvm)를 만든다(`cmd/fakeomv/files.go`). 공유 폴더 권한 따르기를 켜면 `user`에게 사진은 읽기 전용, 관리는 보이지 않는다. `FAKEFILES_LARGE=<n>`이면 사진/휴대폰 백업에 빈 파일 n개를 만든다. maru는 개발 전용 환경 변수 `MARU_DEV_FILES_SRV`(플래그·가동 설정 목록에 넣지 않음)로 그 아래 폴더를 디스크로 본다
+- `make dev-fake`: 가짜 OMV가 가짜 도우미 디스크(`helper-root/srv/disk1`)에 합성 파일과 공유 폴더(문서, 미디어, 사진, 관리, 폴더 없는 백업, 루트 파일시스템의 kvm)를 만든다(`cmd/fakeomv/files.go`). 문서·미디어에는 SMB 휴지통(`.recycle/user`, 한쪽이라도 `.recycle`이 있으면 다시 만들지 않음)을 둔다. 공유 폴더 권한 따르기를 켜면 `user`에게 사진은 읽기 전용, 관리는 보이지 않는다. `FAKEFILES_LARGE=<n>`이면 사진/휴대폰 백업에 빈 파일 n개를 만든다. maru는 개발 전용 환경 변수 `MARU_DEV_FILES_SRV`(플래그·가동 설정 목록에 넣지 않음)로 그 아래 폴더를 디스크로 본다
 - 브라우저: Playwright 컨테이너는 문자셋 때문에 한글 이름 내려받기를 `download`로 저장한다(Blob도 같다). 한글 파일 이름은 실제 브라우저에서 확인한다
   - 끌어서 옮기기는 `page.mouse`(down → 여러 단계 move → up)로, 바깥 파일 끌어 놓기는 페이지 안에서 `DataTransfer`에 `File`을 넣어 `dragover`·`drop` 이벤트를 보내 확인한다
