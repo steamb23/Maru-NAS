@@ -23,7 +23,7 @@ export interface ViewerFormatProps<D> {
 
 export interface ViewerFormat<D = unknown> {
   id: PreviewKind
-  // labelKey는 형식의 이름이다(연결 프로그램 메뉴, 설정의 연결 앱, 도구 막대).
+  // labelKey는 형식의 이름이다("다른 형식으로 열기" 메뉴, 설정의 연결 앱, 도구 막대).
   labelKey: ParseKeys
   icon: IconName
   // failedKey는 onFailed 뒤에 보이는 문구다.

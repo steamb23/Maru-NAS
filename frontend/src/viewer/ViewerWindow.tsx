@@ -78,7 +78,7 @@ function ViewerBody({ target }: { target: ViewerTarget }) {
 
   const info = state.status === 'ready' ? state.info : null
   const kind = kindOf({ name: target.name, type: 'file' })
-  // 확장자로 정한 보기와 다른 형식으로 열었으면(연결 프로그램) 도구 막대에 그 형식을 보인다.
+  // 확장자로 정한 보기와 다른 형식으로 열었으면("다른 형식으로 열기", 연결) 도구 막대에 그 형식을 보인다.
   const forced = defaultKindOf(target.name) !== target.kind
 
   let body

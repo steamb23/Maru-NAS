@@ -511,7 +511,7 @@
       "deleteKey": "Delete",
       "readOnly": "No write permission",
       "preview": "Preview",
-      "openWith": "Open with",
+      "openWith": "Open as",
       "openWithChoose": "Change default…"
     },
     "name": {

@@ -115,10 +115,10 @@ export function kindOf(item: Pick<FileItem, 'name' | 'type' | 'locked' | 'linkTy
 
 export type PreviewKind = 'image' | 'video' | 'audio' | 'pdf' | 'text'
 
-// PREVIEW_KINDS는 미리보기 창의 형식이다(연결 프로그램 메뉴와 설정의 연결 앱이 이 순서로 보인다).
+// PREVIEW_KINDS는 미리보기 창의 형식이다("다른 형식으로 열기" 메뉴와 설정의 연결 앱이 이 순서로 보인다).
 export const PREVIEW_KINDS: readonly PreviewKind[] = ['image', 'video', 'audio', 'pdf', 'text']
 
-// PREVIEW_KIND_KEYS는 형식의 이름이다(연결 프로그램 메뉴, 설정의 연결 앱, 미리보기 창의 형식별 보기).
+// PREVIEW_KIND_KEYS는 형식의 이름이다("다른 형식으로 열기" 메뉴, 설정의 연결 앱, 미리보기 창의 형식별 보기).
 export const PREVIEW_KIND_KEYS: Record<PreviewKind, ParseKeys> = {
   image: 'viewer.formats.image',
   video: 'viewer.formats.video',
@@ -148,7 +148,7 @@ const TEXT_EXTENSIONS = new Set(['csv', 'tsv'])
 type PreviewItem = Pick<FileItem, 'name' | 'type' | 'linkType' | 'badName' | 'state'>
 
 // openableFile은 미리보기 창에 열 수 있는 항목(일반 파일과 파일로 가는 링크, 이름을 경로로 쓸 수 있고 아직 있음)인지다.
-// 형식을 골라 여는 메뉴(연결 프로그램)도 이 항목에만 보인다.
+// 형식을 골라 여는 메뉴("다른 형식으로 열기")도 이 항목에만 보인다.
 export function openableFile(item: PreviewItem): boolean {
   if (item.badName || item.state === 'gone') return false
   return item.type === 'file' || (item.type === 'symlink' && item.linkType === 'file')

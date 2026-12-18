@@ -1,4 +1,4 @@
-// 연결 프로그램: 파일을 어떤 형식의 보기로 열지 정한다. 확장자로 정한 기본 보기(kinds.ts의 previewKind) 위에
+// 다른 형식으로 열기와 연결: 파일을 어떤 형식의 보기로 열지 정한다. 확장자로 정한 기본 보기(kinds.ts의 previewKind) 위에
 // 사용자가 확장자마다 정한 연결(설정의 연결 앱, openWithStore.ts)을 더하고, 메뉴에서 그때그때 다른 형식으로 열 수도
 // 있다. 탐색기 목록·정보 패널·검색 결과가 모두 resolveKind로 정한다. DOM에 의존하지 않아 node 환경에서 테스트한다.
 import type { ParseKeys } from 'i18next'
@@ -51,7 +51,7 @@ export function parseExt(input: string): string | null {
   return ext !== '' && validExt(ext) ? ext : null
 }
 
-// openWithMenu는 파일 메뉴의 "연결 프로그램" 하위 메뉴다. 형식마다 그 형식으로 열고(지금 열 형식에 체크),
+// openWithMenu는 파일 메뉴의 "다른 형식으로 열기" 하위 메뉴다. 형식마다 그 형식으로 열고(지금 열 형식에 체크),
 // onChoose가 있으면 끝에 "기본 연결 바꾸기…"를 둔다. 부르는 쪽은 연결을 불러왔고 그 이름의 열쇠를 저장할 수 있을 때만
 // (canChoose) onChoose를 넘긴다.
 export function openWithMenu(current: PreviewKind | null, onOpen: (kind: PreviewKind) => void, onChoose?: () => void): ContextMenuSubmenu {

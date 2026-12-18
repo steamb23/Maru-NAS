@@ -6,7 +6,7 @@ import { createOpenWithStore } from './openWithStore'
 
 const file = (name: string, extra: Partial<FileItem> = {}): FileItem => ({ name, type: 'file', state: 'ok', ...extra })
 
-describe('연결 프로그램', () => {
+describe('다른 형식으로 열기와 연결', () => {
   const rules: OpenWithRule[] = [
     { ext: '', viewer: 'text' },
     { ext: 'log', viewer: 'text' },
