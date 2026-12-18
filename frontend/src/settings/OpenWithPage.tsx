@@ -1,4 +1,4 @@
-// 설정의 연결 앱 페이지(사용자): 파일 탐색기에서 파일을 두 번 누를 때 열 형식을 확장자마다 정한다. 확장자 없는 파일은
+// 설정의 파일 형식 페이지(사용자): 파일 탐색기에서 파일을 두 번 누를 때 열 형식을 확장자마다 정한다. 확장자 없는 파일은
 // 늘 맨 위 줄이고, 나머지는 정한 순서대로다. 저장은 탐색기 창과 같은 저장소(files/openWithStore.ts)로 한다.
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'

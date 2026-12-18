@@ -240,7 +240,7 @@ export function FilesWindow({ active }: WindowViewProps) {
     void useFilesPrefsStore.getState().load(username)
     void useOpenWithStore.getState().load(username)
   }, [username])
-  // 사용자가 정한 연결(설정의 연결 앱). 열린 모든 창에 바로 적용한다.
+  // 사용자가 정한 연결(설정의 파일 형식). 열린 모든 창에 바로 적용한다.
   const openRules = useOpenWithStore((s) => s.rules)
   const openWithReady = useOpenWithStore((s) => s.status === 'ready')
 

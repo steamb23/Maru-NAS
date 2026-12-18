@@ -14,7 +14,7 @@ type Preferences struct {
 	SystemInfo *SystemInfoPrefs `json:"systemInfo,omitempty"`
 	// Files는 파일 탐색기의 보기 설정이다. 한 번도 저장하지 않았으면 없다(프론트가 기본값을 쓴다).
 	Files *FilesPrefs `json:"files,omitempty"`
-	// OpenWith는 파일을 열 형식을 확장자마다 정한 연결(설정의 연결 앱)이다. 한 번도 저장하지 않았으면 없다.
+	// OpenWith는 파일을 열 형식을 확장자마다 정한 연결(설정의 파일 형식 페이지)이다. 한 번도 저장하지 않았으면 없다.
 	OpenWith *OpenWithPrefs `json:"openWith,omitempty"`
 	// DiskUsage는 디스크 용량 분석의 보기 설정이다.
 	DiskUsage *DiskUsagePrefs `json:"diskUsage,omitempty"`

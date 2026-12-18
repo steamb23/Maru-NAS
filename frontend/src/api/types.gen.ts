@@ -3708,7 +3708,7 @@ export interface Preferences {
    */
   files?: FilesPrefs;
   /**
-   * OpenWith는 파일을 열 형식을 확장자마다 정한 연결(설정의 연결 앱)이다. 한 번도 저장하지 않았으면 없다.
+   * OpenWith는 파일을 열 형식을 확장자마다 정한 연결(설정의 파일 형식 페이지)이다. 한 번도 저장하지 않았으면 없다.
    */
   openWith?: OpenWithPrefs;
   /**

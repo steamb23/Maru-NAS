@@ -1,7 +1,7 @@
-// 연결 저장소: 사용자가 확장자마다 정한 연결(설정의 연결 앱). DOM에 의존하지 않아 node 환경에서 테스트한다.
+// 연결 저장소: 사용자가 확장자마다 정한 연결(설정의 파일 형식). DOM에 의존하지 않아 node 환경에서 테스트한다.
 //
 // 백엔드에 사용자별로 저장한다(/api/preferences의 openWith, PUT /api/preferences/open-with로 목록 전체). 탐색기 창과
-// 설정의 연결 앱 페이지가 열 때 load()로 가져오고, 바꾸면 열린 모든 탐색기 창에 바로 적용한다(창이 구독한다).
+// 설정의 파일 형식 페이지가 열 때 load()로 가져오고, 바꾸면 열린 모든 탐색기 창에 바로 적용한다(창이 구독한다).
 // 저장은 다른 설정 저장소와 같은 저장 큐(api/saveQueue.ts)를 쓴다.
 import { create } from 'zustand'
 import * as client from '../api/client'

@@ -52,7 +52,7 @@ Images, video and audio, PDFs and text files open in the "Preview" window when y
 The extension decides which format a file opens in. For files without an extension, or to view a file in another format, choose image, video, audio, PDF or text under "Open as" in the right-click menu.
 
 - "Open as → Change default…" saves the format that files with that extension open in when you double-click them. Files without an extension (README, LICENSE and the like) can be set as one group too.
-- Associations are saved per user, and the "File associations" page of the Settings app lists them so you can change or remove them. Extensions without an association open in their default format.
+- Associations are saved per user, and the "File types" page of the Settings app lists them so you can change or remove them. Extensions without an association open in their default format.
 - A file shown in another format still has to have content the browser can open. When the extension does not tell the exact format, the format is decided from the start of the file, so each preview request reads the start of the file once more.
 
 ## Downloading and uploading

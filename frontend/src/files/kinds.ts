@@ -115,10 +115,10 @@ export function kindOf(item: Pick<FileItem, 'name' | 'type' | 'locked' | 'linkTy
 
 export type PreviewKind = 'image' | 'video' | 'audio' | 'pdf' | 'text'
 
-// PREVIEW_KINDS는 미리보기 창의 형식이다("다른 형식으로 열기" 메뉴와 설정의 연결 앱이 이 순서로 보인다).
+// PREVIEW_KINDS는 미리보기 창의 형식이다("다른 형식으로 열기" 메뉴와 설정의 파일 형식이 이 순서로 보인다).
 export const PREVIEW_KINDS: readonly PreviewKind[] = ['image', 'video', 'audio', 'pdf', 'text']
 
-// PREVIEW_KIND_KEYS는 형식의 이름이다("다른 형식으로 열기" 메뉴, 설정의 연결 앱, 미리보기 창의 형식별 보기).
+// PREVIEW_KIND_KEYS는 형식의 이름이다("다른 형식으로 열기" 메뉴, 설정의 파일 형식, 미리보기 창의 형식별 보기).
 export const PREVIEW_KIND_KEYS: Record<PreviewKind, ParseKeys> = {
   image: 'viewer.formats.image',
   video: 'viewer.formats.video',

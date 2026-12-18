@@ -748,7 +748,7 @@
       "targetNone": "files without an extension",
       "title": "Open {{target}} with",
       "label": "Format to open with",
-      "message": "Double-clicking {{target}} opens them in the format you choose. You can also change this in Settings under File associations.",
+      "message": "Double-clicking {{target}} opens them in the format you choose. You can also change this in Settings under File types.",
       "default": "Default",
       "defaultIs": "The default format for this extension is {{format}}.",
       "defaultNone": "Opens the info pane without a preview.",
@@ -1290,7 +1290,7 @@
       "securityPolicy": "Security policy",
       "update": "Update",
       "addons": "Addons",
-      "openWith": "File associations"
+      "openWith": "File types"
     },
     "about": {
       "build": "Version information",
