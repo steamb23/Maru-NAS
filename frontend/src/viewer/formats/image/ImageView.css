@@ -1,0 +1,31 @@
+/* 이미지 보기(ImageView). */
+
+/* 이미지: 기본은 창에 맞추고, 누르면 실제 크기로 보며 스크롤한다. 투명한 곳은 체크무늬로 보인다. */
+.viewer-image {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  overflow: hidden;
+  background-image: conic-gradient(var(--hover-bg) 25%, transparent 0 50%, var(--hover-bg) 0 75%, transparent 0);
+  background-size: 20px 20px;
+}
+
+.viewer-image img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+
+.viewer-image.actual {
+  place-items: start;
+  overflow: auto;
+}
+
+.viewer-image.actual img {
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}

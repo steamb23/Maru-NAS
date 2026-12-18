@@ -97,6 +97,10 @@
 @import './files/TaskProgress.css';
 @import './files/TransfersWindow.css';
 @import './viewer/ViewerWindow.css';
+@import './viewer/formats/image/ImageView.css';
+@import './viewer/formats/media/MediaView.css';
+@import './viewer/formats/pdf/PdfView.css';
+@import './viewer/formats/text/TextView.css';
 
 /* 설정 앱. 애드온 공통 클래스(.addon-button 등)를 함께 쓰므로 그 뒤에 둔다. */
 @import './settings/SettingsWindow.css';

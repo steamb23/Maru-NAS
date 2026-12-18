@@ -1,28 +1,24 @@
-// 미리보기 창. 파일 탐색기가 고른 파일(viewerStore.ts)을 종류대로 보인다: 이미지(<img>), 동영상·오디오(<video>,
-// <audio>), PDF(브라우저 내장 뷰어의 <iframe>), 텍스트(앞 1MiB). 내용은 백엔드 미리보기(/api/files/preview)가 그 형식으로
-// 보낸다. 미디어 요소는 오류 본문을 보여 주지 않으므로 먼저 정보를 받아 세션·보안 확인·읽기 권한을 확인한다.
+// 미리보기 창의 틀. 파일 탐색기가 고른 파일(viewerStore.ts)을 그 형식의 보기(formats/)로 보인다. 틀은 파일 정보 받기,
+// 보안 확인, 오류와 다시 시도, 도구 막대(이름, 종류·크기, 형식별 단추 자리, 내려받기)를 맡는다. 미디어 요소는 오류
+// 본문을 보여 주지 않으므로 먼저 정보를 받아 세션·보안 확인·읽기 권한을 확인한다.
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError, type RequiredLevel, fetchFileInfo, fetchPreviewBytes, filePreviewUrl } from '../api/client'
+import { ApiError, type RequiredLevel, fetchFileInfo, filePreviewUrl } from '../api/client'
 import type { FileInfo } from '../api/types.gen'
 import { formatBytes } from '../addons/common/format'
-import { reportActivity } from '../auth/activity'
 import { startDownload } from '../files/download'
 import { KIND_KEYS, kindIcon, kindOf } from '../files/kinds'
 import { errorKey } from '../files/messages'
 import { useLanguage } from '../i18n'
 import { IconImage } from '../icons/IconImage'
 import { SecurityGate } from '../security/SecurityGate'
-import { type DecodedText, TEXT_LIMIT, decodeText } from './text'
+import { VIEWER_FORMATS } from './formats'
 import { type ViewerTarget, useViewerStore } from './viewerStore'
-
-// ACTIVITY_MS는 동영상·오디오를 재생하는 동안 세션 활동을 알리는 간격이다(입력 없이 보는 동안 세션이 끝나지 않게).
-const ACTIVITY_MS = 30_000
 
 // 상태에는 그 결과를 받은 요청(seq와 다시 시도 횟수)을 함께 둔다. 지금 요청과 다르면 받는 중으로 본다.
 type Load = { key: string } & (
   | { status: 'loading' }
-  | { status: 'ready'; info: FileInfo; text?: DecodedText }
+  | { status: 'ready'; info: FileInfo; data: unknown }
   | { status: 'error'; err: unknown }
   | { status: 'security'; level?: RequiredLevel }
 )
@@ -37,7 +33,7 @@ export function ViewerWindow() {
       </div>
     )
   }
-  // 파일이 바뀌면 상태(확대, 재생 오류)를 새로 둔다.
+  // 파일이 바뀌면 상태(형식별 보기의 확대, 재생 오류)를 새로 둔다.
   return <ViewerBody key={target.seq} target={target} />
 }
 
@@ -46,10 +42,11 @@ function ViewerBody({ target }: { target: ViewerTarget }) {
   const lang = useLanguage()
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<Load>({ key: '', status: 'loading' })
-  const [mediaError, setMediaError] = useState(false)
-  const [actual, setActual] = useState(false)
-  const [playing, setPlaying] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [downloadError, setDownloadError] = useState<unknown>(null)
+  // tools는 형식별 보기가 단추를 넣는 도구 막대 자리다(ref 콜백으로 받아 다시 그린다).
+  const [tools, setTools] = useState<HTMLElement | null>(null)
+  const format = VIEWER_FORMATS[target.kind]
   const key = `${target.seq}:${attempt}`
 
   useEffect(() => {
@@ -57,9 +54,8 @@ function ViewerBody({ target }: { target: ViewerTarget }) {
     const run = async () => {
       const info = await fetchFileInfo(target.path, ctl.signal)
       if (info.access && !info.access.read) throw new ApiError(403, `${target.path}: not readable`, 'permission_denied')
-      if (target.kind !== 'text') return { info }
-      const bytes = await fetchPreviewBytes(target.path, info.size, TEXT_LIMIT, ctl.signal)
-      return { info, text: decodeText(bytes, info.size) }
+      const data = format.load ? await format.load(target.path, info, ctl.signal) : undefined
+      return { info, data }
     }
     run().then(
       (r) => setResult({ key, status: 'ready', ...r }),
@@ -70,15 +66,8 @@ function ViewerBody({ target }: { target: ViewerTarget }) {
       },
     )
     return () => ctl.abort()
-  }, [key, target])
+  }, [key, target, format])
   const state: Load = result.key === key ? result : { key, status: 'loading' }
-
-  // 재생하는 동안 세션 활동을 알린다.
-  useEffect(() => {
-    if (!playing) return
-    const timer = window.setInterval(reportActivity, ACTIVITY_MS)
-    return () => window.clearInterval(timer)
-  }, [playing])
 
   const download = () => {
     setDownloadError(null)
@@ -89,7 +78,6 @@ function ViewerBody({ target }: { target: ViewerTarget }) {
 
   const info = state.status === 'ready' ? state.info : null
   const kind = kindOf({ name: target.name, type: 'file' })
-  const url = filePreviewUrl(target.path)
 
   let body
   if (state.status === 'loading') {
@@ -107,76 +95,24 @@ function ViewerBody({ target }: { target: ViewerTarget }) {
         </button>
       </div>
     )
-  } else if (mediaError) {
+  } else if (failed) {
     body = (
       <div className="viewer-center" role="alert">
         <IconImage name={kindIcon(kind)} size={64} />
-        <p>{t(target.kind === 'image' ? 'viewer.imageFailed' : target.kind === 'pdf' ? 'viewer.pdfFailed' : 'viewer.mediaFailed')}</p>
+        <p>{t(format.failedKey)}</p>
       </div>
     )
-  } else if (target.kind === 'image') {
-    body = (
-      <div className={actual ? 'viewer-image actual' : 'viewer-image'}>
-        <img
-          src={url}
-          alt={target.name}
-          draggable={false}
-          onError={() => setMediaError(true)}
-          onClick={() => setActual((a) => !a)}
-          title={actual ? t('viewer.fit') : t('viewer.actualSize')}
-        />
-      </div>
-    )
-  } else if (target.kind === 'video') {
-    body = (
-      <div className="viewer-media">
-        <video
-          src={url}
-          controls
-          preload="metadata"
-          onError={() => setMediaError(true)}
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={() => setPlaying(false)}
-        />
-      </div>
-    )
-  } else if (target.kind === 'audio') {
-    body = (
-      <div className="viewer-media audio">
-        <IconImage name={kindIcon(kind)} size={96} />
-        <audio
-          src={url}
-          controls
-          preload="metadata"
-          onError={() => setMediaError(true)}
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={() => setPlaying(false)}
-        />
-      </div>
-    )
-  } else if (target.kind === 'pdf') {
-    body = <iframe className="viewer-pdf" src={url} title={target.name} onError={() => setMediaError(true)} />
   } else {
-    const text = state.text
-    body = text?.binary ? (
-      <div className="viewer-center" role="alert">
-        <IconImage name={kindIcon(kind)} size={64} />
-        <p>{t('viewer.binary')}</p>
-      </div>
-    ) : (
-      <div className="viewer-text-wrap">
-        {text?.truncated && (
-          <p className="addon-banner notice viewer-banner" role="status">
-            <IconImage name="dialog-information-symbolic" size={16} />
-            {t('viewer.truncated', { size: formatBytes(TEXT_LIMIT, lang) })}
-          </p>
-        )}
-        <pre className="viewer-text selectable" tabIndex={0}>
-          {text?.text}
-        </pre>
-      </div>
+    const View = format.View
+    body = (
+      <View
+        target={target}
+        info={state.info}
+        url={filePreviewUrl(target.path)}
+        data={state.data}
+        tools={tools}
+        onFailed={() => setFailed(true)}
+      />
     )
   }
 
@@ -191,11 +127,7 @@ function ViewerBody({ target }: { target: ViewerTarget }) {
             {info ? ` · ${formatBytes(info.size, lang)}` : ''}
           </span>
         </div>
-        {target.kind === 'image' && state.status === 'ready' && !mediaError && (
-          <button type="button" className="addon-button" aria-pressed={actual} onClick={() => setActual((a) => !a)}>
-            {actual ? t('viewer.fit') : t('viewer.actualSize')}
-          </button>
-        )}
+        <div className="viewer-tools" ref={setTools} />
         <button type="button" className="addon-button" disabled={!info} onClick={download}>
           <IconImage name="download-symbolic" size={16} />
           {t('files.info.download')}

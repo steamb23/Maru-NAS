@@ -1,0 +1,23 @@
+/* 동영상·오디오 보기(VideoView, AudioView). */
+
+.viewer-media {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: #000;
+}
+
+.viewer-media video {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.viewer-media.audio {
+  align-content: center;
+  gap: 24px;
+  background: none;
+}
+
+.viewer-media.audio audio {
+  width: min(480px, 90%);
+}

@@ -1981,7 +1981,14 @@
     "pdfFailed": "This PDF can't be shown. Download it to open it.",
     "binary": "This file isn't text, so its contents can't be shown.",
     "truncated": "This file is large, so only the first {{size}} is shown.",
-    "security": "This session needs a security check before previewing files."
+    "security": "This session needs a security check before previewing files.",
+    "formats": {
+      "image": "Image",
+      "video": "Video",
+      "audio": "Audio",
+      "pdf": "PDF",
+      "text": "Text"
+    }
   },
   "packages": {
     "tabs": {
