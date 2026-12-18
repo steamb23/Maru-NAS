@@ -147,9 +147,13 @@ export function FileTable({ record, resultKey, query, bars, oldest, onOldest, on
                   data-index={i}
                   tabIndex={i === 0 ? 0 : -1}
                   {...menu.handlers}
-                  // 두 번 누를 때의 두 번째 누름은 고르기를 풀지 않는다(only는 고른 줄을 다시 누르면 푼다).
+                  // only는 고른 줄을 다시 누르면 고르기를 푼다. 두 번 누르기는 첫 누름이 풀었을 수 있으므로 그 줄만 다시 고른다.
                   onClick={(e) => e.detail < 2 && !f.badName && only(path)}
-                  onDoubleClick={() => !f.badName && onPreview(opOf(f))}
+                  onDoubleClick={() => {
+                    if (f.badName) return
+                    setPicked(new Set([path]))
+                    onPreview(opOf(f))
+                  }}
                   onKeyDown={(e) => {
                     menu.handlers.onKeyDown(e)
                     if (!e.defaultPrevented) onKeyDown(e, f)

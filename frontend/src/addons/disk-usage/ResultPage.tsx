@@ -148,7 +148,8 @@ export function ResultPage({ target, name, wholeName, latest, chosen, onRecord, 
   const openItems: ViewProps['openItems'] = (item, reason) =>
     openMenuItems(previewItemOf(item), openRules, (kind) => preview(item, kind), {
       onChoose: openWithReady ? () => void chooseOpenWith(dialogs.scope, item.name) : undefined,
-      blocked: reason && !canOpen(reason) ? reason : undefined,
+      // 이유는 아래 막대에 보이므로 메뉴에는 옆 항목(이동, 휴지통)과 같은 짧은 문구를 붙인다.
+      blocked: canOpen(reason) ? undefined : 'diskUsage.blocked.short',
     })
 
   const idle = (
