@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FileItem, OpenWithRule, Preferences } from '../api/types.gen'
 import { defaultKindOf, openableFile } from './kinds'
-import { canChoose, extLabel, openWithMenu, parseExt, resolveKind, ruleFor, ruleKey, targetLabel, validExt, withRule } from './openWith'
+import { canChoose, extLabel, openMenuItems, openWithMenu, parseExt, resolveKind, ruleFor, ruleKey, targetLabel, validExt, withRule } from './openWith'
 import { createOpenWithStore } from './openWithStore'
 
 const file = (name: string, extra: Partial<FileItem> = {}): FileItem => ({ name, type: 'file', state: 'ok', ...extra })
@@ -96,6 +96,27 @@ describe('다른 형식으로 열기와 연결', () => {
     if (menu.items[0].kind === 'action') menu.items[0].onSelect()
     expect(open).toHaveBeenCalledWith('image')
     expect(openWithMenu(null, open).items.map((i) => i.id)).not.toContain('choose')
+  })
+
+  it('열기 항목은 열 형식이 있을 때만 미리보기를 두고, 열 수 있는 파일에만 하위 메뉴를 둔다', () => {
+    const open = vi.fn()
+    const choose = vi.fn()
+    const ids = (items: ReturnType<typeof openMenuItems>) => items.map((i) => i.id)
+    expect(ids(openMenuItems(file('a.png'), [], open))).toEqual(['preview', 'openWith'])
+    expect(ids(openMenuItems(file('a.iso'), [], open))).toEqual(['openWith'])
+    expect(ids(openMenuItems(file('README'), rules, open))).toEqual(['preview', 'openWith'])
+    expect(openMenuItems(file('a', { type: 'dir' }), rules, open)).toEqual([])
+    expect(openMenuItems(file('a.png', { badName: true }), rules, open)).toEqual([])
+    const [preview] = openMenuItems(file('server.log'), rules, open)
+    if (preview.kind === 'action') preview.onSelect()
+    expect(open).toHaveBeenCalledWith('text')
+    // 고르기는 저장할 수 있는 열쇠에만 둔다.
+    const sub = (name: string) => openMenuItems(file(name), [], open, { onChoose: choose }).find((i) => i.kind === 'submenu')
+    expect(sub('a.png')?.kind === 'submenu' && sub('a.png')?.items.map((i) => i.id)).toContain('choose')
+    expect(sub('2024. 12월 회의록')?.kind === 'submenu' && sub('2024. 12월 회의록')?.items.map((i) => i.id)).not.toContain('choose')
+    // 막으면 보이되 누를 수 없고 이유를 붙인다.
+    const blocked = openMenuItems(file('a.png'), [], open, { blocked: 'diskUsage.blocked.outside' })
+    expect(blocked.every((i) => i.kind !== 'separator' && i.disabled && i.detailKey === 'diskUsage.blocked.outside')).toBe(true)
   })
 
   it('확장자 이름은 목록과 문장에서 다르게 쓴다', () => {

@@ -11,8 +11,8 @@ import { IconImage } from '../icons/IconImage'
 import type { ContextMenuItem } from '../shell/contextMenu'
 import { useContextMenuTrigger } from '../shell/useContextMenuTrigger'
 import { InfoPane } from './InfoPane'
-import { KIND_KEYS, type PreviewKind, isFolderLike, kindIcon, kindOf, openableFile } from './kinds'
-import { canChoose, openWithMenu, resolveKind } from './openWith'
+import { KIND_KEYS, type PreviewKind, isFolderLike, kindIcon, kindOf } from './kinds'
+import { openMenuItems, resolveKind } from './openWith'
 import { useOpenWithStore } from './openWithStore'
 import { errorKey } from './messages'
 import { type Root, baseName, dirName, folderLabel, locationLabel } from './paths'
@@ -208,20 +208,11 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
       if (!isSelected(sel, i) || selectedCount(sel) !== 1) choose(selectOne(i))
       const it = itemOf(h)
       const folder = isFolderLike(it)
-      const kind = resolveKind(it, useOpenWithStore.getState().rules)
+      const rules = useOpenWithStore.getState().rules
       const out: ContextMenuItem[] = []
       if (folder) out.push({ kind: 'action', id: 'open', labelKey: 'files.menu.open', onSelect: () => onFolder(h.path) })
       else {
-        if (kind) {
-          out.push({
-            kind: 'action',
-            id: 'preview',
-            labelKey: 'files.menu.preview',
-            icon: 'view-reveal-symbolic',
-            onSelect: () => onPreview(h.path, it.name, kind),
-          })
-        }
-        if (openableFile(it)) out.push(openWithMenu(kind, (k) => onPreview(h.path, it.name, k), onChooseOpenWith && canChoose(it.name) ? () => onChooseOpenWith(it.name) : undefined))
+        out.push(...openMenuItems(it, rules, (k) => onPreview(h.path, it.name, k), { onChoose: onChooseOpenWith && (() => onChooseOpenWith(it.name)) }))
         out.push({
           kind: 'action',
           id: 'download',

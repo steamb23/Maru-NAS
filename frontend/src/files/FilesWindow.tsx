@@ -41,8 +41,8 @@ import { TrashView } from './TrashView'
 import { startDownload } from './download'
 import { filesStartOf } from './filesNav'
 import { type History, back, canBack, canForward, current, forward, replaceCurrent, startHistory, visit } from './history'
-import { type PreviewKind, isFolderLike, openableFile } from './kinds'
-import { canChoose, openWithMenu, resolveKind } from './openWith'
+import { type PreviewKind, isFolderLike } from './kinds'
+import { openMenuItems, resolveKind } from './openWith'
 import { chooseOpenWith } from './openWithDialog'
 import { useOpenWithStore } from './openWithStore'
 import { openViewer } from '../viewer/viewerStore'
@@ -929,24 +929,12 @@ export function FilesWindow({ active }: WindowViewProps) {
       if (isFolderLike(item) || item.type === 'dir') {
         out.push({ kind: 'action', id: 'open', labelKey: 'files.menu.open', disabled: item.locked, onSelect: () => openItem(item) })
       } else {
-        const kind = resolveKind(item, openRules)
-        if (kind && path) {
-          out.push({
-            kind: 'action',
-            id: 'preview',
-            labelKey: 'files.menu.preview',
-            icon: 'view-reveal-symbolic',
-            onSelect: () => preview(joinPath(path, item.name), item.name, kind),
-          })
-        }
-        if (openableFile(item) && path) {
+        if (path) {
           const p = joinPath(path, item.name)
           out.push(
-            openWithMenu(
-              kind,
-              (k) => preview(p, item.name, k),
-              openWithReady && canChoose(item.name) ? () => void chooseOpenWith(dialogs.scope, item.name) : undefined,
-            ),
+            ...openMenuItems(item, openRules, (k) => preview(p, item.name, k), {
+              onChoose: openWithReady ? () => void chooseOpenWith(dialogs.scope, item.name) : undefined,
+            }),
           )
         }
         out.push({

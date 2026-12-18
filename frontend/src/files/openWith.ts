@@ -1,9 +1,10 @@
 // 다른 형식으로 열기와 연결: 파일을 어떤 형식의 보기로 열지 정한다. 확장자로 정한 기본 보기(kinds.ts의 previewKind) 위에
 // 사용자가 확장자마다 정한 연결(설정의 파일 형식, openWithStore.ts)을 더하고, 메뉴에서 그때그때 다른 형식으로 열 수도
-// 있다. 탐색기 목록·정보 패널·검색 결과가 모두 resolveKind로 정한다. DOM에 의존하지 않아 node 환경에서 테스트한다.
+// 있다. 탐색기 목록·정보 패널·검색 결과와 디스크 용량 분석이 모두 resolveKind로 정한다. DOM에 의존하지 않아 node
+// 환경에서 테스트한다.
 import type { ParseKeys } from 'i18next'
 import { MaxOpenWithExtBytes, type OpenWithRule } from '../api/types.gen'
-import type { ContextMenuAction, ContextMenuSubmenu } from '../shell/contextMenu'
+import type { ContextMenuAction, ContextMenuItem, ContextMenuSubmenu } from '../shell/contextMenu'
 import { PREVIEW_KINDS, PREVIEW_KIND_KEYS, type PreviewKind, extension, isPreviewKind, openableFile, previewKind } from './kinds'
 
 type Item = Parameters<typeof previewKind>[0]
@@ -68,6 +69,27 @@ export function openWithMenu(current: PreviewKind | null, onOpen: (kind: Preview
     items.push({ kind: 'separator', id: 'sep' }, { kind: 'action', id: 'choose', labelKey: 'files.menu.openWithChoose', onSelect: onChoose })
   }
   return { kind: 'submenu', id: 'openWith', labelKey: 'files.menu.openWith', items }
+}
+
+export interface OpenMenuOptions {
+  // onChoose는 "기본 연결 바꾸기…"다. 연결을 불러왔을 때만 넘긴다. 그 이름의 열쇠를 저장할 수 없으면(canChoose) 두지 않는다.
+  onChoose?: () => void
+  // blocked는 열 수 없는 이유의 문구 키다. 있으면 항목을 보이되 막고 이유를 붙인다.
+  blocked?: ParseKeys
+}
+
+// openMenuItems는 파일 메뉴 앞쪽의 열기 항목이다: 열 형식이 있으면 "미리보기", 열 수 있는 파일이면 "다른 형식으로
+// 열기" 하위 메뉴. 파일 탐색기 목록·검색 결과와 디스크 용량 분석이 함께 쓴다.
+export function openMenuItems(item: Item, rules: readonly OpenWithRule[], onOpen: (kind: PreviewKind) => void, opts: OpenMenuOptions = {}): ContextMenuItem[] {
+  if (!openableFile(item)) return []
+  const kind = resolveKind(item, rules)
+  const block = opts.blocked ? { disabled: true, detailKey: opts.blocked } : {}
+  const out: ContextMenuItem[] = []
+  if (kind) {
+    out.push({ kind: 'action', id: 'preview', labelKey: 'files.menu.preview', icon: 'view-reveal-symbolic', ...block, onSelect: () => onOpen(kind) })
+  }
+  out.push({ ...openWithMenu(kind, onOpen, opts.onChoose && canChoose(item.name) ? opts.onChoose : undefined), ...block })
+  return out
 }
 
 type T = (key: ParseKeys, params?: Record<string, string>) => string
