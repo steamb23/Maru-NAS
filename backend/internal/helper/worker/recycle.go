@@ -132,7 +132,8 @@ func findAnyTrashDir(job Job, cfg Config, abs string) (trashDir, error) {
 
 // walkRecycle은 휴지통 d 안의 폴더가 아닌 항목마다 fn(휴지통 기준 상대 경로, 정보)을 부른다. 심볼릭 링크는
 // 따라가지 않는다. fn이 false를 돌려주거나 읽은 항목이 *visited가 MaxRecycleVisit를 넘으면 멈추고 false다.
-func walkRecycle(r *os.Root, d trashDir, visited *int, fn func(name string, fi fs.FileInfo) bool) bool {
+// info가 false면 항목마다 Lstat하지 않고 fi로 nil을 넘긴다(개수만 셀 때, 디렉터리 항목의 종류만 본다).
+func walkRecycle(r *os.Root, d trashDir, visited *int, info bool, fn func(name string, fi fs.FileInfo) bool) bool {
 	var walk func(dir string) bool
 	walk = func(dir string) bool {
 		f, err := r.Open(path.Join(d.rel, dir))
@@ -156,9 +157,12 @@ func walkRecycle(r *os.Root, d trashDir, visited *int, fn func(name string, fi f
 				}
 				continue
 			}
-			fi, err := r.Lstat(path.Join(d.rel, name))
-			if err != nil {
-				continue
+			var fi fs.FileInfo
+			if info {
+				var err error
+				if fi, err = r.Lstat(path.Join(d.rel, name)); err != nil {
+					continue
+				}
 			}
 			if !fn(name, fi) {
 				return false
@@ -169,7 +173,8 @@ func walkRecycle(r *os.Root, d trashDir, visited *int, fn func(name string, fi f
 	return walk(".")
 }
 
-// recycleCount는 SMB 휴지통 항목 수다(사이드바의 개수). 상한에서 멈춘다.
+// recycleCount는 SMB 휴지통 항목 수다(사이드바의 개수). 파일 정보는 읽지 않고 상한에서 멈춘다. OMV의 기간이 0이면
+// 휴지통이 끝없이 커질 수 있으므로 디렉터리 항목을 MaxRecycleVisit까지만 읽는다.
 func recycleCount(bins []trashDir) int {
 	n, visited := 0, 0
 	for _, d := range bins {
@@ -177,7 +182,7 @@ func recycleCount(bins []trashDir) int {
 		if err != nil {
 			continue
 		}
-		ok := walkRecycle(r, d, &visited, func(string, fs.FileInfo) bool { n++; return n < MaxTrashItems })
+		ok := walkRecycle(r, d, &visited, false, func(string, fs.FileInfo) bool { n++; return n < MaxTrashItems })
 		r.Close()
 		if !ok {
 			break
@@ -195,7 +200,7 @@ func recycleList(bins []trashDir, res *proto.TrashListResult, size *int) {
 			continue
 		}
 		trash := d.abs()
-		ok := walkRecycle(r, d, &visited, func(name string, fi fs.FileInfo) bool {
+		ok := walkRecycle(r, d, &visited, true, func(name string, fi fs.FileInfo) bool {
 			if len(res.Items) >= MaxTrashItems || *size >= maxTrashListBytes {
 				return false
 			}

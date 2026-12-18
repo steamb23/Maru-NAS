@@ -26,7 +26,7 @@ import { KIND_KEYS, kindIcon, kindOf } from './kinds'
 import { errorKey } from './messages'
 import { askName } from './nameDialog'
 import { type RunOp, onFilesChanged, opErrorKey } from './ops'
-import { type Root, TRASH, type TrashStore, baseName, dirName, joinPath, locationLabel, trashItemName, trashStoreOf, volumeOf } from './paths'
+import { type Root, TRASH, type TrashStore, baseName, dirName, joinPath, locationLabel, trashItemLocked, trashItemName, trashStoreOf, volumeOf } from './paths'
 import {
   NO_SELECTION,
   type Selection,
@@ -126,7 +126,7 @@ export function TrashView({ query, roots, dialogs, canWrite, runOp, changed, rel
 
   // restoreItems는 원래 자리로 되돌린다. 하나일 때 같은 이름이 있으면 새 이름을 묻는다.
   const restoreItems = async (picked: readonly TrashItem[]) => {
-    const usable = picked.filter((i) => !i.badName)
+    const usable = picked.filter((i) => !trashItemLocked(i, roots))
     if (usable.length === 0 || !canWrite) return
     if (usable.length === 1) {
       const it = usable[0]
@@ -157,7 +157,7 @@ export function TrashView({ query, roots, dialogs, canWrite, runOp, changed, rel
   }
 
   const purgeItems = async (picked: readonly TrashItem[]) => {
-    const usable = picked.filter((i) => !i.badName)
+    const usable = picked.filter((i) => !trashItemLocked(i, roots))
     if (usable.length === 0 || !canWrite) return
     const named = usable.map((i) => ({ ...i, name: trashItemName(i) }))
     const ok = await dialogs.confirm({
@@ -174,10 +174,12 @@ export function TrashView({ query, roots, dialogs, canWrite, runOp, changed, rel
   }
 
   const empty = async () => {
-    if (all.length === 0 || !canWrite) return
+    // 읽기만 허락된 공유 폴더의 SMB 휴지통은 비우지 않는다.
+    const count = all.filter((i) => !trashItemLocked({ ...i, badName: false }, roots)).length
+    if (count === 0 || !canWrite) return
     const ok = await dialogs.confirm({
       title: t('files.trash.emptyTitle'),
-      message: t('files.trash.emptyMessage', { count: all.length, total: fmt(all.length) }),
+      message: t('files.trash.emptyMessage', { count, total: fmt(count) }),
       confirmLabel: t('files.trash.empty'),
       danger: true,
     })
@@ -261,7 +263,7 @@ export function TrashView({ query, roots, dialogs, canWrite, runOp, changed, rel
       const s = isSelected(sel, i) ? sel : selectOne(i)
       setSel(s)
       const picked = chosen(s)
-      const usable = canWrite && picked.some((p) => !p.badName)
+      const usable = canWrite && picked.some((p) => !trashItemLocked(p, roots))
       return [
         { kind: 'action', id: 'restore', labelKey: 'files.trash.restore', disabled: !usable, onSelect: () => void restoreItems(picked) },
         {
@@ -343,7 +345,7 @@ export function TrashView({ query, roots, dialogs, canWrite, runOp, changed, rel
   }
 
   const picked = chosen(sel)
-  const usable = canWrite && picked.some((p) => !p.badName)
+  const usable = canWrite && picked.some((p) => !trashItemLocked(p, roots))
   const activeId = sel.focus !== null && sel.focus >= lay.first && sel.focus < lay.last ? `${baseId}-t${sel.focus}` : undefined
 
   return (
@@ -438,6 +440,7 @@ export function TrashView({ query, roots, dialogs, canWrite, runOp, changed, rel
             location={where(current)}
             stored={storedLabel(trashStoreOf(current, roots))}
             canWrite={canWrite}
+            locked={trashItemLocked(current, roots)}
             onRestore={() => void restoreItems([current])}
             onClose={() => setSel(NO_SELECTION)}
           />
@@ -458,6 +461,7 @@ function TrashPane({
   location,
   stored,
   canWrite,
+  locked,
   onRestore,
   onClose,
 }: {
@@ -465,6 +469,7 @@ function TrashPane({
   location: string
   stored: string
   canWrite: boolean
+  locked: boolean
   onRestore: () => void
   onClose: () => void
 }) {
@@ -483,7 +488,7 @@ function TrashPane({
         <p>{item.type === 'file' ? t('files.info.kindSize', { kind: t(KIND_KEYS[kind]), size: formatBytes(item.size, lang) }) : t(KIND_KEYS[kind])}</p>
       </div>
       <div className="files-info-actions">
-        <button type="button" className="addon-button primary" disabled={!canWrite || item.badName} onClick={onRestore}>
+        <button type="button" className="addon-button primary" disabled={!canWrite || locked} onClick={onRestore}>
           {t('files.trash.restore')}
         </button>
       </div>

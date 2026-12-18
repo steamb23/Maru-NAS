@@ -189,3 +189,9 @@ export function trashStoreOf(it: Pick<TrashItem, 'trash' | 'smb'>, roots: readon
   const disk = roots.find((r) => r.kind === 'disk' && r.path === top)
   return { kind: 'disk', disk: disk?.name ?? baseName(top) }
 }
+
+// trashItemLocked는 되돌리거나 지울 수 없는 휴지통 항목이다: 이름이 UTF-8이 아니거나, 읽기만 허락된 공유 폴더(공유
+// 폴더 권한 따르기)의 SMB 휴지통 항목(휴지통 비우기에서도 빠진다).
+export function trashItemLocked(it: Pick<TrashItem, 'trash' | 'smb' | 'badName'>, roots: readonly Root[]): boolean {
+  return !!it.badName || (!!it.smb && roots.some((r) => r.readOnly && within(it.trash, r.path)))
+}

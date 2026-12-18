@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"net/http"
 	"path"
@@ -32,11 +33,22 @@ func recycleRoots(roots fileRoots, writable bool) []string {
 			out = append(out, sh.Path)
 		}
 	}
-	if len(out) > proto.MaxRecycleRoots {
-		out = out[:proto.MaxRecycleRoots]
+	// 도우미 요청 머리(proto.MaxRequest) 안에 들어가게 개수와 JSON 길이로 자른다(넘친 공유 폴더의 SMB 휴지통은
+	// 보이지 않는다).
+	size := 0
+	for i, p := range out {
+		b, _ := json.Marshal(p)
+		size += len(b) + 1
+		if i >= proto.MaxRecycleRoots || size > maxRecycleRootsJSON {
+			log.Printf("files: too many folders for the SMB recycle bin, using %d of %d", i, len(out))
+			return out[:i]
+		}
 	}
 	return out
 }
+
+// maxRecycleRootsJSON은 SMB 휴지통을 찾을 폴더 목록(JSON)의 최대 바이트 수다(도우미 요청 머리 64KiB 안).
+const maxRecycleRootsJSON = 48 << 10
 
 // recycleBin은 trash가 SMB 휴지통(<폴더>/.recycle/<사용자>)의 꼴인지다. 실제로 사용자의 휴지통인지는 도우미가 본다.
 func recycleBin(trash string) bool {

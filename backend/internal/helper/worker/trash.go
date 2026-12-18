@@ -379,11 +379,10 @@ func trashVolumes(job Job, cfg Config, p proto.RecycleParams) (proto.TrashDirsRe
 		}
 		r.Close()
 	}
-	bins, err := recycleBins(job, cfg, p.Recycle)
-	if err != nil {
-		return out, err
+	// SMB 휴지통의 개수는 보탬이다. 찾지 못해도 볼륨 응답(삭제 대화상자가 쓴다)은 돌려준다.
+	if bins, err := recycleBins(job, cfg, p.Recycle); err == nil {
+		out.Items += recycleCount(bins)
 	}
-	out.Items += recycleCount(bins)
 	return out, nil
 }
 

@@ -33,6 +33,7 @@ import {
   rootsOf,
   splitShares,
   stemLength,
+  trashItemLocked,
   trashItemName,
   trashStoreOf,
   uploadNameOk,
@@ -651,6 +652,13 @@ describe('휴지통 항목', () => {
     expect(trashStoreOf({ trash: '/srv/d1/media/.recycle/alice', smb: true }, roots)).toEqual({ kind: 'smb', share: '미디어', home: false })
     expect(trashStoreOf({ trash: '/home/alice/.recycle/alice', smb: true }, roots)).toEqual({ kind: 'smb', share: 'alice', home: true })
     expect(trashStoreOf({ trash: '/srv/d2/other/.recycle/alice', smb: true }, roots)).toEqual({ kind: 'smb', share: 'other', home: false })
+  })
+  it('읽기 전용 공유 폴더의 SMB 휴지통 항목은 다루지 않는다', () => {
+    const ro = [...roots, { kind: 'share', name: '사진', path: '/srv/d1/photos', reachable: true, readOnly: true }] as const
+    expect(trashItemLocked({ trash: '/srv/d1/photos/.recycle/alice', smb: true }, ro)).toBe(true)
+    expect(trashItemLocked({ trash: '/srv/d1/media/.recycle/alice', smb: true }, ro)).toBe(false)
+    expect(trashItemLocked({ trash: '/srv/d1/.Trash-1000' }, ro)).toBe(false)
+    expect(trashItemLocked({ trash: '/srv/d1/.Trash-1000', badName: true }, ro)).toBe(true)
   })
 })
 

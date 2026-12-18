@@ -117,6 +117,7 @@ paths:
   - 항목(`TrashItem.smb`)은 휴지통 안의 폴더가 아닌 것이고 `name`은 휴지통 기준 상대 경로, `path`는 공유 폴더 + 상대 경로(`Copy #N of ` 접두사를 뗌), `deletedAt`은 접근 시각이다. 화면 이름은 `path`의 이름(`paths.ts`의 `trashItemName`), 보관한 곳은 `trashStoreOf`
   - 되돌리기·영구 삭제는 `trash`가 `<폴더>/.recycle/<이름>` 꼴이면 상대 경로 이름(`proto.ValidRelName`)을 받고, 휴지통도 `allowedWritePaths`로 거른다(공유 폴더 안이므로 숨긴 공유 폴더는 `outside_roots`, 읽기 전용은 `share_read_only`)
   - OMV `SMB.emptyRecycleBin`은 쓰지 않는다(관리자 전용, root로 그 공유의 모든 사용자 휴지통을 지운다)
+  - 읽기 전용 공유 폴더의 SMB 휴지통 항목은 화면이 되돌리기·영구 삭제를 끄고 비우기 개수에서 뺀다(`paths.ts`의 `trashItemLocked`). 찾을 폴더 목록은 도우미 요청 머리 안에 들도록 1024개·JSON 48KiB에서 자른다
 
 ## 창(프런트)
 
