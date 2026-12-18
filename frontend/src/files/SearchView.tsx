@@ -12,7 +12,7 @@ import type { ContextMenuItem } from '../shell/contextMenu'
 import { useContextMenuTrigger } from '../shell/useContextMenuTrigger'
 import { InfoPane } from './InfoPane'
 import { KIND_KEYS, type PreviewKind, isFolderLike, kindIcon, kindOf, openableFile } from './kinds'
-import { openWithMenu, resolveKind } from './openWith'
+import { canChoose, openWithMenu, resolveKind } from './openWith'
 import { useOpenWithStore } from './openWithStore'
 import { errorKey } from './messages'
 import { type Root, baseName, dirName, folderLabel, locationLabel } from './paths'
@@ -221,7 +221,7 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
             onSelect: () => onPreview(h.path, it.name, kind),
           })
         }
-        if (openableFile(it)) out.push(openWithMenu(kind, (k) => onPreview(h.path, it.name, k), onChooseOpenWith && (() => onChooseOpenWith(it.name))))
+        if (openableFile(it)) out.push(openWithMenu(kind, (k) => onPreview(h.path, it.name, k), onChooseOpenWith && canChoose(it.name) ? () => onChooseOpenWith(it.name) : undefined))
         out.push({
           kind: 'action',
           id: 'download',

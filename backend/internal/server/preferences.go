@@ -283,6 +283,10 @@ func (h *handler) setOpenWithPrefs(w http.ResponseWriter, r *http.Request, s aut
 		writeError(w, http.StatusBadRequest, api.ErrBadRequest, "invalid open-with rules")
 		return
 	}
+	// 목록이 없으면 빈 목록으로 저장한다(프런트는 rules를 배열로 읽는다).
+	if req.OpenWith.Rules == nil {
+		req.OpenWith.Rules = []api.OpenWithRule{}
+	}
 	if err := h.Prefs.SetOpenWith(s.Username, *req.OpenWith); err != nil {
 		log.Printf("preferences: write: %v", err)
 		writeError(w, http.StatusInternalServerError, "", "failed to save preferences")

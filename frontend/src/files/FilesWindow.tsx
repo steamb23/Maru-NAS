@@ -42,7 +42,7 @@ import { startDownload } from './download'
 import { filesStartOf } from './filesNav'
 import { type History, back, canBack, canForward, current, forward, replaceCurrent, startHistory, visit } from './history'
 import { type PreviewKind, isFolderLike, openableFile } from './kinds'
-import { openWithMenu, resolveKind } from './openWith'
+import { canChoose, openWithMenu, resolveKind } from './openWith'
 import { chooseOpenWith } from './openWithDialog'
 import { useOpenWithStore } from './openWithStore'
 import { openViewer } from '../viewer/viewerStore'
@@ -945,7 +945,7 @@ export function FilesWindow({ active }: WindowViewProps) {
             openWithMenu(
               kind,
               (k) => preview(p, item.name, k),
-              openWithReady ? () => void chooseOpenWith(dialogs.scope, item.name) : undefined,
+              openWithReady && canChoose(item.name) ? () => void chooseOpenWith(dialogs.scope, item.name) : undefined,
             ),
           )
         }

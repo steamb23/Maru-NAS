@@ -481,6 +481,11 @@ func TestSetOpenWithPrefs(t *testing.T) {
 	if got := decode[api.Preferences](t, b.do(http.MethodGet, "/api/preferences", nil)); got.OpenWith == nil || len(got.OpenWith.Rules) != 3 {
 		t.Fatalf("files save dropped open with: %+v", got.OpenWith)
 	}
+	// 목록 없이 보내면 빈 목록으로 저장한다.
+	wantStatus(t, b.do(http.MethodPut, "/api/preferences/open-with", map[string]any{"openWith": map[string]any{}}), http.StatusNoContent)
+	if rec := b.do(http.MethodGet, "/api/preferences", nil); !strings.Contains(rec.Body.String(), `"openWith":{"rules":[]}`) {
+		t.Fatalf("missing rules stored as %s", rec.Body.String())
+	}
 	// 빈 목록은 모두 지운다.
 	wantStatus(t, b.do(http.MethodPut, "/api/preferences/open-with", api.OpenWithPrefsRequest{OpenWith: &api.OpenWithPrefs{Rules: []api.OpenWithRule{}}}), http.StatusNoContent)
 	if got := decode[api.Preferences](t, b.do(http.MethodGet, "/api/preferences", nil)); got.OpenWith == nil || len(got.OpenWith.Rules) != 0 {

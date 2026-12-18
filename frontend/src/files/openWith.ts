@@ -2,7 +2,7 @@
 // 사용자가 확장자마다 정한 연결(설정의 연결 앱, openWithStore.ts)을 더하고, 메뉴에서 그때그때 다른 형식으로 열 수도
 // 있다. 탐색기 목록·정보 패널·검색 결과가 모두 resolveKind로 정한다. DOM에 의존하지 않아 node 환경에서 테스트한다.
 import type { ParseKeys } from 'i18next'
-import type { OpenWithRule } from '../api/types.gen'
+import { MaxOpenWithExtBytes, type OpenWithRule } from '../api/types.gen'
 import type { ContextMenuAction, ContextMenuSubmenu } from '../shell/contextMenu'
 import { PREVIEW_KINDS, PREVIEW_KIND_KEYS, type PreviewKind, extension, isPreviewKind, openableFile, previewKind } from './kinds'
 
@@ -10,6 +10,9 @@ type Item = Parameters<typeof previewKind>[0]
 
 // ruleKey는 연결을 찾는 열쇠인 확장자다(소문자, 점 없음). 확장자 없는 파일은 빈 문자열이다.
 export const ruleKey = (name: string) => extension(name)
+
+// canChoose는 그 이름의 확장자에 연결을 저장할 수 있는지다(validExt).
+export const canChoose = (name: string) => validExt(ruleKey(name))
 
 // ruleFor는 확장자에 사용자가 정한 형식이다. 없거나 모르는 형식(다른 버전이 저장한 값)이면 null이다.
 export function ruleFor(rules: readonly OpenWithRule[], ext: string): PreviewKind | null {
@@ -33,20 +36,24 @@ export function withRule(rules: readonly OpenWithRule[], ext: string, kind: Prev
   return rules.map((r, j) => (j === i ? { ext, viewer: kind } : r))
 }
 
-// MAX_EXT_LENGTH는 연결할 확장자의 길이(UTF-8 바이트) 상한이다(api.MaxOpenWithExtBytes와 같다).
-export const MAX_EXT_BYTES = 32
+// validExt는 연결로 저장할 수 있는 열쇠인지다. 백엔드의 validOpenWith와 같다: 소문자, 점·경로 구분자·공백·제어
+// 문자 없음, UTF-8로 MaxOpenWithExtBytes바이트까지. 빈 값은 확장자 없는 파일이다. 이름에 따라 ruleKey가 공백 든
+// 확장자("2024. 12월 회의록")를 줄 수 있으므로 저장하기 전에 늘 본다.
+export function validExt(ext: string): boolean {
+  if (ext !== ext.toLowerCase() || /[./\\\s\p{Cc}]/u.test(ext)) return false
+  return new TextEncoder().encode(ext).length <= MaxOpenWithExtBytes
+}
 
 // parseExt는 사용자가 입력한 확장자를 열쇠로 바꾼다. 앞의 점 하나와 앞뒤 공백은 지우고 소문자로 바꾼다. 쓸 수 없는
-// 값(빈 값, 점·경로 구분자·공백·제어 문자, 너무 김)이면 null이다. 확장자 없음은 입력으로 받지 않는다.
+// 값이면 null이다. 확장자 없음은 입력으로 받지 않는다(설정 화면의 따로 둔 줄).
 export function parseExt(input: string): string | null {
   const ext = input.trim().replace(/^\./, '').toLowerCase()
-  if (ext === '' || /[./\\\s\p{Cc}]/u.test(ext)) return null
-  if (new TextEncoder().encode(ext).length > MAX_EXT_BYTES) return null
-  return ext
+  return ext !== '' && validExt(ext) ? ext : null
 }
 
 // openWithMenu는 파일 메뉴의 "연결 프로그램" 하위 메뉴다. 형식마다 그 형식으로 열고(지금 열 형식에 체크),
-// onChoose가 있으면 끝에 "기본 연결 바꾸기…"를 둔다.
+// onChoose가 있으면 끝에 "기본 연결 바꾸기…"를 둔다. 부르는 쪽은 연결을 불러왔고 그 이름의 열쇠를 저장할 수 있을 때만
+// (canChoose) onChoose를 넘긴다.
 export function openWithMenu(current: PreviewKind | null, onOpen: (kind: PreviewKind) => void, onChoose?: () => void): ContextMenuSubmenu {
   const items: (ContextMenuAction | { kind: 'separator'; id: string })[] = PREVIEW_KINDS.map(
     (kind): ContextMenuAction => ({

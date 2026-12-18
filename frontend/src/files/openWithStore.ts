@@ -8,7 +8,7 @@ import * as client from '../api/client'
 import { createSaveQueue } from '../api/saveQueue'
 import { MaxOpenWithRules, type OpenWithRule, type Preferences } from '../api/types.gen'
 import type { PreviewKind } from './kinds'
-import { withRule } from './openWith'
+import { validExt, withRule } from './openWith'
 
 // idle: 아직 불러오지 않음. loading: 불러오는 중. ready: 설정 있음. error: 불러오지 못함(기본 보기로 열고 저장하지 않는다).
 export type OpenWithStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -24,7 +24,7 @@ export interface OpenWithActions {
   // load는 user의 연결을 받는다. 지난번과 다른 사용자면 받기 전에 비운다.
   load: (user: string) => Promise<void>
   // set은 ext의 연결을 kind로 바꾸고(null이면 지우고) 저장한다. 불러오기 전에는 무시한다(저장된 값을 덮어쓰지 않게).
-  // 상한을 넘는 새 연결은 더하지 않고 false다.
+  // 저장할 수 없는 열쇠(validExt)와 상한을 넘는 새 연결은 더하지 않고 false다.
   set: (ext: string, kind: PreviewKind | null) => boolean
   clear: () => void
 }
@@ -68,7 +68,7 @@ export function createOpenWithStore(api: OpenWithApi) {
 
       set: (ext, kind) => {
         const s = get()
-        if (s.status !== 'ready') return false
+        if (s.status !== 'ready' || !validExt(ext)) return false
         const rules = withRule(s.rules, ext, kind)
         if (rules.length > MaxOpenWithRules) return false
         set({ rules })

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FileItem, OpenWithRule, Preferences } from '../api/types.gen'
 import { defaultKindOf, openableFile } from './kinds'
-import { extLabel, openWithMenu, parseExt, resolveKind, ruleFor, ruleKey, targetLabel, withRule } from './openWith'
+import { canChoose, extLabel, openWithMenu, parseExt, resolveKind, ruleFor, ruleKey, targetLabel, validExt, withRule } from './openWith'
 import { createOpenWithStore } from './openWithStore'
 
 const file = (name: string, extra: Partial<FileItem> = {}): FileItem => ({ name, type: 'file', state: 'ok', ...extra })
@@ -73,6 +73,19 @@ describe('연결 프로그램', () => {
     expect(parseExt('a'.repeat(32))).toBe('a'.repeat(32))
   })
 
+  it('이름에서 나온 열쇠도 저장할 수 있을 때만 고르게 한다', () => {
+    expect(validExt('')).toBe(true)
+    expect(validExt('log')).toBe(true)
+    expect(validExt('LOG')).toBe(false)
+    expect(canChoose('README')).toBe(true)
+    expect(canChoose('server.LOG')).toBe(true)
+    // 마지막 점 뒤가 확장자이므로 공백이나 긴 꼬리가 열쇠가 될 수 있다.
+    expect(ruleKey('2024. 12월 회의록')).toBe(' 12월 회의록')
+    expect(canChoose('2024. 12월 회의록')).toBe(false)
+    expect(canChoose('Dr. Smith letter')).toBe(false)
+    expect(canChoose(`a.${'x'.repeat(33)}`)).toBe(false)
+  })
+
   it('하위 메뉴는 형식마다 열고 지금 형식에 체크하며, 고르기가 있을 때만 끝에 둔다', () => {
     const open = vi.fn()
     const choose = vi.fn()
@@ -119,6 +132,15 @@ describe('연결 저장소', () => {
       { ext: 'log', viewer: 'text' },
       { ext: '', viewer: 'text' },
     ])
+  })
+
+  it('저장할 수 없는 열쇠는 더하지 않는다', async () => {
+    const { store, saved } = setup()
+    await store.getState().load('alice')
+    expect(store.getState().set(' 12월 회의록', 'text')).toBe(false)
+    expect(store.getState().set('LOG', 'text')).toBe(false)
+    expect(store.getState().rules).toEqual([])
+    expect(saved).toEqual([])
   })
 
   it('저장이 실패하면 알리고 다음 저장이 성공하면 지운다', async () => {
