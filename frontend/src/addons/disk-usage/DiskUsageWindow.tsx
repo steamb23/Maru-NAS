@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../api/client'
 import { fetchDiskUsageScan, fetchDiskUsageTargets, stopDiskUsageScan } from '../../api/diskUsage'
+import { useAuthStore } from '../../auth/store'
+import { useOpenWithStore } from '../../files/openWithStore'
 import type { DiskUsageDetached, DiskUsageRecord, DiskUsageScan, DiskUsageScanRequest, DiskUsageTarget, DiskUsageTargets } from '../../api/types.gen'
 import { useLanguage } from '../../i18n'
 import { IconImage } from '../../icons/IconImage'
@@ -63,6 +65,11 @@ export function DiskUsageWindow({ active }: WindowViewProps) {
   // folderSort는 폴더 표의 순서다. 다른 대상이나 탭으로 가도 창을 닫을 때까지 유지한다.
   const [folderSort, setFolderSort] = useState(DEFAULT_FOLDER_SORT)
   const refresh = useCallback(() => setRound((n) => n + 1), [])
+  // 사용자가 정한 연결(설정의 파일 형식). 결과의 파일을 미리보기 창에 열 때 쓴다(파일 탐색기와 같다).
+  const username = useAuthStore((s) => s.user?.username ?? '')
+  useEffect(() => {
+    void useOpenWithStore.getState().load(username)
+  }, [username])
 
   const scanning = (data?.scans.length ?? 0) > 0
   // 창이 앞으로 나올 때마다, 그리고 refresh할 때마다 바로 받고, 그 뒤로 주기적으로 받는다.

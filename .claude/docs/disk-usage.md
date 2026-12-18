@@ -195,7 +195,9 @@ TreeSize처럼 폴더별 용량을 분석하고, 큰 항목을 그 자리에서 
 
 - 결과를 처음 받는 동안은 스켈레톤(`Skeletons.tsx`)을 보인다. 받은 값이 있으면 쓰지 않고(순서·조건·기록을 바꿀 때) 그 값을 흐리게(`.dim`) 남긴다. 표의 줄은 실제 줄과 같은 `Cell`로 그려 숨긴 열과 높이가 맞는다. 폴더 표의 `rows`에는 넣지 않는다(선택·키보드·메뉴가 그 순번을 쓴다)
 - 파일 종류·기간·소유자·증가량은 폴더별 집계가 없어 늘 기록 전체의 값이다. 공유 폴더를 디스크 기록으로 볼 때는 그렇다고 알린다
-- 파일 탐색기에서 쓰는 것: `files/filesNav.ts`의 `openFilesAt`(폴더를 열고 항목을 고른 채로 창 열기), `startCopy`의 `onSettled`(복사가 끝난 뒤 원본을 휴지통으로)
+- 파일 탐색기에서 쓰는 것: `files/filesNav.ts`의 `openFilesAt`(폴더를 열고 항목을 고른 채로 창 열기), `startCopy`의 `onSettled`(복사가 끝난 뒤 원본을 휴지통으로), 미리보기(`files/openWith.ts`의 `resolveKind`·`openMenuItems`, `chooseOpenWith`, `viewer/viewerStore.ts`의 `openViewer`)
+  - 파일을 두 번 누르거나 Enter를 누르면(폴더 표, 파일 표, 그래프 칸) 미리보기 창에 열고, 열 형식이 없으면 아무것도 하지 않는다. 항목 메뉴 앞쪽에 "미리보기"와 "다른 형식으로 열기"를 둔다. 연결 저장소는 창이 연다(`DiskUsageWindow`). 시스템 디스크 기록처럼 파일 탐색기로 열 수 없는 이유(`useBlocked.ts`의 `canOpen`)면 열지 않고 메뉴 항목을 막는다
+  - 파일 표의 메뉴는 누른 줄의 파일 하나만 다루고(열기, 파일 탐색기에서 열기, 경로 복사) 체크로 고른 것은 바꾸지 않는다. 고른 것의 휴지통·이동은 아래 막대에서 한다
 - 개발 서버: 가짜 `ncdu`(`cmd/fakencdu`)와 합성 디스크. `FAKENCDU_SCENARIO`는 normal, slow, fail, not-installed, no-service
 
 ## 확인한 사실(2026-12-17)

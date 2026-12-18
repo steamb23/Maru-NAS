@@ -2,6 +2,7 @@
 import type { ParseKeys } from 'i18next'
 import type { ReactNode } from 'react'
 import type { DiskUsageRecord } from '../../api/types.gen'
+import type { ContextMenuItem } from '../../shell/contextMenu'
 import type { OpItem } from './fileOps'
 import type { DiskOps } from './useDiskOps'
 
@@ -38,6 +39,12 @@ export interface ViewProps {
   rescan: (dir: string) => void
   onShowFiles: (preset: FilesPreset) => void
   onOpenFiles: (item: OpItem) => void
+  // onPreview는 파일을 미리보기 창에 연다(두 번 누르기, Enter). 사용자가 정한 연결이 먼저고, 열 형식이 없거나 파일
+  // 탐색기로 열 수 없는 기록이면 아무것도 하지 않는다.
+  onPreview: (item: OpItem) => void
+  // openItems는 파일 메뉴의 열기 항목("미리보기", "다른 형식으로 열기")이다. 폴더면 비어 있다. reason은 고른 항목을
+  // 다룰 수 없는 이유이고, 파일 탐색기로도 열 수 없는 이유면(canOpen) 항목을 막는다.
+  openItems: (item: OpItem, reason: ParseKeys | null | undefined) => ContextMenuItem[]
   // idle은 아래 막대에 고른 것이 없을 때의 요약이다.
   idle: ReactNode
 }

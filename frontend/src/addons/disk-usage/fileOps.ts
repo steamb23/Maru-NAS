@@ -18,6 +18,10 @@ export interface OpItem {
   badName?: boolean
 }
 
+// previewItemOf는 미리보기 창의 형식을 정하는 항목이다(files/openWith.ts의 resolveKind). 스캔은 링크를 따라가지 않으므로
+// 결과의 파일은 일반 파일이다. 폴더는 열 형식이 없다.
+export const previewItemOf = (it: OpItem) => ({ name: it.name, type: it.type, badName: it.badName, state: 'ok' as const })
+
 export const itemOf = (dir: string, it: DiskUsageItem): OpItem | null =>
   it.type === 'small' ? null : { path: joinPath(dir, it.name), name: it.name, type: it.type, size: it.size, badName: it.badName }
 

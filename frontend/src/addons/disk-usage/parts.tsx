@@ -75,6 +75,7 @@ export function Check({ checked, partial = false, disabled, label, onChange }: {
       aria-label={label}
       onChange={(e) => onChange(e.target.checked)}
       onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
     />
   )
 }

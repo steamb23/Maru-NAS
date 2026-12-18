@@ -15,6 +15,15 @@ interface ChartProps {
   onSelect: (path: string) => void
   // onEnter는 폴더로 들어간다(두 번 누르기).
   onEnter?: (path: string) => void
+  // onOpen은 파일을 연다(두 번 누르기).
+  onOpen?: (path: string, name: string) => void
+}
+
+// openNode는 두 번 누른 항목을 연다: 폴더는 들어가고 파일은 연다. 묶음은 하지 않는다.
+function openNode(node: DiskUsageNode, { onEnter, onOpen }: Pick<ChartProps, 'onEnter' | 'onOpen'>) {
+  if (!node.path) return
+  if (node.type === 'dir') onEnter?.(node.path)
+  else if (node.type === 'file') onOpen?.(node.path, node.name)
 }
 
 // useSize는 요소의 안쪽 크기를 잰다.
@@ -47,7 +56,7 @@ const NAME_WIDTH = 40
 const NAME_HEIGHT = 24
 const SIZE_HEIGHT = 40
 
-export function Treemap({ root, selected, onSelect, onEnter }: ChartProps) {
+export function Treemap({ root, selected, onSelect, onEnter, onOpen }: ChartProps) {
   const { t } = useTranslation()
   const lang = useLanguage()
   const name = useNodeName()
@@ -71,7 +80,7 @@ export function Treemap({ root, selected, onSelect, onEnter }: ChartProps) {
             aria-pressed={path ? path === selected : undefined}
             disabled={!path}
             onClick={() => path && onSelect(path)}
-            onDoubleClick={() => path && x.node.type === 'dir' && onEnter?.(path)}
+            onDoubleClick={() => openNode(x.node, { onEnter, onOpen })}
           >
             {named && <b>{name(x.node)}</b>}
             {named && (x.group || x.height >= SIZE_HEIGHT) && <span>{formatBytes(x.node.size, lang)}</span>}
@@ -86,7 +95,7 @@ const RING_SIZE = 340
 // LEGEND는 범례에 보이는 맨 위 항목 수다. 나머지는 클 수 있어 이 수와 관계없이 보인다.
 const LEGEND = 8
 
-export function Ring({ root, rootName, selected, onSelect, onEnter }: ChartProps) {
+export function Ring({ root, rootName, selected, onSelect, onEnter, onOpen }: ChartProps) {
   const { t } = useTranslation()
   const lang = useLanguage()
   const name = useNodeName()
@@ -117,7 +126,7 @@ export function Ring({ root, rootName, selected, onSelect, onEnter }: ChartProps
                 onFocus={() => setHover(a.key)}
                 onBlur={() => setHover(null)}
                 onClick={() => path && onSelect(path)}
-                onDoubleClick={() => path && a.node.type === 'dir' && onEnter?.(path)}
+                onDoubleClick={() => openNode(a.node, { onEnter, onOpen })}
                 onKeyDown={(e) => {
                   if (!path || (e.key !== 'Enter' && e.key !== ' ')) return
                   e.preventDefault()

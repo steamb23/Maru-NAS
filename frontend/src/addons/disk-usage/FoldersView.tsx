@@ -1,5 +1,5 @@
 // 폴더 보기: 폴더 트리 표와 시각화(트리맵, 원형). 표와 그래프는 고른 항목과 색을 함께 쓴다. 폴더를 두 번 누르면 그
-// 폴더로 들어간다.
+// 폴더로 들어가고, 파일을 두 번 누르면 미리보기 창에 연다.
 import type { ParseKeys } from 'i18next'
 import { type KeyboardEvent, type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,10 +18,11 @@ import { SelectionBar } from './SelectionBar'
 import { ChartSkeleton, SkeletonRows } from './Skeletons'
 import { useChartStore } from './chartStore'
 import { type OpItem, itemOf } from './fileOps'
+import { copyPathItems, openFilesItem } from './itemMenu'
 import { type FolderSort, type FolderSortKey, type Hue, ancestorsIn, crumbsIn, folderSortFor, hueOf, nextFolderSort, shareOf } from './model'
 import { Bar, Delta, Failed, Spinner } from './parts'
 import type { ViewProps } from './result'
-import { canOpen, useBlocked } from './useBlocked'
+import { useBlocked } from './useBlocked'
 import { useResource } from './useResource'
 
 // PAGE는 폴더 하나에서 한 번에 받는 항목 수다(서버 상한 500).
@@ -57,7 +58,7 @@ interface Props extends ViewProps {
   onSort: (sort: FolderSort) => void
 }
 
-export function FoldersView({ sort, onSort, record, resultKey, base, top, topName, dir, onDir, ops, fixedBlock, rescan, canRescan, rescanning, onShowFiles, onOpenFiles, idle }: Props) {
+export function FoldersView({ sort, onSort, record, resultKey, base, top, topName, dir, onDir, ops, fixedBlock, rescan, canRescan, rescanning, onShowFiles, onOpenFiles, onPreview, openItems, idle }: Props) {
   const { t } = useTranslation()
   const lang = useLanguage()
   const chart = useChartStore((s) => s.chart)
@@ -158,6 +159,15 @@ export function FoldersView({ sort, onSort, record, resultKey, base, top, topNam
     setSelected(null)
     onDir(path)
   }
+  // openRow는 줄을 연다(두 번 누르기, Enter): 하위 항목이 있는 폴더는 들어가고 파일은 미리보기 창에 연다.
+  const openRow = (r: Row) => {
+    if (r.item.type === 'dir') {
+      if (r.item.more && r.path) enter(r.path)
+      return
+    }
+    const it = itemOf(r.parent, r.item)
+    if (it && r.path) onPreview(it)
+  }
   // 그래프에서 고르면 트리를 그 항목이 보이게 펼친다.
   const reveal = (path: string) => {
     setOpen((s) => new Set([...s, ...ancestorsIn(dir, path)]))
@@ -185,7 +195,7 @@ export function FoldersView({ sort, onSort, record, resultKey, base, top, topNam
     else if (e.key === 'ArrowLeft') {
       if (isDir && r.path && open.has(r.path)) toggle(r.path, false)
       else focusRow(rows.findIndex((x) => x.path === r.parent))
-    } else if (e.key === 'Enter' && isDir && r.path) enter(r.path)
+    } else if (e.key === 'Enter') openRow(r)
     else if (e.key === 'Backspace' && dir !== top) enter(crumbs[crumbs.length - 2].path)
     else if (e.key === 'Delete' && items.length > 0 && blocked === null) void ops.trash(items)
     else if (e.key === ' ') setSelected(r.id)
@@ -223,7 +233,7 @@ export function FoldersView({ sort, onSort, record, resultKey, base, top, topNam
         { kind: 'action', id: 'files', labelKey: 'diskUsage.item.largeFiles', icon: 'edit-find-symbolic', onSelect: () => onShowFiles({ dir: path }) },
       )
     }
-    out.push({ kind: 'action', id: 'open', labelKey: 'diskUsage.item.openFiles', icon: 'folder-open-symbolic', disabled: !canOpen(reason), onSelect: () => onOpenFiles(it) })
+    out.push(...openItems(it, reason), openFilesItem(it, reason, onOpenFiles))
     if (r.item.type === 'dir') {
       out.push({
         kind: 'action',
@@ -241,12 +251,7 @@ export function FoldersView({ sort, onSort, record, resultKey, base, top, topNam
       op('trash', 'files.delete.trashButton', 'user-trash-symbolic', () => void ops.trash([it])),
       op('delete', 'files.delete.permanentButton', 'edit-delete-symbolic', () => void ops.remove([it])),
     )
-    if (navigator.clipboard) {
-      out.push(
-        { kind: 'separator', id: 's2' },
-        { kind: 'action', id: 'copy', labelKey: 'diskUsage.item.copyPath', icon: 'edit-copy-symbolic', onSelect: () => void navigator.clipboard.writeText(path).catch(() => {}) },
-      )
-    }
+    out.push(...copyPathItems(path))
     return out
   }
 
@@ -319,7 +324,7 @@ export function FoldersView({ sort, onSort, record, resultKey, base, top, topNam
                       aria-selected={r.id === selected}
                       aria-expanded={isDir && it.more ? isOpen : undefined}
                       onClick={() => setSelected(r.id)}
-                      onDoubleClick={() => isDir && it.more && r.path && enter(r.path)}
+                      onDoubleClick={() => openRow(r)}
                     >
                       <Cell col="name" head>
                         <div className="du-cell" style={{ paddingLeft: r.depth * INDENT }}>
@@ -385,9 +390,9 @@ export function FoldersView({ sort, onSort, record, resultKey, base, top, topNam
             ) : !map.data || mapLoading ? (
               <ChartSkeleton chart={chart} />
             ) : chart === 'ring' ? (
-              <Ring root={map.data} rootName={crumbs[crumbs.length - 1].name} selected={row?.path ?? null} onSelect={reveal} onEnter={enter} />
+              <Ring root={map.data} rootName={crumbs[crumbs.length - 1].name} selected={row?.path ?? null} onSelect={reveal} onEnter={enter} onOpen={(p, name) => onPreview({ path: p, name, type: 'file', size: 0 })} />
             ) : (
-              <Treemap root={map.data} rootName={crumbs[crumbs.length - 1].name} selected={row?.path ?? null} onSelect={reveal} onEnter={enter} />
+              <Treemap root={map.data} rootName={crumbs[crumbs.length - 1].name} selected={row?.path ?? null} onSelect={reveal} onEnter={enter} onOpen={(p, name) => onPreview({ path: p, name, type: 'file', size: 0 })} />
             )}
           </aside>
         )}

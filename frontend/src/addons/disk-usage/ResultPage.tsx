@@ -5,9 +5,14 @@ import { useTranslation } from 'react-i18next'
 import { fetchDiskUsageRecords, reportDiskUsageRemoved } from '../../api/diskUsage'
 import type { DiskUsageRecord, DiskUsageScan, DiskUsageTarget } from '../../api/types.gen'
 import { openFilesAt } from '../../files/filesNav'
+import type { PreviewKind } from '../../files/kinds'
+import { openMenuItems, resolveKind } from '../../files/openWith'
+import { chooseOpenWith } from '../../files/openWithDialog'
+import { useOpenWithStore } from '../../files/openWithStore'
 import { dirName, within } from '../../files/paths'
 import { useLanguage } from '../../i18n'
 import type { Dialogs } from '../../shell/dialogPresets'
+import { openViewer } from '../../viewer/viewerStore'
 import type { Size } from '../../windows/geometry'
 import { formatBytes, formatCount, formatPercent } from '../common/format'
 import { AgesView } from './AgesView'
@@ -20,7 +25,9 @@ import { ScanProgress } from './ScanPage'
 import { CHARTS, type Chart, useChartStore } from './chartStore'
 import { type FolderSort, TABS, TAB_KEYS, type Tab, baseFor, blocksScan, isLatest, resultKeyOf, scanPercent, scopeOf } from './model'
 import { Select } from './parts'
+import { type OpItem, previewItemOf } from './fileOps'
 import type { FilesPreset, ViewProps } from './result'
+import { canOpen } from './useBlocked'
 import { useDiskOps } from './useDiskOps'
 import { useResource } from './useResource'
 
@@ -90,6 +97,8 @@ export function ResultPage({ target, name, wholeName, latest, chosen, onRecord, 
   const [wanted, setWanted] = useState<{ id: string; at: number } | undefined>()
   const base = baseFor(records, record, wanted)
   const chart = useChartStore((s) => s.chart)
+  const openRules = useOpenWithStore((s) => s.rules)
+  const openWithReady = useOpenWithStore((s) => s.status === 'ready')
   useEffect(() => {
     void useChartStore.getState().load()
   }, [])
@@ -130,6 +139,17 @@ export function ResultPage({ target, name, wholeName, latest, chosen, onRecord, 
     record.kind === 'system' ? 'diskUsage.blocked.system' : record.state !== 'done' ? 'diskUsage.blocked.partial' : !current ? 'diskUsage.blocked.old' : null
   const onOpenFiles: ViewProps['onOpenFiles'] = (item) =>
     openFilesAt(item.type === 'dir' ? { path: item.path } : { path: dirName(item.path), select: item.name }, bounds())
+  // 미리보기는 파일 탐색기와 같은 연결(resolveKind)과 메뉴(openMenuItems)를 쓰고, 파일 탐색기의 API로 읽는다.
+  const preview = (item: OpItem, kind: PreviewKind) => openViewer({ path: item.path, name: item.name, kind }, bounds())
+  const onPreview: ViewProps['onPreview'] = (item) => {
+    const kind = canOpen(fixedBlock) ? resolveKind(previewItemOf(item), openRules) : null
+    if (kind) preview(item, kind)
+  }
+  const openItems: ViewProps['openItems'] = (item, reason) =>
+    openMenuItems(previewItemOf(item), openRules, (kind) => preview(item, kind), {
+      onChoose: openWithReady ? () => void chooseOpenWith(dialogs.scope, item.name) : undefined,
+      blocked: reason && !canOpen(reason) ? reason : undefined,
+    })
 
   const idle = (
     <>
@@ -162,6 +182,8 @@ export function ResultPage({ target, name, wholeName, latest, chosen, onRecord, 
     rescan: (d) => onRescanFolder(record, d),
     onShowFiles: (files) => go({ files }),
     onOpenFiles,
+    onPreview,
+    openItems,
     idle,
   }
 

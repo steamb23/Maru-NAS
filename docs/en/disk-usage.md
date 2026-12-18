@@ -42,6 +42,8 @@ After cleaning up, right-click a folder in the folder view and choose "Scan only
 - **Owners**: the size each account takes up. Shown only to administrators. Files whose account no longer exists are shown by UID.
 - **Growth**: compares two records of the same location scanned the same way and shows the folders that grew or shrank. Records of a full scan and of a scan with your permissions are not compared with each other.
 
+Double-click a file, or press Enter, in the folder view, the large files and old files lists, or the treemap and sunburst to open it in the same [preview](files.md#preview) window as the file explorer. Files in formats that can't be previewed don't open. Use "[Open as](files.md#open-as)" in the right-click menu to choose a format, and the defaults set in File types in Settings apply here as in the file explorer. Files are read with your own account's permissions, so files you can't open in the file explorer can't be opened here either.
+
 Drag the line between two column headers in a table to change the column widths, and double-click it to go back to the default width. The widths you set are saved per user.
 
 ## Cleaning up files
