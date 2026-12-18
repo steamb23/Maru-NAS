@@ -96,6 +96,7 @@
 @import './files/SearchView.css';
 @import './files/TaskProgress.css';
 @import './files/TransfersWindow.css';
+@import './files/OpenWithBody.css';
 @import './viewer/ViewerWindow.css';
 @import './viewer/formats/image/ImageView.css';
 @import './viewer/formats/media/MediaView.css';
@@ -115,3 +116,4 @@
 @import './settings/AvatarEditor.css';
 @import './settings/ProfilePage.css';
 @import './settings/TagInput.css';
+@import './settings/OpenWithPage.css';

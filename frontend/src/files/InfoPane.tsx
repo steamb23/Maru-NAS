@@ -13,7 +13,9 @@ import { requestStepUp } from '../security/stepUpDialog'
 import { useDialogs } from '../shell/dialogPresets'
 import { openWorkbenchRoute } from '../shell/launchApp'
 import { startDownload } from './download'
-import { KIND_KEYS, type PreviewKind, kindIcon, kindOf, modeString, previewKind } from './kinds'
+import { KIND_KEYS, type PreviewKind, kindIcon, kindOf, modeString } from './kinds'
+import { resolveKind } from './openWith'
+import { useOpenWithStore } from './openWithStore'
 import { type Root, locationLabel } from './paths'
 import { errorKey } from './messages'
 
@@ -37,6 +39,7 @@ type State = { path: string; attempt: number } & ({ status: 'loading' } | { stat
 
 export function InfoPane({ path, roots, admin, followPrivileges, canWrite, onRename, onDelete, onPreview, onClose }: Props) {
   const { t } = useTranslation()
+  const openRules = useOpenWithStore((s) => s.rules)
   const lang = useLanguage()
   const workbench = useCapabilitiesStore((s) => Boolean(s.caps?.workbenchUrl))
   const dialogs = useDialogs()
@@ -79,7 +82,7 @@ export function InfoPane({ path, roots, admin, followPrivileges, canWrite, onRen
 
   // item은 이름 바꾸기·삭제에 넘기는 항목이다(정보를 받은 뒤에만 단추를 쓸 수 있다).
   const item: FileItem | null = info && { name, type: info.type, state: 'ok', linkType: info.linkType }
-  const preview = item && canDownload ? previewKind(item) : null
+  const preview = item && canDownload ? resolveKind(item, openRules) : null
 
   const download = () => {
     setDownloadError(null)

@@ -3,6 +3,7 @@ import {
   ApiError,
   copyFiles,
   fetchPreviewBytes,
+  filePreviewUrl,
   searchFiles,
   deletePasskeyLogin,
   discardPasskeyLogin,
@@ -672,9 +673,17 @@ describe('fetchPreviewBytes', () => {
     const fn = stubFetch(new Response(new Uint8Array([1, 2, 3]), { status: 206 }))
     await expect(fetchPreviewBytes('/a.txt', 100, 3)).resolves.toEqual(new Uint8Array([1, 2, 3]))
     expect(new Headers(fn.mock.calls[0][1]?.headers).get('Range')).toBe('bytes=0-2')
+    expect(String(fn.mock.calls[0][0])).toContain('/files/preview?path=%2Fa.txt&as=text')
     const small = stubFetch(new Response(new Uint8Array([1])))
     await fetchPreviewBytes('/b.txt', 1, 3)
     expect(new Headers(small.mock.calls[0][1]?.headers).get('Range')).toBeNull()
+  })
+})
+
+describe('filePreviewUrl', () => {
+  it('고른 형식을 as로 보낸다', () => {
+    expect(filePreviewUrl('/a/사진')).toMatch(/\/files\/preview\?path=%2Fa%2F%EC%82%AC%EC%A7%84$/)
+    expect(filePreviewUrl('/a/사진', 'image')).toMatch(/&as=image$/)
   })
 })
 

@@ -29,6 +29,8 @@ type Store interface {
 	SetSystemInfo(username string, sysinfo api.SystemInfoPrefs) error
 	// SetFiles는 파일 탐색기 보기 설정만 바꾼다. 다른 설정은 그대로 둔다. 검사는 호출하는 쪽이 한다.
 	SetFiles(username string, files api.FilesPrefs) error
+	// SetOpenWith는 연결 목록만 바꾼다. 다른 설정은 그대로 둔다. 검사는 호출하는 쪽이 한다.
+	SetOpenWith(username string, p api.OpenWithPrefs) error
 	// SetDiskUsage는 디스크 용량 분석의 보기 설정만 바꾼다.
 	SetDiskUsage(username string, p api.DiskUsagePrefs) error
 	// SetTableColumns는 표의 열 너비만 바꾼다. 다른 설정은 그대로 둔다. 검사는 호출하는 쪽이 한다.
@@ -94,6 +96,12 @@ func (m *MemoryStore) SetFiles(username string, files api.FilesPrefs) error {
 	return nil
 }
 
+func (m *MemoryStore) SetOpenWith(username string, v api.OpenWithPrefs) error {
+	v.Rules = slices.Clone(v.Rules)
+	m.update(username, func(p *api.Preferences) { p.OpenWith = &v })
+	return nil
+}
+
 func (m *MemoryStore) SetDiskUsage(username string, v api.DiskUsagePrefs) error {
 	m.update(username, func(p *api.Preferences) { p.DiskUsage = &v })
 	return nil
@@ -143,6 +151,11 @@ func clonePrefs(p api.Preferences) api.Preferences {
 		f := *p.Files
 		f.HiddenShares = slices.Clone(f.HiddenShares)
 		p.Files = &f
+	}
+	if p.OpenWith != nil {
+		o := *p.OpenWith
+		o.Rules = slices.Clone(o.Rules)
+		p.OpenWith = &o
 	}
 	if p.DiskUsage != nil {
 		d := *p.DiskUsage

@@ -5,6 +5,9 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"maru/backend/internal/addons"
 	"maru/backend/internal/api"
@@ -268,6 +271,50 @@ func (h *handler) setFilesPrefs(w http.ResponseWriter, r *http.Request, s auth.S
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// setOpenWithPrefs는 연결 목록 전체를 바꾼다. 다른 설정은 그대로 둔다.
+func (h *handler) setOpenWithPrefs(w http.ResponseWriter, r *http.Request, s auth.Session) {
+	var req api.OpenWithPrefsRequest
+	if !decodeJSONLimit(w, r, &req, maxPreferencesBodyBytes) {
+		return
+	}
+	if req.OpenWith == nil || !validOpenWith(req.OpenWith.Rules) {
+		writeError(w, http.StatusBadRequest, api.ErrBadRequest, "invalid open-with rules")
+		return
+	}
+	if err := h.Prefs.SetOpenWith(s.Username, *req.OpenWith); err != nil {
+		log.Printf("preferences: write: %v", err)
+		writeError(w, http.StatusInternalServerError, "", "failed to save preferences")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// validOpenWith는 연결 목록의 모양을 본다: 개수, 형식, 확장자(소문자, UTF-8, 길이, 점·경로 구분자·공백·제어 문자
+// 없음, 빈 값은 확장자 없음), 중복.
+func validOpenWith(rules []api.OpenWithRule) bool {
+	if len(rules) > api.MaxOpenWithRules {
+		return false
+	}
+	seen := make(map[string]bool, len(rules))
+	for _, r := range rules {
+		switch r.Viewer {
+		case api.OpenWithImage, api.OpenWithVideo, api.OpenWithAudio, api.OpenWithPDF, api.OpenWithText:
+		default:
+			return false
+		}
+		if seen[r.Ext] || len(r.Ext) > api.MaxOpenWithExtBytes || !utf8.ValidString(r.Ext) || strings.ToLower(r.Ext) != r.Ext {
+			return false
+		}
+		if strings.IndexFunc(r.Ext, func(c rune) bool {
+			return c == '.' || c == '/' || c == '\\' || unicode.IsSpace(c) || unicode.IsControl(c)
+		}) >= 0 {
+			return false
+		}
+		seen[r.Ext] = true
+	}
+	return true
 }
 
 // setDiskUsagePrefs는 디스크 용량 분석의 보기 설정을 바꾼다. 다른 설정은 그대로 둔다.

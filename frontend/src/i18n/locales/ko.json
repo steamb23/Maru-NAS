@@ -510,7 +510,9 @@
       "deleteMany": "항목 {{total}}개 삭제…",
       "deleteKey": "Delete",
       "readOnly": "쓰기 권한 없음",
-      "preview": "미리보기"
+      "preview": "미리보기",
+      "openWith": "연결 프로그램",
+      "openWithChoose": "기본 연결 바꾸기…"
     },
     "name": {
       "label": "이름",
@@ -740,6 +742,17 @@
       "running_one": "{{total}}개 찾음 · 폴더 {{dirs}}개 읽는 중",
       "done_one": "{{total}}개 찾음 · 폴더 {{dirs}}개 읽음",
       "skipped_one": "읽을 권한이 없는 폴더 {{total}}개는 건너뛰었습니다."
+    },
+    "openWith": {
+      "target": "{{ext}} 파일",
+      "targetNone": "확장자 없는 파일",
+      "title": "{{target}} 연결",
+      "label": "열 형식",
+      "message": "{{target}}을 두 번 누르면 고른 형식으로 엽니다. 설정 앱의 연결 앱에서도 바꿀 수 있습니다.",
+      "default": "기본값",
+      "defaultIs": "확장자에 따른 기본 형식은 {{format}}입니다.",
+      "defaultNone": "미리보기 없이 정보 패널을 엽니다.",
+      "save": "저장"
     }
   },
   "sysinfo": {
@@ -1276,7 +1289,8 @@
       "security": "보안",
       "securityPolicy": "보안 정책",
       "update": "업데이트",
-      "addons": "애드온"
+      "addons": "애드온",
+      "openWith": "연결 앱"
     },
     "about": {
       "build": "버전 정보",
@@ -1848,6 +1862,24 @@
         "running": "켜짐(첫 요청 때 시작합니다)",
         "state": "백엔드 상태"
       }
+    },
+    "openWith": {
+      "title": "확장자별 연결",
+      "desc": "파일 탐색기에서 파일을 두 번 누를 때 열 형식을 확장자마다 정합니다. 목록에 없는 확장자는 기본 형식으로 엽니다.",
+      "noExtension": "확장자 없는 파일",
+      "noExtensionDesc": "README, LICENSE, Makefile처럼 이름에 확장자가 없는 파일입니다.",
+      "defaultNone": "기본값(정보 패널)",
+      "builtIn": "기본 형식: {{format}}",
+      "builtInNone": "기본 형식: 없음(정보 패널)",
+      "formatFor": "{{ext}}의 형식",
+      "remove": "{{ext}} 연결 지우기",
+      "add": "연결 더하기",
+      "ext": "확장자",
+      "extDesc": "점 없이 입력합니다. 연결은 {{max}}개까지 둘 수 있습니다.",
+      "format": "형식",
+      "addButton": "더하기",
+      "invalid": "확장자에는 점, 슬래시, 공백을 쓸 수 없고 32바이트까지 쓸 수 있습니다.",
+      "full": "연결은 {{max}}개까지 둘 수 있습니다."
     }
   },
   "appearance": {

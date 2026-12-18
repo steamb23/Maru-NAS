@@ -47,6 +47,14 @@ Images, video and audio, PDFs and text files open in the "Preview" window when y
 - Only formats the browser can open are shown. Download HEIC, MKV and the like to open them. Only the first 1 MiB of a text file is shown.
 - There is one Preview window, and opening another file switches it to that file. While you watch a video, the session is extended even without input.
 
+### Open with
+
+The extension decides which format a file opens in. For files without an extension, or to view a file in another format, choose image, video, audio, PDF or text under "Open with" in the right-click menu.
+
+- "Open with → Change default…" saves the format that files with that extension open in when you double-click them. Files without an extension (README, LICENSE and the like) can be set as one group too.
+- Associations are saved per user, and the "File associations" page of the Settings app lists them so you can change or remove them. Extensions without an association open in their default format.
+- A file shown in another format still has to have content the browser can open. When the extension does not tell the exact format, the format is decided from the start of the file, so each preview request reads the start of the file once more.
+
 ## Downloading and uploading
 
 - **Download**: with "Download" in the details panel or in the file's right-click menu. The browser's download manager does the download, so an interrupted download can be resumed.

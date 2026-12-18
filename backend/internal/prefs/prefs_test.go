@@ -174,6 +174,36 @@ func TestStoreSystemInfo(t *testing.T) {
 	}
 }
 
+func TestStoreOpenWith(t *testing.T) {
+	for name, s := range stores(t) {
+		t.Run(name, func(t *testing.T) {
+			if err := s.SetFiles("alice", api.FilesPrefs{View: api.FilesViewGrid}); err != nil {
+				t.Fatal(err)
+			}
+			in := api.OpenWithPrefs{Rules: []api.OpenWithRule{{Ext: "", Viewer: api.OpenWithText}}}
+			if err := s.SetOpenWith("alice", in); err != nil {
+				t.Fatal(err)
+			}
+			in.Rules[0].Viewer = api.OpenWithImage
+			p, err := s.Get("alice")
+			if err != nil || p.OpenWith == nil || len(p.OpenWith.Rules) != 1 || p.OpenWith.Rules[0].Viewer != api.OpenWithText {
+				t.Fatalf("after set: %+v, %v", p.OpenWith, err)
+			}
+			if p.Files == nil || p.Files.View != api.FilesViewGrid {
+				t.Errorf("open with save dropped files: %+v", p.Files)
+			}
+			// 돌려준 값을 바꿔도 저장값은 그대로다.
+			p.OpenWith.Rules[0].Viewer = api.OpenWithPDF
+			if p, _ := s.Get("alice"); p.OpenWith.Rules[0].Viewer != api.OpenWithText {
+				t.Errorf("stored open with changed: %+v", p.OpenWith)
+			}
+			if p, _ := s.Get("bob"); p.OpenWith != nil {
+				t.Errorf("bob sees %+v", *p.OpenWith)
+			}
+		})
+	}
+}
+
 func TestStoreTableColumns(t *testing.T) {
 	for name, s := range stores(t) {
 		t.Run(name, func(t *testing.T) {

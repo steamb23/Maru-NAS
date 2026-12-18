@@ -41,7 +41,10 @@ import { TrashView } from './TrashView'
 import { startDownload } from './download'
 import { filesStartOf } from './filesNav'
 import { type History, back, canBack, canForward, current, forward, replaceCurrent, startHistory, visit } from './history'
-import { type PreviewKind, isFolderLike, previewKind } from './kinds'
+import { type PreviewKind, isFolderLike, openableFile } from './kinds'
+import { openWithMenu, resolveKind } from './openWith'
+import { chooseOpenWith } from './openWithDialog'
+import { useOpenWithStore } from './openWithStore'
 import { openViewer } from '../viewer/viewerStore'
 import { errorKey } from './messages'
 import { askName } from './nameDialog'
@@ -235,7 +238,11 @@ export function FilesWindow({ active }: WindowViewProps) {
 
   useEffect(() => {
     void useFilesPrefsStore.getState().load(username)
+    void useOpenWithStore.getState().load(username)
   }, [username])
+  // 사용자가 정한 연결(설정의 연결 앱). 열린 모든 창에 바로 적용한다.
+  const openRules = useOpenWithStore((s) => s.rules)
+  const openWithReady = useOpenWithStore((s) => s.status === 'ready')
 
   // 사이드바 공유 폴더의 메뉴(숨기기·보이기). 공유 폴더 항목은 data-share-uuid(숨긴 항목은 data-share-hidden도),
   // 숨긴 묶음 줄은 data-hidden-toggle로 가린다. 설정을 불러오지 못했으면 바꿀 수 없다(저장하면 저장된 값을 덮어쓴다).
@@ -565,8 +572,8 @@ export function FilesWindow({ active }: WindowViewProps) {
       navigate(joinPath(path, item.name))
       return
     }
-    // 미리볼 수 있는 파일은 미리보기 창에 연다. 그 밖의 파일은 정보 패널이다.
-    const kind = previewKind(item)
+    // 미리볼 수 있는 파일(사용자가 정한 연결 포함)은 미리보기 창에 연다. 그 밖의 파일은 정보 패널이다.
+    const kind = resolveKind(item, openRules)
     if (kind) preview(joinPath(path, item.name), item.name, kind)
     else if (item.state !== 'gone') setPane(joinPath(path, item.name))
   }
@@ -922,7 +929,7 @@ export function FilesWindow({ active }: WindowViewProps) {
       if (isFolderLike(item) || item.type === 'dir') {
         out.push({ kind: 'action', id: 'open', labelKey: 'files.menu.open', disabled: item.locked, onSelect: () => openItem(item) })
       } else {
-        const kind = previewKind(item)
+        const kind = resolveKind(item, openRules)
         if (kind && path) {
           out.push({
             kind: 'action',
@@ -931,6 +938,16 @@ export function FilesWindow({ active }: WindowViewProps) {
             icon: 'view-reveal-symbolic',
             onSelect: () => preview(joinPath(path, item.name), item.name, kind),
           })
+        }
+        if (openableFile(item) && path) {
+          const p = joinPath(path, item.name)
+          out.push(
+            openWithMenu(
+              kind,
+              (k) => preview(p, item.name, k),
+              openWithReady ? () => void chooseOpenWith(dialogs.scope, item.name) : undefined,
+            ),
+          )
         }
         out.push({
           kind: 'action',
@@ -1278,6 +1295,7 @@ export function FilesWindow({ active }: WindowViewProps) {
           onFolder={navigate}
           onLocate={locate}
           onPreview={preview}
+          onChooseOpenWith={openWithReady ? (name) => void chooseOpenWith(dialogs.scope, name) : undefined}
           onDownload={downloadPath}
           onSecurity={(level) => void searchSecurity(level)}
           onRetry={retrySearch}

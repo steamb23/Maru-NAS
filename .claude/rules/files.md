@@ -5,6 +5,7 @@ paths:
   - "backend/cmd/fakeomv/files.go"
   - "frontend/src/files/**"
   - "frontend/src/settings/FilesSection.tsx"
+  - "frontend/src/settings/OpenWithPage.tsx"
   - "frontend/src/viewer/**"
 ---
 
@@ -52,10 +53,19 @@ paths:
 
 ## 미리보기
 
-- 탐색기와 따로 여는 셸 앱 `viewer`(`src/viewer/`, `apps.ts`, `appAccess`에서 숨김)다. 창 하나를 다시 쓰고, 보일 파일은 모듈 저장소 `viewerStore.ts`(`openViewer`)에 둔다(창 상태에 앱별 내용을 두지 않으므로 파일 작업처럼). 미리볼 수 있는 파일(`kinds.ts`의 `previewKind`: 브라우저가 여는 이미지·동영상·오디오, PDF, 텍스트 종류)은 두 번 누르기·Enter, 메뉴 "미리보기", 정보 패널 단추로 연다. 그 밖의 파일은 지금처럼 정보 패널이다
-- 백엔드 `GET /api/files/preview?path=`(`files_preview.go`, 읽기 라우트)는 내려받기와 같은 범위·If-Range 처리(`serveFile`)를 쓰고, 형식은 확장자 허용 목록(`previewTypes`, 프런트 `PREVIEW_EXTENSIONS`와 맞춤)에서만 정하며 목록 밖은 `text/plain; charset=utf-8`이다. `inline`, `nosniff`, `no-store`, CSP `default-src 'none'; sandbox`(SVG·HTML도 스크립트가 돌지 않는다). PDF만 브라우저 내장 뷰어가 sandbox 문서에서 열리지 않으므로 `default-src 'none'; frame-ancestors 'self'`이고 창 안 `<iframe>`으로 연다
-- 창은 먼저 `GET /api/files/info`로 세션·보안 확인·읽기 권한을 본다(미디어 요소는 오류 본문을 보이지 않는다). 텍스트는 앞 1MiB만 범위로 받아(`fetchPreviewBytes`, 크기 0이면 범위 없이) `viewer/text.ts`의 `decodeText`로 읽는다(잘린 끝 글자는 버림, NUL이 있으면 이진 파일). 동영상·오디오를 재생하는 동안 세션 활동을 30초마다 알린다
+- 탐색기와 따로 여는 셸 앱 `viewer`(`src/viewer/`, `apps.ts`, `appAccess`에서 숨김)다. 창 하나를 다시 쓰고, 보일 파일과 형식(`ViewerTarget.kind`)은 모듈 저장소 `viewerStore.ts`(`openViewer`)에 둔다(창 상태에 앱별 내용을 두지 않으므로 파일 작업처럼). 열 형식은 `files/openWith.ts`의 `resolveKind`(사용자가 정한 연결, 없으면 `kinds.ts`의 `previewKind`: 브라우저가 여는 이미지·동영상·오디오, PDF, 텍스트 종류)이고 두 번 누르기·Enter, 메뉴 "미리보기", 정보 패널 단추로 연다. 열 형식이 없는 파일은 정보 패널이다
+- **형식별 보기**: 창의 틀(`ViewerWindow.tsx`)은 정보 받기·보안 확인·오류와 다시 시도·도구 막대·내려받기만 맡는다. 형식마다 `viewer/formats/<형식>/`(화면 컴포넌트, CSS, 정의 `index.ts`)에 두고 목록은 `formats/index.ts`의 `VIEWER_FORMATS`(`Record<PreviewKind, …>`)다. 계약(`formats/types.ts`의 `ViewerFormat`)은 이름·아이콘 키, 실패 문구, 정보를 받은 뒤 더 받을 내용(`load`, 텍스트의 앞부분), 보기(`View`)이고, 보기는 미리보기 주소(`url`)·`load` 결과·도구 막대 자리(`tools`, `createPortal`로 단추를 넣는다)·`onFailed`를 받는다. 형식을 개선할 때는 그 폴더만 고치고, 형식을 더하면 `PreviewKind`·`PREVIEW_KIND_KEYS`·백엔드 `as` 값과 함께 넣는다. 이전·다음 파일 넘기기는 로드맵이다
+- 백엔드 `GET /api/files/preview?path=&as=`(`files_preview.go`, 읽기 라우트)는 내려받기와 같은 범위·If-Range 처리(`serveFile`)를 쓴다. `as`가 없으면 형식은 확장자 허용 목록(`previewTypes`, 프런트 `PREVIEW_EXTENSIONS`와 맞춤)에서만 정하며 목록 밖은 `text/plain; charset=utf-8`이다. `inline`, `nosniff`, `no-store`, CSP `default-src 'none'; sandbox`(SVG·HTML도 스크립트가 돌지 않는다). PDF만 브라우저 내장 뷰어가 sandbox 문서에서 열리지 않으므로 `default-src 'none'; frame-ancestors 'self'`이고 창 안 `<iframe>`으로 연다
+  - `as`(`image`, `video`, `audio`, `pdf`, `text`, 그 밖은 400)는 창이 여는 형식이며 창은 늘 보낸다. `pdf`·`text`는 고정 형식이고, 이미지·동영상·오디오는 확장자의 형식이 그 종류면 그대로, 아니면 도우미로 앞 512바이트를 한 번 더 읽어 `http.DetectContentType` 결과를 고정 표(`sniffTypes`)로 바꾸고 표에 없으면 종류의 대체 형식(`sniffFallback`: `image/jpeg`, `video/mp4`, `audio/mpeg`)이다. 보내는 형식은 늘 고정 값이고 고른 종류를 벗어나지 않으며 SVG·HTML은 내용으로 고르지 않는다. 아무 파일이나 `pdf`로 고르면 PDF CSP지만 브라우저는 `application/pdf`를 PDF 뷰어로만 연다(확장자가 `.pdf`인 HTML 파일과 같다). 내용으로 정하는 요청은 범위 요청마다 앞부분 읽기가 하나 더 감사 로그에 남는다
+- 창은 먼저 `GET /api/files/info`로 세션·보안 확인·읽기 권한을 본다(미디어 요소는 오류 본문을 보이지 않는다). 텍스트는 앞 1MiB만 범위로 받아(`fetchPreviewBytes`, 크기 0이면 범위 없이) `viewer/formats/text/text.ts`의 `decodeText`로 읽는다(잘린 끝 글자는 버림, NUL이 있으면 이진 파일). 동영상·오디오를 재생하는 동안 세션 활동을 30초마다 알린다. 확장자로 정한 형식과 다른 형식으로 열었으면 도구 막대가 종류 대신 그 형식의 이름·아이콘을 보인다
 - 내용은 도우미 `fs.read`라 감사 로그에 남는다(동영상은 탐색할 때마다 범위 요청)
+
+## 연결 프로그램
+
+- 파일(일반 파일과 파일로 가는 링크, `kinds.ts`의 `openableFile`) 메뉴의 "연결 프로그램" 하위 메뉴(`openWith.ts`의 `openWithMenu`)가 형식마다 그 형식으로 열고(지금 열 형식에 체크), 연결을 불러왔으면 끝에 "기본 연결 바꾸기…"(`openWithDialog.tsx`의 `chooseOpenWith`, 내용 `OpenWithBody.tsx`: 기본값 또는 형식 하나)를 둔다. 탐색기 목록과 검색 결과(`SearchView`의 `onChooseOpenWith`)가 같다. 목록·검색 결과·정보 패널이 모두 `resolveKind`로 열 형식을 정한다
+- 연결은 사용자 설정 `api.OpenWithPrefs.Rules`(`{ext, viewer}`, `PUT /api/preferences/open-with`로 목록 전체, 256개·확장자 32바이트, 소문자·UTF-8·점/경로 구분자/공백/제어 문자 없음·중복 없음, 빈 확장자는 확장자 없는 파일)다. 탐색기 보기 설정(`files`)과 따로 두어 한쪽 저장이 다른 쪽을 지우지 않는다. 열쇠는 `extension()`(점으로 시작하는 숨김 파일 이름 자체는 확장자가 아님)이고, 모르는 `viewer`는 무시한다
+- 저장소 `openWithStore.ts`는 탐색기 창과 설정 앱의 연결 앱 페이지(`settings/OpenWithPage.tsx`)가 함께 쓰고 바꾸면 열린 모든 창에 바로 적용한다. `load(user)`는 다른 사용자면 받기 전에 비우고, 불러오기 전·실패하면 바꾸지 않는다(기본 형식으로 열고 "기본 연결 바꾸기…"를 감춘다). 저장은 저장 큐이고 실패는 설정 페이지가 알린다
+- 설정 페이지는 확장자 없는 파일을 늘 맨 위 줄(기본값 = 정보 패널)로, 나머지는 정한 순서대로 형식 선택·지우기 단추로 보이고, 아래 폼으로 더한다(`parseExt`: 앞 점 하나와 공백을 지우고 소문자로)
 
 ## 하위 폴더 검색
 
@@ -106,7 +116,7 @@ paths:
 
 ## 창(프런트)
 
-- `src/files/`: `filesNav.ts`(다른 앱에서 폴더를 열고 항목을 고른 채로 탐색기 창 열기, `openFilesAt`), `folderDialog.tsx`·`FolderPicker.tsx`(옮길 폴더를 묻는 공통 대화상자 `askFolder`. 폴더를 고르기만 하고 옮기는 일은 부른 쪽이 한다. 지금은 디스크 용량 분석이 쓴다), `FilesWindow.tsx`(사이드바·도구 막대·상태 표시줄, 상태와 이동, 만들기·이름 바꾸기·삭제·옮기기), `FileList.tsx`(가상 목록과 아이콘 보기, 고르기, 끌어서 옮기기), `SearchView.tsx`(하위 폴더 검색 결과), `viewPrefs.ts`(보기 설정 저장소: 보기 모양, 숨긴 공유 폴더), `InfoPane.tsx`(정보 패널), `ConflictBody.tsx`·`conflictDialog.tsx`(이름 충돌), `NameForm.tsx`·`nameDialog.tsx`(이름 입력), `DeleteBody.tsx`(삭제 확인, 하지 못한 항목 안내), `TrashView.tsx`(휴지통 보기), `TransfersWindow.tsx`·`transferStore.ts`(파일 작업 창과 작업 목록), `TaskProgress.tsx`(진행 막대·지금 항목·창 안 진행 배너), `uploads.ts`(올리기 전 이름 확인), `stepUp.ts`(쓰기 요청의 보안 확인), 순수 모듈 `paths.ts`, `copyJobs.ts`, `history.ts`, `virtual.ts`, `pageCache.ts`, `kinds.ts`, `uploadJobs.ts`, `messages.ts`, `selection.ts`, `ops.ts`(Vitest `files.test.ts`)
+- `src/files/`: `filesNav.ts`(다른 앱에서 폴더를 열고 항목을 고른 채로 탐색기 창 열기, `openFilesAt`), `folderDialog.tsx`·`FolderPicker.tsx`(옮길 폴더를 묻는 공통 대화상자 `askFolder`. 폴더를 고르기만 하고 옮기는 일은 부른 쪽이 한다. 지금은 디스크 용량 분석이 쓴다), `FilesWindow.tsx`(사이드바·도구 막대·상태 표시줄, 상태와 이동, 만들기·이름 바꾸기·삭제·옮기기), `FileList.tsx`(가상 목록과 아이콘 보기, 고르기, 끌어서 옮기기), `SearchView.tsx`(하위 폴더 검색 결과), `viewPrefs.ts`(보기 설정 저장소: 보기 모양, 숨긴 공유 폴더), `InfoPane.tsx`(정보 패널), `openWith.ts`·`openWithStore.ts`·`openWithDialog.tsx`·`OpenWithBody.tsx`(연결 프로그램), `ConflictBody.tsx`·`conflictDialog.tsx`(이름 충돌), `NameForm.tsx`·`nameDialog.tsx`(이름 입력), `DeleteBody.tsx`(삭제 확인, 하지 못한 항목 안내), `TrashView.tsx`(휴지통 보기), `TransfersWindow.tsx`·`transferStore.ts`(파일 작업 창과 작업 목록), `TaskProgress.tsx`(진행 막대·지금 항목·창 안 진행 배너), `uploads.ts`(올리기 전 이름 확인), `stepUp.ts`(쓰기 요청의 보안 확인), 순수 모듈 `paths.ts`, `copyJobs.ts`, `history.ts`, `virtual.ts`, `pageCache.ts`, `kinds.ts`, `uploadJobs.ts`, `messages.ts`, `selection.ts`, `ops.ts`(Vitest `files.test.ts`)
 - 셸 앱이고 창을 여러 개 연다(`multiInstance`). 상태는 창마다 컴포넌트에 두며 모듈 저장소에 두지 않는다. 권한 도우미가 없으면(`capabilities.helper`) 앱은 그대로 보이고 창 안에 못 쓰는 이유를 안내한다(`appAccess`의 `helper_missing`, `AddonUnavailable`). 도우미는 설정되어 있는데 닿지 않거나 티켓이 없으면 창이 `/api/files/roots`의 오류(`helper_unavailable`·`helper_reauth`)를 보인다
 - 시안: Design 캔버스의 AC-Main·AC-Selected(정보 패널은 파일을 눌렀을 때만, 폴더는 고르기만), AC-Large(가상 스크롤·자리 표시·위치 말풍선), AC-Large-Sort(날짜순 준비 배너), S-Locked(보안 확인), S-Fallback(대체 안내)
 - 틀은 `SidebarLayout`의 `header`(도구 막대)를 쓰고 좁은 기준은 720px다. 정보 패널은 내용 너비 640px 아래(컨테이너 쿼리)에서 목록 위에 덮는다
@@ -123,7 +133,7 @@ paths:
 
 - **고르기**(`selection.ts`): 보기 안 자리의 구간(`spans`)과 기준(`anchor`), 위치(`focus`)다. 누르기, Ctrl(⌘)·Shift·Ctrl+Shift 누르기, Shift+화살표, Ctrl+A로 고르고 Esc나 빈 곳 누르기로 지운다. 보기·목록이 바뀌면 지운다. 받지 않은 줄까지 고를 수 있으므로 작업할 때 `FileListHandle.items`가 받은 줄은 그대로 쓰고 빠진 구간은 이름만(`names=1`, 2000개씩) 받아 채운다. 이름이 UTF-8이 아닌 항목은 경로로 가리킬 수 없어 작업에서 뺀다
 - 정보 패널은 하나만 골랐고 그 줄이 파일일 때만 연다(여러 개를 고르거나 고르기를 지우면 닫는다). 패널의 이름 바꾸기·삭제 단추는 패널의 파일에 한다
-- 메뉴(`FilesWindow`의 `menuItems`): 줄은 (하나일 때) 열기 또는 (미리볼 수 있으면) 미리보기·내려받기 / 이름 바꾸기(F2) / 삭제…(Delete, 여럿이면 "항목 N개 삭제…") / (파일 하나) 정보, 빈 곳은 폴더 만들기·올리기·모두 선택·새로 고침이다. 고르지 않은 줄에서 열면 그 줄 하나를 고른다. 쓸 수 없는 폴더에서는 비활성 이유로 "쓰기 권한 없음"을 보인다
+- 메뉴(`FilesWindow`의 `menuItems`): 줄은 (하나일 때) 열기 또는 (열 형식이 있으면) 미리보기·(파일이면) 연결 프로그램 ▸·내려받기 / 이름 바꾸기(F2) / 삭제…(Delete, 여럿이면 "항목 N개 삭제…") / (파일 하나) 정보, 빈 곳은 폴더 만들기·올리기·모두 선택·새로 고침이다. 고르지 않은 줄에서 열면 그 줄 하나를 고른다. 쓸 수 없는 폴더에서는 비활성 이유로 "쓰기 권한 없음"을 보인다
 - 이름 대화상자(`NameForm`)는 `PasskeyAdd`처럼 대화상자 안에서 요청하고 실패(`ops.ts`의 `opErrorKey`)를 입력란 아래에 보인다. 처음 포커스를 받을 때 이름 바꾸기는 확장자 앞까지(`stemLength`) 고른다. 새 폴더 이름은 `find`로 "새 폴더", "새 폴더 (2)"…에서 없는 것을 고른다
 - 여러 항목 작업(삭제, 옮기기, 휴지통 넣기·되돌리기·영구 삭제·비우기, `ops.ts`의 `RunOp`)은 `runEach`로 하나씩 차례로 한다(도우미의 사용자당 동시 연산 4개 안에서 목록에 자리를 남긴다). 300ms가 지나도 끝나지 않으면 진행 배너(지금 항목 이름과 함께)와 "중지"(하던 항목까지 하고 멈춤)를 보이고, 하지 못한 항목은 이유별로 묶어(`groupFailures`) 알린다. 세션이 끝났거나(401) 보안 확인을 취소했거나 `stopOn`이면 남은 항목도 안 되므로 멈춘다. 옮기기는 미리 알지 못한 `cross_device`(같은 기준 안의 다른 마운트)를 만나면 거기서 멈추고 그 항목부터 복사로 넘긴다
 - **끌어서 옮기기·복사하기**: HTML5 끌기는 `nativeGuard`가 `dragstart`에서 막으므로 포인터로 한다(마우스·펜만. 터치는 스크롤·길게 누르기 메뉴와 겹친다). 누른 줄에서 6px 넘게 움직이면 그때 pointer capture를 잡는다(그냥 누르기의 click은 줄로 간다). 고르지 않은 줄을 끌면 그 줄 하나를 고르되 정보 패널은 열지 않는다(끄는 도중 목록 폭이 바뀌면 놓을 곳이 움직인다)
@@ -140,8 +150,8 @@ paths:
 - Go(휴지통): `TestFilesTrash`(홈·디스크 휴지통, 볼륨 종류, 되돌리기 범위·충돌, 영구 삭제, 비우기), `TestSiteTrashPrepare`(관리자, 상승 필요, 만든 뒤 `.Trash/<uid>`), `TestFilesSecurityWritesOnly`·`TestFilesScopeChangeNeedsStepUp`(쓰기 전용 범위)
 - Go(올리기): `TestFilesUploadCheck`(가드·이름·범위, 만들지 않음), `TestDrainRejected`(남은 본문을 받는 양과 상한, 다 받으면 연결 유지, 성공·본문 뒤 오류는 그대로), `TestFilesUploadEarlyRejectNoReset`(본문을 끝까지 보내는 클라이언트가 실제 TCP에서 RST 없이 403을 받음, 루프백 버퍼보다 큰 32MiB)
 - Go(복사): `worker/copy_test.go`(다른 디스크로 파일·폴더·링크, 특수 파일 건너뛰기, 시각·실행 비트, 이름마다의 실패, 시작 전 실패, 끊으면 임시 이름 지우기), `TestFilesCopy`(사건 흐름, 같은 이름, 시작 전 오류 응답, 인자 크기)
-- Go(3단계): `TestPreviewHeaders`·`TestFilesPreview`(형식·CSP·inline·범위), `worker/search_test.go`(찾기, 링크 안 따라감, 상한·묶음, 거절, 읽지 못한 폴더, 끊으면 멈춤), `TestFilesSearch`(사건 흐름, 시작 전 오류), `TestParseSharesPrivileges`·`TestShareAccess`(권한 해석·계산), `TestRootsFollowPrivileges`(도우미 없이 뿌리·숨김·읽기 전용), `TestFilesFollowPrivileges`(숨김 403, 읽기 전용 쓰기 거절, 디스크 최상위 보기·검색, 끄기), `TestSetFilesPrefs`(보기, 숨긴 공유 폴더 목록과 그 상한·빈 값·길이·중복 거절), `TestStoreFiles`(숨긴 목록 복사)
-- Vitest: 고르기 구간, 새 이름 검사·확장자 앞 고르기, 아이콘 보기 배치·키 이동, 보기 설정 저장소(숨긴 공유 폴더 바꾸기와 두 값 함께 저장, 다른 사용자면 비우기), `splitShares`, `isFilesPrefs`(`client.test.ts`), `previewKind`, 텍스트 보기(`viewer.test.ts`), 검색 사건 읽기·미리보기 범위(`client.test.ts`), `moveAllowed`, `volumeOf`, `runEach` 중지·실패 묶기, 변경 알림, 끌어 놓기의 할 일(`dropMode`), 복사 요청 나누기·진행률·속도, 올리기 작업(차례, 다시 올리기·덮어쓰기, 멈추기, 양), 복사 응답 사건 읽기와 올리기 사전 확인(거절하면 본문을 보내지 않음, `client.test.ts`)
+- Go(3단계): `TestPreviewType`·`TestSniffPreviewType`·`TestPreviewHeaders`·`TestFilesPreview`(형식·CSP·inline·범위, `as`로 고른 형식과 내용으로 정한 형식의 범위 요청, 모르는 `as` 400), `TestSetOpenWithPrefs`·`TestStoreOpenWith`(연결 저장, 탐색기 보기 저장과 서로 지우지 않음, 모양 거절), `worker/search_test.go`(찾기, 링크 안 따라감, 상한·묶음, 거절, 읽지 못한 폴더, 끊으면 멈춤), `TestFilesSearch`(사건 흐름, 시작 전 오류), `TestParseSharesPrivileges`·`TestShareAccess`(권한 해석·계산), `TestRootsFollowPrivileges`(도우미 없이 뿌리·숨김·읽기 전용), `TestFilesFollowPrivileges`(숨김 403, 읽기 전용 쓰기 거절, 디스크 최상위 보기·검색, 끄기), `TestSetFilesPrefs`(보기, 숨긴 공유 폴더 목록과 그 상한·빈 값·길이·중복 거절), `TestStoreFiles`(숨긴 목록 복사)
+- Vitest: 고르기 구간, 새 이름 검사·확장자 앞 고르기, 아이콘 보기 배치·키 이동, 보기 설정 저장소(숨긴 공유 폴더 바꾸기와 두 값 함께 저장, 다른 사용자면 비우기), `splitShares`, `isFilesPrefs`(`client.test.ts`), `previewKind`, 연결 프로그램(`openWith.test.ts`: `openableFile`, `resolveKind`, 열쇠, `withRule`, `parseExt`, 하위 메뉴, 연결 저장소), 텍스트 보기(`viewer/formats/text/text.test.ts`), 미리보기 주소의 `as`(`client.test.ts`), 검색 사건 읽기·미리보기 범위(`client.test.ts`), `moveAllowed`, `volumeOf`, `runEach` 중지·실패 묶기, 변경 알림, 끌어 놓기의 할 일(`dropMode`), 복사 요청 나누기·진행률·속도, 올리기 작업(차례, 다시 올리기·덮어쓰기, 멈추기, 양), 복사 응답 사건 읽기와 올리기 사전 확인(거절하면 본문을 보내지 않음, `client.test.ts`)
 - 브라우저(복사): 가짜 홈과 가짜 디스크는 기준 디렉터리가 달라 홈 ↔ 디스크가 복사다. 작업 창을 보려면 파일 수만 개짜리 폴더를 쓴다(큰 파일 하나는 로컬 디스크에서 금방 끝난다)
 - 브라우저(휴지통): 가짜 디스크 맨 위(`helper-root/srv/disk1`)는 개발 사용자 소유라 처음에는 `own`이다. `none`(휴지통 없음 안내)은 맨 위를 잠시 `chmod 0555`로 바꿔 보고, 디스크 휴지통 만들기는 상승할 수 있는 `totp`로 확인한다. 서버의 `trash-list --trash-dir=<휴지통>`으로 형식 호환을 볼 수 있다
 - `make dev-fake`: 가짜 OMV가 가짜 도우미 디스크(`helper-root/srv/disk1`)에 합성 파일과 공유 폴더(문서, 미디어, 사진, 관리, 폴더 없는 백업, 루트 파일시스템의 kvm)를 만든다(`cmd/fakeomv/files.go`). 공유 폴더 권한 따르기를 켜면 `user`에게 사진은 읽기 전용, 관리는 보이지 않는다. `FAKEFILES_LARGE=<n>`이면 사진/휴대폰 백업에 빈 파일 n개를 만든다. maru는 개발 전용 환경 변수 `MARU_DEV_FILES_SRV`(플래그·가동 설정 목록에 넣지 않음)로 그 아래 폴더를 디스크로 본다

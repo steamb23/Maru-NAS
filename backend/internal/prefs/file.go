@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -89,6 +90,11 @@ func (s *FileStore) SetSystemInfo(username string, sysinfo api.SystemInfoPrefs) 
 
 func (s *FileStore) SetFiles(username string, files api.FilesPrefs) error {
 	return s.update(username, func(p *api.Preferences) { p.Files = &files })
+}
+
+func (s *FileStore) SetOpenWith(username string, v api.OpenWithPrefs) error {
+	v.Rules = slices.Clone(v.Rules)
+	return s.update(username, func(p *api.Preferences) { p.OpenWith = &v })
 }
 
 func (s *FileStore) SetDiskUsage(username string, v api.DiskUsagePrefs) error {

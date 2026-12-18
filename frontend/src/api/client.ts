@@ -134,9 +134,13 @@ import type {
   Wallpaper,
   WidgetPlacement,
   WidgetsRequest,
+  OpenWithPrefs,
+  OpenWithPrefsRequest,
+  OpenWithRule,
 } from './types.gen'
 import { isArrayOf, isBool, isNum, isObj, isOneOf, isOptional, isStr } from './guards'
 import type * as config from './upgrade.gen'
+import type { PreviewKind } from '../files/kinds'
 
 // BASE_URL은 Vite base 설정값이다. 개발 서버는 '/', 빌드는 './'(문서 URL 기준 상대 경로)다.
 export const API_BASE = `${import.meta.env.BASE_URL}api`
@@ -834,6 +838,11 @@ export function isFilesPrefs(v: unknown): v is FilesPrefs {
   return isObj(v) && isStr(v.view) && isOptional(v.hiddenShares, (x): x is string[] => isArrayOf(x, isStr))
 }
 
+// isOpenWithPrefs는 연결이 문자열 둘의 목록인지만 본다. 모르는 형식은 탐색기가 무시한다(files/openWith.ts의 ruleFor).
+export function isOpenWithPrefs(v: unknown): v is OpenWithPrefs {
+  return isObj(v) && isArrayOf(v.rules, (r): r is OpenWithRule => isObj(r) && isStr(r.ext) && isStr(r.viewer))
+}
+
 const THEMES = ['auto', 'light', 'dark'] as const
 
 // isWallpaper는 배경 서술자의 모양을 본다. 모르는 프리셋 id는 화면이 기본 배경으로 다룬다(appearance/wallpapers.ts).
@@ -1124,6 +1133,7 @@ export function isPreferences(v: unknown): v is Preferences {
     isOptional(v.drawer, isDrawerPrefs) &&
     isOptional(v.systemInfo, isSystemInfoPrefs) &&
     isOptional(v.files, isFilesPrefs) &&
+    isOptional(v.openWith, isOpenWithPrefs) &&
     isOptional(v.appearance, isAppearancePrefs) &&
     isOptional(v.notifications, isNotificationPrefs) &&
     isOptional(v.diskUsage, isDiskUsagePrefs) &&
@@ -1205,6 +1215,12 @@ export async function saveTableColumns(tables: Readonly<Record<string, Readonly<
 export async function saveFilesPrefs(prefs: FilesPrefs): Promise<void> {
   const body: FilesPrefsRequest = { files: { ...prefs } }
   await request('PUT', '/preferences/files', { body })
+}
+
+// saveOpenWith는 연결 목록 전체를 저장한다. 다른 설정은 바꾸지 않는다.
+export async function saveOpenWith(rules: readonly OpenWithRule[]): Promise<void> {
+  const body: OpenWithPrefsRequest = { openWith: { rules: rules.map((r) => ({ ...r })) } }
+  await request('PUT', '/preferences/open-with', { body })
 }
 
 // saveAppearance는 화면 설정 전체를 저장한다. 다른 설정은 바꾸지 않는다.
@@ -2233,15 +2249,16 @@ export function fileDownloadUrl(path: string): string {
 }
 
 // filePreviewUrl은 미리보기 주소다. 브라우저가 그리는 형식(이미지, 동영상, 오디오, PDF)으로 온다(<img>, <video> 등의 src).
-export function filePreviewUrl(path: string): string {
-  return `${API_BASE}/files/preview?path=${q(path)}`
+// as는 보일 형식이다. 백엔드는 확장자로 그 종류의 세부 형식을 알 수 없으면 내용의 앞부분으로 정한다.
+export function filePreviewUrl(path: string, as?: PreviewKind): string {
+  return `${API_BASE}/files/preview?path=${q(path)}${as ? `&as=${as}` : ''}`
 }
 
 // fetchPreviewBytes는 미리보기 내용의 앞 limit바이트다(텍스트 보기). size는 정보로 아는 파일 크기이고, 그보다 크면
 // 범위로 앞부분만 받는다(크기 0인 파일은 범위를 만족하지 못하므로 범위 없이 받는다).
 export async function fetchPreviewBytes(path: string, size: number, limit: number, signal?: AbortSignal): Promise<Uint8Array> {
   const range = size > limit ? `bytes=0-${limit - 1}` : undefined
-  const res = await request('GET', `/files/preview?path=${q(path)}`, { signal, range })
+  const res = await request('GET', `/files/preview?path=${q(path)}&as=text`, { signal, range })
   const bytes = new Uint8Array(await res.arrayBuffer())
   return bytes.length > limit ? bytes.subarray(0, limit) : bytes
 }

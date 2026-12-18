@@ -11,7 +11,9 @@ import { IconImage } from '../icons/IconImage'
 import type { ContextMenuItem } from '../shell/contextMenu'
 import { useContextMenuTrigger } from '../shell/useContextMenuTrigger'
 import { InfoPane } from './InfoPane'
-import { KIND_KEYS, type PreviewKind, isFolderLike, kindIcon, kindOf, previewKind } from './kinds'
+import { KIND_KEYS, type PreviewKind, isFolderLike, kindIcon, kindOf, openableFile } from './kinds'
+import { openWithMenu, resolveKind } from './openWith'
+import { useOpenWithStore } from './openWithStore'
 import { errorKey } from './messages'
 import { type Root, baseName, dirName, folderLabel, locationLabel } from './paths'
 import { NO_SELECTION, type Selection, extendTo, isSelected, selectOne, selectedCount, soleIndex, toggleAt } from './selection'
@@ -34,6 +36,8 @@ interface Props {
   onFolder: (path: string) => void
   onLocate: (path: string) => void
   onPreview: (path: string, name: string, kind: PreviewKind) => void
+  // onChooseOpenWith는 그 이름의 확장자에 연결할 형식을 묻는다(연결을 불러오지 못했으면 없다).
+  onChooseOpenWith?: (name: string) => void
   onDownload: (path: string, name: string) => void
   // onSecurity는 보안 확인이 필요할 때다(창이 확인한 뒤 다시 찾는다).
   onSecurity: (level?: RequiredLevel) => void
@@ -52,7 +56,7 @@ type State = { key: string } & (
 // itemOf는 찾은 항목을 목록 항목 모양으로 바꾼다(종류·아이콘 계산과 열기에 쓴다). 링크 대상의 종류는 모른다.
 const itemOf = (h: FilesSearchHit): FileItem => ({ name: baseName(h.path), type: h.type, state: 'ok' })
 
-export function SearchView({ search, roots, admin, followPrivileges, onFolder, onLocate, onPreview, onDownload, onSecurity, onRetry, onClose }: Props) {
+export function SearchView({ search, roots, admin, followPrivileges, onFolder, onLocate, onPreview, onChooseOpenWith, onDownload, onSecurity, onRetry, onClose }: Props) {
   const { t } = useTranslation()
   const lang = useLanguage()
   const baseId = useId()
@@ -152,7 +156,7 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
       onFolder(h.path)
       return
     }
-    const kind = previewKind(it)
+    const kind = resolveKind(it, useOpenWithStore.getState().rules)
     if (kind) onPreview(h.path, it.name, kind)
     else setPane(h.path)
   }
@@ -204,7 +208,7 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
       if (!isSelected(sel, i) || selectedCount(sel) !== 1) choose(selectOne(i))
       const it = itemOf(h)
       const folder = isFolderLike(it)
-      const kind = previewKind(it)
+      const kind = resolveKind(it, useOpenWithStore.getState().rules)
       const out: ContextMenuItem[] = []
       if (folder) out.push({ kind: 'action', id: 'open', labelKey: 'files.menu.open', onSelect: () => onFolder(h.path) })
       else {
@@ -217,6 +221,7 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
             onSelect: () => onPreview(h.path, it.name, kind),
           })
         }
+        if (openableFile(it)) out.push(openWithMenu(kind, (k) => onPreview(h.path, it.name, k), onChooseOpenWith && (() => onChooseOpenWith(it.name))))
         out.push({
           kind: 'action',
           id: 'download',

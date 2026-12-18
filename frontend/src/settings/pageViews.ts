@@ -7,6 +7,7 @@ import { AddonsPage } from './AddonsPage'
 import { DefaultScreenPage } from './DefaultScreenPage'
 import { GeneralPage } from './GeneralPage'
 import { LoginScreenPage } from './LoginScreenPage'
+import { OpenWithPage } from './OpenWithPage'
 import { ProfilePage } from './ProfilePage'
 import { ScreenPage } from './ScreenPage'
 import { SecurityPage } from './SecurityPage'
@@ -19,6 +20,7 @@ export const SETTINGS_PAGE_VIEWS: Record<SettingsPageId, ComponentType<WindowVie
   profile: ProfilePage,
   screen: ScreenPage,
   general: GeneralPage,
+  'open-with': OpenWithPage,
   security: SecurityPage,
   'login-screen': LoginScreenPage,
   'default-screen': DefaultScreenPage,

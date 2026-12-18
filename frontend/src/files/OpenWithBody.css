@@ -1,0 +1,45 @@
+/* "기본 연결 바꾸기" 대화상자(OpenWithBody): 형식마다 고르는 칸. */
+
+.files-openwith {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.files-openwith p {
+  margin: 0 0 4px;
+  word-break: keep-all;
+}
+
+.files-openwith-choice {
+  display: grid;
+  grid-template-columns: auto 16px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--window-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.files-openwith-choice.sel {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.files-openwith-choice input {
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.files-openwith-choice > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.files-openwith-sub {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}

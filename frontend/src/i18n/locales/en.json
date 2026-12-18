@@ -510,7 +510,9 @@
       "deleteMany": "Delete {{total}} items…",
       "deleteKey": "Delete",
       "readOnly": "No write permission",
-      "preview": "Preview"
+      "preview": "Preview",
+      "openWith": "Open with",
+      "openWithChoose": "Change default…"
     },
     "name": {
       "label": "Name",
@@ -740,6 +742,17 @@
       "skipped_other": "{{total}} folders you can't read were skipped.",
       "location": "Location",
       "locate": "Open location"
+    },
+    "openWith": {
+      "target": "{{ext}} files",
+      "targetNone": "files without an extension",
+      "title": "Open {{target}} with",
+      "label": "Format to open with",
+      "message": "Double-clicking {{target}} opens them in the format you choose. You can also change this in Settings under File associations.",
+      "default": "Default",
+      "defaultIs": "The default format for this extension is {{format}}.",
+      "defaultNone": "Opens the info pane without a preview.",
+      "save": "Save"
     }
   },
   "sysinfo": {
@@ -1276,7 +1289,8 @@
       "security": "Security",
       "securityPolicy": "Security policy",
       "update": "Update",
-      "addons": "Addons"
+      "addons": "Addons",
+      "openWith": "File associations"
     },
     "about": {
       "build": "Version information",
@@ -1848,6 +1862,24 @@
         "running": "On (starts on the first request)",
         "state": "Backend status"
       }
+    },
+    "openWith": {
+      "title": "By extension",
+      "desc": "Choose the format each extension opens in when you double-click a file in Files. Extensions not listed open in their default format.",
+      "noExtension": "Files without an extension",
+      "noExtensionDesc": "Files whose names have no extension, such as README, LICENSE, or Makefile.",
+      "defaultNone": "Default (info pane)",
+      "builtIn": "Default format: {{format}}",
+      "builtInNone": "Default format: none (info pane)",
+      "formatFor": "Format for {{ext}}",
+      "remove": "Remove {{ext}} association",
+      "add": "Add an association",
+      "ext": "Extension",
+      "extDesc": "Enter it without the dot. You can have up to {{max}} associations.",
+      "format": "Format",
+      "addButton": "Add",
+      "invalid": "An extension can't contain dots, slashes, or spaces, and can be up to 32 bytes.",
+      "full": "You can have up to {{max}} associations."
     }
   },
   "appearance": {

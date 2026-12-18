@@ -3708,6 +3708,10 @@ export interface Preferences {
    */
   files?: FilesPrefs;
   /**
+   * OpenWith는 파일을 열 형식을 확장자마다 정한 연결(설정의 연결 앱)이다. 한 번도 저장하지 않았으면 없다.
+   */
+  openWith?: OpenWithPrefs;
+  /**
    * DiskUsage는 디스크 용량 분석의 보기 설정이다.
    */
   diskUsage?: DiskUsagePrefs;
@@ -3912,6 +3916,59 @@ export const MaxHiddenShareBytes = 64;
  */
 export interface FilesPrefsRequest {
   files?: FilesPrefs;
+}
+/**
+ * 미리보기 창의 형식. OpenWithRule.Viewer에 들어간다(프런트의 PreviewKind와 같다).
+ */
+export const OpenWithImage = "image";
+/**
+ * 미리보기 창의 형식. OpenWithRule.Viewer에 들어간다(프런트의 PreviewKind와 같다).
+ */
+export const OpenWithVideo = "video";
+/**
+ * 미리보기 창의 형식. OpenWithRule.Viewer에 들어간다(프런트의 PreviewKind와 같다).
+ */
+export const OpenWithAudio = "audio";
+/**
+ * 미리보기 창의 형식. OpenWithRule.Viewer에 들어간다(프런트의 PreviewKind와 같다).
+ */
+export const OpenWithPDF = "pdf";
+/**
+ * 미리보기 창의 형식. OpenWithRule.Viewer에 들어간다(프런트의 PreviewKind와 같다).
+ */
+export const OpenWithText = "text";
+/**
+ * OpenWithRule은 확장자 하나의 연결이다.
+ */
+export interface OpenWithRule {
+  /**
+   * Ext는 소문자 확장자(점 없음)다. 빈 문자열은 확장자 없는 파일이다.
+   */
+  ext: string;
+  /**
+   * Viewer는 OpenWith* 중 하나다.
+   */
+  viewer: string;
+}
+/**
+ * OpenWithPrefs는 사용자가 정한 연결이다. 목록에 없는 확장자는 프런트가 확장자로 정한 기본 형식으로 연다.
+ */
+export interface OpenWithPrefs {
+  rules: OpenWithRule[];
+}
+/**
+ * MaxOpenWithRules는 연결 수의 상한이다.
+ */
+export const MaxOpenWithRules = 256;
+/**
+ * MaxOpenWithExtBytes는 확장자 하나의 바이트 상한이다.
+ */
+export const MaxOpenWithExtBytes = 32;
+/**
+ * OpenWithPrefsRequest는 PUT /api/preferences/open-with의 요청 본문이다. 연결 목록 전체를 바꾼다.
+ */
+export interface OpenWithPrefsRequest {
+  openWith?: OpenWithPrefs;
 }
 /**
  * Shortcut은 바탕화면 바로가기 하나다. 지금은 앱만 가리킨다. 폴더나 OMV 페이지를 가리키는

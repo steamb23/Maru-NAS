@@ -7,6 +7,7 @@ Open it with "Settings" in "All apps", the header (your user name) of the profil
 | Profile | Profile photo (upload and crop), changing email and tags (the same values as Tags in the OMV user editor), opening the OMV user editor (administrators) | All users |
 | Screen | Theme (Automatic, Light, Dark), desktop wallpaper (the default wallpaper or an uploaded image), taskbar icon alignment (Center, Left) | All users |
 | General | Language (applies to this browser only) and animations | All users |
+| File associations | The format each extension opens in when you double-click a file in the file explorer, including files without an extension ([Open with](files.md#open-with)) | All users |
 | Security | This session's verification level and "Verify now", whether this browser offers two-step verification at sign-in, managing passkeys, the authenticator app and recovery codes, device codes for a new device, browsers that sign in with a passkey ([Security hardening mode](security.md), [Passkey sign-in](passkey-login.md)) | All users |
 | Login screen | Sign-in background, turning the idle animation on or off | Administrators |
 | Default screen | The default theme and wallpaper for users who have not chosen their own screen settings | Administrators |

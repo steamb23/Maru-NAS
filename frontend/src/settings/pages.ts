@@ -9,6 +9,7 @@ export type SettingsPageId =
   | 'profile'
   | 'screen'
   | 'general'
+  | 'open-with'
   | 'security'
   | 'login-screen'
   | 'default-screen'
@@ -54,6 +55,12 @@ export const SETTINGS_PAGES: readonly SettingsPageDef[] = [
     group: 'user',
   },
   { id: 'general', labelKey: 'settings.pages.general', icon: 'preferences-system-symbolic', group: 'user' },
+  {
+    id: 'open-with',
+    labelKey: 'settings.pages.openWith',
+    icon: 'preferences-desktop-default-applications-symbolic',
+    group: 'user',
+  },
   { id: 'security', labelKey: 'settings.pages.security', icon: 'channel-secure-symbolic', group: 'user' },
   {
     id: 'login-screen',

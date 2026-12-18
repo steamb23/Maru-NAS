@@ -115,6 +115,22 @@ export function kindOf(item: Pick<FileItem, 'name' | 'type' | 'locked' | 'linkTy
 
 export type PreviewKind = 'image' | 'video' | 'audio' | 'pdf' | 'text'
 
+// PREVIEW_KINDS는 미리보기 창의 형식이다(연결 프로그램 메뉴와 설정의 연결 앱이 이 순서로 보인다).
+export const PREVIEW_KINDS: readonly PreviewKind[] = ['image', 'video', 'audio', 'pdf', 'text']
+
+// PREVIEW_KIND_KEYS는 형식의 이름이다(연결 프로그램 메뉴, 설정의 연결 앱, 미리보기 창의 형식별 보기).
+export const PREVIEW_KIND_KEYS: Record<PreviewKind, ParseKeys> = {
+  image: 'viewer.formats.image',
+  video: 'viewer.formats.video',
+  audio: 'viewer.formats.audio',
+  pdf: 'viewer.formats.pdf',
+  text: 'viewer.formats.text',
+}
+
+export function isPreviewKind(v: unknown): v is PreviewKind {
+  return typeof v === 'string' && (PREVIEW_KINDS as readonly string[]).includes(v)
+}
+
 // PREVIEW_EXTENSIONS는 브라우저가 그리거나 재생하는 형식이다. 백엔드 미리보기(files_preview.go의 previewTypes)가 이
 // 형식으로 보낸다. 같은 종류라도 브라우저가 못 여는 형식(heic, tiff, mkv, avi 등)은 넣지 않는다.
 const PREVIEW_EXTENSIONS: Record<string, PreviewKind> = {}
@@ -129,16 +145,28 @@ addPreview('pdf', 'pdf')
 const TEXT_KINDS: ReadonlySet<Kind> = new Set(['text', 'markdown', 'web', 'code'])
 const TEXT_EXTENSIONS = new Set(['csv', 'tsv'])
 
-// previewKind는 미리보기 창에서 보일 수 있는 파일이면 그 보기, 아니면 null이다. 일반 파일과 파일로 가는 링크만 본다.
-export function previewKind(item: Pick<FileItem, 'name' | 'type' | 'linkType' | 'badName' | 'state'>): PreviewKind | null {
-  if (item.badName || item.state === 'gone') return null
-  if (item.type !== 'file' && !(item.type === 'symlink' && item.linkType === 'file')) return null
+type PreviewItem = Pick<FileItem, 'name' | 'type' | 'linkType' | 'badName' | 'state'>
+
+// openableFile은 미리보기 창에 열 수 있는 항목(일반 파일과 파일로 가는 링크, 이름을 경로로 쓸 수 있고 아직 있음)인지다.
+// 형식을 골라 여는 메뉴(연결 프로그램)도 이 항목에만 보인다.
+export function openableFile(item: PreviewItem): boolean {
+  if (item.badName || item.state === 'gone') return false
+  return item.type === 'file' || (item.type === 'symlink' && item.linkType === 'file')
+}
+
+// previewKind는 확장자로 정한 기본 보기다. 미리보기 창에서 보일 수 없는 파일이면 null이다. 사용자가 정한 연결은
+// openWith.ts의 resolveKind가 더한다.
+export function previewKind(item: PreviewItem): PreviewKind | null {
+  if (!openableFile(item)) return null
   const ext = extension(item.name)
   const media = PREVIEW_EXTENSIONS[ext]
   if (media) return media
   const kind = EXTENSIONS[ext]
   return (kind && TEXT_KINDS.has(kind)) || TEXT_EXTENSIONS.has(ext) ? 'text' : null
 }
+
+// defaultKindOf는 이름(일반 파일)의 확장자로 정한 기본 보기다.
+export const defaultKindOf = (name: string): PreviewKind | null => previewKind({ name, type: 'file', state: 'ok' })
 
 export function kindIcon(kind: Kind): IconName {
   return KIND_ICONS[kind]

@@ -14,6 +14,8 @@ type Preferences struct {
 	SystemInfo *SystemInfoPrefs `json:"systemInfo,omitempty"`
 	// Files는 파일 탐색기의 보기 설정이다. 한 번도 저장하지 않았으면 없다(프론트가 기본값을 쓴다).
 	Files *FilesPrefs `json:"files,omitempty"`
+	// OpenWith는 파일을 열 형식을 확장자마다 정한 연결(설정의 연결 앱)이다. 한 번도 저장하지 않았으면 없다.
+	OpenWith *OpenWithPrefs `json:"openWith,omitempty"`
 	// DiskUsage는 디스크 용량 분석의 보기 설정이다.
 	DiskUsage *DiskUsagePrefs `json:"diskUsage,omitempty"`
 	// TableColumns는 사용자가 바꾼 표의 열 너비(px)다. 표 id → 열 id → 너비이고, 바꾸지 않은 열은 없다.
@@ -167,6 +169,41 @@ const (
 // FilesPrefsRequest는 PUT /api/preferences/files의 요청 본문이다.
 type FilesPrefsRequest struct {
 	Files *FilesPrefs `json:"files"`
+}
+
+// 미리보기 창의 형식. OpenWithRule.Viewer에 들어간다(프런트의 PreviewKind와 같다).
+const (
+	OpenWithImage = "image"
+	OpenWithVideo = "video"
+	OpenWithAudio = "audio"
+	OpenWithPDF   = "pdf"
+	OpenWithText  = "text"
+)
+
+// OpenWithRule은 확장자 하나의 연결이다.
+type OpenWithRule struct {
+	// Ext는 소문자 확장자(점 없음)다. 빈 문자열은 확장자 없는 파일이다.
+	Ext string `json:"ext"`
+	// Viewer는 OpenWith* 중 하나다.
+	Viewer string `json:"viewer"`
+}
+
+// OpenWithPrefs는 사용자가 정한 연결이다. 목록에 없는 확장자는 프런트가 확장자로 정한 기본 형식으로 연다.
+type OpenWithPrefs struct {
+	Rules []OpenWithRule `json:"rules"`
+}
+
+// OpenWithPrefs의 상한.
+const (
+	// MaxOpenWithRules는 연결 수의 상한이다.
+	MaxOpenWithRules = 256
+	// MaxOpenWithExtBytes는 확장자 하나의 바이트 상한이다.
+	MaxOpenWithExtBytes = 32
+)
+
+// OpenWithPrefsRequest는 PUT /api/preferences/open-with의 요청 본문이다. 연결 목록 전체를 바꾼다.
+type OpenWithPrefsRequest struct {
+	OpenWith *OpenWithPrefs `json:"openWith"`
 }
 
 // Shortcut은 바탕화면 바로가기 하나다. 지금은 앱만 가리킨다. 폴더나 OMV 페이지를 가리키는

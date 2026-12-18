@@ -63,6 +63,7 @@ import utilitiesSystemMonitor from '@colloid/apps/scalable/utilities-system-moni
 // Colloid의 utilities-terminal은 terminal.svg로 가는 링크다(links/apps/scalable).
 import utilitiesTerminal from '@colloid/apps/scalable/terminal.svg?url'
 import preferencesDesktopAppearance from '@colloid/apps/symbolic/preferences-desktop-appearance-symbolic.svg?url'
+import preferencesDesktopDefaultApplications from '@colloid/apps/symbolic/preferences-desktop-default-applications-symbolic.svg?url'
 import preferencesSystemSymbolic from '@colloid/apps/symbolic/preferences-system-symbolic.svg?url'
 import systemUsers from '@colloid/apps/symbolic/system-users-symbolic.svg?url'
 import utilitiesSystemMonitorSymbolic from '@colloid/apps/symbolic/utilities-system-monitor-symbolic.svg?url'
@@ -152,6 +153,7 @@ export const COLLOID_ICONS = {
   'security-high-symbolic': { url: securityHigh, kind: 'symbolic' },
   'software-update-available-symbolic': { url: softwareUpdateAvailable, kind: 'symbolic' },
   'preferences-desktop-appearance-symbolic': { url: preferencesDesktopAppearance, kind: 'symbolic' },
+  'preferences-desktop-default-applications-symbolic': { url: preferencesDesktopDefaultApplications, kind: 'symbolic' },
   'preferences-system-symbolic': { url: preferencesSystemSymbolic, kind: 'symbolic' },
   'system-users-symbolic': { url: systemUsers, kind: 'symbolic' },
   'view-list-symbolic': { url: viewList, kind: 'symbolic' },

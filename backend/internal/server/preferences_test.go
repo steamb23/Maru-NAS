@@ -153,6 +153,9 @@ func (failingStore) SetSystemInfo(string, api.SystemInfoPrefs) error {
 func (failingStore) SetFiles(string, api.FilesPrefs) error {
 	return errors.New("disk on fire")
 }
+func (failingStore) SetOpenWith(string, api.OpenWithPrefs) error {
+	return errors.New("disk on fire")
+}
 func (failingStore) SetDiskUsage(string, api.DiskUsagePrefs) error {
 	return errors.New("disk on fire")
 }
@@ -452,6 +455,65 @@ func TestSetSystemInfoRejectsInvalid(t *testing.T) {
 
 	b.header.Set("Content-Type", "text/plain")
 	wantCode(t, b.do(http.MethodPut, "/api/preferences/system-info", valid), http.StatusUnsupportedMediaType, api.ErrBadRequest)
+}
+
+func TestSetOpenWithPrefs(t *testing.T) {
+	store := prefs.NewMemoryStore()
+	e := prefsEnv(t, store)
+	b := e.browser()
+	rules := []api.OpenWithRule{{Ext: "", Viewer: api.OpenWithText}, {Ext: "log", Viewer: api.OpenWithText}, {Ext: "사진", Viewer: api.OpenWithImage}}
+	valid := api.OpenWithPrefsRequest{OpenWith: &api.OpenWithPrefs{Rules: rules}}
+	wantCode(t, b.do(http.MethodPut, "/api/preferences/open-with", valid), http.StatusUnauthorized, api.ErrUnauthorized)
+	wantStatus(t, b.login("admin", "admin"), http.StatusOK)
+
+	files := api.FilesPrefsRequest{Files: &api.FilesPrefs{View: api.FilesViewGrid}}
+	wantStatus(t, b.do(http.MethodPut, "/api/preferences/files", files), http.StatusNoContent)
+	wantStatus(t, b.do(http.MethodPut, "/api/preferences/open-with", valid), http.StatusNoContent)
+	got := decode[api.Preferences](t, b.do(http.MethodGet, "/api/preferences", nil))
+	if got.OpenWith == nil || !slices.Equal(got.OpenWith.Rules, rules) {
+		t.Fatalf("open with = %+v", got.OpenWith)
+	}
+	if got.Files == nil || got.Files.View != api.FilesViewGrid {
+		t.Errorf("open with save changed files prefs: %+v", got.Files)
+	}
+	// 탐색기 보기 저장이 연결을 지우지 않는다.
+	wantStatus(t, b.do(http.MethodPut, "/api/preferences/files", files), http.StatusNoContent)
+	if got := decode[api.Preferences](t, b.do(http.MethodGet, "/api/preferences", nil)); got.OpenWith == nil || len(got.OpenWith.Rules) != 3 {
+		t.Fatalf("files save dropped open with: %+v", got.OpenWith)
+	}
+	// 빈 목록은 모두 지운다.
+	wantStatus(t, b.do(http.MethodPut, "/api/preferences/open-with", api.OpenWithPrefsRequest{OpenWith: &api.OpenWithPrefs{Rules: []api.OpenWithRule{}}}), http.StatusNoContent)
+	if got := decode[api.Preferences](t, b.do(http.MethodGet, "/api/preferences", nil)); got.OpenWith == nil || len(got.OpenWith.Rules) != 0 {
+		t.Fatalf("cleared open with = %+v", got.OpenWith)
+	}
+
+	many := make([]api.OpenWithRule, api.MaxOpenWithRules+1)
+	for i := range many {
+		many[i] = api.OpenWithRule{Ext: fmt.Sprintf("e%d", i), Viewer: api.OpenWithText}
+	}
+	one := func(ext, viewer string) api.OpenWithPrefsRequest {
+		return api.OpenWithPrefsRequest{OpenWith: &api.OpenWithPrefs{Rules: []api.OpenWithRule{{Ext: ext, Viewer: viewer}}}}
+	}
+	for _, body := range map[string]any{
+		"missing":        map[string]any{},
+		"null":           map[string]any{"openWith": nil},
+		"too many":       api.OpenWithPrefsRequest{OpenWith: &api.OpenWithPrefs{Rules: many}},
+		"unknown viewer": one("log", "html"),
+		"empty viewer":   one("log", ""),
+		"upper":          one("LOG", api.OpenWithText),
+		"dot":            one(".log", api.OpenWithText),
+		"inner dot":      one("tar.gz", api.OpenWithText),
+		"slash":          one("a/b", api.OpenWithText),
+		"space":          one("a b", api.OpenWithText),
+		"control":        one("a\x01", api.OpenWithText),
+		"too long":       one(strings.Repeat("a", api.MaxOpenWithExtBytes+1), api.OpenWithText),
+		"duplicate": api.OpenWithPrefsRequest{OpenWith: &api.OpenWithPrefs{Rules: []api.OpenWithRule{
+			{Ext: "log", Viewer: api.OpenWithText}, {Ext: "log", Viewer: api.OpenWithImage},
+		}}},
+	} {
+		wantCode(t, b.do(http.MethodPut, "/api/preferences/open-with", body), http.StatusBadRequest, api.ErrBadRequest)
+	}
+	wantStatus(t, b.do(http.MethodPut, "/api/preferences/open-with", one(strings.Repeat("a", api.MaxOpenWithExtBytes), api.OpenWithPDF)), http.StatusNoContent)
 }
 
 func TestSetFilesPrefs(t *testing.T) {
