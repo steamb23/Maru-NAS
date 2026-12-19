@@ -151,13 +151,14 @@
 .mobile-overview-nav {
   position: absolute;
   right: 8px;
-  bottom: 8px;
+  bottom: 2px;
   left: 8px;
   z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 32px;
+  /* 아이콘(32px)의 누르는 자리(44px)가 스크롤 상자에 잘리지 않을 높이 */
+  height: 44px;
 }
 
 .mobile-overview-nav.dots {
@@ -209,4 +210,29 @@
 .mobile-overview-nav.icons > button:active {
   scale: var(--press-scale);
   transition-duration: var(--press-in);
+}
+
+/* 가로 화면: 왼쪽 레일 자리를 비운다(Desktop.css의 --rail-reserve). */
+.desktop.mobile-shell.landscape .mobile-overview {
+  left: var(--rail-reserve);
+}
+
+/* 누르는 자리는 44px로 넓힌다. 보이는 크기는 시안대로 둔다. */
+.mobile-overview-close,
+.mobile-overview-close-all,
+.mobile-overview-nav.icons > button {
+  position: relative;
+}
+
+.mobile-overview-close::before,
+.mobile-overview-close-all::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.mobile-overview-nav.icons > button::before {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
 }

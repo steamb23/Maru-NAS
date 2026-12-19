@@ -41,8 +41,9 @@ export interface QuickSwitch {
   switched: () => boolean
 }
 
-// onStart는 빠른 전환이 시작될 때 부른다(길게 누르기 대기를 멈춘다).
-export function useQuickSwitch(bounds: Size, onStart: () => void): QuickSwitch {
+// onStart는 빠른 전환이 시작될 때 부른다(길게 누르기 대기를 멈춘다). enabled가 false면(가로 화면의 레일, 알약이
+// 정사각형 버튼이라 밀 자리가 없다) 시작하지 않는다.
+export function useQuickSwitch(bounds: Size, onStart: () => void, enabled = true): QuickSwitch {
   const latest = useRef({ bounds, onStart })
   useLayoutEffect(() => {
     latest.current = { bounds, onStart }
@@ -99,7 +100,7 @@ export function useQuickSwitch(bounds: Size, onStart: () => void): QuickSwitch {
     handlers: {
       onPointerDown: (e) => {
         switched.current = false
-        if (e.button !== 0 || drag.current) return
+        if (!enabled || e.button !== 0 || drag.current) return
         const s = useMobileOverviewStore.getState()
         if (s.open || s.switching) return
         drag.current = {

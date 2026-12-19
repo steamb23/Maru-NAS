@@ -322,3 +322,9 @@
   left: var(--float-gap);
   width: auto;
 }
+
+/* 가로 화면: 화면이 넓으므로 데스크톱처럼 오른쪽에 400px 패널로 연다(레일은 비운다). */
+.desktop.mobile-shell.landscape .notification-center {
+  left: auto;
+  width: min(400px, calc(100% - var(--rail-reserve) - 2 * var(--float-gap)));
+}

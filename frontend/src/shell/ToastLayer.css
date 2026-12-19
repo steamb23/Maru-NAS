@@ -160,3 +160,8 @@
 .desktop.mobile-shell .toast {
   touch-action: none;
 }
+
+.desktop.mobile-shell.landscape .toast-layer {
+  left: auto;
+  width: min(360px, calc(100% - var(--rail-reserve) - 2 * var(--float-gap)));
+}

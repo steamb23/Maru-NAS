@@ -86,6 +86,19 @@ export function Desktop() {
   // 모바일 셸의 카드 개요. 열린 동안 데스크톱 영역(창·위젯·아이콘)은 입력을 받지 않는다.
   const overview = useMobileOverviewStore((s) => s.open) && mobile
   const switching = useMobileOverviewStore((s) => s.switching) && mobile
+  // 가상 키보드가 열리면 하단 바를 숨기고, 가로 화면이면 하단 바를 왼쪽 레일로 옮긴다(CSS).
+  const keyboard = useMobileShellStore((s) => s.keyboard) && mobile
+  const landscape = useMobileShellStore((s) => s.landscape) && mobile
+  const desktopClass = [
+    'desktop',
+    mobile && 'mobile-shell',
+    landscape && 'landscape',
+    keyboard && 'keyboard',
+    overview && 'overview',
+    switching && 'switching',
+  ]
+    .filter(Boolean)
+    .join(' ')
   // 데스크톱 영역(작업표시줄 제외) 크기. 창 위치 제한의 기준이다.
   const [bounds, setBounds] = useState<Size>(() => ({ width: window.innerWidth, height: window.innerHeight }))
   // 창을 옮길 때마다 Desktop 전체가 다시 그려지지 않도록 id 목록만 구독한다.
@@ -169,7 +182,7 @@ export function Desktop() {
 
   return (
     <DesktopModalContext value={modalLayer}>
-      <div className={['desktop', mobile && 'mobile-shell', overview && 'overview', switching && 'switching'].filter(Boolean).join(' ')} ref={rootRef}>
+      <div className={desktopClass} ref={rootRef}>
         <div className="desktop-area" ref={areaRef} inert={blocked || drawerOpen || overview || switching} {...desktopMenu.handlers}>
           <DesktopShortcuts bounds={bounds} listRef={iconsRef} ref={shortcutsRef} />
           <WidgetLayer bounds={bounds} iconsRef={iconsRef} iconsReady={iconsReady} ref={widgetsRef} />

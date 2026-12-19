@@ -14,6 +14,7 @@ import { AppDrawerButton } from './AppDrawerButton'
 import { exitOverview, useMobileOverviewStore } from './mobileOverviewStore'
 import { type MobileWindowMenuActions, type PillState, pillState, showsPositionDots, windowMenuItems } from './mobileShell'
 import { NotificationButton } from './NotificationButton'
+import { useMobileShellStore } from './mobileShellStore'
 import { ProfileMenu } from './ProfileMenu'
 import { mergeHandlers, useContextMenuTrigger } from './useContextMenuTrigger'
 import { useQuickSwitch } from './useQuickSwitch'
@@ -52,7 +53,9 @@ export function MobileBar({ bounds, inert, onOpenSettings, onNewWindow }: Props)
       return windowMenuItems(s.windows.find((w) => w.id === active), menuActions)
     },
   })
-  const quick = useQuickSwitch(bounds, menu.cancelLongPress)
+  // 가로 화면의 레일에서는 알약이 정사각형 버튼이라 밀어서 바꾸지 않는다(개요로 바꾼다).
+  const landscape = useMobileShellStore((s) => s.landscape)
+  const quick = useQuickSwitch(bounds, menu.cancelLongPress, !landscape)
   const pillHandlers = mergeHandlers(menu.handlers, quick.handlers)
 
   return (
@@ -106,6 +109,7 @@ function PillContent({ state }: { state: PillState }) {
           {state.count === 0 ? t('mobileBar.noWindows') : t('mobileBar.windowCount', { count: state.count })}
         </span>
         {state.count > 0 && <IconImage name="go-up-symbolic" size={16} className="mobile-pill-chevron" />}
+        {state.count > 0 && <PillCount count={state.count} />}
       </>
     )
   }
@@ -130,6 +134,16 @@ function PillContent({ state }: { state: PillState }) {
         )
       )}
       <IconImage name="go-up-symbolic" size={16} className="mobile-pill-chevron" />
+      {count > 1 && <PillCount count={count} />}
     </>
+  )
+}
+
+// 가로 화면의 레일에서만 보이는(MobileBar.css) 창 수 배지. 알약의 접근성 이름이 창 수를 말하므로 읽지 않는다.
+function PillCount({ count }: { count: number }) {
+  return (
+    <span className="mobile-pill-count" aria-hidden="true">
+      {count}
+    </span>
   )
 }

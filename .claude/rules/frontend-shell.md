@@ -32,7 +32,7 @@ paths:
 
 ## 모바일 셸
 
-휴대폰 브라우저(전체 화면 없이 주소 표시줄이 있는 채)용 화면이다. 시안은 Design 캔버스 "마루 NAS 모바일 셸 시안"의 B 변형(단일 하단 바 + 플로팅 갭)과 공통 보드(창 밖 화면, 상태, 규칙)다. 단계별로 만들고 있으며, 지금은 꽉 찬 창, 하단 바, 카드 개요, 빠른 전환, 창 메뉴, 창 밖 화면까지 있다(가상 키보드·가로 화면, 뒤로 가기, 바탕화면 배치는 아직 없다).
+휴대폰 브라우저(전체 화면 없이 주소 표시줄이 있는 채)용 화면이다. 시안은 Design 캔버스 "마루 NAS 모바일 셸 시안"의 B 변형(단일 하단 바 + 플로팅 갭)과 공통 보드(창 밖 화면, 상태, 규칙)다. 단계별로 만들고 있으며, 지금은 꽉 찬 창, 하단 바, 카드 개요, 빠른 전환, 창 메뉴, 창 밖 화면, 가상 키보드·가로 화면·안전 영역까지 있다(뒤로 가기, 바탕화면 배치는 아직 없다).
 
 - 켜는 방식은 브라우저별 설정(`maru.mobileShell`: 자동·항상·끄기, 설정의 화면 페이지)이다. 사용자별 서버 설정에 두지 않는다(휴대폰에서 고른 "항상"이 PC에 적용되지 않게). 판단은 `mobileShell.ts`의 `usesMobileShell`, 상태는 `mobileShellStore.ts`, localStorage와 화면 감시는 `mobileShellDom.ts`(main.tsx가 첫 그림 전에 `initMobileShell`)다
   - 자동은 기기 화면(`window.screen`)의 짧은 변이 600px 미만일 때다. 브라우저 창 크기(`innerWidth`·`innerHeight`)로 재지 않는다. 높이가 낮은 데스크톱 브라우저 창이나 가상 키보드를 연 태블릿까지 모바일 셸로 바뀌기 때문이다
@@ -51,6 +51,11 @@ paths:
   - 알림 센터와 토스트는 고정 폭(400px, 360px) 대신 양옆 `--float-gap`을 남긴 화면 폭이다. 토스트는 가장 최근 것 하나만 보이고(`TOAST_VISIBLE_MOBILE`) 나머지는 "+N개 더"로 접으며, 아래로 밀어 내린다(`toastSwipeDismisses`)
   - 대화상자는 배경 여백(양옆 16px)만 남긴 폭(`min-width: 100%`)이고 단추 줄의 단추는 44px 높이로 나눠 넓힌다. 창 범위 대화상자는 제목 표시줄이 없으므로 창 위쪽 끝부터 덮는다
   - 컨텍스트 메뉴는 누른 자리 대신 하단 바 위에 바 폭의 시트(`.context-menu.sheet`, 행 44px)로 연다. 모드는 열 때 정하고, 하위 메뉴는 옆에 열지 않고 같은 시트의 내용을 바꾸며 맨 위의 "뒤로" 행(`.context-menu-back`)·왼쪽 화살표·Esc로 돌아온다. 프로필 메뉴도 하단 바(위치 기준 상자) 위 바 폭으로 열고 언어 하위 메뉴는 메뉴 위를 덮는다
+- 브라우저 창: 모바일 셸인 동안 `mobileShellDom.ts`가 viewport 메타에 `viewport-fit=cover, interactive-widget=resizes-content`를 더하고(데스크톱 셸로 돌아오면 원래 값, 태블릿의 데스크톱 셸에서 키보드가 창 영역을 줄이지 않게), 브라우저 창(`resize`, `visualViewport`, 포커스 이동)을 재서 저장소의 `keyboard`·`landscape`와 CSS 변수를 맞춘다. `Desktop`은 `.desktop.keyboard`·`.desktop.landscape`를 둔다
+  - `.desktop.mobile-shell`은 안전 영역(`env(safe-area-inset-*)`)과, 키보드가 레이아웃 뷰포트를 줄이지 않고 덮기만 하는 브라우저의 키보드 자리(`--viewport-top`, `--keyboard-inset`)만큼 줄어든다. 안의 화면(시트 메뉴 포함, `position: absolute`)은 모두 이 상자를 기준으로 놓는다
+  - 가상 키보드(`keyboardState`): 입력칸(또는 안을 알 수 없는 iframe)에 포커스가 있는 동안 레이아웃 높이가 같은 폭에서 본 가장 큰 높이보다 120px 넘게 줄었거나 키보드가 그만큼 덮으면 열린 것으로 본다. 열리면 바·레일을 숨기고 `--taskbar-reserve`·`--rail-reserve`를 0으로 해 창이 키보드 위 `--float-gap`까지 쓴다. 메뉴·"모든 앱"은 이 크기 변화로 닫지 않는다
+  - 가로 화면(`isLandscape`: 폭이 같은 폭에서 본 가장 큰 높이보다 크다. 기기 방향은 쓰지 않는다): 하단 바를 왼쪽 52px 레일로 옮긴다(`--taskbar-reserve`는 0, 왼쪽은 `--rail-reserve`). 알약은 아이콘과 창 수 배지(`.mobile-pill-count`)만 보이는 정사각형 버튼이고 빠른 전환은 끈다. 알림 센터·토스트·시트 메뉴는 데스크톱처럼 정한 폭으로 레일 옆에 열고, 프로필 메뉴는 레일 오른쪽에 연다
+  - 누르는 자리는 44px 이상이다. 시안보다 작게 보이는 단추(개요의 닫기·모두 닫기·아이콘 줄)는 `::before`로 누르는 자리만 넓힌다
 - 문서는 위아래로 당겨도 새로 고쳐지지 않는다(`base.css`의 `overscroll-behavior-y: none`, 모든 화면에 적용)
 
 ## 위젯 레이어

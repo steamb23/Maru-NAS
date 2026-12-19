@@ -252,3 +252,37 @@
   gap: 4px;
   height: 100%;
 }
+
+/* 모바일 셸(MobileBar.css): 가상 키보드가 열리면 바를 숨기고, 가로 화면에서는 왼쪽 세로 레일로 옮긴다.
+   레일 너비는 Desktop.css의 --rail-reserve다. */
+.desktop.mobile-shell.keyboard .taskbar-dock {
+  display: none;
+}
+
+.desktop.mobile-shell.landscape .taskbar-dock {
+  top: 0;
+  right: auto;
+  width: var(--rail-reserve);
+  height: auto;
+}
+
+.desktop.mobile-shell.landscape .taskbar {
+  inset: var(--float-gap) 0 var(--float-gap) var(--float-gap);
+  flex-direction: column;
+  padding: 4px;
+  gap: 4px;
+}
+
+.desktop.mobile-shell.landscape .taskbar-tray {
+  flex-direction: column;
+  height: auto;
+  margin-top: auto;
+}
+
+/* 버튼은 바 높이를 따르는 정사각형이라 세로 레일에서는 크기를 정해 준다. */
+.desktop.mobile-shell.landscape .mobile-bar > :not(.taskbar-tray),
+.desktop.mobile-shell.landscape .taskbar-tray > * {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}

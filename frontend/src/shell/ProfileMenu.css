@@ -220,3 +220,12 @@
   width: auto;
   min-width: 0;
 }
+
+/* 가로 화면: 레일의 오른쪽 옆, 아래쪽 끝에 맞춰 연다. */
+.desktop.mobile-shell.landscape .profile-menu:not(.profile-submenu) {
+  left: calc(100% + var(--float-gap));
+  right: auto;
+  bottom: 0;
+  width: 300px;
+  transform-origin: left bottom;
+}

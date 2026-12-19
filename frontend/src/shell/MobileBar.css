@@ -91,3 +91,43 @@
   flex: none;
   color: var(--text-muted);
 }
+
+/* 가로 화면의 레일: 알약은 지금 창의 아이콘과 창 수 배지만 보이는 정사각형 버튼이다(누르면 개요). */
+.mobile-pill-count {
+  display: none;
+}
+
+.desktop.mobile-shell.landscape .mobile-pill {
+  position: relative;
+  justify-content: center;
+  padding: 0;
+}
+
+.desktop.mobile-shell.landscape :is(
+  .mobile-pill-title,
+  .mobile-pill-badge,
+  .mobile-pill-dots,
+  .mobile-pill-position,
+  .mobile-pill-chevron
+) {
+  display: none;
+}
+
+.desktop.mobile-shell.landscape .mobile-pill-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: block;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--window-border);
+  border-radius: 8px;
+  box-sizing: border-box;
+  background: var(--window-bg);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}

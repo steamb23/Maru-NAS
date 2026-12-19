@@ -13,3 +13,28 @@
   inset: 0 0 var(--taskbar-reserve) 0;
   isolation: isolate;
 }
+
+/* 모바일 셸: 안전 영역(viewport-fit=cover)과, 가상 키보드가 레이아웃 뷰포트를 줄이지 않고 덮기만 하는 브라우저의
+   키보드 자리(mobileShellDom.ts의 --viewport-top, --keyboard-inset)만큼 셸을 줄인다. 안의 화면은 모두 이 상자를
+   기준으로 놓인다(배경은 그 밖의 .wallpaper라 노치 아래까지 그린다). */
+.desktop.mobile-shell {
+  inset: max(env(safe-area-inset-top, 0px), var(--viewport-top, 0px)) env(safe-area-inset-right, 0px)
+    max(env(safe-area-inset-bottom, 0px), var(--keyboard-inset, 0px)) env(safe-area-inset-left, 0px);
+}
+
+/* 가로 화면: 하단 바 대신 왼쪽 레일(Taskbar.css)이 자리를 차지한다. 아래쪽 자리(--taskbar-reserve)를 쓰는
+   화면들은 그대로 아래 가장자리까지 내려가고, 왼쪽은 --rail-reserve만큼 비운다. */
+.desktop.mobile-shell.landscape {
+  --rail-reserve: calc(var(--taskbar-height) + var(--float-gap));
+  --taskbar-reserve: 0px;
+}
+
+.desktop.mobile-shell.landscape .desktop-area {
+  left: var(--rail-reserve);
+}
+
+/* 가상 키보드가 열리면 바·레일을 숨기고(Taskbar.css) 그 자리까지 창이 쓴다. 창은 키보드와도 --float-gap을 둔다. */
+.desktop.mobile-shell.keyboard {
+  --taskbar-reserve: 0px;
+  --rail-reserve: 0px;
+}

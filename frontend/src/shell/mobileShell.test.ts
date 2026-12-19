@@ -6,6 +6,9 @@ import {
   mobileShellSettingOf,
   mobileWindowRect,
   pillState,
+  isLandscape,
+  keyboardState,
+  nextBaseline,
   showsPositionDots,
   toastSwipeDismisses,
   usesMobileShell,
@@ -148,5 +151,49 @@ describe('toastSwipeDismisses', () => {
   it('keeps the toast after a short slow swipe or a tiny flick', () => {
     expect(toastSwipeDismisses(24, 0.1)).toBe(false)
     expect(toastSwipeDismisses(6, 2)).toBe(false)
+  })
+})
+
+describe('keyboardState', () => {
+  const sample = (layoutHeight: number, visualHeight = layoutHeight, visualTop = 0) => ({
+    layoutWidth: 384,
+    layoutHeight,
+    visualHeight,
+    visualTop,
+  })
+
+  it('sees the keyboard when the layout viewport shrinks while typing (resizes-content)', () => {
+    expect(keyboardState(sample(400), 680, true)).toEqual({ open: true, top: 0, inset: 0 })
+  })
+
+  it('shrinks the shell by the covered part when only the visual viewport shrinks', () => {
+    expect(keyboardState(sample(680, 400), 680, true)).toEqual({ open: true, top: 0, inset: 280 })
+    // 브라우저가 입력칸을 보이려고 화면을 위로 밀어 올린 경우
+    expect(keyboardState(sample(680, 400, 100), 680, true)).toEqual({ open: true, top: 100, inset: 180 })
+  })
+
+  it('ignores the address bar, zooming and resizes while not typing', () => {
+    expect(keyboardState(sample(624), 680, true).open).toBe(false)
+    expect(keyboardState(sample(680, 300, 120), 680, false).open).toBe(false)
+    expect(keyboardState(sample(400), 680, false)).toEqual({ open: false, top: 0, inset: 0 })
+  })
+})
+
+describe('isLandscape and nextBaseline', () => {
+  it('compares the width with the tallest height seen at that width', () => {
+    let b = nextBaseline(null, 384, 680)
+    b = nextBaseline(b, 384, 400) // 키보드
+    expect(b).toEqual({ width: 384, height: 680 })
+    expect(isLandscape(384, b.height)).toBe(false)
+    b = nextBaseline(b, 740, 330) // 회전
+    expect(b).toEqual({ width: 740, height: 330 })
+    expect(isLandscape(740, b.height)).toBe(true)
+    // 주소 표시줄이 접혀 높이가 늘면 그 높이를 쓴다.
+    expect(nextBaseline(b, 740, 380)).toEqual({ width: 740, height: 380 })
+  })
+
+  it('keeps a narrow window with the keyboard open in portrait', () => {
+    const b = nextBaseline(nextBaseline(null, 360, 640), 360, 330)
+    expect(isLandscape(360, b.height)).toBe(false)
   })
 })

@@ -247,3 +247,12 @@
 .desktop.mobile-shell .app-drawer-tile-label {
   font-size: 12px;
 }
+
+.desktop.mobile-shell.landscape .app-drawer {
+  left: var(--rail-reserve);
+  padding-bottom: var(--float-gap);
+}
+
+.desktop.mobile-shell.landscape .app-drawer-grid {
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+}

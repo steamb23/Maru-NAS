@@ -97,6 +97,8 @@
 /* 모바일 셸: 누른 자리 대신 하단 바 위에 바 폭의 시트로 연다(ContextMenu.tsx의 sheet). 하위 메뉴는 같은 시트의
    내용을 바꿔 보이고 맨 위에 "뒤로" 행(.context-menu-back)을 둔다. 엄지로 누르기 쉽게 행을 44px로 키운다. */
 .context-menu.sheet {
+  /* 셸 상자(.desktop, 안전 영역과 키보드 자리를 뺀 곳)를 기준으로 놓는다. */
+  position: absolute;
   left: var(--float-gap);
   right: var(--float-gap);
   bottom: calc(var(--taskbar-reserve) + var(--float-gap));
@@ -118,4 +120,11 @@
 
 .context-menu-back {
   font-weight: 600;
+}
+
+/* 가로 화면: 레일 옆, 아래쪽에 연다. 화면이 넓으므로 폭을 줄인다. */
+.desktop.mobile-shell.landscape .context-menu.sheet {
+  left: calc(var(--rail-reserve) + var(--float-gap));
+  right: auto;
+  width: min(360px, calc(100% - var(--rail-reserve) - 2 * var(--float-gap)));
 }

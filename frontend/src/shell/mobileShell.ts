@@ -112,3 +112,50 @@ const TOAST_SWIPE_MIN = 12
 export function toastSwipeDismisses(dy: number, velocity: number): boolean {
   return dy > TOAST_SWIPE_DISTANCE || (velocity > TOAST_SWIPE_SPEED && dy > TOAST_SWIPE_MIN)
 }
+
+// 가상 키보드와 가로 화면(.claude/rules/frontend-shell.md의 "모바일 셸")
+
+// 레이아웃 높이가 이만큼(px) 줄었거나 키보드가 이만큼 덮으면 가상 키보드가 열린 것으로 본다. 주소 표시줄이
+// 접히고 펴지는 차이(약 56px)보다 크고, 가장 낮은 키보드(약 200px)보다 작다.
+export const KEYBOARD_MIN_HEIGHT = 120
+
+// ViewportSample은 브라우저 창의 지금 값이다. layout은 레이아웃 뷰포트(innerWidth·innerHeight), visual은
+// visualViewport의 높이와 레이아웃 뷰포트 안의 위쪽 위치다.
+export interface ViewportSample {
+  layoutWidth: number
+  layoutHeight: number
+  visualHeight: number
+  visualTop: number
+}
+
+export interface KeyboardState {
+  open: boolean
+  // 셸을 줄일 위쪽·아래쪽 거리(px). 키보드가 레이아웃 뷰포트를 줄이지 않고 덮기만 하는 브라우저에서만 0보다 크다.
+  top: number
+  inset: number
+}
+
+// keyboardState는 가상 키보드가 열렸는지와 셸을 줄일 거리다. baseline은 같은 폭에서 본 가장 큰 레이아웃 높이,
+// editing은 입력칸(또는 안을 알 수 없는 iframe)에 포커스가 있는지다. 입력하지 않는 동안 화면이 줄면(두 손가락
+// 확대 등) 키보드로 보지 않는다.
+// - interactive-widget=resizes-content를 따르는 브라우저(Android Chrome)는 레이아웃 높이 자체가 준다
+// - 따르지 않는 브라우저는 레이아웃 높이는 그대로이고 visualViewport만 준다. 셸을 그만큼 줄인다
+export function keyboardState(v: ViewportSample, baseline: number, editing: boolean): KeyboardState {
+  const inset = Math.max(0, Math.round(v.layoutHeight - v.visualHeight - v.visualTop))
+  const shrunk = baseline - v.layoutHeight
+  if (!editing || (inset < KEYBOARD_MIN_HEIGHT && shrunk < KEYBOARD_MIN_HEIGHT)) return { open: false, top: 0, inset: 0 }
+  return { open: true, top: Math.max(0, Math.round(v.visualTop)), inset }
+}
+
+// isLandscape는 하단 바 대신 왼쪽 레일을 쓸지다. 키보드가 열려 높이가 줄어도 바뀌지 않게 지금 높이가 아니라
+// 같은 폭에서 본 가장 큰 높이(baseline)와 비교한다. 기기 방향(screen.orientation)은 쓰지 않는다: 데스크톱
+// 브라우저에서 "항상"으로 켠 좁은 창도 세로로 보여야 한다.
+export function isLandscape(width: number, baseline: number): boolean {
+  return width > baseline
+}
+
+// nextBaseline은 같은 폭에서 본 가장 큰 레이아웃 높이다. 폭이 바뀌면(회전) 지금 높이에서 다시 시작한다.
+export function nextBaseline(prev: { width: number; height: number } | null, width: number, height: number) {
+  if (!prev || prev.width !== width) return { width, height }
+  return height > prev.height ? { width, height } : prev
+}
