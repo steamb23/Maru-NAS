@@ -7,6 +7,7 @@ import {
   overviewLayout,
   placementOf,
   positionAfterClose,
+  quickSwitchTarget,
   resist,
   shouldDismiss,
   snapIndex,
@@ -88,6 +89,29 @@ describe('snapIndex', () => {
   it('stays within the cards', () => {
     expect(snapIndex(2.2, 0.002, 3)).toBe(2)
     expect(snapIndex(-0.3, -0.002, 3)).toBe(0)
+  })
+})
+
+describe('quickSwitchTarget', () => {
+  it('switches after a short slow swipe past the ratio', () => {
+    expect(quickSwitchTarget(2, 1.75, 0, 3)).toBe(1)
+    expect(quickSwitchTarget(0, 0.3, 0, 3)).toBe(1)
+  })
+
+  it('stays on the window after a tiny swipe', () => {
+    expect(quickSwitchTarget(1, 1.1, 0, 3)).toBe(1)
+    expect(quickSwitchTarget(1, 0.9, 0, 3)).toBe(1)
+  })
+
+  it('follows a fling, even back toward the start', () => {
+    expect(quickSwitchTarget(1, 1.05, 0.002, 3)).toBe(2)
+    expect(quickSwitchTarget(1, 1.6, -0.002, 3)).toBe(1)
+  })
+
+  it('lands on the nearest window after a long swipe and stays within the windows', () => {
+    expect(quickSwitchTarget(0, 1.9, 0, 4)).toBe(2)
+    expect(quickSwitchTarget(2, 2.4, 0, 3)).toBe(2)
+    expect(quickSwitchTarget(0, -0.3, 0, 3)).toBe(0)
   })
 })
 

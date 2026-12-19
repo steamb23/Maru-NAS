@@ -102,6 +102,20 @@ export function snapIndex(p: number, velocity: number, count: number): number {
   return Math.min(Math.max(target, 0), Math.max(0, count - 1))
 }
 
+// 빠른 전환(하단 바를 좌우로 밀기)에서 창 폭의 이 비율 넘게 밀면 그 방향의 창으로 바꾼다. 바가 좁아 절반까지 밀기 어렵다.
+export const QUICK_SWITCH_RATIO = 0.2
+
+// quickSwitchTarget은 빠른 전환을 놓았을 때 보일 창의 순서다. p0은 시작할 때의 창, p는 놓은 위치, velocity는 위치/ms다.
+// 던졌으면 개요와 같이 그 방향의 창, 아니면 QUICK_SWITCH_RATIO 넘게 민 방향의 창(더 멀리 밀었으면 가까운 창)이다.
+export function quickSwitchTarget(p0: number, p: number, velocity: number, count: number): number {
+  if (Math.abs(velocity) > FLING_SPEED) return snapIndex(p, velocity, count)
+  const delta = p - p0
+  let target = p0
+  if (delta >= QUICK_SWITCH_RATIO) target = Math.max(Math.round(p), p0 + 1)
+  else if (delta <= -QUICK_SWITCH_RATIO) target = Math.min(Math.round(p), p0 - 1)
+  return Math.min(Math.max(target, 0), Math.max(0, count - 1))
+}
+
 // shouldDismiss는 카드를 위로 민 거리 dy(px, 위가 음수)와 속도 vy(px/ms)로 창을 닫을지 정한다.
 export function shouldDismiss(dy: number, vy: number, cardHeight: number): boolean {
   if (dy >= 0) return false

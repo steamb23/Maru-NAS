@@ -1,32 +1,59 @@
 // 모바일 셸의 하단 바: "모든 앱" 버튼, 지금 창 알약, 알림, 프로필. 데스크톱 셸의 작업표시줄(Taskbar) 대신 그린다.
 // 창 버튼이 없으므로 창이 몇 개든 바의 모양은 그대로다. 알약은 지금 창의 이름과 작업표시줄 순서의 위치를 보이고,
-// 누르면 카드 개요(MobileOverview)를 연다. 개요가 열린 동안 알약은 "바탕화면"이 되어 바탕화면으로 가는 길이 된다
+// 누르면 카드 개요(MobileOverview)를 연다. 개요가 열린 동안 알약은 "바탕화면"이 되어 바탕화면으로 가는 길이 된다.
+// 알약을 좌우로 밀면 이전·다음 창으로 바꾸고(useQuickSwitch), 길게 누르면 지금 창의 메뉴를 연다
 // (.claude/rules/frontend-shell.md의 "모바일 셸").
 import { useTranslation } from 'react-i18next'
 import { IconImage } from '../icons/IconImage'
 import type { SettingsPageId } from '../settings/pages'
-import { getApp, isPackageApp } from '../windows/apps'
+import { type WindowAppId, getApp, isPackageApp } from '../windows/apps'
+import type { Size } from '../windows/geometry'
 import { selectActiveId, useWindowStore } from '../windows/store'
 import { type Translate, windowTitle } from '../windows/title'
 import { AppDrawerButton } from './AppDrawerButton'
 import { exitOverview, useMobileOverviewStore } from './mobileOverviewStore'
-import { type PillState, pillState, showsPositionDots } from './mobileShell'
+import { type MobileWindowMenuActions, type PillState, pillState, showsPositionDots, windowMenuItems } from './mobileShell'
 import { NotificationButton } from './NotificationButton'
 import { ProfileMenu } from './ProfileMenu'
+import { mergeHandlers, useContextMenuTrigger } from './useContextMenuTrigger'
+import { useQuickSwitch } from './useQuickSwitch'
 
 const ICON_SIZE = 24
 
+const { closeMany, minimize } = useWindowStore.getState()
+
 interface Props {
+  // 데스크톱 영역 크기. 빠른 전환에서 창을 놓을 자리를 계산한다.
+  bounds: Size
   inert: boolean
   onOpenSettings: (page: SettingsPageId) => void
+  // 같은 앱의 새 창을 연다(창 메뉴의 "새 창"). 데스크톱 크기는 Desktop이 안다.
+  onNewWindow: (appId: WindowAppId) => void
 }
 
-export function MobileBar({ inert, onOpenSettings }: Props) {
+export function MobileBar({ bounds, inert, onOpenSettings, onNewWindow }: Props) {
   const { t } = useTranslation()
   const windows = useWindowStore((s) => s.windows)
   const activeId = useWindowStore(selectActiveId)
   const overview = useMobileOverviewStore((s) => s.open) && windows.length > 0
   const state = pillState(windows, activeId)
+  // 알약을 길게 누르거나 우클릭하면 지금 창의 메뉴. "바탕화면으로"는 열린 창을 모두 최소화한다.
+  const menuActions: MobileWindowMenuActions = {
+    newWindow: onNewWindow,
+    showDesktop: () => {
+      for (const w of useWindowStore.getState().windows) if (!w.minimized) minimize(w.id)
+    },
+    close: (id) => closeMany([id]),
+  }
+  const menu = useContextMenuTrigger({
+    items: () => {
+      const s = useWindowStore.getState()
+      const active = selectActiveId(s)
+      return windowMenuItems(s.windows.find((w) => w.id === active), menuActions)
+    },
+  })
+  const quick = useQuickSwitch(bounds, menu.cancelLongPress)
+  const pillHandlers = mergeHandlers(menu.handlers, quick.handlers)
 
   return (
     <div className="taskbar-dock" inert={inert}>
@@ -45,7 +72,11 @@ export function MobileBar({ inert, onOpenSettings }: Props) {
             aria-haspopup="dialog"
             aria-label={pillLabel(t, state)}
             disabled={state.count === 0}
-            onClick={() => useMobileOverviewStore.getState().show()}
+            {...pillHandlers}
+            onClick={() => {
+              // 길게 눌러 메뉴를 열었거나 밀어서 창을 바꾼 누름은 개요를 열지 않는다.
+              if (!menu.openedByPress() && !quick.switched()) useMobileOverviewStore.getState().show()
+            }}
           >
             <PillContent state={state} />
           </button>

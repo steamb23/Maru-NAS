@@ -18,7 +18,8 @@
     visibility 0s 160ms;
 }
 
-.desktop.overview .window {
+.desktop.overview .window,
+.desktop.switching .window {
   pointer-events: none;
 }
 

@@ -26,11 +26,10 @@ import {
 } from './mobileOverview'
 import { type OverviewExit, setOverviewExitHandler, useMobileOverviewStore } from './mobileOverviewStore'
 import { showsPositionDots } from './mobileShell'
-import { animationsEnabled, withoutMinimizeAnimation } from './useWindowAnimation'
-import { EASING } from './windowAnim'
+import { type CardStyle, freezeCard, setCardStyle, windowEl } from './cardMotion'
+import { withoutMinimizeAnimation } from './useWindowAnimation'
 
-// 카드로 줄어들고 펼쳐지는 시간과, 바탕화면으로 갈 때 사라지는 시간
-const OVERVIEW_MS = 260
+// 바탕화면으로 갈 때 카드가 사라지는 시간
 const FADE_MS = 160
 // 이 거리 이상 움직여야 끌기(넘기기, 위로 밀기)로 본다. 그 전에는 누르기다.
 const DRAG_THRESHOLD = 8
@@ -41,17 +40,9 @@ const RISE = 32
 
 const { close, closeMany, minimize, restore } = useWindowStore.getState()
 
-const windowEl = (id: string) => document.querySelector<HTMLElement>(`.window[data-window="${CSS.escape(id)}"]`)
-
 interface Look {
   rect: Rect
   opacity: number
-}
-
-interface StyleValues {
-  translate: string
-  scale: string
-  opacity: string
 }
 
 interface Drag {
@@ -105,7 +96,6 @@ function OverviewLayer({ bounds }: { bounds: Size }) {
 
   const rootRef = useRef<HTMLDivElement>(null)
   const cards = useRef(new Map<string, HTMLDivElement>())
-  const running = useRef(new Map<HTMLElement, Animation>())
   // 가운데 카드의 위치. 끄는 동안에는 첫 카드 앞·마지막 카드 뒤로 나갈 수 있다(보일 때는 resist).
   const [initial] = useState(() => startIndex(useWindowStore.getState()))
   const pos = useRef(initial)
@@ -117,29 +107,11 @@ function OverviewLayer({ bounds }: { bounds: Size }) {
   const suppressClick = useRef(false)
   const prevIds = useRef(ids)
 
-  // apply는 요소 style을 to로 바꾸고, from(없으면 지금 보이는 값)에서 애니메이션한다. 마지막 애니메이션을 돌려준다.
-  const apply = (el: HTMLElement, to: StyleValues, animate: boolean, from?: StyleValues, duration = OVERVIEW_MS) => {
-    const cs = getComputedStyle(el)
-    const start = from ?? { translate: cs.translate, scale: cs.scale, opacity: cs.opacity }
-    running.current.get(el)?.cancel()
-    running.current.delete(el)
-    el.style.translate = to.translate
-    el.style.scale = to.scale
-    el.style.opacity = to.opacity
-    if (!animate || !animationsEnabled()) return null
-    const a = el.animate([{ ...start }, { ...to }], { duration, easing: EASING })
-    running.current.set(el, a)
-    a.onfinish = () => {
-      if (running.current.get(el) === a) running.current.delete(el)
-    }
-    return a
-  }
-
-  const windowStyle = (look: Look, l: OverviewLayout): StyleValues => {
+  const windowStyle = (look: Look, l: OverviewLayout): CardStyle => {
     const p = placementOf(look.rect, l)
     return { translate: `${p.x}px ${p.y}px`, scale: String(p.scale), opacity: String(look.opacity) }
   }
-  const cardStyle = (look: Look, l: OverviewLayout): StyleValues => ({
+  const cardStyle = (look: Look, l: OverviewLayout): CardStyle => ({
     translate: `${look.rect.x}px ${look.rect.y}px`,
     scale: String(look.rect.width / l.card.width),
     opacity: String(look.opacity),
@@ -157,10 +129,10 @@ function OverviewLayer({ bounds }: { bounds: Size }) {
     const l = latest.current.layout
     let last: Animation | null = null
     const w = windowEl(id)
-    if (w) last = apply(w, windowStyle(win, l), animate, from && windowStyle(from.win, l), duration)
+    if (w) last = setCardStyle(w, windowStyle(win, l), animate, from && windowStyle(from.win, l), duration)
     const c = cards.current.get(id)
     if (c) {
-      const a = apply(
+      const a = setCardStyle(
         c,
         cardStyle({ rect: win.rect, opacity: label }, l),
         animate,
@@ -180,15 +152,13 @@ function OverviewLayer({ bounds }: { bounds: Size }) {
 
   // freeze는 재생 중인 애니메이션을 지금 보이는 자리에 멈추고, 그 자리에서 가운데 카드 위치를 다시 잰다.
   const freeze = () => {
-    for (const [el, a] of running.current) {
-      const cs = getComputedStyle(el)
-      el.style.translate = cs.translate
-      el.style.scale = cs.scale
-      el.style.opacity = cs.opacity
-      a.cancel()
-    }
-    running.current.clear()
     const { ids: list, layout: l, bounds: b } = latest.current
+    for (const id of list) {
+      const w = windowEl(id)
+      if (w) freezeCard(w)
+      const c = cards.current.get(id)
+      if (c) freezeCard(c)
+    }
     const id = list[Math.round(pos.current)] ?? list[0]
     const card = id ? cards.current.get(id) : undefined
     if (!card) return
@@ -252,7 +222,7 @@ function OverviewLayer({ bounds }: { bounds: Size }) {
   }
 
   // 열 때: 보이던 창은 꽉 찬 자리에서 카드로 줄어들고 이웃한 창이 옆에서 들어온다. 바탕화면에서 열었으면
-  // 카드가 아래에서 떠오른다. 닫힐 때(언마운트) 창 요소에 준 style을 지운다(같은 커밋에서 가려진 창이 다시 숨는다).
+  // 카드가 아래에서 떠오른다.
   useLayoutEffect(() => {
     const { ids: list, layout: l, bounds: b } = latest.current
     const start = pos.current
@@ -267,18 +237,10 @@ function OverviewLayer({ bounds }: { bounds: Size }) {
     rootRef.current?.querySelector<HTMLElement>(`[data-card="${CSS.escape(list[start] ?? '')}"] .mobile-overview-hit`)
       ?.focus({ preventScroll: true })
     const removeHandler = setOverviewExitHandler((e) => exit(e))
-    const anims = running.current
     const root = rootRef.current
     return () => {
       removeHandler()
-      for (const a of anims.values()) a.cancel()
-      anims.clear()
-      for (const el of document.querySelectorAll<HTMLElement>('.window[data-window]')) {
-        el.style.removeProperty('translate')
-        el.style.removeProperty('scale')
-        el.style.removeProperty('opacity')
-      }
-      // 개요 안에 있던 포커스는 알약으로 돌려준다.
+      // 창 요소에 준 값은 창 컴포넌트가 지운다(Window.tsx). 개요 안에 있던 포커스는 알약으로 돌려준다.
       if (root?.contains(document.activeElement)) focusPill()
     }
     // 열릴 때 한 번만 재생한다. exit은 latest로 지금 값을 읽는다.

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { WindowState } from '../windows/store'
-import { mobileShellSettingOf, mobileWindowRect, pillState, showsPositionDots, usesMobileShell } from './mobileShell'
+import type { ContextMenuAction, ContextMenuItem } from './contextMenu'
+import {
+  type MobileWindowMenuActions,
+  mobileShellSettingOf,
+  mobileWindowRect,
+  pillState,
+  showsPositionDots,
+  usesMobileShell,
+  windowMenuItems,
+} from './mobileShell'
 import { useMobileShellStore } from './mobileShellStore'
 
 const win = (id: string, patch: Partial<WindowState> = {}): WindowState => ({
@@ -91,5 +100,40 @@ describe('showsPositionDots', () => {
     expect(showsPositionDots(2)).toBe(true)
     expect(showsPositionDots(5)).toBe(true)
     expect(showsPositionDots(6)).toBe(false)
+  })
+})
+
+describe('windowMenuItems', () => {
+  function recorder() {
+    const calls: string[] = []
+    const actions: MobileWindowMenuActions = {
+      newWindow: (app) => calls.push(`newWindow ${app}`),
+      showDesktop: () => calls.push('showDesktop'),
+      close: (id) => calls.push(`close ${id}`),
+    }
+    return { calls, actions }
+  }
+  const action = (items: ContextMenuItem[], id: string) =>
+    items.find((i): i is ContextMenuAction => i.kind === 'action' && i.id === id)
+
+  it('offers going to the desktop and closing the visible window, close last', () => {
+    const { calls, actions } = recorder()
+    const items = windowMenuItems(win('a'), actions)
+    expect(items.map((i) => i.id)).toEqual(['show-desktop', 'sep-close', 'close'])
+    action(items, 'show-desktop')?.onSelect()
+    action(items, 'close')?.onSelect()
+    expect(calls).toEqual(['showDesktop', 'close a'])
+  })
+
+  it('adds a new window for apps that open several windows', () => {
+    const { calls, actions } = recorder()
+    const items = windowMenuItems(win('f', { appId: 'files' }), actions)
+    expect(items[0].id).toBe('new-window')
+    action(items, 'new-window')?.onSelect()
+    expect(calls).toEqual(['newWindow files'])
+  })
+
+  it('opens no menu on the desktop', () => {
+    expect(windowMenuItems(undefined, recorder().actions)).toEqual([])
   })
 })

@@ -20,6 +20,8 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+  /* 좌우로 밀어 창을 바꾼다(useQuickSwitch). 브라우저의 스크롤·뒤로 가기 제스처 대신 포인터 이벤트를 받는다. */
+  touch-action: none;
   transition: scale var(--press-out) ease;
 }
 

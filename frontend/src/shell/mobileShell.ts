@@ -5,9 +5,11 @@
 // 저장소의 위치·크기·타일은 바꾸지 않으므로 데스크톱 셸로 돌아가면 원래 배치가 그대로 있다.
 // 켜는 방식은 브라우저별 설정(자동·항상·끄기)이고, 자동은 기기 화면의 짧은 변으로 판단한다.
 import { isOneOf } from '../api/guards'
+import { type WindowAppId, isMultiInstance } from '../windows/apps'
 import type { Rect, Size } from '../windows/geometry'
 import type { WindowState } from '../windows/store'
 import { tileRect } from '../windows/tiling'
+import type { ContextMenuItem } from './contextMenu'
 
 export type MobileShellSetting = 'auto' | 'always' | 'off'
 
@@ -58,4 +60,46 @@ export function pillState(windows: readonly WindowState[], activeId: string | nu
 // showsPositionDots는 알약에 위치 점을 그릴지다. 창이 하나이거나 너무 많으면 그리지 않는다.
 export function showsPositionDots(count: number): boolean {
   return count > 1 && count <= MAX_POSITION_DOTS
+}
+
+// MobileWindowMenuActions는 알약을 길게 눌러 여는 창 메뉴의 동작이다.
+export interface MobileWindowMenuActions {
+  newWindow: (appId: WindowAppId) => void
+  showDesktop: () => void
+  close: (id: string) => void
+}
+
+// windowMenuItems는 알약을 길게 눌러 여는 지금 창의 메뉴다: (창을 여러 개 여는 앱이면 "새 창") / "바탕화면으로" / "닫기".
+// 메뉴가 하단 바 위로 열리므로 닫기를 맨 아래(누른 자리 가까이)에 둔다. 보이는 창이 없으면 빈 목록(메뉴를 열지 않음)이다.
+export function windowMenuItems(win: WindowState | undefined, actions: MobileWindowMenuActions): ContextMenuItem[] {
+  if (!win) return []
+  const head: ContextMenuItem[] = isMultiInstance(win.appId)
+    ? [
+        {
+          kind: 'action',
+          id: 'new-window',
+          labelKey: 'window.newWindow',
+          icon: 'window-new-symbolic',
+          onSelect: () => actions.newWindow(win.appId),
+        },
+      ]
+    : []
+  return [
+    ...head,
+    {
+      kind: 'action',
+      id: 'show-desktop',
+      labelKey: 'mobileBar.showDesktop',
+      icon: 'user-desktop-symbolic',
+      onSelect: actions.showDesktop,
+    },
+    { kind: 'separator', id: 'sep-close' },
+    {
+      kind: 'action',
+      id: 'close',
+      labelKey: 'window.close',
+      icon: 'window-close-symbolic',
+      onSelect: () => actions.close(win.id),
+    },
+  ]
 }

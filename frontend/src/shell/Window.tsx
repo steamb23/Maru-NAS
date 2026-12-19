@@ -1,4 +1,4 @@
-import { type PointerEvent, memo, useCallback, useMemo, useRef, useState } from 'react'
+import { type PointerEvent, memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconImage } from '../icons/IconImage'
 import { AddonUnavailable } from '../addons/AddonUnavailable'
@@ -13,6 +13,7 @@ import { windowTitle } from '../windows/title'
 import { type TileZone, layoutOf, tileRect, tileZoneAt } from '../windows/tiling'
 import { DialogOutlet } from './DialogOutlet'
 import { mobileWindowRect } from './mobileShell'
+import { clearCardStyle } from './cardMotion'
 import { useMobileOverviewStore } from './mobileOverviewStore'
 import { useMobileShellStore } from './mobileShellStore'
 import { PlaceholderWindow } from './PlaceholderWindow'
@@ -102,8 +103,9 @@ export function Window({ id, bounds, closingState, onClosed }: Props) {
   const active = useWindowStore((s) => selectActiveId(s) === id)
   // 모바일 셸에서는 맨 앞 창(active) 하나만 꽉 차게 그리고 나머지는 숨긴다(.claude/rules/frontend-shell.md의 "모바일 셸").
   const mobile = useMobileShellStore((s) => s.mobile)
-  // 모바일 셸의 개요가 열려 있으면 최소화되거나 가려진 창도 카드로 보인다(자리는 MobileOverview.tsx가 준다).
-  const inOverview = useMobileOverviewStore((s) => s.open) && mobile
+  // 모바일 셸의 개요가 열려 있거나 하단 바를 밀어 창을 바꾸는 중이면 최소화되거나 가려진 창도 그린다.
+  // 자리는 개요(MobileOverview.tsx)와 빠른 전환(useQuickSwitch.ts)이 요소 style에 주고, 끝나면 여기서 지운다.
+  const showAll = useMobileOverviewStore((s) => s.open || s.switching) && mobile
   // 타일 그룹의 비율은 타일 창만 구독한다. 다른 창은 비율이 바뀌어도 다시 그리지 않는다.
   // 닫힌 창은 닫을 때의 비율로 그린다(저장소에서 빠져 구독 결과가 null이 되므로).
   const storedSplit = useWindowStore((s) => (s.windows.find((w) => w.id === id)?.tile ? s.tileSplit : null))
@@ -116,6 +118,10 @@ export function Window({ id, bounds, closingState, onClosed }: Props) {
   // 끄는 동안 놓으면 들어갈 타일링 영역. 가이드(TilePreview)를 그린다.
   const [zone, setZone] = useState<TileZone | null>(null)
   const sectionRef = useRef<HTMLElement>(null)
+  // 개요·빠른 전환이 끝나면 창 요소에 준 자리(translate·scale·opacity)를 지운다. 가려진 창이 다시 숨는 같은 커밋에서 지운다.
+  useLayoutEffect(() => {
+    if (!showAll && sectionRef.current) clearCardStyle(sectionRef.current)
+  }, [showAll])
   const handleClosed = useCallback(() => onClosed(id), [onClosed, id])
   // 창 범위 모달. 열려 있으면 창 본문만 막고 제목 표시줄·크기 조절은 그대로 둔다.
   const { setHost: setModalHost, layer: baseLayer, blocked } = useModalHost()
@@ -266,7 +272,7 @@ export function Window({ id, bounds, closingState, onClosed }: Props) {
         ref={sectionRef}
         className={classes}
         style={style}
-        hidden={inOverview ? false : anim.hidden || coveredOnMobile}
+        hidden={showAll ? false : anim.hidden || coveredOnMobile}
         data-window={id}
         aria-label={pkg ? `${title} (${t('addonPackages.badge')})` : title}
         aria-hidden={closing || undefined}
