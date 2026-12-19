@@ -84,6 +84,16 @@
     "closeAll": "Close all",
     "more": "More windows"
   },
+  "mobileBar": {
+    "showDesktop": "Go to desktop",
+    "noWindows": "No open windows",
+    "windowCount_one": "{{count}} window",
+    "windowCount_other": "{{count}} windows",
+    "position": "{{index}}/{{count}}",
+    "windowPill": "{{title}}, window {{index}} of {{count}}, open window list",
+    "desktopPill_one": "Desktop, {{count}} open window, open window list",
+    "desktopPill_other": "Desktop, {{count}} open windows, open window list"
+  },
   "notifications": {
     "button": "Notifications",
     "buttonUnread_one": "Notifications, {{count}} unread",
@@ -1347,7 +1357,15 @@
       },
       "widgets": "Widgets",
       "widgetLock": "Lock widgets",
-      "widgetLockDesc": "Desktop widgets can't be moved, resized, added or removed."
+      "widgetLockDesc": "Desktop widgets can't be moved, resized, added or removed.",
+      "mobile": "Mobile layout",
+      "mobileShell": "Use mobile layout",
+      "mobileShellDesc": "Windows fill the screen one at a time, and you switch them from the bottom bar. This setting is saved in this browser only.",
+      "mobileShells": {
+        "auto": "Automatic (phones only)",
+        "always": "Always",
+        "off": "Never"
+      }
     },
     "image": {
       "upload": "Upload image…",

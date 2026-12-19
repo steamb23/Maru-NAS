@@ -84,6 +84,16 @@
     "closeAll": "모두 닫기",
     "more": "창 더 보기"
   },
+  "mobileBar": {
+    "showDesktop": "바탕화면으로",
+    "noWindows": "열린 창 없음",
+    "windowCount_one": "창 {{count}}개",
+    "windowCount_other": "창 {{count}}개",
+    "position": "{{index}}/{{count}}",
+    "windowPill": "{{title}}, 창 {{count}}개 중 {{index}}번째, 창 목록 열기",
+    "desktopPill_one": "바탕화면, 열린 창 {{count}}개, 창 목록 열기",
+    "desktopPill_other": "바탕화면, 열린 창 {{count}}개, 창 목록 열기"
+  },
   "notifications": {
     "button": "알림",
     "buttonUnread_one": "알림, 읽지 않음 {{count}}개",
@@ -1347,7 +1357,15 @@
       },
       "widgets": "위젯",
       "widgetLock": "위젯 잠금",
-      "widgetLockDesc": "바탕화면 위젯을 옮기거나 크기를 바꾸거나 추가·제거할 수 없게 합니다."
+      "widgetLockDesc": "바탕화면 위젯을 옮기거나 크기를 바꾸거나 추가·제거할 수 없게 합니다.",
+      "mobile": "모바일 화면",
+      "mobileShell": "모바일 화면 사용",
+      "mobileShellDesc": "창을 화면에 꽉 차게 하나씩 보이고, 하단 바에서 창을 바꿉니다. 이 설정은 이 브라우저에만 저장됩니다.",
+      "mobileShells": {
+        "auto": "자동(휴대폰에서만)",
+        "always": "항상",
+        "off": "사용 안 함"
+      }
     },
     "image": {
       "upload": "이미지 올리기…",

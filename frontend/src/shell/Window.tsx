@@ -12,6 +12,8 @@ import { type WindowState, selectActiveId, useWindowStore } from '../windows/sto
 import { windowTitle } from '../windows/title'
 import { type TileZone, layoutOf, tileRect, tileZoneAt } from '../windows/tiling'
 import { DialogOutlet } from './DialogOutlet'
+import { mobileWindowRect } from './mobileShell'
+import { useMobileShellStore } from './mobileShellStore'
 import { PlaceholderWindow } from './PlaceholderWindow'
 import { ResizeHandles } from './ResizeHandles'
 import { SHELL_VIEWS } from './shellViews'
@@ -97,6 +99,8 @@ export function Window({ id, bounds, closingState, onClosed }: Props) {
   const win = stored ?? closingState?.win
   const closing = stored === undefined && closingState !== undefined
   const active = useWindowStore((s) => selectActiveId(s) === id)
+  // 모바일 셸에서는 맨 앞 창(active) 하나만 꽉 차게 그리고 나머지는 숨긴다(.claude/rules/frontend-shell.md의 "모바일 셸").
+  const mobile = useMobileShellStore((s) => s.mobile)
   // 타일 그룹의 비율은 타일 창만 구독한다. 다른 창은 비율이 바뀌어도 다시 그리지 않는다.
   // 닫힌 창은 닫을 때의 비율로 그린다(저장소에서 빠져 구독 결과가 null이 되므로).
   const storedSplit = useWindowStore((s) => (s.windows.find((w) => w.id === id)?.tile ? s.tileSplit : null))
@@ -246,8 +250,11 @@ export function Window({ id, bounds, closingState, onClosed }: Props) {
     .join(' ')
   // 최소화한 창은 언마운트하지 않고 숨긴다. 창 내용의 상태가 유지된다. 최소화 애니메이션이 끝난 뒤에 숨긴다.
   // 최대화·타일 창의 위치·크기는 tileRect가 데스크톱 영역 크기에서 계산한다(가이드와 같은 계산).
-  const rect = layout === 'free' ? win : tileRect(layout, tileSplit ?? 0, bounds)
+  // 모바일 셸에서는 저장소의 배치와 관계없이 최대화 창의 자리에 그린다(저장소는 바꾸지 않는다).
+  const rect = mobile ? mobileWindowRect(bounds) : layout === 'free' ? win : tileRect(layout, tileSplit ?? 0, bounds)
   const style = { zIndex: win.z, left: rect.x, top: rect.y, width: rect.width, height: rect.height }
+  // 모바일 셸에서 맨 앞이 아닌 창은 숨긴다. 닫기·최소화 애니메이션 중인 창은 끝날 때까지 보인다.
+  const coveredOnMobile = mobile && !active && !closing && !anim.minimizing
 
   return (
     <>
@@ -256,63 +263,67 @@ export function Window({ id, bounds, closingState, onClosed }: Props) {
         ref={sectionRef}
         className={classes}
         style={style}
-        hidden={anim.hidden}
+        hidden={anim.hidden || coveredOnMobile}
         aria-label={pkg ? `${title} (${t('addonPackages.badge')})` : title}
         aria-hidden={closing || undefined}
         onPointerDownCapture={() => focus(id)}
       >
-        <header
-          className="titlebar"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={cancelDrag}
-          onLostPointerCapture={cancelDrag}
-          onContextMenu={menu.handlers.onContextMenu}
-          onDoubleClick={(e) => {
-            if (!fromButton(e)) onToggleMaximize()
-          }}
-        >
-          <IconImage name={app.icon} size={20} app />
-          <h2 className={pkg ? 'titlebar-title with-badge' : 'titlebar-title'}>{title}</h2>
-          {/* 애드온 패키지는 이름을 스스로 정하므로(내장 앱 이름일 수도 있다) 배지로 구분한다. */}
-          {pkg && <span className="titlebar-badge">{t('addonPackages.badge')}</span>}
-          <div className="titlebar-buttons">
-            <button type="button" className="win-btn" aria-label={t('window.minimize')}
-              title={t('window.minimize')}
-              onClick={() => minimize(id)}>
-              <IconImage name="window-minimize-symbolic" size={16} />
-            </button>
-            <button
-              type="button"
-              className="win-btn"
-              aria-label={maximizeLabel}
-              title={maximizeLabel}
-              onClick={onToggleMaximize}
-            >
-              <IconImage name={win.maximized ? 'window-restore-symbolic' : 'window-maximize-symbolic'} size={16} />
-            </button>
-            <button type="button" className="win-btn close" aria-label={t('window.close')}
-              title={t('window.close')}
-              onClick={() => close(id)}>
-              <IconImage name="window-close-symbolic" size={16} />
-            </button>
-          </div>
-        </header>
+        {/* 모바일 셸에는 제목 표시줄이 없다. 지금 창의 이름과 전환은 하단 바(MobileBar)가 맡는다.
+            조건부로 빼도 뒤의 창 본문은 같은 자리에 남아 다시 마운트되지 않는다. */}
+        {!mobile && (
+          <header
+            className="titlebar"
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={cancelDrag}
+            onLostPointerCapture={cancelDrag}
+            onContextMenu={menu.handlers.onContextMenu}
+            onDoubleClick={(e) => {
+              if (!fromButton(e)) onToggleMaximize()
+            }}
+          >
+            <IconImage name={app.icon} size={20} app />
+            <h2 className={pkg ? 'titlebar-title with-badge' : 'titlebar-title'}>{title}</h2>
+            {/* 애드온 패키지는 이름을 스스로 정하므로(내장 앱 이름일 수도 있다) 배지로 구분한다. */}
+            {pkg && <span className="titlebar-badge">{t('addonPackages.badge')}</span>}
+            <div className="titlebar-buttons">
+              <button type="button" className="win-btn" aria-label={t('window.minimize')}
+                title={t('window.minimize')}
+                onClick={() => minimize(id)}>
+                <IconImage name="window-minimize-symbolic" size={16} />
+              </button>
+              <button
+                type="button"
+                className="win-btn"
+                aria-label={maximizeLabel}
+                title={maximizeLabel}
+                onClick={onToggleMaximize}
+              >
+                <IconImage name={win.maximized ? 'window-restore-symbolic' : 'window-maximize-symbolic'} size={16} />
+              </button>
+              <button type="button" className="win-btn close" aria-label={t('window.close')}
+                title={t('window.close')}
+                onClick={() => close(id)}>
+                <IconImage name="window-close-symbolic" size={16} />
+              </button>
+            </div>
+          </header>
+        )}
         <WindowModalContext value={modalLayer}>
           <div className="window-body" inert={blocked}>
             <WindowBody
               appId={win.appId}
               windowId={id}
               notice={notice}
-              active={!win.minimized && !closing && pageVisible}
+              active={!win.minimized && !closing && pageVisible && !coveredOnMobile}
             />
           </div>
           <div className="modal-host modal-host-window" ref={setModalHost} />
           <DialogOutlet scope={dialogScope} />
         </WindowModalContext>
-        {layout === 'free' && <ResizeHandles id={id} rect={win} bounds={bounds} minSize={app.minSize} />}
-        {win.tile && <TileResizeHandle side={win.tile} bounds={bounds} />}
+        {!mobile && layout === 'free' && <ResizeHandles id={id} rect={win} bounds={bounds} minSize={app.minSize} />}
+        {!mobile && win.tile && <TileResizeHandle side={win.tile} bounds={bounds} />}
       </section>
     </>
   )

@@ -1,0 +1,116 @@
+// 모바일 셸(휴대폰 브라우저용 화면) 계산. DOM에 의존하지 않아 node 환경에서 테스트한다.
+//
+// 모바일 셸은 데스크톱 셸과 같은 창 저장소·창 DOM을 쓰고 그리는 방식만 바꾼다. 창은 하나씩 데스크톱의 최대화 창과
+// 같은 자리(tileRect의 max)에 꽉 차게 그리고, 작업표시줄 대신 하단 바(MobileBar)가 지금 창과 전환을 맡는다.
+// 저장소의 위치·크기·타일은 바꾸지 않으므로 데스크톱 셸로 돌아가면 원래 배치가 그대로 있다.
+// 켜는 방식은 브라우저별 설정(자동·항상·끄기)이고, 자동은 기기 화면의 짧은 변으로 판단한다.
+import { isOneOf } from '../api/guards'
+import type { Rect, Size } from '../windows/geometry'
+import type { WindowState } from '../windows/store'
+import { type Translate, windowTitleLabel } from '../windows/title'
+import { tileRect } from '../windows/tiling'
+import { getApp } from '../windows/apps'
+import type { ContextMenuItem } from './contextMenu'
+
+export type MobileShellSetting = 'auto' | 'always' | 'off'
+
+export const MOBILE_SHELL_SETTINGS: readonly MobileShellSetting[] = ['auto', 'always', 'off']
+
+export const DEFAULT_MOBILE_SHELL_SETTING: MobileShellSetting = 'auto'
+
+// 자동일 때 기기 화면의 짧은 변이 이보다 작으면 모바일 셸을 쓴다. 가로로 돌린 휴대폰도 짧은 변은 그대로이고,
+// 짧은 변이 이 값 이상인 태블릿은 데스크톱 셸을 쓴다.
+export const MOBILE_SCREEN_LIMIT = 600
+
+// 하단 바의 위치 점은 창이 이 수까지일 때 그리고, 넘으면 "2/8"처럼 숫자로 보인다.
+export const MAX_POSITION_DOTS = 5
+
+// mobileShellSettingOf는 저장된 값을 설정으로 읽는다. 없거나 모르는 값이면 자동이다.
+export function mobileShellSettingOf(v: unknown): MobileShellSetting {
+  return isOneOf(v, MOBILE_SHELL_SETTINGS) ? v : DEFAULT_MOBILE_SHELL_SETTING
+}
+
+// usesMobileShell은 모바일 셸을 쓸지다. screen은 브라우저 창이 아니라 기기 화면(window.screen)의 크기다.
+// 브라우저 창 크기로 재면 높이가 낮은 데스크톱 브라우저 창이나 가상 키보드를 연 태블릿까지 모바일 셸로 바뀐다.
+export function usesMobileShell(setting: MobileShellSetting, screen: Size): boolean {
+  if (setting === 'always') return true
+  if (setting === 'off') return false
+  const short = Math.min(screen.width, screen.height)
+  return short > 0 && short < MOBILE_SCREEN_LIMIT
+}
+
+// mobileWindowRect는 모바일 셸에서 창을 그릴 자리다. 데스크톱의 최대화 창과 같은 계산이라
+// 화면 가장자리와 하단 바에서 FLOAT_GAP만큼 떨어진다.
+export function mobileWindowRect(bounds: Size): Rect {
+  return tileRect('max', 0, bounds)
+}
+
+// PillState는 하단 바 가운데 알약이 보일 내용이다. 보이는 창이 있으면 그 창과 작업표시줄 순서의 위치,
+// 없으면(바탕화면) 열린 창 수다.
+export type PillState =
+  | { kind: 'window'; win: WindowState; index: number; count: number }
+  | { kind: 'desktop'; count: number }
+
+// pillState는 windows[](작업표시줄 순서)와 보이는 창 id(selectActiveId)로 알약의 내용을 정한다.
+export function pillState(windows: readonly WindowState[], activeId: string | null): PillState {
+  const index = activeId === null ? -1 : windows.findIndex((w) => w.id === activeId)
+  if (index < 0) return { kind: 'desktop', count: windows.length }
+  return { kind: 'window', win: windows[index], index, count: windows.length }
+}
+
+// showsPositionDots는 알약에 위치 점을 그릴지다. 창이 하나이거나 너무 많으면 그리지 않는다.
+export function showsPositionDots(count: number): boolean {
+  return count > 1 && count <= MAX_POSITION_DOTS
+}
+
+// MobileWindowActions는 창 목록 메뉴가 부르는 동작이다.
+export interface MobileWindowActions {
+  show: (id: string) => void
+  showDesktop: () => void
+  closeMany: (ids: readonly string[]) => void
+}
+
+// windowListItems는 알약을 눌러 여는 창 목록 메뉴의 항목이다. 창은 작업표시줄 순서이고 보이는 창에 체크를 둔다.
+// 아래에 "바탕화면으로"와 지금 창의 "닫기"(보이는 창이 없으면 둘 다 비활성), "모두 닫기"를 둔다.
+// 창이 없으면 빈 목록(메뉴를 열지 않음)이다.
+export function windowListItems(
+  t: Translate,
+  windows: readonly WindowState[],
+  activeId: string | null,
+  actions: MobileWindowActions,
+): ContextMenuItem[] {
+  if (windows.length === 0) return []
+  const ids = windows.map((w) => w.id)
+  return [
+    ...windows.map(
+      (w): ContextMenuItem => ({
+        kind: 'action',
+        id: w.id,
+        ...windowTitleLabel(t, w),
+        icon: getApp(w.appId).icon,
+        checked: w.id === activeId,
+        onSelect: () => actions.show(w.id),
+      }),
+    ),
+    { kind: 'separator', id: 'sep-windows' },
+    {
+      kind: 'action',
+      id: 'show-desktop',
+      labelKey: 'mobileBar.showDesktop',
+      icon: 'user-desktop-symbolic',
+      disabled: activeId === null,
+      onSelect: actions.showDesktop,
+    },
+    {
+      kind: 'action',
+      id: 'close',
+      labelKey: 'window.close',
+      icon: 'window-close-symbolic',
+      disabled: activeId === null,
+      onSelect: () => {
+        if (activeId !== null) actions.closeMany([activeId])
+      },
+    },
+    { kind: 'action', id: 'close-all', labelKey: 'taskbar.closeAll', onSelect: () => actions.closeMany(ids) },
+  ]
+}

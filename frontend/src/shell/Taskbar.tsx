@@ -18,7 +18,8 @@ import type { SettingsPageId } from '../settings/pages'
 import { type WindowAppId, getApp } from '../windows/apps'
 import { type WindowState, type WindowStore, selectActiveId, useWindowStore } from '../windows/store'
 import { windowTitle, windowTitleLabel } from '../windows/title'
-import { APP_DRAWER_ID, useAppDrawerStore } from './appDrawerStore'
+import { AppDrawerButton } from './AppDrawerButton'
+import { useAppDrawerStore } from './appDrawerStore'
 import { Clock } from './Clock'
 import type { ContextMenuAction } from './contextMenu'
 import { useContextMenuStore } from './contextMenuStore'
@@ -41,9 +42,6 @@ const DRAG_THRESHOLD = 4
 const SETTLE_MS = 200
 // 작업표시줄의 앱 아이콘 크기. 작업표시줄 두께(base.css의 --taskbar-height)와 함께 바꾼다.
 const ICON_SIZE = 24
-// "모든 앱" 버튼 아이콘 크기. 창 버튼과 구분되게 앱 아이콘보다 크게 그린다.
-// 16px 격자의 symbolic 아이콘이라 2배인 32px에서 점이 정수 픽셀에 맞는다.
-const LAUNCHER_ICON_SIZE = 32
 // "더 보기" 메뉴와 버튼 사이 간격. 프로필 메뉴(ProfileMenu.css의 .profile-menu bottom)와 맞춘다.
 const MENU_GAP = 12
 
@@ -179,11 +177,8 @@ export function Taskbar({
   const lang = useLanguage()
   const windows = useWindowStore((s) => s.windows)
   const activeId = useWindowStore(selectActiveId)
-  const drawerOpen = useAppDrawerStore((s) => s.open)
   // 사용자 화면 설정의 정렬. 불러오기 전에는 기본값(가운데)이다.
   const centered = useAppearanceStore((s) => taskbarAlignOf(s.prefs.taskbarAlign) === 'center')
-  // "모든 앱" 버튼을 마지막으로 누른 포인터 종류. 터치로 열면 검색 상자에 포커스하지 않는다.
-  const launcherPointer = useRef('')
   const navRef = useRef<HTMLElement>(null)
   const launcherRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
@@ -446,26 +441,7 @@ export function Taskbar({
     <div className="taskbar-dock" inert={inert}>
       <nav ref={navRef} className={centered ? 'taskbar centered' : 'taskbar'} aria-label={t('taskbar.label')}>
         {/* "모든 앱" 버튼. 창 버튼 목록(드래그 정렬이 자식 순서를 잰다) 밖에 둔다. */}
-        <button
-          ref={launcherRef}
-          type="button"
-          className="taskbar-launcher"
-          aria-label={t('drawer.title')}
-          title={t('drawer.title')}
-          aria-haspopup="dialog"
-          aria-expanded={drawerOpen}
-          aria-controls={drawerOpen ? APP_DRAWER_ID : undefined}
-          onPointerDown={(e) => {
-            launcherPointer.current = e.pointerType
-          }}
-          onClick={() => {
-            const viaTouch = launcherPointer.current === 'touch'
-            launcherPointer.current = ''
-            useAppDrawerStore.getState().toggle(viaTouch)
-          }}
-        >
-          <IconImage name="view-app-grid-symbolic" size={LAUNCHER_ICON_SIZE} />
-        </button>
+        <AppDrawerButton ref={launcherRef} />
         <ul
           ref={listRef}
           className={fit.mode === 'icons' ? 'taskbar-items icons' : 'taskbar-items'}

@@ -14,7 +14,7 @@ paths:
 
 # 데스크톱 셸과 창 시스템
 
-`src/windows/`(창 저장소·앱 목록·위치 제한·타일링), `src/widgets/`(위젯 그리드·배치·저장소), `src/shortcuts/`(바로가기 목록·저장소), `src/shell/`의 `*Anim.ts`, `taskbarDrag.ts`, `taskbarFit.ts`, `clock.ts`, `profileMenu.ts`, `contextMenu.ts`, `contextMenuStore.ts`, `windowMenu.ts`, `menuNav.ts`, `modalStack.ts`, `dialogs.ts`, `appDrawerStore.ts`, `appDrawerPrefsStore.ts`, `appSort.ts`, `gridNav.ts`, `appSearch.ts`, `hangul.ts`, `src/notifications/`의 `model.ts`, `items.ts`, `messages.ts`, `store.ts`는 DOM에 의존하지 않는 계산 모듈이다. 컴포넌트는 이 결과를 그리기만 한다.
+`src/windows/`(창 저장소·앱 목록·위치 제한·타일링), `src/widgets/`(위젯 그리드·배치·저장소), `src/shortcuts/`(바로가기 목록·저장소), `src/shell/`의 `*Anim.ts`, `taskbarDrag.ts`, `taskbarFit.ts`, `clock.ts`, `profileMenu.ts`, `contextMenu.ts`, `contextMenuStore.ts`, `windowMenu.ts`, `mobileShell.ts`, `mobileShellStore.ts`, `menuNav.ts`, `modalStack.ts`, `dialogs.ts`, `appDrawerStore.ts`, `appDrawerPrefsStore.ts`, `appSort.ts`, `gridNav.ts`, `appSearch.ts`, `hangul.ts`, `src/notifications/`의 `model.ts`, `items.ts`, `messages.ts`, `store.ts`는 DOM에 의존하지 않는 계산 모듈이다. 컴포넌트는 이 결과를 그리기만 한다.
 
 ## 창 순서와 DOM
 
@@ -29,6 +29,18 @@ paths:
 
 - 설정 창을 기준으로, 창 내용은 넓은 창에서 최대 폭(`base.css`의 `--window-content-width`, 720px) 열로 가운데 정렬한다. 내용 컨테이너의 좌우 padding을 `max(여백, calc((100% - var(--window-content-width)) / 2))`로 계산한다(설정은 `.settings .sidebar-header`·`.settings-page`, 목록형 애드온 창은 `.addon-window`). `.window-body`에는 걸지 않는다(사이드바 틀은 창 너비를 다 써야 한다)
 - 예외는 창을 꽉 채우는 앱형 창이다. 위아래 고정 영역(도구 막대·상태 표시줄)이나 사이드바가 있고, 목록·표·그래프가 남은 높이를 채워 자기 안에서 스크롤하며, 넓을수록 한 줄에 더 많이 보이는 창이다. 시스템 정보 창과 파일 탐색기가 그렇다(`.addon-window`를 쓰지 않는다). 이런 창의 안내 문구는 가운데 정렬 안내(`AddonUnavailable` 등)로 두고, 대화상자는 모달이라 영향이 없다
+
+## 모바일 셸
+
+휴대폰 브라우저(전체 화면 없이 주소 표시줄이 있는 채)용 화면이다. 시안은 Design 캔버스 "마루 NAS 모바일 셸 시안"의 B 변형(단일 하단 바 + 플로팅 갭)과 공통 보드(창 밖 화면, 상태, 규칙)다. 단계별로 만들고 있으며, 지금은 꽉 찬 창, 하단 바, 창 목록 메뉴까지 있다(개요, 빠른 전환, 창 밖 화면, 가상 키보드·가로 화면, 뒤로 가기, 바탕화면 배치는 아직 없다).
+
+- 켜는 방식은 브라우저별 설정(`maru.mobileShell`: 자동·항상·끄기, 설정의 화면 페이지)이다. 사용자별 서버 설정에 두지 않는다(휴대폰에서 고른 "항상"이 PC에 적용되지 않게). 판단은 `mobileShell.ts`의 `usesMobileShell`, 상태는 `mobileShellStore.ts`, localStorage와 화면 감시는 `mobileShellDom.ts`(main.tsx가 첫 그림 전에 `initMobileShell`)다
+  - 자동은 기기 화면(`window.screen`)의 짧은 변이 600px 미만일 때다. 브라우저 창 크기(`innerWidth`·`innerHeight`)로 재지 않는다. 높이가 낮은 데스크톱 브라우저 창이나 가상 키보드를 연 태블릿까지 모바일 셸로 바뀌기 때문이다
+- 데스크톱 셸과 같은 창 저장소·창 DOM을 쓰고 그리는 방식만 바꾼다. 모드를 바꿔도 `Window`를 다른 컴포넌트로 바꿔 끼우지 않고, 같은 `section` 안에서 제목 표시줄·크기 조절 핸들·타일 경계만 조건부로 뺀다(창 본문이 다시 마운트되면 웹 터미널 세션과 스크롤 위치가 사라진다). `Desktop`은 작업표시줄 자리에 `MobileBar`를 그리고 `.desktop.mobile-shell`을 둔다
+- 창은 맨 앞 창(`selectActiveId`) 하나만 데스크톱 최대화 창과 같은 자리(`mobileWindowRect` = `tileRect('max')`, 가장자리와 하단 바에서 `--float-gap`)에 그리고, 나머지는 `hidden`으로 숨기며 창 내용의 `active`도 끈다(가려진 창은 주기 요청을 멈춘다). 닫기·최소화 애니메이션 중인 창은 끝날 때까지 보인다
+- 저장소의 위치·크기·타일은 바꾸지 않는다. 모바일 셸에서는 `Desktop`이 영역 크기가 바뀌어도 `clampAll`을 부르지 않고, 데스크톱 셸로 돌아올 때 한 번 부른다. 창 전환은 `restore`(타일 짝 창을 함께 올리지 않음), "바탕화면으로"는 열린 창을 모두 최소화한다. 그래서 앱을 열거나 창을 고르는 기존 경로(`open`, `restore`)가 그대로 그 창을 다시 보인다
+- 하단 바(`MobileBar`)는 작업표시줄의 자리와 모양(`.taskbar-dock`, `.taskbar`)을 그대로 쓰고 "모든 앱" 버튼(`AppDrawerButton`, 작업표시줄과 함께 씀), 지금 창 알약(`.mobile-pill`), 알림, 프로필을 둔다. 알약은 앱 아이콘·제목·애드온 패키지 배지(제목 표시줄 대신)·작업표시줄 순서의 위치(창 2~5개는 점, 그보다 많으면 "2/8")를 보이고, 누르면 창 목록 메뉴(`windowListItems`: 창, "바탕화면으로", 지금 창 "닫기", "모두 닫기")를 연다. 최소화 애니메이션은 알약 쪽으로 줄어든다(`minimizeTarget`)
+- 문서는 위아래로 당겨도 새로 고쳐지지 않는다(`base.css`의 `overscroll-behavior-y: none`, 모든 화면에 적용)
 
 ## 위젯 레이어
 

@@ -1,0 +1,91 @@
+/* 모바일 셸의 하단 바. 자리와 모양은 작업표시줄(Taskbar.css의 .taskbar-dock, .taskbar)을 그대로 쓰고,
+   안에는 "모든 앱" 버튼, 지금 창 알약, 트레이(알림, 프로필)를 둔다. */
+.mobile-bar {
+  align-items: center;
+}
+
+/* 지금 창 알약. 남는 너비를 모두 쓰고, 제목이 길면 말줄임으로 줄인다. */
+.mobile-pill {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--hover-bg);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: scale var(--press-out) ease;
+}
+
+.mobile-pill:active:not(:disabled) {
+  background: var(--press-bg);
+  scale: var(--press-scale);
+  transition-duration: var(--press-in);
+}
+
+.mobile-pill:disabled {
+  background: none;
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.mobile-pill-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 애드온 패키지 배지. 제목 표시줄의 배지(Window.css의 .titlebar-badge)와 같은 모양이다. */
+.mobile-pill-badge {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--hover-bg);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* 작업표시줄 순서에서 지금 창의 위치. 창이 많으면 점 대신 숫자로 보인다(mobileShell.ts의 MAX_POSITION_DOTS). */
+.mobile-pill-dots {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.mobile-pill-dots > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.mobile-pill-dots > i.current {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.mobile-pill-position {
+  flex: none;
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.mobile-pill-chevron {
+  flex: none;
+  color: var(--text-muted);
+}

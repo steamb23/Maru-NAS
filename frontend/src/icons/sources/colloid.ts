@@ -96,6 +96,7 @@ import folderOpen from '@colloid/places/symbolic/folder-open-symbolic.svg?url'
 import folderRemote from '@colloid/places/symbolic/folder-remote-symbolic.svg?url'
 import folderSavedSearch from '@colloid/places/symbolic/folder-saved-search-symbolic.svg?url'
 import networkServer from '@colloid/places/symbolic/network-server-symbolic.svg?url'
+import userDesktop from '@colloid/places/symbolic/user-desktop-symbolic.svg?url'
 import userHome from '@colloid/places/symbolic/user-home-symbolic.svg?url'
 import userTrash from '@colloid/places/symbolic/user-trash-symbolic.svg?url'
 import avatarDefault from '@colloid/status/symbolic/avatar-default-symbolic.svg?url'
@@ -192,6 +193,7 @@ export const COLLOID_ICONS = {
   'document-properties-symbolic': { url: documentProperties, kind: 'symbolic' },
   'process-stop-symbolic': { url: processStop, kind: 'symbolic' },
   'drive-harddisk-symbolic': { url: driveHarddiskSymbolic, kind: 'symbolic' },
+  'user-desktop-symbolic': { url: userDesktop, kind: 'symbolic' },
   'user-home-symbolic': { url: userHome, kind: 'symbolic' },
   'folder-remote-symbolic': { url: folderRemote, kind: 'symbolic' },
   'folder-open-symbolic': { url: folderOpen, kind: 'symbolic' },

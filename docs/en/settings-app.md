@@ -5,7 +5,7 @@ Open it with "Settings" in "All apps", the header (your user name) of the profil
 | Page | Contents | Who |
 |---|---|---|
 | Profile | Profile photo (upload and crop), changing email and tags (the same values as Tags in the OMV user editor), opening the OMV user editor (administrators) | All users |
-| Screen | Theme (Automatic, Light, Dark), desktop wallpaper (the default wallpaper or an uploaded image), taskbar icon alignment (Center, Left) | All users |
+| Screen | Theme (Automatic, Light, Dark), desktop wallpaper (the default wallpaper or an uploaded image), taskbar icon alignment (Center, Left), mobile layout (Automatic, Always, Never; this browser only) | All users |
 | General | Language (applies to this browser only) and animations | All users |
 | File types | The format each extension opens in when you double-click a file in the file explorer, including files without an extension ([Open as](files.md#open-as)) | All users |
 | Security | This session's verification level and "Verify now", whether this browser offers two-step verification at sign-in, managing passkeys, the authenticator app and recovery codes, device codes for a new device, browsers that sign in with a passkey ([Security hardening mode](security.md), [Passkey sign-in](passkey-login.md)) | All users |
@@ -18,6 +18,7 @@ Open it with "Settings" in "All apps", the header (your user name) of the profil
 | About | Version, license, open source notices | All users |
 
 - Administrator pages are visible only to OMV administrator accounts, and their settings apply to all users.
+- With the mobile layout, windows fill the screen one at a time and a bottom bar replaces the taskbar. Tap the pill in the middle of the bar to open the list of open windows, where you can switch to another window, go to the desktop or close windows. "Automatic (phones only)" turns it on only on devices whose screen is less than 600px on its shorter side. Unlike the other screen settings, it is saved in this browser only.
 - Wallpapers can be PNG, JPEG or WebP, up to 20 MB. The reverse proxy's request body size limit must also be larger than that ([Proxy requirements](reverse-proxy.md#proxy-requirements)).
 - Addon package files can be up to 64 MiB. Installing, updating, turning a package back on and deleting backend data happen only after you enter your password again (and confirm with a security method if you registered one).
 - The sign-in background is shown before signing in, so anyone who can reach the dashboard address can see it.

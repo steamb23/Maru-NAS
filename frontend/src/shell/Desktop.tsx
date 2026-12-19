@@ -27,6 +27,8 @@ import { Taskbar } from './Taskbar'
 import { TileDivider } from './TileDivider'
 import { type WidgetLayerHandle, WidgetLayer } from './WidgetLayer'
 import { launchApp } from './launchApp'
+import { MobileBar } from './MobileBar'
+import { isMobileShell, useMobileShellStore } from './mobileShellStore'
 import { enterDesktop } from './screenTransition'
 import { type ClosingWindow, Window } from './Window'
 import { useContextMenuStore } from './contextMenuStore'
@@ -77,6 +79,8 @@ export function Desktop() {
   }, [blocked])
   // "모든 앱" 화면이 열려 있으면 그 뒤의 데스크톱 영역(창·위젯·아이콘)은 입력을 받지 않는다. 작업표시줄은 그대로 쓴다.
   const drawerOpen = useAppDrawerStore((s) => s.open)
+  // 휴대폰 브라우저용 화면. 같은 창 DOM을 꽉 찬 창 하나씩 그리고 작업표시줄 대신 하단 바를 둔다(mobileShell.ts).
+  const mobile = useMobileShellStore((s) => s.mobile)
   // 데스크톱 영역(작업표시줄 제외) 크기. 창 위치 제한의 기준이다.
   const [bounds, setBounds] = useState<Size>(() => ({ width: window.innerWidth, height: window.innerHeight }))
   // 창을 옮길 때마다 Desktop 전체가 다시 그려지지 않도록 id 목록만 구독한다.
@@ -114,14 +118,23 @@ export function Desktop() {
     const measure = () => {
       const b = { width: el.clientWidth, height: el.clientHeight }
       setBounds(b)
-      // 브라우저 창이 줄어 화면 밖으로 밀려난 창을 다시 끌어온다.
-      useWindowStore.getState().clampAll(b)
+      // 브라우저 창이 줄어 화면 밖으로 밀려난 창을 다시 끌어온다. 모바일 셸은 저장소의 배치를 쓰지 않으므로
+      // 바꾸지 않는다(가상 키보드로 영역이 줄어도 데스크톱 셸로 돌아갔을 때의 배치가 그대로 남게).
+      if (!isMobileShell()) useWindowStore.getState().clampAll(b)
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+
+  // 모바일 셸에서 데스크톱 셸로 돌아오면 그동안 건너뛴 위치 제한을 지금 영역 크기로 한 번 한다.
+  useEffect(() => {
+    if (!mobile && areaRef.current) {
+      const el = areaRef.current
+      useWindowStore.getState().clampAll({ width: el.clientWidth, height: el.clientHeight })
+    }
+  }, [mobile])
 
   // 설정 창을 그 페이지로 연다. 이미 열려 있으면 페이지만 바꾸고 앞으로 가져온다.
   const openSettings = (page: SettingsPageId) => {
@@ -150,18 +163,22 @@ export function Desktop() {
 
   return (
     <DesktopModalContext value={modalLayer}>
-      <div className="desktop" ref={rootRef}>
+      <div className={mobile ? 'desktop mobile-shell' : 'desktop'} ref={rootRef}>
         <div className="desktop-area" ref={areaRef} inert={blocked || drawerOpen} {...desktopMenu.handlers}>
           <DesktopShortcuts bounds={bounds} listRef={iconsRef} ref={shortcutsRef} />
           <WidgetLayer bounds={bounds} iconsRef={iconsRef} iconsReady={iconsReady} ref={widgetsRef} />
-          <TileDivider bounds={bounds} />
+          {!mobile && <TileDivider bounds={bounds} />}
           {renderIds.map((id) => (
             <Window key={id} id={id} bounds={bounds} closingState={closing.get(id)} onClosed={onClosed} />
           ))}
         </div>
         <AppDrawer bounds={bounds} shortcuts={shortcutsRef} />
         <NotificationCenter onAction={runNotice} />
-        <Taskbar inert={blocked} onOpenSettings={openSettings} onNewWindow={(appId) => launchApp(appId, bounds)} />
+        {mobile ? (
+          <MobileBar inert={blocked} onOpenSettings={openSettings} />
+        ) : (
+          <Taskbar inert={blocked} onOpenSettings={openSettings} onNewWindow={(appId) => launchApp(appId, bounds)} />
+        )}
         <ToastLayer inert={blocked} onAction={runNotice} />
         <ScheduleWarnings inert={blocked} />
         <ContextMenu />

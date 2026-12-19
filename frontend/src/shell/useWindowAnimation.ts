@@ -45,11 +45,12 @@ function rectOf(el: Element): Rect {
 }
 
 // minimizeTarget은 최소화한 창이 줄어들어 갈 위치다. 작업표시줄 버튼이 "더 보기" 메뉴로 접혀 있으면(li.overflowed)
-// "더 보기" 버튼으로, 그 버튼도 없으면 제자리에서 조금 줄인다.
+// "더 보기" 버튼으로, 모바일 셸이면 하단 바의 알약으로, 어느 것도 없으면 제자리에서 조금 줄인다.
 function minimizeTarget(id: string, layout: Rect): Rect {
   const target =
     document.querySelector(`.taskbar li:not(.overflowed) > [data-window-id="${CSS.escape(id)}"]`) ??
-    document.querySelector('.taskbar-more')
+    document.querySelector('.taskbar-more') ??
+    document.querySelector('.mobile-pill')
   return target ? fitInside(layout, rectOf(target)) : scaleAbout(layout, FALLBACK_SCALE)
 }
 

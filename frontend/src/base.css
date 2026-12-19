@@ -13,6 +13,12 @@ body,
   height: 100%;
 }
 
+/* 휴대폰 브라우저에서 위쪽을 아래로 당기면 페이지가 새로 고쳐지지 않게 한다. 문서는 스크롤되지 않는다. */
+html,
+body {
+  overscroll-behavior-y: none;
+}
+
 /* 텍스트 선택은 기본 금지하고 선택 허용 영역과 입력 요소에서만 허용한다.
    드래그·컨텍스트 메뉴 제한(shell/nativeGuard.ts)과 범위를 맞춘다. */
 body {
