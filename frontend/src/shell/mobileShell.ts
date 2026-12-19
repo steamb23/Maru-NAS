@@ -7,10 +7,7 @@
 import { isOneOf } from '../api/guards'
 import type { Rect, Size } from '../windows/geometry'
 import type { WindowState } from '../windows/store'
-import { type Translate, windowTitleLabel } from '../windows/title'
 import { tileRect } from '../windows/tiling'
-import { getApp } from '../windows/apps'
-import type { ContextMenuItem } from './contextMenu'
 
 export type MobileShellSetting = 'auto' | 'always' | 'off'
 
@@ -61,56 +58,4 @@ export function pillState(windows: readonly WindowState[], activeId: string | nu
 // showsPositionDots는 알약에 위치 점을 그릴지다. 창이 하나이거나 너무 많으면 그리지 않는다.
 export function showsPositionDots(count: number): boolean {
   return count > 1 && count <= MAX_POSITION_DOTS
-}
-
-// MobileWindowActions는 창 목록 메뉴가 부르는 동작이다.
-export interface MobileWindowActions {
-  show: (id: string) => void
-  showDesktop: () => void
-  closeMany: (ids: readonly string[]) => void
-}
-
-// windowListItems는 알약을 눌러 여는 창 목록 메뉴의 항목이다. 창은 작업표시줄 순서이고 보이는 창에 체크를 둔다.
-// 아래에 "바탕화면으로"와 지금 창의 "닫기"(보이는 창이 없으면 둘 다 비활성), "모두 닫기"를 둔다.
-// 창이 없으면 빈 목록(메뉴를 열지 않음)이다.
-export function windowListItems(
-  t: Translate,
-  windows: readonly WindowState[],
-  activeId: string | null,
-  actions: MobileWindowActions,
-): ContextMenuItem[] {
-  if (windows.length === 0) return []
-  const ids = windows.map((w) => w.id)
-  return [
-    ...windows.map(
-      (w): ContextMenuItem => ({
-        kind: 'action',
-        id: w.id,
-        ...windowTitleLabel(t, w),
-        icon: getApp(w.appId).icon,
-        checked: w.id === activeId,
-        onSelect: () => actions.show(w.id),
-      }),
-    ),
-    { kind: 'separator', id: 'sep-windows' },
-    {
-      kind: 'action',
-      id: 'show-desktop',
-      labelKey: 'mobileBar.showDesktop',
-      icon: 'user-desktop-symbolic',
-      disabled: activeId === null,
-      onSelect: actions.showDesktop,
-    },
-    {
-      kind: 'action',
-      id: 'close',
-      labelKey: 'window.close',
-      icon: 'window-close-symbolic',
-      disabled: activeId === null,
-      onSelect: () => {
-        if (activeId !== null) actions.closeMany([activeId])
-      },
-    },
-    { kind: 'action', id: 'close-all', labelKey: 'taskbar.closeAll', onSelect: () => actions.closeMany(ids) },
-  ]
 }

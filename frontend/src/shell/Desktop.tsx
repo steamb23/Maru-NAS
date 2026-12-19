@@ -28,6 +28,8 @@ import { TileDivider } from './TileDivider'
 import { type WidgetLayerHandle, WidgetLayer } from './WidgetLayer'
 import { launchApp } from './launchApp'
 import { MobileBar } from './MobileBar'
+import { MobileOverview } from './MobileOverview'
+import { useMobileOverviewStore } from './mobileOverviewStore'
 import { isMobileShell, useMobileShellStore } from './mobileShellStore'
 import { enterDesktop } from './screenTransition'
 import { type ClosingWindow, Window } from './Window'
@@ -81,6 +83,8 @@ export function Desktop() {
   const drawerOpen = useAppDrawerStore((s) => s.open)
   // 휴대폰 브라우저용 화면. 같은 창 DOM을 꽉 찬 창 하나씩 그리고 작업표시줄 대신 하단 바를 둔다(mobileShell.ts).
   const mobile = useMobileShellStore((s) => s.mobile)
+  // 모바일 셸의 카드 개요. 열린 동안 데스크톱 영역(창·위젯·아이콘)은 입력을 받지 않는다.
+  const overview = useMobileOverviewStore((s) => s.open) && mobile
   // 데스크톱 영역(작업표시줄 제외) 크기. 창 위치 제한의 기준이다.
   const [bounds, setBounds] = useState<Size>(() => ({ width: window.innerWidth, height: window.innerHeight }))
   // 창을 옮길 때마다 Desktop 전체가 다시 그려지지 않도록 id 목록만 구독한다.
@@ -128,8 +132,9 @@ export function Desktop() {
     return () => ro.disconnect()
   }, [])
 
-  // 모바일 셸에서 데스크톱 셸로 돌아오면 그동안 건너뛴 위치 제한을 지금 영역 크기로 한 번 한다.
+  // 모바일 셸에서 데스크톱 셸로 돌아오면 그동안 건너뛴 위치 제한을 지금 영역 크기로 한 번 하고, 열려 있던 개요를 닫는다.
   useEffect(() => {
+    if (!mobile) useMobileOverviewStore.getState().close()
     if (!mobile && areaRef.current) {
       const el = areaRef.current
       useWindowStore.getState().clampAll({ width: el.clientWidth, height: el.clientHeight })
@@ -163,8 +168,8 @@ export function Desktop() {
 
   return (
     <DesktopModalContext value={modalLayer}>
-      <div className={mobile ? 'desktop mobile-shell' : 'desktop'} ref={rootRef}>
-        <div className="desktop-area" ref={areaRef} inert={blocked || drawerOpen} {...desktopMenu.handlers}>
+      <div className={['desktop', mobile && 'mobile-shell', overview && 'overview'].filter(Boolean).join(' ')} ref={rootRef}>
+        <div className="desktop-area" ref={areaRef} inert={blocked || drawerOpen || overview} {...desktopMenu.handlers}>
           <DesktopShortcuts bounds={bounds} listRef={iconsRef} ref={shortcutsRef} />
           <WidgetLayer bounds={bounds} iconsRef={iconsRef} iconsReady={iconsReady} ref={widgetsRef} />
           {!mobile && <TileDivider bounds={bounds} />}
@@ -172,6 +177,7 @@ export function Desktop() {
             <Window key={id} id={id} bounds={bounds} closingState={closing.get(id)} onClosed={onClosed} />
           ))}
         </div>
+        {mobile && <MobileOverview bounds={bounds} />}
         <AppDrawer bounds={bounds} shortcuts={shortcutsRef} />
         <NotificationCenter onAction={runNotice} />
         {mobile ? (

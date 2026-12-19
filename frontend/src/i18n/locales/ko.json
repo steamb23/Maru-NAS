@@ -90,9 +90,18 @@
     "windowCount_one": "창 {{count}}개",
     "windowCount_other": "창 {{count}}개",
     "position": "{{index}}/{{count}}",
-    "windowPill": "{{title}}, 창 {{count}}개 중 {{index}}번째, 창 목록 열기",
-    "desktopPill_one": "바탕화면, 열린 창 {{count}}개, 창 목록 열기",
-    "desktopPill_other": "바탕화면, 열린 창 {{count}}개, 창 목록 열기"
+    "windowPill": "{{title}}, 창 {{count}}개 중 {{index}}번째, 열린 창 보기",
+    "desktopPill_one": "바탕화면, 열린 창 {{count}}개, 열린 창 보기",
+    "desktopPill_other": "바탕화면, 열린 창 {{count}}개, 열린 창 보기"
+  },
+  "mobileOverview": {
+    "label": "열린 창",
+    "title_one": "열린 창 {{count}}개",
+    "title_other": "열린 창 {{count}}개",
+    "hint": "누르면 전환 · 위로 밀면 닫기",
+    "closeWindow": "{{title}} 닫기",
+    "switchTo": "{{title}} 창으로 전환",
+    "showCard": "{{title}} 카드 보기"
   },
   "notifications": {
     "button": "알림",

@@ -36,6 +36,7 @@
 @import './shell/SidebarLayout.css';
 @import './shell/Taskbar.css';
 @import './shell/MobileBar.css';
+@import './shell/MobileOverview.css';
 @import './shell/AppDrawer.css';
 @import './shell/Clock.css';
 @import './shell/ProfileMenu.css';

@@ -13,6 +13,7 @@ import { windowTitle } from '../windows/title'
 import { type TileZone, layoutOf, tileRect, tileZoneAt } from '../windows/tiling'
 import { DialogOutlet } from './DialogOutlet'
 import { mobileWindowRect } from './mobileShell'
+import { useMobileOverviewStore } from './mobileOverviewStore'
 import { useMobileShellStore } from './mobileShellStore'
 import { PlaceholderWindow } from './PlaceholderWindow'
 import { ResizeHandles } from './ResizeHandles'
@@ -101,6 +102,8 @@ export function Window({ id, bounds, closingState, onClosed }: Props) {
   const active = useWindowStore((s) => selectActiveId(s) === id)
   // 모바일 셸에서는 맨 앞 창(active) 하나만 꽉 차게 그리고 나머지는 숨긴다(.claude/rules/frontend-shell.md의 "모바일 셸").
   const mobile = useMobileShellStore((s) => s.mobile)
+  // 모바일 셸의 개요가 열려 있으면 최소화되거나 가려진 창도 카드로 보인다(자리는 MobileOverview.tsx가 준다).
+  const inOverview = useMobileOverviewStore((s) => s.open) && mobile
   // 타일 그룹의 비율은 타일 창만 구독한다. 다른 창은 비율이 바뀌어도 다시 그리지 않는다.
   // 닫힌 창은 닫을 때의 비율로 그린다(저장소에서 빠져 구독 결과가 null이 되므로).
   const storedSplit = useWindowStore((s) => (s.windows.find((w) => w.id === id)?.tile ? s.tileSplit : null))
@@ -263,7 +266,8 @@ export function Window({ id, bounds, closingState, onClosed }: Props) {
         ref={sectionRef}
         className={classes}
         style={style}
-        hidden={anim.hidden || coveredOnMobile}
+        hidden={inOverview ? false : anim.hidden || coveredOnMobile}
+        data-window={id}
         aria-label={pkg ? `${title} (${t('addonPackages.badge')})` : title}
         aria-hidden={closing || undefined}
         onPointerDownCapture={() => focus(id)}

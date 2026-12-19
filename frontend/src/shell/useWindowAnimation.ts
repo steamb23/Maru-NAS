@@ -63,6 +63,22 @@ export interface WindowAnimation {
   captureFrom: () => void
 }
 
+// 최소화·복원 애니메이션 없이 바꿀 창. withoutMinimizeAnimation이 그 렌더 동안만 채운다.
+const quietMinimize = new Set<string>()
+
+// withoutMinimizeAnimation은 apply(창 저장소의 minimize·restore 등)를 바로 그리고, 그 렌더에서 ids 창의
+// 최소화·복원 애니메이션을 재생하지 않는다. 모바일 셸의 개요처럼 창을 이미 다른 방식으로 보이고 있을 때 쓴다.
+// flushSync를 쓰므로 렌더나 effect 안에서 부르지 않는다(입력 처리기, 애니메이션 끝 콜백에서 부른다).
+export function withoutMinimizeAnimation(ids: Iterable<string>, apply: () => void) {
+  const added = [...ids].filter((id) => !quietMinimize.has(id))
+  for (const id of added) quietMinimize.add(id)
+  try {
+    flushSync(apply)
+  } finally {
+    for (const id of added) quietMinimize.delete(id)
+  }
+}
+
 // 창 id → captureFrom. 창 밖(작업표시줄 메뉴)에서 배치를 바꿀 때 captureWindowLayout으로 부른다.
 const layoutCapturers = new Map<string, () => void>()
 
@@ -86,7 +102,7 @@ export function useWindowAnimation(
   // 렌더 중에 minimized 변화를 감지해, 최소화가 커밋되는 그 렌더에서부터 창을 계속 보이게 한다.
   if (minimized !== prevMinimized) {
     setPrevMinimized(minimized)
-    setMinAnim(animationsEnabled() ? (minimized ? 'minimize' : 'restore') : null)
+    setMinAnim(animationsEnabled() && !quietMinimize.has(id) ? (minimized ? 'minimize' : 'restore') : null)
   }
 
   // 재생 중인 애니메이션. 핸들러는 자기가 아직 현재 애니메이션인지 이 값으로 확인한다.

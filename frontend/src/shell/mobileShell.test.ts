@@ -1,16 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { WindowState } from '../windows/store'
-import type { Translate } from '../windows/title'
-import type { ContextMenuAction, ContextMenuItem } from './contextMenu'
-import {
-  type MobileWindowActions,
-  mobileShellSettingOf,
-  mobileWindowRect,
-  pillState,
-  showsPositionDots,
-  usesMobileShell,
-  windowListItems,
-} from './mobileShell'
+import { mobileShellSettingOf, mobileWindowRect, pillState, showsPositionDots, usesMobileShell } from './mobileShell'
 import { useMobileShellStore } from './mobileShellStore'
 
 const win = (id: string, patch: Partial<WindowState> = {}): WindowState => ({
@@ -27,8 +17,6 @@ const win = (id: string, patch: Partial<WindowState> = {}): WindowState => ({
   tile: null,
   ...patch,
 })
-
-const t: Translate = (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key)
 
 describe('mobileShellSettingOf', () => {
   it('reads known values and falls back to auto', () => {
@@ -103,45 +91,5 @@ describe('showsPositionDots', () => {
     expect(showsPositionDots(2)).toBe(true)
     expect(showsPositionDots(5)).toBe(true)
     expect(showsPositionDots(6)).toBe(false)
-  })
-})
-
-describe('windowListItems', () => {
-  function recorder() {
-    const calls: string[] = []
-    const actions: MobileWindowActions = {
-      show: (id) => calls.push(`show ${id}`),
-      showDesktop: () => calls.push('showDesktop'),
-      closeMany: (ids) => calls.push(`closeMany ${ids.join(',')}`),
-    }
-    return { calls, actions }
-  }
-  const action = (items: ContextMenuItem[], id: string) =>
-    items.find((i): i is ContextMenuAction => i.kind === 'action' && i.id === id)
-
-  it('lists windows in taskbar order and checks the visible one', () => {
-    const { calls, actions } = recorder()
-    const windows = [win('a'), win('b', { appId: 'files', instance: 2 })]
-    const items = windowListItems(t, windows, 'b', actions)
-    expect(items.map((i) => i.id)).toEqual(['a', 'b', 'sep-windows', 'show-desktop', 'close', 'close-all'])
-    expect(action(items, 'a')?.checked).toBe(false)
-    expect(action(items, 'b')?.checked).toBe(true)
-    expect(action(items, 'b')?.labelKey).toBe('window.numberedTitle')
-    action(items, 'a')?.onSelect()
-    action(items, 'show-desktop')?.onSelect()
-    action(items, 'close')?.onSelect()
-    action(items, 'close-all')?.onSelect()
-    expect(calls).toEqual(['show a', 'showDesktop', 'closeMany b', 'closeMany a,b'])
-  })
-
-  it('disables going to the desktop and closing when no window is visible', () => {
-    const { actions } = recorder()
-    const items = windowListItems(t, [win('a', { minimized: true })], null, actions)
-    expect(action(items, 'show-desktop')?.disabled).toBe(true)
-    expect(action(items, 'close')?.disabled).toBe(true)
-  })
-
-  it('opens no menu without windows', () => {
-    expect(windowListItems(t, [], null, recorder().actions)).toEqual([])
   })
 })

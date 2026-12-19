@@ -90,9 +90,18 @@
     "windowCount_one": "{{count}} window",
     "windowCount_other": "{{count}} windows",
     "position": "{{index}}/{{count}}",
-    "windowPill": "{{title}}, window {{index}} of {{count}}, open window list",
-    "desktopPill_one": "Desktop, {{count}} open window, open window list",
-    "desktopPill_other": "Desktop, {{count}} open windows, open window list"
+    "windowPill": "{{title}}, window {{index}} of {{count}}, show open windows",
+    "desktopPill_one": "Desktop, {{count}} open window, show open windows",
+    "desktopPill_other": "Desktop, {{count}} open windows, show open windows"
+  },
+  "mobileOverview": {
+    "label": "Open windows",
+    "title_one": "{{count}} open window",
+    "title_other": "{{count}} open windows",
+    "hint": "Tap to switch · Swipe up to close",
+    "closeWindow": "Close {{title}}",
+    "switchTo": "Switch to {{title}}",
+    "showCard": "Show {{title}} card"
   },
   "notifications": {
     "button": "Notifications",

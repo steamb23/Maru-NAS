@@ -1,0 +1,211 @@
+/* 모바일 셸의 카드 개요(MobileOverview.tsx). 데스크톱 영역과 같은 자리(하단 바 위)를 덮는다.
+   카드 자체는 창 요소이고, 이 레이어는 카드 머리와 누를 자리, 개요 머리와 아래 안내만 그린다. 글자는 바탕화면 위에
+   놓이므로 바탕화면 아이콘처럼 흰색과 그림자로 그린다(바탕화면 프리셋은 어둡거나 중간 밝기다). */
+.mobile-overview {
+  position: absolute;
+  inset: 0 0 var(--taskbar-reserve) 0;
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+}
+
+/* 개요가 열린 동안 바탕화면의 바로가기와 위젯은 감춰 카드만 보이게 한다. 창은 누르기를 받지 않는다. */
+.desktop.overview .desktop-icons,
+.desktop.overview .widget-layer {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 160ms ease,
+    visibility 0s 160ms;
+}
+
+.desktop.overview .window {
+  pointer-events: none;
+}
+
+.mobile-overview-head {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  left: 16px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+}
+
+.mobile-overview-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mobile-overview-close-all {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--window-border);
+  border-radius: 18px;
+  background: var(--taskbar-bg);
+  backdrop-filter: blur(12px);
+  color: var(--text);
+  font-size: 13px;
+  text-shadow: none;
+  cursor: pointer;
+  transition: scale var(--press-out) ease;
+}
+
+.mobile-overview-close-all:active {
+  background: var(--press-bg);
+  scale: var(--press-scale);
+  transition-duration: var(--press-in);
+}
+
+/* 카드를 늘어놓는 자리. 넘기기와 위로 밀기를 직접 받으므로 브라우저의 스크롤·확대 제스처를 끈다. */
+.mobile-overview-strip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+/* 카드 하나(창 요소와 같은 자리). 자리는 translate·scale로 준다(transform-origin은 창과 같은 왼쪽 위). */
+.mobile-overview-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.mobile-overview-label {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 0 4px 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mobile-overview-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-overview-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+  cursor: pointer;
+  transition: scale var(--press-out) ease;
+}
+
+.mobile-overview-close:active {
+  background: rgb(0 0 0 / 0.55);
+  scale: var(--press-scale);
+  transition-duration: var(--press-in);
+}
+
+/* 카드를 누를 자리. 창 요소는 누르기를 받지 않으므로 그 위에 투명하게 둔다. */
+.mobile-overview-hit {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.mobile-overview-hit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.mobile-overview-hint {
+  position: absolute;
+  right: 16px;
+  bottom: 44px;
+  left: 16px;
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.mobile-overview-nav {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+}
+
+.mobile-overview-nav.dots {
+  gap: 6px;
+  pointer-events: none;
+}
+
+.mobile-overview-nav.dots > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.45;
+}
+
+.mobile-overview-nav.dots > i.current {
+  background: var(--accent);
+  opacity: 1;
+}
+
+/* 창이 많으면 앱 아이콘 줄. 넘치면 가로로 스크롤한다. */
+.mobile-overview-nav.icons {
+  gap: 4px;
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mobile-overview-nav.icons > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: scale var(--press-out) ease;
+}
+
+.mobile-overview-nav.icons > button.current {
+  background: rgb(255 255 255 / 0.2);
+  opacity: 1;
+}
+
+.mobile-overview-nav.icons > button:active {
+  scale: var(--press-scale);
+  transition-duration: var(--press-in);
+}
