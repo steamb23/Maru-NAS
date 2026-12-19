@@ -86,3 +86,18 @@
   gap: 8px;
   margin-top: 16px;
 }
+
+/* 모바일 셸: 제목 표시줄이 없으므로 창 범위도 창 위쪽 끝부터 덮는다. 상자는 배경 여백(양옆 16px)만 남긴 폭으로
+   넓히고(min-width가 width를 이긴다), 단추는 엄지로 누르기 쉽게 44px 높이로 나란히 나눠 둔다. */
+.desktop.mobile-shell .modal-host-window {
+  top: 0;
+}
+
+.desktop.mobile-shell .modal {
+  min-width: 100%;
+}
+
+.desktop.mobile-shell .modal-buttons > button {
+  flex: 1 1 0;
+  min-height: 44px;
+}

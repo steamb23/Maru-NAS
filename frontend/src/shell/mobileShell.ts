@@ -103,3 +103,12 @@ export function windowMenuItems(win: WindowState | undefined, actions: MobileWin
     },
   ]
 }
+
+// 모바일 셸의 토스트는 아래로 밀어 내린다. 이 거리(px) 넘게 밀었거나, 빠르게(px/ms) 조금이라도 밀었으면 내린다.
+export const TOAST_SWIPE_DISTANCE = 40
+const TOAST_SWIPE_SPEED = 0.5
+const TOAST_SWIPE_MIN = 12
+
+export function toastSwipeDismisses(dy: number, velocity: number): boolean {
+  return dy > TOAST_SWIPE_DISTANCE || (velocity > TOAST_SWIPE_SPEED && dy > TOAST_SWIPE_MIN)
+}

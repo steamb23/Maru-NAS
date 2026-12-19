@@ -149,3 +149,14 @@
   scale: var(--press-scale);
   transition-duration: var(--press-in);
 }
+
+/* 모바일 셸: 360px 대신 양옆 --float-gap을 남긴 화면 폭이다. 토스트는 아래로 밀어 내리므로(ToastLayer.tsx)
+   브라우저의 끌기 처리를 끈다. */
+.desktop.mobile-shell .toast-layer {
+  left: var(--float-gap);
+  width: auto;
+}
+
+.desktop.mobile-shell .toast {
+  touch-action: none;
+}

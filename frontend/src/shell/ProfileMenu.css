@@ -187,3 +187,36 @@
   width: 16px;
   height: 16px;
 }
+
+/* 모바일 셸: 하단 바 위에 바 폭의 시트로 연다. 위치 기준 상자는 하단 바(nav.taskbar, backdrop-filter)다.
+   언어 하위 메뉴는 옆에 열 자리가 없으므로 메뉴 위를 덮어 연다. 행은 엄지로 누르기 쉽게 44px로 키운다. */
+.desktop.mobile-shell .profile {
+  position: static;
+}
+
+.desktop.mobile-shell .profile-menu {
+  left: 0;
+  right: 0;
+  bottom: calc(100% + var(--float-gap));
+  min-width: 0;
+  padding: 8px;
+  border-radius: 12px;
+  font-size: 15px;
+  transform-origin: center bottom;
+}
+
+.desktop.mobile-shell .profile-menu-item {
+  min-height: 44px;
+}
+
+.desktop.mobile-shell .profile-submenu-anchor {
+  position: static;
+}
+
+.desktop.mobile-shell .profile-menu.profile-submenu {
+  /* DOM에서 뒤에 오는 항목의 위치 지정 요소(아이콘)보다 위에 그린다. */
+  z-index: 1;
+  inset: 0;
+  width: auto;
+  min-width: 0;
+}

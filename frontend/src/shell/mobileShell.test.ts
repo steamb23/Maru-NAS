@@ -7,6 +7,7 @@ import {
   mobileWindowRect,
   pillState,
   showsPositionDots,
+  toastSwipeDismisses,
   usesMobileShell,
   windowMenuItems,
 } from './mobileShell'
@@ -135,5 +136,17 @@ describe('windowMenuItems', () => {
 
   it('opens no menu on the desktop', () => {
     expect(windowMenuItems(undefined, recorder().actions)).toEqual([])
+  })
+})
+
+describe('toastSwipeDismisses', () => {
+  it('dismisses after a long or quick swipe down', () => {
+    expect(toastSwipeDismisses(48, 0)).toBe(true)
+    expect(toastSwipeDismisses(16, 0.8)).toBe(true)
+  })
+
+  it('keeps the toast after a short slow swipe or a tiny flick', () => {
+    expect(toastSwipeDismisses(24, 0.1)).toBe(false)
+    expect(toastSwipeDismisses(6, 2)).toBe(false)
   })
 })

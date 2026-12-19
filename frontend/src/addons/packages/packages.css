@@ -789,3 +789,8 @@
     margin-left: 0;
   }
 }
+
+/* 모바일 셸: 단추 줄의 단추를 나눠 넓히는 규칙(Modal.css)에서 워크벤치 링크는 빼고 왼쪽에 둔다. */
+.desktop.mobile-shell .pkg-detail .modal-buttons .pkg-link {
+  flex: none;
+}

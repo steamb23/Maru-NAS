@@ -67,6 +67,8 @@ describe('토스트', () => {
     expect(visibleToasts(toasts, false)).toEqual({ shown: toasts.slice(2), hidden: 2 })
     expect(visibleToasts(toasts, true)).toEqual({ shown: toasts, hidden: 0 })
     expect(visibleToasts(toasts.slice(0, 2), false)).toEqual({ shown: toasts.slice(0, 2), hidden: 0 })
+    // 모바일 셸은 가장 최근 것 하나만 보인다.
+    expect(visibleToasts(toasts, false, 1)).toEqual({ shown: toasts.slice(-1), hidden: toasts.length - 1 })
   })
 
   it('오류는 저절로 닫히지 않는다', () => {

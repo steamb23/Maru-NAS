@@ -316,3 +316,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* 모바일 셸: 400px 패널 대신 양옆 --float-gap을 남긴 화면 폭으로 연다. */
+.desktop.mobile-shell .notification-center {
+  left: var(--float-gap);
+  width: auto;
+}

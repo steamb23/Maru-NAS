@@ -90,13 +90,18 @@ export function ageText(at: number, now: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { month: 'numeric', day: 'numeric' }).format(at)
 }
 
-// 한 번에 보이는 토스트 수. 나머지는 "+N개 더"로 접는다.
+// 한 번에 보이는 토스트 수. 나머지는 "+N개 더"로 접는다. 모바일 셸은 화면이 좁아 가장 최근 것 하나만 보인다.
 export const TOAST_VISIBLE = 3
+export const TOAST_VISIBLE_MOBILE = 1
 
 // visibleToasts는 보일 토스트(오래된 것이 위)와 접힌 수다. 펼치면 모두 보인다.
-export function visibleToasts(toasts: readonly Toast[], expanded: boolean): { shown: Toast[]; hidden: number } {
-  if (expanded || toasts.length <= TOAST_VISIBLE) return { shown: [...toasts], hidden: 0 }
-  return { shown: toasts.slice(toasts.length - TOAST_VISIBLE), hidden: toasts.length - TOAST_VISIBLE }
+export function visibleToasts(
+  toasts: readonly Toast[],
+  expanded: boolean,
+  limit = TOAST_VISIBLE,
+): { shown: Toast[]; hidden: number } {
+  if (expanded || toasts.length <= limit) return { shown: [...toasts], hidden: 0 }
+  return { shown: toasts.slice(toasts.length - limit), hidden: toasts.length - limit }
 }
 
 // toastDuration은 토스트가 저절로 닫히기까지의 시간이다. 오류는 사용자가 닫을 때까지 둔다(null).

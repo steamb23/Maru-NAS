@@ -1,5 +1,7 @@
 // 화면의 컨텍스트 메뉴. contextMenuStore의 메뉴를 그린다. Desktop이 하나만 그린다.
 // 항목 모델과 위치 계산은 contextMenu.ts, 여는 쪽은 useContextMenuTrigger.ts를 쓴다.
+// 모바일 셸에서는 누른 자리 대신 하단 바 위에 바 폭의 시트로 열고, 하위 메뉴는 옆에 열지 않고 같은 시트의 내용을
+// 바꿔 보인다(맨 위 "뒤로" 행으로 돌아온다).
 import { type KeyboardEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconImage } from '../icons/IconImage'
@@ -14,6 +16,7 @@ import {
 import { type OpenMenu, useContextMenuStore } from './contextMenuStore'
 import { MENU_CLOSE_MS, MENU_CLOSE_TO, MENU_OPEN_FROM, MENU_OPEN_MS, MENU_SHOWN } from './menuAnim'
 import { moveFocus } from './menuFocus'
+import { useMobileShellStore } from './mobileShellStore'
 import { animationsEnabled } from './useWindowAnimation'
 import { CLOSE_EASING, EASING } from './windowAnim'
 
@@ -51,7 +54,10 @@ interface RootProps {
 }
 
 function MenuRoot({ menu, closing, onClosed }: RootProps) {
+  const { t } = useTranslation()
   const rootRef = useRef<HTMLDivElement>(null)
+  // 열 때의 모드로 끝까지 그린다(열린 동안 모드가 바뀌어도 자리를 옮기지 않는다).
+  const [sheet] = useState(() => useMobileShellStore.getState().mobile)
   // 메뉴를 열기 전에 포커스가 있던 요소. Esc로 닫으면 그리로 돌려보낸다.
   const returnFocus = useRef<Element | null>(null)
   // 열린 하위 메뉴(상위 항목 id)와, 열 때 첫 항목에 포커스할지(키보드로 열었는지)
@@ -62,13 +68,32 @@ function MenuRoot({ menu, closing, onClosed }: RootProps) {
     const el = rootRef.current
     if (!el) return
     returnFocus.current = document.activeElement
-    const place = placeMenu(menu.at, { width: el.offsetWidth, height: el.offsetHeight }, viewport())
-    Object.assign(el.style, { left: `${place.x}px`, top: `${place.y}px`, transformOrigin: place.origin })
+    if (!sheet) {
+      const place = placeMenu(menu.at, { width: el.offsetWidth, height: el.offsetHeight }, viewport())
+      Object.assign(el.style, { left: `${place.x}px`, top: `${place.y}px`, transformOrigin: place.origin })
+    }
     el.style.visibility = ''
     if (menu.viaKeyboard) el.querySelector<HTMLElement>(ITEM_SELECTOR)?.focus()
     else el.focus()
     if (animationsEnabled()) el.animate([MENU_OPEN_FROM, MENU_SHOWN], { duration: MENU_OPEN_MS, easing: EASING })
-  }, [menu])
+  }, [menu, sheet])
+
+  // 시트에서 하위 메뉴로 들어가거나 돌아오면 누른 행이 사라지므로 포커스를 옮긴다. 키보드로 들어왔으면 첫 항목,
+  // 아니면 시트 자신이다. 돌아오면 그 하위 메뉴 행이다.
+  const subId = sub?.id ?? null
+  const shownSub = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const el = rootRef.current
+    if (!sheet || !el || subId === shownSub.current) return
+    const back = shownSub.current
+    shownSub.current = subId
+    if (subId) {
+      if (sub?.focus) el.querySelector<HTMLElement>(`.context-menu-back ~ ${ITEM_SELECTOR}`)?.focus()
+      else el.focus()
+    } else if (back) {
+      el.querySelector<HTMLElement>(`[data-submenu="${CSS.escape(back)}"]`)?.focus()
+    }
+  }, [sheet, subId, sub?.focus])
 
   useLayoutEffect(() => {
     const el = rootRef.current
@@ -124,6 +149,12 @@ function MenuRoot({ menu, closing, onClosed }: RootProps) {
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    // 시트 안의 하위 메뉴는 왼쪽 화살표·Esc로 상위 메뉴로 돌아간다.
+    if (sheet && sub && submenuKey(e.key, true) === 'close') {
+      e.preventDefault()
+      setSub(null)
+      return
+    }
     if (e.key === 'Escape') {
       e.preventDefault()
       closeAndRestore()
@@ -141,42 +172,61 @@ function MenuRoot({ menu, closing, onClosed }: RootProps) {
       openSub(item, true)
       return
     }
-    // 다른 항목으로 옮기면 하위 메뉴를 닫는다.
-    if (moveFocus(rootRef.current, ITEM_SELECTOR, e)) setSub(null)
+    // 다른 항목으로 옮기면 하위 메뉴를 닫는다(시트는 하위 메뉴 안에서 옮기는 것이다).
+    if (moveFocus(rootRef.current, ITEM_SELECTOR, e) && !sheet) setSub(null)
   }
 
   const openItem = sub && menu.items.find((i): i is ContextMenuSubmenu => i.kind === 'submenu' && i.id === sub.id)
-  const subId = openItem ? openItem.id : null
+  const openId = openItem ? openItem.id : null
   // 하위 메뉴를 여는 상위 항목. 하위 메뉴가 그려진 뒤 위치를 잴 때 찾는다.
   const findAnchor = useCallback(
-    () => (subId ? (rootRef.current?.querySelector<HTMLElement>(`[data-submenu="${subId}"]`) ?? null) : null),
-    [subId],
+    () => (openId ? (rootRef.current?.querySelector<HTMLElement>(`[data-submenu="${openId}"]`) ?? null) : null),
+    [openId],
   )
 
   return (
     <>
       <div
         ref={rootRef}
-        className={closing ? 'context-menu closing' : 'context-menu'}
+        className={['context-menu', sheet && 'sheet', closing && 'closing'].filter(Boolean).join(' ')}
         role="menu"
         tabIndex={-1}
         inert={closing}
-        // 크기를 재서 자리를 정하기 전에는 보이지 않게 둔다.
-        style={{ left: menu.at.x, top: menu.at.y, visibility: 'hidden' }}
+        aria-label={sheet && openItem ? t(openItem.labelKey, openItem.labelParams) : undefined}
+        // 크기를 재서 자리를 정하기 전에는 보이지 않게 둔다. 시트의 자리는 CSS가 정한다.
+        style={sheet ? { visibility: 'hidden' } : { left: menu.at.x, top: menu.at.y, visibility: 'hidden' }}
         onKeyDown={onKeyDown}
       >
-        <MenuItems
-          items={menu.items}
-          openSub={sub?.id ?? null}
-          onSelect={select}
-          onSubmenu={openSub}
-          onHover={(item) => {
-            if (item.kind === 'submenu') openSub(item, false)
-            else setSub(null)
-          }}
-        />
+        {sheet && openItem ? (
+          <>
+            <button type="button" className="context-menu-item context-menu-back" onClick={() => setSub(null)}>
+              <span className="context-menu-icon">
+                <IconImage name="go-previous-symbolic" size={16} />
+              </span>
+              <span className="context-menu-label">{t(openItem.labelKey, openItem.labelParams)}</span>
+            </button>
+            <div className="context-menu-separator" role="separator" />
+            <MenuItems items={openItem.items} openSub={null} onSelect={select} />
+          </>
+        ) : (
+          <MenuItems
+            items={menu.items}
+            openSub={sub?.id ?? null}
+            onSelect={select}
+            onSubmenu={openSub}
+            // 시트는 마우스를 올려 하위 메뉴를 열지 않는다(내용이 바뀐다).
+            onHover={
+              sheet
+                ? undefined
+                : (item) => {
+                    if (item.kind === 'submenu') openSub(item, false)
+                    else setSub(null)
+                  }
+            }
+          />
+        )}
       </div>
-      {openItem && !closing && (
+      {openItem && !closing && !sheet && (
         <Submenu
           key={openItem.id}
           item={openItem}
