@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { cellToPx, gridSize, inGrid, overlaps, reservedCells, resizeCells, resizePx, snapCell, spanPx } from './grid'
+import {
+  cellToPx,
+  cellsIn,
+  gridSize,
+  inGrid,
+  overlaps,
+  reservedCells,
+  resizeCells,
+  resizePx,
+  snapCell,
+  spanPx,
+} from './grid'
 
 // 1000×600 영역: (1000 - 24 + 8) / 88 = 11열, (600 - 24 + 8) / 88 = 6행
 const area = { width: 1000, height: 600 }
@@ -10,6 +21,15 @@ describe('gridSize', () => {
     expect(gridSize(area)).toEqual(grid)
     expect(gridSize({ width: 104, height: 104 })).toEqual({ cols: 1, rows: 1 })
     expect(gridSize({ width: 103, height: 0 })).toEqual({ cols: 0, rows: 0 })
+  })
+})
+
+describe('cellsIn', () => {
+  it('counts the cells that fit a width without edge padding', () => {
+    expect(cellsIn(spanPx(3))).toBe(3)
+    expect(cellsIn(spanPx(4) - 1)).toBe(3)
+    expect(cellsIn(360)).toBe(4)
+    expect(cellsIn(10)).toBe(1)
   })
 })
 

@@ -35,6 +35,10 @@ export interface PxRect extends PxSize {
 // spanCells는 길이 px 안에 들어가는 칸 수다.
 const spanCells = (px: number) => Math.max(0, Math.floor((px - 2 * PADDING + GAP) / PITCH))
 
+// cellsIn은 폭 px(가장자리 여백 없음)에 들어가는 칸 수다. 1보다 작지 않다. 모바일 셸의 한 열 배치에서 위젯 보기에
+// 넘길 칸 수를 실제 폭으로 구할 때 쓴다(보기는 칸 수로 넓은 모양을 고른다).
+export const cellsIn = (px: number) => Math.max(1, Math.floor((px + GAP) / PITCH))
+
 // gridSize는 데스크톱 영역 크기에 들어가는 그리드 열·행 수다.
 export function gridSize(area: PxSize): GridSize {
   return { cols: spanCells(area.width), rows: spanCells(area.height) }

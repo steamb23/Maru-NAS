@@ -18,6 +18,7 @@ import {
   RESIZE_EDGES,
   type ResizeEdge,
   cellToPx,
+  cellsIn,
   resizeCells,
   resizePx,
   snapCell,
@@ -111,6 +112,19 @@ export function WidgetFrame({
   const resizeEdge = useRef<ResizeEdge>('se')
 
   const rect = cellToPx(placement, area)
+  // 한 열 배치에서는 저장한 칸 수가 아니라 실제 폭에 들어가는 칸 수로 보기를 그린다(보기가 칸 수로 넓은 모양을
+  // 고르므로, 좁은 위젯이 넓은 상자에 좁은 모양으로 그려지지 않게). 높이는 행 수를 따르므로 그대로다.
+  const [stackCols, setStackCols] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!stacked || !el) return
+    const measure = () => setStackCols(cellsIn(el.offsetWidth))
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [stacked])
+  const viewCols = stacked && stackCols !== null ? stackCols : placement.cols
   const cells: CellRect = { right: placement.right, top: placement.top, cols: placement.cols, rows: placement.rows }
   const opensWindow = isAddonApp(id) || (isPackageApp(id) && knownPackage(id)?.views.window !== undefined)
   const title = t(def.titleKey)
@@ -274,14 +288,14 @@ export function WidgetFrame({
             <AddonUnavailable reason={notice} plugins={plugins} compact />
           ) : View ? (
             <ViewBoundary compact>
-              <View active={pageVisible} size={{ cols: placement.cols, rows: placement.rows }} />
+              <View active={pageVisible} size={{ cols: viewCols, rows: placement.rows }} />
             </ViewBoundary>
           ) : (
             <AddonFrame
               id={id as PackageAppId}
               view="widget"
               active={pageVisible}
-              grid={{ cols: placement.cols, rows: placement.rows }}
+              grid={{ cols: viewCols, rows: placement.rows }}
             />
           )}
         </div>
