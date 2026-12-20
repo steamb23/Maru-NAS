@@ -28,6 +28,7 @@ import {
 import { useAppDrawerPrefsStore } from './appDrawerPrefsStore'
 import { APP_DRAWER_ID, useAppDrawerStore } from './appDrawerStore'
 import { searchApps } from './appSearch'
+import { useBackLayer } from './backHistory'
 import { launchApp } from './launchApp'
 import { APP_SORT_LABELS, APP_SORTS, sortApps } from './appSort'
 import type { ContextMenuAction, ContextMenuItem } from './contextMenu'
@@ -108,6 +109,8 @@ export function AppDrawer({ bounds, shortcuts }: Props) {
   const sort = useAppDrawerPrefsStore((s) => s.sort)
   const prefsStatus = useAppDrawerPrefsStore((s) => s.status)
   const open = useAppDrawerStore((s) => s.open)
+  // 모바일 셸의 뒤로 가기로 닫는다.
+  useBackLayer(open, () => useAppDrawerStore.getState().close())
   const viaTouch = useAppDrawerStore((s) => s.viaTouch)
   const instant = useAppDrawerStore((s) => s.instant)
   const caps = useCapabilitiesStore((s) => s.caps)

@@ -13,6 +13,7 @@ import {
   placeSubmenu,
   submenuKey,
 } from './contextMenu'
+import { useBackLayer } from './backHistory'
 import { type OpenMenu, useContextMenuStore } from './contextMenuStore'
 import { MENU_CLOSE_MS, MENU_CLOSE_TO, MENU_OPEN_FROM, MENU_OPEN_MS, MENU_SHOWN } from './menuAnim'
 import { moveFocus } from './menuFocus'
@@ -28,6 +29,8 @@ const viewport = () => ({ width: window.innerWidth, height: window.innerHeight }
 
 export function ContextMenu() {
   const menu = useContextMenuStore((s) => s.menu)
+  // 모바일 셸의 뒤로 가기로 닫는다(하위 메뉴만 열려 있어도 메뉴 전체).
+  useBackLayer(menu !== null, close)
   // 닫는 애니메이션 동안 마지막 메뉴를 계속 그린다.
   const [shown, setShown] = useState<OpenMenu | null>(menu)
   const [prev, setPrev] = useState(menu)

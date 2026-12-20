@@ -26,6 +26,7 @@ import {
 } from './mobileOverview'
 import { type OverviewExit, setOverviewExitHandler, useMobileOverviewStore } from './mobileOverviewStore'
 import { showsPositionDots } from './mobileShell'
+import { useBackLayer } from './backHistory'
 import { type CardStyle, freezeCard, setCardStyle, windowEl } from './cardMotion'
 import { withoutMinimizeAnimation } from './useWindowAnimation'
 
@@ -220,6 +221,9 @@ function OverviewLayer({ bounds }: { bounds: Size }) {
     if (a) a.onfinish = () => finish(done)
     else finish(done)
   }
+
+  // 모바일 셸의 뒤로 가기는 바깥 누르기와 같다(연 화면으로 돌아간다).
+  useBackLayer(true, () => exit({ kind: 'back' }))
 
   // 열 때: 보이던 창은 꽉 찬 자리에서 카드로 줄어들고 이웃한 창이 옆에서 들어온다. 바탕화면에서 열었으면
   // 카드가 아래에서 떠오른다.

@@ -18,6 +18,7 @@ import {
   useState,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useBackLayer } from './backHistory'
 import {
   BACKDROP_HIDDEN,
   BACKDROP_SHOWN,
@@ -117,6 +118,9 @@ export function Modal({
   useLayoutEffect(() => {
     onClosedRef.current = onClosed
   })
+
+  // 모바일 셸의 뒤로 가기는 Esc와 같다. Esc로 닫을 수 없는 대화상자는 등록하지 않는다(뒤로 가기가 막히지 않게).
+  useBackLayer(open && host !== null && closeOnEscape && onCancel !== undefined, () => onCancel?.())
 
   // 닫는 애니메이션 중이면 true. 그동안 상자는 마지막 내용을 그대로 둔다(ModalBox).
   const [closing, setClosing] = useState(false)

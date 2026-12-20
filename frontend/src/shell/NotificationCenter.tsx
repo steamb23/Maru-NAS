@@ -16,6 +16,7 @@ import { type ActionContext, type ClientEvent, actionAvailable } from '../notifi
 import { useNotificationStore } from '../notifications/store'
 import { useWindowStore } from '../windows/store'
 import { NOTIFICATION_CENTER_ID } from './NotificationButton'
+import { useBackLayer } from './backHistory'
 import { CENTER_CLOSE_MS, CENTER_CLOSE_TO, CENTER_OPEN_FROM, CENTER_OPEN_MS, CENTER_SHOWN } from './notificationAnim'
 import { useNoticeActionContext } from './noticeAction'
 import { animationsEnabled } from './useWindowAnimation'
@@ -35,6 +36,8 @@ function taskAction(job: Job): NoticeAction {
 export function NotificationCenter({ onAction }: { onAction: (action: NoticeAction, job?: string) => void }) {
   const { t } = useTranslation()
   const open = useNotificationStore((s) => s.centerOpen)
+  // 모바일 셸의 뒤로 가기로 닫는다.
+  useBackLayer(open, close)
   const notices = useNotificationStore((s) => s.notices)
   const events = useNotificationStore((s) => s.events)
   const fresh = useNotificationStore((s) => s.fresh)

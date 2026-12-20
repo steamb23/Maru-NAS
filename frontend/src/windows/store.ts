@@ -245,6 +245,12 @@ export function stableOrder(
 }
 
 // selectActiveId는 최소화되지 않은 창 중 맨 앞 창의 id를 반환한다. 없으면 null.
+// minimizeAll은 보이는 창을 모두 최소화한다(모바일 셸의 "바탕화면으로"). 창은 닫지 않는다.
+export function minimizeAll() {
+  const { windows, minimize } = useWindowStore.getState()
+  for (const w of windows) if (!w.minimized) minimize(w.id)
+}
+
 export function selectActiveId(s: WindowData): string | null {
   let top: WindowState | null = null
   for (const w of s.windows) {

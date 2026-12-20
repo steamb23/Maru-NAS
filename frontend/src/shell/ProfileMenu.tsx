@@ -11,6 +11,7 @@ import { openPowerDialog } from '../power/powerDialog'
 import { SUPPORTED_LANGUAGES, languageName } from '../i18n/languages'
 import { IconImage } from '../icons/IconImage'
 import type { SettingsPageId } from '../settings/pages'
+import { useBackLayer } from './backHistory'
 import { useDialogs } from './dialogPresets'
 import { openLink } from './launchApp'
 import {
@@ -125,6 +126,8 @@ export function ProfileMenu({ onOpenSettings }: { onOpenSettings: (page: Setting
     hide()
     if (focusButton) buttonRef.current?.focus()
   }
+  // 모바일 셸의 뒤로 가기로 닫는다(언어 하위 메뉴가 열려 있어도 메뉴 전체).
+  useBackLayer(open, () => close(false))
 
   // 열기·닫기 애니메이션. 닫는 중에 다시 열면 지금 보이는 투명도·위치에서 이어 간다.
   useLayoutEffect(() => {

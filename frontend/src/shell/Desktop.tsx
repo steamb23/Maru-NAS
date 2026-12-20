@@ -12,10 +12,18 @@ import { useTableWidthsStore } from '../addons/common/tableWidthsStore'
 import { useShortcutStore } from '../shortcuts/store'
 import { clearUpgradeHint, hasUpgradeHint } from '../upgrade/resultHint'
 import type { Size } from '../windows/geometry'
-import { type WindowState, type WindowStore, stableOrder, useWindowStore } from '../windows/store'
+import {
+  type WindowState,
+  type WindowStore,
+  minimizeAll,
+  selectActiveId,
+  stableOrder,
+  useWindowStore,
+} from '../windows/store'
 import { AppDrawer } from './AppDrawer'
 import { useAppDrawerStore } from './appDrawerStore'
 import { ContextMenu } from './ContextMenu'
+import { useBackLayer } from './backHistory'
 import type { ContextMenuItem } from './contextMenu'
 import { DialogOutlet } from './DialogOutlet'
 import { NotificationCenter } from './NotificationCenter'
@@ -83,6 +91,9 @@ export function Desktop() {
   const drawerOpen = useAppDrawerStore((s) => s.open)
   // 휴대폰 브라우저용 화면. 같은 창 DOM을 꽉 찬 창 하나씩 그리고 작업표시줄 대신 하단 바를 둔다(mobileShell.ts).
   const mobile = useMobileShellStore((s) => s.mobile)
+  // 모바일 셸에서 창이 보이면 뒤로 가기의 바닥 층이다. 뒤로 가면 바탕화면으로 간다(창은 닫지 않는다).
+  const windowShown = useWindowStore((s) => selectActiveId(s) !== null) && mobile
+  useBackLayer(windowShown, minimizeAll, true)
   // 모바일 셸의 카드 개요. 열린 동안 데스크톱 영역(창·위젯·아이콘)은 입력을 받지 않는다.
   const overview = useMobileOverviewStore((s) => s.open) && mobile
   const switching = useMobileOverviewStore((s) => s.switching) && mobile

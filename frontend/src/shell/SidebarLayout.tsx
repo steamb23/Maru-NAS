@@ -7,6 +7,7 @@
 import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconImage } from '../icons/IconImage'
+import { useBackLayer } from './backHistory'
 import { moveFocus } from './menuFocus'
 import { NAV_CLOSE_MS, NAV_HIDDEN, NAV_OPEN_MS, NAV_SHOWN, SCRIM_HIDDEN, SCRIM_SHOWN } from './sidebarAnim'
 import { animationsEnabled } from './useWindowAnimation'
@@ -121,6 +122,9 @@ export function SidebarLayout({
     setNavClosing(animationsEnabled())
     focusButton.current = returnFocus
   }
+
+  // 모바일 셸의 뒤로 가기로 덮어 연 사이드바를 닫는다.
+  useBackLayer(narrow && navOpen, () => closeNav(false))
 
   const onNavKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === 'Escape' && navOpen) {

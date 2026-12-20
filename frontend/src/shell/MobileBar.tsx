@@ -8,7 +8,7 @@ import { IconImage } from '../icons/IconImage'
 import type { SettingsPageId } from '../settings/pages'
 import { type WindowAppId, getApp, isPackageApp } from '../windows/apps'
 import type { Size } from '../windows/geometry'
-import { selectActiveId, useWindowStore } from '../windows/store'
+import { minimizeAll, selectActiveId, useWindowStore } from '../windows/store'
 import { type Translate, windowTitle } from '../windows/title'
 import { AppDrawerButton } from './AppDrawerButton'
 import { exitOverview, useMobileOverviewStore } from './mobileOverviewStore'
@@ -21,7 +21,7 @@ import { useQuickSwitch } from './useQuickSwitch'
 
 const ICON_SIZE = 24
 
-const { closeMany, minimize } = useWindowStore.getState()
+const { closeMany } = useWindowStore.getState()
 
 interface Props {
   // 데스크톱 영역 크기. 빠른 전환에서 창을 놓을 자리를 계산한다.
@@ -41,9 +41,7 @@ export function MobileBar({ bounds, inert, onOpenSettings, onNewWindow }: Props)
   // 알약을 길게 누르거나 우클릭하면 지금 창의 메뉴. "바탕화면으로"는 열린 창을 모두 최소화한다.
   const menuActions: MobileWindowMenuActions = {
     newWindow: onNewWindow,
-    showDesktop: () => {
-      for (const w of useWindowStore.getState().windows) if (!w.minimized) minimize(w.id)
-    },
+    showDesktop: minimizeAll,
     close: (id) => closeMany([id]),
   }
   const menu = useContextMenuTrigger({
