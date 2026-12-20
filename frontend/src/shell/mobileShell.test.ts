@@ -6,6 +6,7 @@ import {
   mobileShellSettingOf,
   mobileWindowRect,
   pillState,
+  KEYBOARD_MIN_HEIGHT,
   isLandscape,
   keyboardState,
   nextBaseline,
@@ -177,19 +178,43 @@ describe('keyboardState', () => {
     expect(keyboardState(sample(680, 300, 120), 680, false).open).toBe(false)
     expect(keyboardState(sample(400), 680, false)).toEqual({ open: false, top: 0, inset: 0 })
   })
+
+  it('ignores a tall bottom toolbar coming back while the focus stays in a field (Android Edge)', () => {
+    // 도구 막대가 접혔을 때 798, 펴졌을 때 673. 키보드가 닫히고 입력칸에 포커스가 남았다.
+    expect(keyboardState(sample(673), 798, true, 125).open).toBe(false)
+    expect(keyboardState(sample(673), 798, true).open).toBe(true)
+    // 키보드는 도구 막대가 접힌 채로 열려도, 펴진 채로 열려도 보인다.
+    expect(keyboardState(sample(798 - 280), 798, true, 125).open).toBe(true)
+    expect(keyboardState(sample(673 - 280), 798, true, 125).open).toBe(true)
+  })
+
+  it('keeps the plain threshold for a short browser UI', () => {
+    expect(keyboardState(sample(680 - KEYBOARD_MIN_HEIGHT), 680, true, 56).open).toBe(true)
+    expect(keyboardState(sample(680 - 56), 680, true, 56).open).toBe(false)
+  })
 })
 
 describe('isLandscape and nextBaseline', () => {
   it('compares the width with the tallest height seen at that width', () => {
     let b = nextBaseline(null, 384, 680)
     b = nextBaseline(b, 384, 400) // 키보드
-    expect(b).toEqual({ width: 384, height: 680 })
+    expect(b).toEqual({ width: 384, height: 680, browserUi: 0 })
     expect(isLandscape(384, b.height)).toBe(false)
     b = nextBaseline(b, 740, 330) // 회전
-    expect(b).toEqual({ width: 740, height: 330 })
+    expect(b).toEqual({ width: 740, height: 330, browserUi: 0 })
     expect(isLandscape(740, b.height)).toBe(true)
     // 주소 표시줄이 접혀 높이가 늘면 그 높이를 쓴다.
-    expect(nextBaseline(b, 740, 380)).toEqual({ width: 740, height: 380 })
+    expect(nextBaseline(b, 740, 380)).toEqual({ width: 740, height: 380, browserUi: 0 })
+  })
+
+  it('keeps the tallest browser UI measured while not typing at that width', () => {
+    let b = nextBaseline(null, 384, 673, 125)
+    b = nextBaseline(b, 384, 400, null) // 입력 중에는 재지 않는다
+    expect(b).toEqual({ width: 384, height: 673, browserUi: 125 })
+    b = nextBaseline(b, 384, 798, 0)
+    expect(b).toEqual({ width: 384, height: 798, browserUi: 125 })
+    // 회전하면 다시 잰다.
+    expect(nextBaseline(b, 833, 300, null)).toEqual({ width: 833, height: 300, browserUi: 0 })
   })
 
   it('keeps a narrow window with the keyboard open in portrait', () => {

@@ -22,6 +22,18 @@
     max(env(safe-area-inset-bottom, 0px), var(--keyboard-inset, 0px)) env(safe-area-inset-left, 0px);
 }
 
+/* 브라우저 UI(주소 표시줄, 하단 도구 막대)가 접히고 펴지는 높이를 재는 보이지 않는 요소(mobileShellDom.ts).
+   키보드 판단이 이 높이만큼의 변화를 키보드로 오해하지 않게 한다. */
+.viewport-probe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: calc(100lvh - 100svh);
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* 가로 화면: 하단 바 대신 왼쪽 레일(Taskbar.css)이 자리를 차지한다. 아래쪽 자리(--taskbar-reserve)를 쓰는
    화면들은 그대로 아래 가장자리까지 내려가고, 왼쪽은 --rail-reserve만큼 비운다. */
 .desktop.mobile-shell.landscape {

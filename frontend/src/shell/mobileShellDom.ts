@@ -2,6 +2,7 @@
 // 모바일 셸인 동안에는 브라우저 창(가상 키보드, 가로 화면)도 지켜보고 viewport 메타를 바꾼다.
 // 컴포넌트와 main.tsx에서만 import한다. 판단은 mobileShell.ts, 상태는 mobileShellStore.ts에 있다.
 import {
+  type Baseline,
   type MobileShellSetting,
   type ViewportSample,
   isLandscape,
@@ -63,21 +64,35 @@ function sample(): ViewportSample {
   }
 }
 
+// browserUiHeight는 브라우저 UI(주소 표시줄, 하단 도구 막대)가 접히고 펴지는 높이(100lvh - 100svh)다. 보이지 않는
+// 측정 요소(Desktop.css의 .viewport-probe)를 처음 잴 때 만들어 둔다.
+let uiProbe: HTMLElement | null = null
+function browserUiHeight(): number {
+  if (!uiProbe) {
+    uiProbe = document.createElement('div')
+    uiProbe.className = 'viewport-probe'
+    uiProbe.setAttribute('aria-hidden', 'true')
+    document.body.append(uiProbe)
+  }
+  return Math.round(uiProbe.getBoundingClientRect().height)
+}
+
 // watchViewport는 모바일 셸인 동안 브라우저 창을 재서 키보드·가로 화면 상태와 CSS 변수(--viewport-top,
 // --keyboard-inset, Desktop.css가 셸을 줄인다)를 맞춘다. 모바일 셸이 꺼지면 모두 되돌린다.
 function watchViewport() {
   const root = document.documentElement
   const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
   const baseContent = meta?.content ?? ''
-  let baseline: { width: number; height: number } | null = null
+  let baseline: Baseline | null = null
   let frame = 0
 
   const measure = () => {
     frame = 0
     if (!useMobileShellStore.getState().mobile) return
     const v = sample()
-    baseline = nextBaseline(baseline, v.layoutWidth, v.layoutHeight)
-    const kb = keyboardState(v, baseline.height, editing())
+    const typing = editing()
+    baseline = nextBaseline(baseline, v.layoutWidth, v.layoutHeight, typing ? null : browserUiHeight())
+    const kb = keyboardState(v, baseline.height, typing, baseline.browserUi)
     root.style.setProperty('--viewport-top', `${kb.top}px`)
     root.style.setProperty('--keyboard-inset', `${kb.inset}px`)
     useMobileShellStore.getState().setViewport(kb.open, isLandscape(v.layoutWidth, baseline.height))

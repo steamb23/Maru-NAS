@@ -115,9 +115,14 @@ export function toastSwipeDismisses(dy: number, velocity: number): boolean {
 
 // 가상 키보드와 가로 화면(.claude/rules/frontend-shell.md의 "모바일 셸")
 
-// 레이아웃 높이가 이만큼(px) 줄었거나 키보드가 이만큼 덮으면 가상 키보드가 열린 것으로 본다. 주소 표시줄이
+// 레이아웃 높이가 이만큼(px) 줄었거나 키보드가 이만큼 덮으면 가상 키보드가 열린 것으로 본다. 위쪽 주소 표시줄이
 // 접히고 펴지는 차이(약 56px)보다 크고, 가장 낮은 키보드(약 200px)보다 작다.
 export const KEYBOARD_MIN_HEIGHT = 120
+
+// 브라우저 UI(주소 표시줄, 하단 도구 막대)가 접히고 펴지는 높이(browserUi)보다 이만큼(px) 더 줄어야 키보드로 본다.
+// Android Edge의 하단 주소 표시줄과 도구 막대는 함께 약 125px이라, KEYBOARD_MIN_HEIGHT만으로는 도구 막대가 다시
+// 펴진 것을 키보드로 오해한다(입력칸에 포커스가 남은 채 키보드가 닫히면 하단 바가 숨은 채로 남았다).
+export const KEYBOARD_UI_MARGIN = 40
 
 // ViewportSample은 브라우저 창의 지금 값이다. layout은 레이아웃 뷰포트(innerWidth·innerHeight), visual은
 // visualViewport의 높이와 레이아웃 뷰포트 안의 위쪽 위치다.
@@ -136,14 +141,16 @@ export interface KeyboardState {
 }
 
 // keyboardState는 가상 키보드가 열렸는지와 셸을 줄일 거리다. baseline은 같은 폭에서 본 가장 큰 레이아웃 높이,
-// editing은 입력칸(또는 안을 알 수 없는 iframe)에 포커스가 있는지다. 입력하지 않는 동안 화면이 줄면(두 손가락
-// 확대 등) 키보드로 보지 않는다.
-// - interactive-widget=resizes-content를 따르는 브라우저(Android Chrome)는 레이아웃 높이 자체가 준다
+// editing은 입력칸(또는 안을 알 수 없는 iframe)에 포커스가 있는지, browserUi는 브라우저 UI가 접히고 펴지는
+// 높이(100lvh - 100svh)다. 입력하지 않는 동안 화면이 줄면(두 손가락 확대 등) 키보드로 보지 않는다.
+// - interactive-widget=resizes-content를 따르는 브라우저(Android Chrome)는 레이아웃 높이 자체가 준다. baseline은
+//   브라우저 UI가 접혔을 때의 높이일 수 있으므로, 브라우저 UI 높이보다 넉넉히 더 줄어야 키보드로 본다
 // - 따르지 않는 브라우저는 레이아웃 높이는 그대로이고 visualViewport만 준다. 셸을 그만큼 줄인다
-export function keyboardState(v: ViewportSample, baseline: number, editing: boolean): KeyboardState {
+export function keyboardState(v: ViewportSample, baseline: number, editing: boolean, browserUi = 0): KeyboardState {
   const inset = Math.max(0, Math.round(v.layoutHeight - v.visualHeight - v.visualTop))
   const shrunk = baseline - v.layoutHeight
-  if (!editing || (inset < KEYBOARD_MIN_HEIGHT && shrunk < KEYBOARD_MIN_HEIGHT)) return { open: false, top: 0, inset: 0 }
+  const minShrunk = Math.max(KEYBOARD_MIN_HEIGHT, browserUi + KEYBOARD_UI_MARGIN)
+  if (!editing || (inset < KEYBOARD_MIN_HEIGHT && shrunk < minShrunk)) return { open: false, top: 0, inset: 0 }
   return { open: true, top: Math.max(0, Math.round(v.visualTop)), inset }
 }
 
@@ -154,8 +161,20 @@ export function isLandscape(width: number, baseline: number): boolean {
   return width > baseline
 }
 
-// nextBaseline은 같은 폭에서 본 가장 큰 레이아웃 높이다. 폭이 바뀌면(회전) 지금 높이에서 다시 시작한다.
-export function nextBaseline(prev: { width: number; height: number } | null, width: number, height: number) {
-  if (!prev || prev.width !== width) return { width, height }
-  return height > prev.height ? { width, height } : prev
+// Baseline은 같은 폭에서 본 가장 큰 레이아웃 높이와 가장 큰 브라우저 UI 높이다.
+export interface Baseline {
+  width: number
+  height: number
+  browserUi: number
+}
+
+// nextBaseline은 지금 값을 더한 Baseline이다. 폭이 바뀌면(회전) 지금 값에서 다시 시작한다. browserUi는 입력하지
+// 않는 동안 잰 값만 넘긴다(null이면 이전 값을 둔다. 키보드가 뷰포트 단위를 함께 줄이는 브라우저가 있다).
+export function nextBaseline(prev: Baseline | null, width: number, height: number, browserUi: number | null = null): Baseline {
+  if (!prev || prev.width !== width) return { width, height, browserUi: browserUi ?? 0 }
+  return {
+    width,
+    height: Math.max(prev.height, height),
+    browserUi: browserUi === null ? prev.browserUi : Math.max(prev.browserUi, browserUi),
+  }
 }
