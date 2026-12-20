@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { WidgetPlacement } from '../api/types.gen'
 import { overlaps } from './grid'
-import { MAX_WIDGET_COORD, canPlace, commitPlacement, fitLayout, nearestFree, placeNew, removePlacement } from './layout'
+import {
+  MAX_WIDGET_COORD,
+  appendBelow,
+  canPlace,
+  commitPlacement,
+  fitLayout,
+  nearestFree,
+  placeNew,
+  readingOrder,
+  removePlacement,
+} from './layout'
 
 const grid = { cols: 11, rows: 6 }
 const w = (addon: string, right: number, top: number, cols = 3, rows = 2): WidgetPlacement => ({
@@ -139,5 +149,30 @@ describe('commitPlacement', () => {
 describe('removePlacement', () => {
   it('위젯 하나를 뺀다', () => {
     expect(removePlacement([w('a', 0, 0), w('b', 3, 0)], 'a')).toEqual([w('b', 3, 0)])
+  })
+})
+
+describe('readingOrder', () => {
+  it('reads from the top row, right to left within a row', () => {
+    const p = (addon: string, right: number, top: number): WidgetPlacement => ({ addon, right, top, cols: 2, rows: 2 })
+    const stored = [p('a', 4, 2), p('b', 0, 2), p('c', 2, 0), p('d', 0, 0)]
+    expect(readingOrder(stored).map((x) => x.addon)).toEqual(['d', 'c', 'b', 'a'])
+    // 저장 배치는 바꾸지 않는다.
+    expect(stored.map((x) => x.addon)).toEqual(['a', 'b', 'c', 'd'])
+  })
+})
+
+describe('appendBelow', () => {
+  it('puts a new widget under every stored one, at the right edge', () => {
+    const stored = [
+      { right: 0, top: 0, cols: 3, rows: 2 },
+      { right: 4, top: 1, cols: 2, rows: 4 },
+    ]
+    expect(appendBelow({ cols: 2, rows: 2 }, stored)).toEqual({ right: 0, top: 5, cols: 2, rows: 2 })
+    expect(appendBelow({ cols: 2, rows: 2 }, [])).toEqual({ right: 0, top: 0, cols: 2, rows: 2 })
+  })
+
+  it('gives up past the stored coordinate limit', () => {
+    expect(appendBelow({ cols: 2, rows: 2 }, [{ right: 0, top: MAX_WIDGET_COORD - 1, cols: 2, rows: 1 }])).toBeNull()
   })
 })

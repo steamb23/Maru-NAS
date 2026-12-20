@@ -55,6 +55,8 @@ export function Desktop() {
   const rootRef = useRef<HTMLDivElement>(null)
   const areaRef = useRef<HTMLDivElement>(null)
   const iconsRef = useRef<HTMLUListElement>(null)
+  // 모바일 셸에서 바로가기와 위젯을 한 열로 담는 스크롤 상자. 그 빈 곳도 바탕화면의 빈 곳이다.
+  const homeRef = useRef<HTMLDivElement>(null)
   const widgetsRef = useRef<WidgetLayerHandle>(null)
   const shortcutsRef = useRef<DesktopShortcutsHandle>(null)
   // 바탕화면 빈 곳(아이콘 사이 포함)의 우클릭 메뉴. 창·위젯·아이콘 위에서는 열지 않는다.
@@ -75,7 +77,7 @@ export function Desktop() {
       }
       return add.length > 0 ? [...add, { kind: 'separator', id: 'screen-settings-separator' }, settings] : [settings]
     },
-    accept: (e) => e.target === e.currentTarget || e.target === iconsRef.current,
+    accept: (e) => e.target === e.currentTarget || e.target === iconsRef.current || e.target === homeRef.current,
   })
   // 데스크톱 범위 모달. 열려 있으면 창·위젯·아이콘·작업표시줄·토스트를 모두 막고, 열린 컨텍스트 메뉴와 "모든 앱" 화면,
   // 알림 센터, 진행 중인 바로가기 끌기는 끝낸다.
@@ -195,8 +197,19 @@ export function Desktop() {
     <DesktopModalContext value={modalLayer}>
       <div className={desktopClass} ref={rootRef}>
         <div className="desktop-area" ref={areaRef} inert={blocked || drawerOpen || overview || switching} {...desktopMenu.handlers}>
-          <DesktopShortcuts bounds={bounds} listRef={iconsRef} ref={shortcutsRef} />
-          <WidgetLayer bounds={bounds} iconsRef={iconsRef} iconsReady={iconsReady} ref={widgetsRef} />
+          {mobile ? (
+            // 모바일 셸: 바로가기(4열)와 위젯(한 열)을 창 아래의 스크롤 상자 하나에 담는다. 창은 그 밖에 두어
+            // 함께 스크롤되지 않는다. 모드를 바꾸면 두 목록은 다시 그려진다.
+            <div className="mobile-home" ref={homeRef}>
+              <DesktopShortcuts bounds={bounds} listRef={iconsRef} ref={shortcutsRef} />
+              <WidgetLayer bounds={bounds} iconsRef={iconsRef} iconsReady={iconsReady} stacked ref={widgetsRef} />
+            </div>
+          ) : (
+            <>
+              <DesktopShortcuts bounds={bounds} listRef={iconsRef} ref={shortcutsRef} />
+              <WidgetLayer bounds={bounds} iconsRef={iconsRef} iconsReady={iconsReady} ref={widgetsRef} />
+            </>
+          )}
           {!mobile && <TileDivider bounds={bounds} />}
           {renderIds.map((id) => (
             <Window key={id} id={id} bounds={bounds} closingState={closing.get(id)} onClosed={onClosed} />

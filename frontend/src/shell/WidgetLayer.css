@@ -10,3 +10,17 @@
 .widget-layer.raised {
   z-index: 1000000;
 }
+
+/* 모바일 셸: 바로가기 아래에 위젯을 한 열로 쌓는다(순서는 위젯의 CSS order). 가로 화면은 넓으므로 여러 열이다. */
+.widget-layer.stacked {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.desktop.mobile-shell.landscape .widget-layer.stacked {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  align-items: start;
+}

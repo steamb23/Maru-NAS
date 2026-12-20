@@ -138,3 +138,18 @@ export function commitPlacement(
 export function removePlacement(stored: readonly WidgetPlacement[], addon: string): WidgetPlacement[] {
   return stored.filter((p) => p.addon !== addon)
 }
+
+// readingOrder는 모바일 셸에서 위젯을 한 열로 쌓을 순서다. 그리드가 오른쪽 위 기준이므로 위쪽 줄부터, 같은 줄에서는
+// 오른쪽부터 읽는다. 저장 배치를 그대로 쓰고 화면 배치(fitLayout)는 쓰지 않는다(좁은 화면에 맞추면 대부분 밀려난다).
+export function readingOrder(placements: readonly WidgetPlacement[]): WidgetPlacement[] {
+  return [...placements].sort((a, b) => a.top - b.top || a.right - b.right)
+}
+
+// appendBelow는 모바일 셸(한 열 배치)에서 새 위젯을 놓을 저장 자리다. 화면 칸과 상관없이 저장 배치의 맨 아래,
+// 오른쪽 끝에 붙인다(그래서 모바일에서는 열의 맨 뒤에 온다). 데스크톱 화면에서는 fitLayout이 들어갈 칸에 옮겨
+// 그린다. 상한을 넘으면 null.
+export function appendBelow(size: GridSize, stored: readonly CellRect[]): CellRect | null {
+  const top = stored.reduce((bottom, p) => Math.max(bottom, p.top + p.rows), 0)
+  if (top + size.rows > MAX_WIDGET_COORD || size.cols > MAX_WIDGET_COORD) return null
+  return { right: 0, top, cols: size.cols, rows: size.rows }
+}

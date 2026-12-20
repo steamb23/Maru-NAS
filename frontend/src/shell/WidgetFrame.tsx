@@ -53,6 +53,9 @@ interface Props {
   onInteract: (active: boolean) => void
   // 위젯을 바탕화면에서 뺀다(위젯 메뉴의 "위젯 제거").
   onRemove: (id: WidgetAddonId) => void
+  // 모바일 셸의 한 열 배치에서 몇 번째인지. 있으면 칸 자리 대신 열에 쌓고(높이만 칸 크기), 옮기거나 크기를 바꾸지
+  // 않으며, 손가락으로 열을 스크롤할 수 있게 둔다.
+  stackIndex?: number
 }
 
 type Mode = 'idle' | 'drag' | 'resize'
@@ -84,7 +87,9 @@ export function WidgetFrame({
   onCommit,
   onInteract,
   onRemove,
+  stackIndex,
 }: Props) {
+  const stacked = stackIndex !== undefined
   const { t } = useTranslation()
   const def = getWidget(id)
   // 내장 애드온은 보기 컴포넌트, 애드온 패키지는 샌드박스 프레임으로 그린다.
@@ -181,8 +186,8 @@ export function WidgetFrame({
     onMove: (d) => {
       // 길게 눌러 메뉴를 연 누름은 끌기로 이어 가지 않는다.
       if (menu.openedByPress()) return
-      // 잠겨 있으면 끌기를 시작하지 않는다. 끄는 도중 잠겼으면 시작한 끌기는 그대로 끝낸다.
-      if (locked && !moving.current) return
+      // 잠겨 있거나 한 열 배치면 끌기를 시작하지 않는다. 끄는 도중 잠겼으면 시작한 끌기는 그대로 끝낸다.
+      if ((locked || stacked) && !moving.current) return
       moving.current = true
       lastDelta.current = d
       if (ref.current) ref.current.style.transform = `translate(${d.dx}px, ${d.dy}px)`
@@ -241,8 +246,10 @@ export function WidgetFrame({
   }
 
   const resizable =
-    !locked && (def.minSize.cols !== def.maxSize.cols || def.minSize.rows !== def.maxSize.rows)
-  const classes = ['widget', mode !== 'idle' && mode, opensWindow && 'opens-window'].filter(Boolean).join(' ')
+    !locked && !stacked && (def.minSize.cols !== def.maxSize.cols || def.minSize.rows !== def.maxSize.rows)
+  const classes = ['widget', mode !== 'idle' && mode, opensWindow && 'opens-window', stacked && 'stacked']
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <>
@@ -250,7 +257,9 @@ export function WidgetFrame({
       <section
         ref={ref}
         className={classes}
-        style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
+        style={
+          stacked ? { height: rect.height, order: stackIndex } : { left: rect.x, top: rect.y, width: rect.width, height: rect.height }
+        }
         aria-label={title}
         tabIndex={0}
         {...mergeHandlers(menu.handlers, moveHandlers)}

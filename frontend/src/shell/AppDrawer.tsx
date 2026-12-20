@@ -36,6 +36,7 @@ import { useContextMenuStore } from './contextMenuStore'
 import { DesktopIconFace } from './DesktopIcon'
 import type { DesktopShortcutsHandle } from './DesktopShortcuts'
 import { gridNextIndex } from './gridNav'
+import { isMobileShell } from './mobileShellStore'
 import { usePointerDrag } from './usePointerDrag'
 import { mergeHandlers, useContextMenuTrigger } from './useContextMenuTrigger'
 import { animationsEnabled } from './useWindowAnimation'
@@ -331,6 +332,8 @@ export function AppDrawer({ bounds, shortcuts }: Props) {
       // 터치로는 끌지 않는다. 격자를 스크롤하려는 손가락이 끌기가 되기 때문이다(타일 메뉴의 "바탕화면에
       // 바로가기 추가"를 쓴다). 바로가기 목록을 불러오지 못했으면 끌어 놓을 수 없다. 둘 다 클릭은 그대로 된다.
       if (e.pointerType === 'touch') return false
+      // 모바일 셸의 바탕화면은 한 열 배치라 칸에 놓을 수 없다(타일 메뉴의 "바탕화면에 바로가기 추가"를 쓴다).
+      if (isMobileShell()) return false
       if (!app || !isAppId(app) || closing || useShortcutStore.getState().status !== 'ready') return false
       tileDrag.current = { app, started: false, pointer: { x: e.clientX, y: e.clientY } }
     },

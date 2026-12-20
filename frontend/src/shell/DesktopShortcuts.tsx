@@ -14,6 +14,7 @@ import { GHOST_GRAB } from './appDrawerAnim'
 import { launchApp } from './launchApp'
 import type { ContextMenuAction, ContextMenuItem } from './contextMenu'
 import { DesktopIcon } from './DesktopIcon'
+import { isMobileShell } from './mobileShellStore'
 import { usePointerDrag } from './usePointerDrag'
 import { mergeHandlers, useContextMenuTrigger } from './useContextMenuTrigger'
 import { animationsEnabled } from './useWindowAnimation'
@@ -216,6 +217,8 @@ export function DesktopShortcuts({ bounds, listRef, ref }: Props) {
     threshold: DRAG_THRESHOLD,
     onStart: (e) => {
       suppressClick.current = false
+      // 모바일 셸의 한 열 배치에서는 순서를 바꾸지 않는다(칸 계산이 데스크톱 배치 기준이고, 손가락은 열을 스크롤한다).
+      if (isMobileShell()) return false
       const button = e.currentTarget
       const app = button.dataset.app
       const area = listRef.current?.parentElement

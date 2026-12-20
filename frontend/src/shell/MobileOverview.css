@@ -9,8 +9,7 @@
 }
 
 /* 개요가 열린 동안 바탕화면의 바로가기와 위젯은 감춰 카드만 보이게 한다. 창은 누르기를 받지 않는다. */
-.desktop.overview .desktop-icons,
-.desktop.overview .widget-layer {
+.desktop.overview .mobile-home {
   opacity: 0;
   visibility: hidden;
   transition:

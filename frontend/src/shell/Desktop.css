@@ -38,3 +38,16 @@
   --taskbar-reserve: 0px;
   --rail-reserve: 0px;
 }
+
+/* 모바일 셸의 바탕화면: 바로가기(4열)와 위젯(한 열)을 위에서부터 쌓고 넘치면 세로로 스크롤한다.
+   창 아래(DOM에서 창 앞)에 있고, 창은 이 상자 밖이라 함께 스크롤되지 않는다. */
+.mobile-home {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

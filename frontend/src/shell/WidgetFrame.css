@@ -75,3 +75,12 @@
 }
 
 /* 크기 조절 핸들은 창과 같은 .resize-handle(변 6px, 모서리 14px)을 쓴다. 안쪽은 옮기는 손잡이로 남는다. */
+
+/* 모바일 셸의 한 열 배치(WidgetLayer의 stacked): 칸 자리 대신 열에 놓고 높이만 칸 크기를 따른다. 옮기지 않으므로
+   손가락으로 열을 스크롤할 수 있게 한다. */
+.widget.stacked {
+  position: relative;
+  z-index: auto;
+  flex: none;
+  touch-action: pan-y;
+}

@@ -7,7 +7,7 @@ import { requiredPlugins, useCapabilitiesStore, widgetAccess } from '../addons/c
 import { useAppearanceStore, widgetsLocked } from '../appearance/store'
 import { type WidgetAddonId, getWidget, isWidgetAddon, widgetIds } from '../widgets/catalog'
 import { type PxRect, type PxSize, gridSize, reservedCells } from '../widgets/grid'
-import { commitPlacement, fitLayout, placeNew, removePlacement } from '../widgets/layout'
+import { appendBelow, commitPlacement, fitLayout, placeNew, readingOrder, removePlacement } from '../widgets/layout'
 import { useWidgetStore } from '../widgets/store'
 import { stableOrder } from '../windows/store'
 import type { ContextMenuAction, ContextMenuItem } from './contextMenu'
@@ -26,6 +26,9 @@ interface Props {
   iconsRef: RefObject<HTMLElement | null>
   // 아이콘 목록이 다 그려졌는지(바로가기를 불러왔거나 실패함). 그 전에는 아이콘 영역을 믿을 수 없어 위젯을 그리지 않는다.
   iconsReady: boolean
+  // 모바일 셸: 칸 배치 대신 저장 배치를 위쪽·오른쪽부터 읽은 순서(readingOrder)로 한 열에 쌓는다. 옮기거나 크기를
+  // 바꾸지 않는다(메뉴의 추가·제거는 그대로).
+  stacked?: boolean
   ref?: Ref<WidgetLayerHandle>
 }
 
@@ -37,7 +40,7 @@ const { load, clear } = useWidgetStore.getState()
 const samePx = (a: PxRect | null, b: PxRect) =>
   a !== null && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
 
-export function WidgetLayer({ bounds, iconsRef, iconsReady, ref }: Props) {
+export function WidgetLayer({ bounds, iconsRef, iconsReady, stacked = false, ref }: Props) {
   const { t } = useTranslation()
   const status = useWidgetStore((s) => s.status)
   const placements = useWidgetStore((s) => s.placements)
@@ -99,7 +102,12 @@ export function WidgetLayer({ bounds, iconsRef, iconsReady, ref }: Props) {
       const items = widgetIds().filter((id) => widgetAccess(caps, id).visible).map((id): ContextMenuAction => {
         const def = getWidget(id)
         const added = placements.some((p) => p.addon === id)
-        const spot = added ? null : placeNew(def.defaultSize, shown, grid, reserved)
+        // 한 열 배치(모바일)는 화면 칸이 작아 자리가 없으므로 저장 배치의 맨 아래에 붙인다.
+        const spot = added
+          ? null
+          : stacked
+            ? appendBelow(def.defaultSize, placements)
+            : placeNew(def.defaultSize, shown, grid, reserved)
         return {
           kind: 'action',
           id,
@@ -127,18 +135,24 @@ export function WidgetLayer({ bounds, iconsRef, iconsReady, ref }: Props) {
   }))
 
   // 위젯은 처음 그린 순서대로 둔다. 저장 배치의 순서가 바뀌어도 요소가 옮겨지지 않게 한다(옮겨지면 애드온 패키지
-  // 위젯의 iframe이 다시 뜬다).
+  // 위젯의 iframe이 다시 뜬다). 한 열 배치의 순서는 CSS order로 정한다.
+  const listed = stacked ? readingOrder(placements.filter(include)) : shown
   const renderIds = stableOrder(
     order,
-    shown.map((p) => p.addon),
+    listed.map((p) => p.addon),
   )
   if (renderIds.length !== order.length || renderIds.some((id, i) => id !== order[i])) setOrder(renderIds)
-  const byId = new Map(shown.map((p) => [p.addon, p]))
+  const byId = new Map(listed.map((p) => [p.addon, p]))
+  const stackIndex = new Map(listed.map((p, i) => [p.addon, i]))
 
   if (status !== 'ready' || !iconsReady) return null
 
   return (
-    <div className={raised ? 'widget-layer raised' : 'widget-layer'} aria-label={t('widgets.label')} role="region">
+    <div
+      className={['widget-layer', raised && 'raised', stacked && 'stacked'].filter(Boolean).join(' ')}
+      aria-label={t('widgets.label')}
+      role="region"
+    >
       {renderIds.map((addon) => {
         const p = byId.get(addon)
         if (!p || !isWidgetAddon(p.addon)) return null
@@ -158,6 +172,7 @@ export function WidgetLayer({ bounds, iconsRef, iconsReady, ref }: Props) {
             onCommit={commit}
             onInteract={setRaised}
             onRemove={remove}
+            stackIndex={stacked ? stackIndex.get(id) : undefined}
           />
         )
       })}

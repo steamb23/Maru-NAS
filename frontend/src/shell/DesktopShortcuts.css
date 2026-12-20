@@ -40,3 +40,24 @@
 .desktop-icons > li.picked {
   visibility: hidden;
 }
+
+/* 모바일 셸: 바탕화면 한 열(.mobile-home, Desktop.css) 맨 위에 4열 격자로 둔다. 순서 바꾸기 끌기는 하지 않으므로
+   손가락으로 열을 스크롤할 수 있게 한다. */
+.mobile-home .desktop-icons {
+  position: static;
+  flex: none;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: none;
+  gap: 4px;
+  max-height: none;
+}
+
+.desktop.mobile-shell.landscape .mobile-home .desktop-icons {
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+}
+
+.mobile-home .desktop-icon {
+  width: 100%;
+  touch-action: manipulation;
+}

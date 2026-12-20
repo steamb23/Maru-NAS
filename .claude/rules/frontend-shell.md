@@ -32,7 +32,7 @@ paths:
 
 ## 모바일 셸
 
-휴대폰 브라우저(전체 화면 없이 주소 표시줄이 있는 채)용 화면이다. 시안은 Design 캔버스 "마루 NAS 모바일 셸 시안"의 B 변형(단일 하단 바 + 플로팅 갭)과 공통 보드(창 밖 화면, 상태, 규칙)다. 단계별로 만들고 있으며, 지금은 꽉 찬 창, 하단 바, 카드 개요, 빠른 전환, 창 메뉴, 창 밖 화면, 가상 키보드·가로 화면·안전 영역, 브라우저 뒤로 가기까지 있다(바탕화면 배치는 아직 없다).
+휴대폰 브라우저(전체 화면 없이 주소 표시줄이 있는 채)용 화면이다. 시안은 Design 캔버스 "마루 NAS 모바일 셸 시안"의 B 변형(단일 하단 바 + 플로팅 갭)과 공통 보드(창 밖 화면, 상태, 규칙)다. 꽉 찬 창, 하단 바, 카드 개요, 빠른 전환, 창 메뉴, 창 밖 화면, 바탕화면 배치, 가상 키보드·가로 화면·안전 영역, 브라우저 뒤로 가기로 이루어진다.
 
 - 켜는 방식은 브라우저별 설정(`maru.mobileShell`: 자동·항상·끄기, 설정의 화면 페이지)이다. 사용자별 서버 설정에 두지 않는다(휴대폰에서 고른 "항상"이 PC에 적용되지 않게). 판단은 `mobileShell.ts`의 `usesMobileShell`, 상태는 `mobileShellStore.ts`, localStorage와 화면 감시는 `mobileShellDom.ts`(main.tsx가 첫 그림 전에 `initMobileShell`)다
   - 자동은 기기 화면(`window.screen`)의 짧은 변이 600px 미만일 때다. 브라우저 창 크기(`innerWidth`·`innerHeight`)로 재지 않는다. 높이가 낮은 데스크톱 브라우저 창이나 가상 키보드를 연 태블릿까지 모바일 셸로 바뀌기 때문이다
@@ -50,6 +50,8 @@ paths:
   - "모든 앱"은 하단 바 위를 모두 덮는 4열 격자, 검색 상자·정렬 버튼은 화면 폭 44px 높이다
   - 알림 센터와 토스트는 고정 폭(400px, 360px) 대신 양옆 `--float-gap`을 남긴 화면 폭이다. 토스트는 가장 최근 것 하나만 보이고(`TOAST_VISIBLE_MOBILE`) 나머지는 "+N개 더"로 접으며, 아래로 밀어 내린다(`toastSwipeDismisses`)
   - 대화상자는 배경 여백(양옆 16px)만 남긴 폭(`min-width: 100%`)이고 단추 줄의 단추는 44px 높이로 나눠 넓힌다. 창 범위 대화상자는 제목 표시줄이 없으므로 창 위쪽 끝부터 덮는다
+  - 바탕화면은 바로가기(4열 격자)와 그 아래 위젯(한 열)을 창 아래의 스크롤 상자 하나(`.mobile-home`, `Desktop`이 그림)에 담는다. 넘치면 세로로 스크롤하고, 상자의 빈 곳도 바탕화면 메뉴를 연다. 위젯 순서는 저장 배치를 위쪽 줄부터, 같은 줄에서는 오른쪽부터 읽은 순서(`readingOrder`)이고 높이는 칸 크기(행 수)를 따른다. 화면 칸에 맞춘 배치(`fitLayout`)는 쓰지 않는다(좁은 화면에서는 대부분 밀려난다). 가로 화면은 바로가기를 넓이만큼 열로, 위젯은 320px 이상의 여러 열로 둔다
+    - 배치는 바꾸지 않는다. 바로가기 순서 바꾸기, "모든 앱"에서 끌어 놓기, 위젯 옮기기·크기 조절은 하지 않고(손가락은 상자를 스크롤한다) 메뉴의 추가·제거만 한다. 모바일에서 추가한 위젯은 저장 배치의 맨 아래 오른쪽 끝에 붙인다(`appendBelow`, 데스크톱 화면에서는 `fitLayout`이 들어갈 칸으로 옮겨 그린다)
   - 컨텍스트 메뉴는 누른 자리 대신 하단 바 위에 바 폭의 시트(`.context-menu.sheet`, 행 44px)로 연다. 모드는 열 때 정하고, 하위 메뉴는 옆에 열지 않고 같은 시트의 내용을 바꾸며 맨 위의 "뒤로" 행(`.context-menu-back`)·왼쪽 화살표·Esc로 돌아온다. 프로필 메뉴도 하단 바(위치 기준 상자) 위 바 폭으로 열고 언어 하위 메뉴는 메뉴 위를 덮는다
 - 브라우저 창: 모바일 셸인 동안 `mobileShellDom.ts`가 viewport 메타에 `viewport-fit=cover, interactive-widget=resizes-content`를 더하고(데스크톱 셸로 돌아오면 원래 값, 태블릿의 데스크톱 셸에서 키보드가 창 영역을 줄이지 않게), 브라우저 창(`resize`, `visualViewport`, 포커스 이동)을 재서 저장소의 `keyboard`·`landscape`와 CSS 변수를 맞춘다. `Desktop`은 `.desktop.keyboard`·`.desktop.landscape`를 둔다
   - `.desktop.mobile-shell`은 안전 영역(`env(safe-area-inset-*)`)과, 키보드가 레이아웃 뷰포트를 줄이지 않고 덮기만 하는 브라우저의 키보드 자리(`--viewport-top`, `--keyboard-inset`)만큼 줄어든다. 안의 화면(시트 메뉴 포함, `position: absolute`)은 모두 이 상자를 기준으로 놓는다
@@ -67,7 +69,7 @@ paths:
 - 설계와 결정 사항은 `.claude/docs/addons.md`의 "위젯 시스템"에 있다
 - `WidgetLayer`는 `.desktop-area` 안에서 아이콘 다음, 창 앞(DOM 순서)에 그린다. 평소에는 창 아래이고, 위젯을 끌거나 크기를 바꾸는 동안만 창 위로 올라온다(`.widget-layer.raised`)
 - `src/widgets/`와 `src/windows/`는 서로 import하지 않는다. 위젯이 창을 여는 일은 `shell/WidgetFrame.tsx`가 창 저장소의 `open`을 불러 처리한다
-- 저장 배치는 `widgets/store.ts`, 화면 배치는 `fitLayout`으로 렌더링 때 계산한다. 저장 배치는 사용자가 바꾼 위젯만 `commitPlacement`로 바꾼다(화면 크기 변화로 바꾸지 않는다)
+- 저장 배치는 `widgets/store.ts`, 화면 배치는 `fitLayout`으로 렌더링 때 계산한다. 저장 배치는 사용자가 바꾼 위젯만 `commitPlacement`로 바꾼다(화면 크기 변화로 바꾸지 않는다). 모바일 셸에서는 칸 배치 대신 한 열로 쌓는다(`stacked`, 위 "모바일 셸")
 - 위젯은 처음 그린 순서대로 DOM에 둔다(`WidgetLayer`의 `stableOrder`). 저장 배치의 순서가 바뀌어도(`commitPlacement`가 밀려난 위젯을 뒤로 보냄) 요소가 옮겨지면 애드온 패키지 위젯의 iframe이 다시 뜨기 때문이다
 - 끄는 동안 위치·크기는 렌더링 없이 요소 style을 직접 바꾼다. 끝나면 지우지 말고 지금 자리의 값으로 되돌린다(React는 값이 바뀌지 않은 style을 다시 넣지 않는다)
 - 위젯 잠금은 `WidgetLayer`가 화면 설정 저장소(`appearance/store.ts`의 `widgetsLocked`)에서 읽어 `WidgetFrame`의 `locked`로 넘긴다. 잠기면 끌기를 시작하지 않고 크기 조절 핸들을 그리지 않으며, "위젯 추가 ▸"(`desktopMenuItems`)와 "위젯 제거"를 비활성("잠김")으로 둔다. 끌기를 시작했는지는 `mode`가 아니라 ref(`moving`)로 판단한다(놓는 순간 `mode`가 아직 렌더되지 않았을 수 있다). 끄는 도중 잠겨도 시작한 끌기는 끝낸다
