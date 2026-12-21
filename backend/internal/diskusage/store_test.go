@@ -1,9 +1,11 @@
 package diskusage
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -53,6 +55,54 @@ func TestStoreRoundTrip(t *testing.T) {
 	}
 	if _, _, err := s.Load(m.ID); !errors.Is(err, ErrNotFound) {
 		t.Errorf("err = %v", err)
+	}
+}
+
+// 조작한 id로는 저장소 밖의 파일을 읽거나 쓰거나 지울 수 없다.
+func TestStoreRejectsForgedID(t *testing.T) {
+	base := t.TempDir()
+	s := OpenStore(filepath.Join(base, "disk-usage"))
+	tr := build(t, sample())
+	m, err := s.Save(meta("/srv/disk", "full", "u", 100), tr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const forged = "../victim"
+	victim := filepath.Join(base, "victim.gz")
+	want, err := os.ReadFile(filepath.Join(base, "disk-usage", m.ID+".gz"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(victim, want, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"", forged, "/etc/passwd", m.ID + "/../" + m.ID, strings.ToUpper("abcdef0123456789"), m.ID + "\n"} {
+		if p, err := s.path(id); err == nil {
+			t.Errorf("path(%q) = %q", id, p)
+		}
+	}
+	if _, _, err := s.Load(forged); !errors.Is(err, ErrNotFound) {
+		t.Errorf("load: %v", err)
+	}
+	if n := s.Delete([]string{forged}); n != 0 {
+		t.Errorf("deleted %d", n)
+	}
+	// 목록에 잘못된 id가 들어 있어도 경로를 만드는 곳에서 막는다.
+	bad := m
+	bad.ID = forged
+	s.metas[forged] = bad
+	if _, _, err := s.Load(forged); err == nil {
+		t.Error("저장소 밖의 파일을 읽음")
+	}
+	s.Delete([]string{forged})
+	if _, err := s.Save(bad, tr); err == nil {
+		t.Error("저장소 밖에 씀")
+	}
+	if got, err := os.ReadFile(victim); err != nil || !bytes.Equal(got, want) {
+		t.Errorf("저장소 밖의 파일이 바뀜: %v", err)
+	}
+	if _, _, err := s.Load(m.ID); err != nil {
+		t.Errorf("정상 기록: %v", err)
 	}
 }
 

@@ -278,11 +278,21 @@ func OpenStore(dir string) *Store {
 	return s
 }
 
-func (s *Store) path(id string) string { return filepath.Join(s.dir, id+".gz") }
+// path는 기록 파일의 경로다. id는 요청에서 온 값일 수 있으므로, 부르는 쪽이 목록에서 확인했더라도 형식을 다시 검사한다.
+func (s *Store) path(id string) (string, error) {
+	if !ValidID(id) {
+		return "", fmt.Errorf("invalid record id %q", id)
+	}
+	return filepath.Join(s.dir, id+".gz"), nil
+}
 
 // read는 기록 파일을 읽는다. full이 아니면 요약만 읽는다.
 func (s *Store) read(id string, full bool) (Meta, *Tree, error) {
-	f, err := os.Open(s.path(id))
+	path, err := s.path(id)
+	if err != nil {
+		return Meta{}, nil, err
+	}
+	f, err := os.Open(path)
 	if err != nil {
 		return Meta{}, nil, err
 	}
@@ -324,6 +334,10 @@ func (s *Store) write(m Meta, t *Tree) (Meta, error) {
 	if s.dir == "" {
 		return m, nil
 	}
+	path, err := s.path(m.ID)
+	if err != nil {
+		return m, err
+	}
 	if err := os.MkdirAll(s.dir, 0o700); err != nil {
 		return m, err
 	}
@@ -349,7 +363,7 @@ func (s *Store) write(m Meta, t *Tree) (Meta, error) {
 		return m, err
 	}
 	m.Stored = st.Size()
-	if err := errors.Join(f.Close(), os.Rename(f.Name(), s.path(m.ID))); err != nil {
+	if err := errors.Join(f.Close(), os.Rename(f.Name(), path)); err != nil {
 		return m, err
 	}
 	ok = true
@@ -666,7 +680,11 @@ func (s *Store) remove(id string) {
 	if s.dir == "" {
 		return
 	}
-	if err := os.Remove(s.path(id)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	path, err := s.path(id)
+	if err == nil {
+		err = os.Remove(path)
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		log.Printf("disk usage: delete record %s: %v", id, err)
 	}
 }

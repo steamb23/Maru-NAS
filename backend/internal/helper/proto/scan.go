@@ -44,9 +44,7 @@ func (s *StreamWriter) Write(p []byte) (int, error) {
 	n := 0
 	for len(p) > 0 {
 		c := p[:min(len(p), maxStreamChunk)]
-		buf := make([]byte, 4+len(c))
-		binary.BigEndian.PutUint32(buf, uint32(len(c)))
-		copy(buf[4:], c)
+		buf := append(binary.BigEndian.AppendUint32(nil, uint32(len(c))), c...)
 		if _, err := s.w.Write(buf); err != nil {
 			return n, err
 		}
