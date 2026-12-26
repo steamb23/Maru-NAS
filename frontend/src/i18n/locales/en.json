@@ -613,6 +613,7 @@
       "items": "{{total}} items",
       "move": "Move",
       "copy": "Copy",
+      "mixed": "Move or copy",
       "trash": "To the trash"
     },
     "transfers": {
@@ -2034,6 +2035,8 @@
     }
   },
   "viewer": {
+    "previous": "Previous file",
+    "next": "Next file",
     "empty": "Open a file in the file explorer to see it here.",
     "actualSize": "Actual size",
     "fit": "Fit to window",

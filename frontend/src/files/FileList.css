@@ -377,7 +377,7 @@
   text-overflow: ellipsis;
 }
 
-/* 놓으면 할 일(옮기기, 복사, 휴지통으로). 다른 디스크로 복사할 때는 원본이 남는다는 것을 알 수 있게 바탕을 바꾼다. */
+/* 놓으면 할 일(옮기기, 복사, 옮기기·복사, 휴지통으로). 다른 디스크로 복사할 때는 원본이 남는다는 것을 알 수 있게 바탕을 바꾼다. */
 .files-drag-mode {
   flex: none;
   padding: 1px 6px;
@@ -387,7 +387,8 @@
   font-weight: 600;
 }
 
-.files-drag-ghost[data-mode='copy'] .files-drag-mode {
+.files-drag-ghost[data-mode='copy'] .files-drag-mode,
+.files-drag-ghost[data-mode='mixed'] .files-drag-mode {
   background: #fff;
   color: var(--accent);
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { blockedReason, byParent, itemOf, movedNames } from './fileOps'
+import { blockedReason, itemOf, movedNames } from './fileOps'
 
 describe('movedNames', () => {
   const job = { status: 'done', names: ['a', 'b'], failures: [], skipped: 0, error: undefined }
@@ -21,13 +21,6 @@ describe('항목', () => {
     const base = { size: 1, files: 1, dirs: 0, uid: 0 }
     expect(itemOf('/d', { ...base, name: 'x', type: 'dir' })?.path).toBe('/d/x')
     expect(itemOf('/d', { ...base, name: '', type: 'small' })).toBeNull()
-  })
-
-  it('든 폴더별로 나눈다', () => {
-    const it_ = (path: string) => ({ path, name: path.slice(path.lastIndexOf('/') + 1), type: 'file' as const, size: 1 })
-    const got = byParent([it_('/d/a'), it_('/d/e/b'), it_('/d/c')])
-    expect([...got.keys()]).toEqual(['/d', '/d/e'])
-    expect(got.get('/d')).toHaveLength(2)
   })
 })
 

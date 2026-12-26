@@ -1,10 +1,45 @@
-/* 미리보기 창의 틀(ViewerWindow): 위 도구 막대(이름, 종류·크기, 형식별 단추, 내려받기)와 내용 영역이다. 형식별 보기의 스타일은 formats/<형식>/에 있다. */
+/* 미리보기 창의 틀(ViewerWindow): 위 도구 막대(이전·다음 파일, 이름, 종류·크기, 형식별 단추, 내려받기)와 내용 영역이다. 형식별 보기의 스타일은 formats/<형식>/에 있다. */
 
 .viewer {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
+  outline: none;
+}
+
+.viewer-turns {
+  display: flex;
+  flex: none;
+}
+
+.viewer-turn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: scale var(--press-out) ease;
+}
+
+.viewer-turn:hover:not([aria-disabled='true']) {
+  background: var(--hover-bg);
+}
+
+.viewer-turn:active:not([aria-disabled='true']) {
+  background: var(--press-bg);
+  scale: var(--press-scale);
+  transition-duration: var(--press-in);
+}
+
+.viewer-turn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .viewer-toolbar {

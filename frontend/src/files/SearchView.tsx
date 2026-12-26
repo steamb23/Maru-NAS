@@ -1,8 +1,9 @@
 // 파일 탐색기의 하위 폴더 검색 보기. 도구 막대 찾기 칸의 범위를 "하위 폴더 포함"으로 두고 Enter를 누르면 목록 대신
 // 그린다. 권한 도우미가 폴더와 그 아래를 너비 우선으로 찾으며(searchFiles), 찾은 항목은 오는 대로 이름·위치·종류 열에
 // 보인다(얕은 폴더의 항목이 먼저 온다). 폴더를 열면 그 폴더로 가고, 파일은 고르면 정보 패널, 두 번 누르면 미리보기다.
-// 결과에서는 쓰기 작업(끌기, 삭제)을 하지 않는다. 위치를 열어 그 폴더에서 한다.
-import { type KeyboardEvent, type UIEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+// 결과의 항목도 목록처럼 끌어서 옮기거나(useRowDrag.ts) 지운다. 작업과 확인은 창(FilesWindow)이 목록과 같은 길로 하고,
+// 없어진 항목은 변경 알림(ops.ts)을 받아 결과에서 뺀다(다시 찾지 않는다).
+import { type KeyboardEvent, type UIEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, type RequiredLevel, searchFiles } from '../api/client'
 import type { FileItem, FilesSearchHit } from '../api/types.gen'
@@ -10,13 +11,27 @@ import { useLanguage } from '../i18n'
 import { IconImage } from '../icons/IconImage'
 import type { ContextMenuItem } from '../shell/contextMenu'
 import { useContextMenuTrigger } from '../shell/useContextMenuTrigger'
+import { type EntriesDrop, type Entry, byParent, without } from './entries'
 import { InfoPane } from './InfoPane'
 import { KIND_KEYS, type PreviewKind, isFolderLike, kindIcon, kindOf } from './kinds'
 import { openMenuItems, resolveKind } from './openWith'
 import { useOpenWithStore } from './openWithStore'
 import { errorKey } from './messages'
+import { onFilesChanged } from './ops'
 import { type Root, baseName, dirName, folderLabel, locationLabel } from './paths'
-import { NO_SELECTION, type Selection, extendTo, isSelected, selectOne, selectedCount, soleIndex, toggleAt } from './selection'
+import {
+  NO_SELECTION,
+  type Selection,
+  extendTo,
+  isSelected,
+  selectAll,
+  selectOne,
+  selectedCount,
+  selectedIndices,
+  soleIndex,
+  toggleAt,
+} from './selection'
+import { rowIndexOf, useRowDrag } from './useRowDrag'
 import { ROW_HEIGHT, layout, moveKey, scrollToShow } from './virtual'
 
 // Search는 지금 검색이다. seq는 같은 찾기어로 다시 찾을 때 바뀐다.
@@ -43,6 +58,13 @@ interface Props {
   onSecurity: (level?: RequiredLevel) => void
   // onRetry는 같은 찾기어로 다시 찾는다.
   onRetry: () => void
+  // canWrite면 옮기고 지울 수 있다(다른 작업이 진행 중이 아님). writable은 그 폴더에서 옮기거나 지워 볼 수 있는지다.
+  canWrite: boolean
+  writable: (dir: string) => boolean
+  // dropMode는 폴더 dirs에 든 항목을 target(data-drop-path)에 놓을 때 할 일이다. null이면 놓을 수 없다.
+  dropMode: (dirs: readonly string[], target: string) => EntriesDrop | null
+  onMove: (entries: readonly Entry[], target: string) => void
+  onDelete: (entries: readonly Entry[], permanent: boolean) => void
   // onClose는 검색 결과에서 나간다(고른 항목이 없을 때의 Esc).
   onClose: () => void
 }
@@ -56,7 +78,11 @@ type State = { key: string } & (
 // itemOf는 찾은 항목을 목록 항목 모양으로 바꾼다(종류·아이콘 계산과 열기에 쓴다). 링크 대상의 종류는 모른다.
 const itemOf = (h: FilesSearchHit): FileItem => ({ name: baseName(h.path), type: h.type, state: 'ok' })
 
-export function SearchView({ search, roots, admin, followPrivileges, onFolder, onLocate, onPreview, onChooseOpenWith, onDownload, onSecurity, onRetry, onClose }: Props) {
+const NONE_GONE: ReadonlySet<string> = new Set()
+
+export function SearchView(props: Props) {
+  const { search, roots, admin, followPrivileges, onFolder, onLocate, onPreview, onChooseOpenWith, onDownload, onSecurity, onRetry, onClose } = props
+  const { canWrite, writable, onMove, onDelete } = props
   const { t } = useTranslation()
   const lang = useLanguage()
   const baseId = useId()
@@ -64,6 +90,8 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
   const [result, setResult] = useState<State>({ key: '', status: 'running', hits: [], dirs: 0, skipped: 0 })
   const [sel, setSel] = useState<Selection>(NO_SELECTION)
   const [pane, setPane] = useState<string | null>(null)
+  // gone은 찾은 뒤에 없어진(지우거나 옮기거나 이름을 바꾼) 경로다. 결과에서 그 경로와 아래를 뺀다.
+  const [gone, setGone] = useState(NONE_GONE)
   const ctlRef = useRef<AbortController | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [viewHeight, setViewHeight] = useState(0)
@@ -130,6 +158,7 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
     setPrevKey(key)
     setSel(NO_SELECTION)
     setPane(null)
+    setGone(NONE_GONE)
   }
 
   useLayoutEffect(() => {
@@ -142,7 +171,25 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
     return () => ro.disconnect()
   }, [])
 
-  const hits = state.hits
+  const found = state.hits
+  const hits = useMemo(() => without(found, gone), [found, gone])
+  // 이 창이나 다른 창이 항목을 지우거나 옮기면 결과에서 뺀다. 줄의 자리가 바뀌므로 고른 줄을 지운다.
+  const viewRef = useRef({ hits, pane })
+  useLayoutEffect(() => {
+    viewRef.current = { hits, pane }
+  })
+  useEffect(
+    () =>
+      onFilesChanged((c) => {
+        if (c.gone.length === 0) return
+        setGone((g) => new Set([...g, ...c.gone]))
+        const now = viewRef.current
+        const paths = new Set(c.gone)
+        if (without(now.hits, paths) !== now.hits) setSel(NO_SELECTION)
+        if (now.pane && without([{ path: now.pane }], paths).length === 0) setPane(null)
+      }),
+    [],
+  )
   const total = hits.length
   const lay = layout(total, scrollTop, viewHeight)
   const fmt = (n: number) => new Intl.NumberFormat(lang).format(n)
@@ -170,6 +217,18 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
     else setPane(h.path)
   }
 
+  // entriesOf는 고른 줄의 작업 항목이다. 같은 이름이 여러 폴더에 있을 수 있으므로 확인·실패 안내에는 위치와 함께 보인다.
+  const entriesOf = (s: Selection): Entry[] =>
+    selectedIndices(s).flatMap((i) => {
+      const h = hits[i]
+      return h ? [{ path: h.path, name: baseName(h.path), type: h.type, label: folderLabel(roots, h.path, homeName) }] : []
+    })
+  const canDelete = (entries: readonly Entry[]) => canWrite && entries.length > 0 && entries.every((e) => writable(dirName(e.path)))
+  const deleteSelection = (s: Selection, permanent: boolean) => {
+    const entries = entriesOf(s)
+    if (canDelete(entries)) onDelete(entries, permanent)
+  }
+
   const reveal = (i: number) => {
     const el = scrollRef.current
     if (!el) return
@@ -185,7 +244,13 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
       e.preventDefault()
       return
     }
-    if (e.key === 'Enter' && sel.focus !== null && hits[sel.focus]) {
+    if ((e.key === 'a' || e.key === 'A') && (e.ctrlKey || e.metaKey)) {
+      choose(selectAll(sel, total))
+      e.preventDefault()
+    } else if (e.key === 'Delete') {
+      deleteSelection(sel, e.shiftKey)
+      e.preventDefault()
+    } else if (e.key === 'Enter' && sel.focus !== null && hits[sel.focus]) {
       open(hits[sel.focus])
       e.preventDefault()
     } else if (e.key === 'Escape') {
@@ -196,16 +261,26 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
   }
 
   const menuIndex = useRef<number | null>(null)
-  const rowIndexOf = (target: EventTarget | null): number | null => {
-    const row = target instanceof Element ? target.closest<HTMLElement>('[data-index]') : null
-    return row ? Number(row.dataset.index) : null
-  }
   const menu = useContextMenuTrigger({
     items: (): ContextMenuItem[] => {
       const i = menuIndex.current
       const h = i === null ? undefined : hits[i]
       if (i === null || !h) return []
-      if (!isSelected(sel, i) || selectedCount(sel) !== 1) choose(selectOne(i))
+      const picked = isSelected(sel, i) ? { ...sel, focus: i } : selectOne(i)
+      choose(picked)
+      const entries = entriesOf(picked)
+      const count = entries.length
+      const remove: ContextMenuItem = {
+        kind: 'action',
+        id: 'delete',
+        labelKey: count > 1 ? 'files.menu.deleteMany' : 'files.menu.delete',
+        labelParams: { count, total: fmt(count) },
+        icon: 'edit-delete-symbolic',
+        disabled: !canDelete(entries),
+        detailKey: entries.every((e) => writable(dirName(e.path))) ? 'files.menu.deleteKey' : 'files.menu.readOnly',
+        onSelect: () => onDelete(entries, false),
+      }
+      if (count > 1) return [remove]
       const it = itemOf(h)
       const folder = isFolderLike(it)
       const rules = useOpenWithStore.getState().rules
@@ -222,9 +297,29 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
           onSelect: () => onDownload(h.path, it.name),
         })
       }
-      out.push({ kind: 'action', id: 'locate', labelKey: 'files.search.locate', icon: 'folder-open-symbolic', onSelect: () => onLocate(h.path) })
+      out.push({ kind: 'action', id: 'locate', labelKey: 'files.search.locate', icon: 'folder-open-symbolic', onSelect: () => onLocate(h.path) }, remove)
       return out
     },
+  })
+
+  // dragged는 끄기 시작한 때의 항목이다. 끄는 동안 결과가 바뀌어도(다른 창의 삭제) 처음 잡은 항목만 옮긴다.
+  const dragged = useRef<{ entries: Entry[]; dirs: string[] }>({ entries: [], dirs: [] })
+  const { drag, consumeClick } = useRowDrag({
+    scrollRef,
+    canDrag: canWrite,
+    selection: sel,
+    itemAt: (i) => {
+      const h = hits[i]
+      return h && { name: baseName(h.path), path: h.path, folder: isFolderLike(itemOf(h)), movable: true }
+    },
+    onStart: (s) => {
+      const entries = entriesOf(s)
+      dragged.current = { entries, dirs: [...byParent(entries).keys()] }
+      if (s !== sel) setSel(s)
+    },
+    dropMode: (target) => props.dropMode(dragged.current.dirs, target),
+    onDrop: (_, target) => onMove(dragged.current.entries, target),
+    cancelLongPress: menu.cancelLongPress,
   })
 
   const raf = useRef<number | undefined>(undefined)
@@ -255,13 +350,14 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
         key={h.path}
         id={`${baseId}-s${i}`}
         data-index={i}
+        data-drop-path={isFolderLike(it) ? h.path : undefined}
         className={['files-row', 'search', isSel && 'selected', i === sel.focus && 'current'].filter(Boolean).join(' ')}
         role="row"
         aria-rowindex={i + 2}
         aria-selected={isSel}
         style={{ top: lay.top + (i - lay.first) * ROW_HEIGHT }}
         onClick={(e) => {
-          if (menu.openedByPress()) return
+          if (menu.openedByPress() || consumeClick()) return
           const mod = e.ctrlKey || e.metaKey
           if (e.shiftKey) choose(extendTo(sel, i, mod))
           else if (mod) choose(toggleAt(sel, i))
@@ -354,7 +450,7 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
             aria-busy={running || undefined}
             onScroll={onScroll}
             onClick={(e) => {
-              if (menu.openedByPress() || rowIndexOf(e.target) !== null) return
+              if (consumeClick() || menu.openedByPress() || rowIndexOf(e.target) !== null) return
               if (selectedCount(sel) > 0) choose(NO_SELECTION)
             }}
             onContextMenu={(e) => {
@@ -364,10 +460,21 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
             onPointerDown={(e) => {
               menuIndex.current = rowIndexOf(e.target)
               menu.handlers.onPointerDown(e)
+              drag.onPointerDown(e)
             }}
-            onPointerMove={(e) => menu.handlers.onPointerMove(e)}
-            onPointerUp={(e) => menu.handlers.onPointerUp(e)}
-            onPointerCancel={(e) => menu.handlers.onPointerCancel(e)}
+            onPointerMove={(e) => {
+              menu.handlers.onPointerMove(e)
+              drag.onPointerMove(e)
+            }}
+            onPointerUp={(e) => {
+              menu.handlers.onPointerUp(e)
+              drag.onPointerUp(e)
+            }}
+            onPointerCancel={(e) => {
+              menu.handlers.onPointerCancel(e)
+              drag.onPointerCancel(e)
+            }}
+            onLostPointerCapture={drag.onLostPointerCapture}
             onKeyDown={(e) => {
               menuIndex.current = sel.focus
               menu.handlers.onKeyDown(e)
@@ -388,9 +495,8 @@ export function SearchView({ search, roots, admin, followPrivileges, onFolder, o
             roots={roots}
             admin={admin}
             followPrivileges={followPrivileges}
-            canWrite={false}
-            onRename={() => {}}
-            onDelete={() => {}}
+            canWrite={canWrite && writable(dirName(pane))}
+            onDelete={(it) => onDelete([{ path: pane, name: it.name, type: it.type, label: folderLabel(roots, pane, homeName) }], false)}
             onPreview={(kind) => onPreview(pane, baseName(pane), kind)}
             onClose={() => setPane(null)}
           />

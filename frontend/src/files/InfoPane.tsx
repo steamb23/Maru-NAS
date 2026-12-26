@@ -27,7 +27,8 @@ interface Props {
   followPrivileges: boolean
   // canWrite면 이름 바꾸기·삭제 단추를 쓸 수 있다(그 파일이 든 폴더에 쓸 수 있고 다른 작업이 진행 중이 아님).
   canWrite: boolean
-  onRename: (item: FileItem) => void
+  // onRename이 없으면 이름을 바꿀 수 없다(검색 결과).
+  onRename?: (item: FileItem) => void
   onDelete: (item: FileItem) => void
   // onPreview는 미리보기 창에 이 파일을 연다.
   onPreview: (kind: PreviewKind) => void
@@ -128,8 +129,8 @@ export function InfoPane({ path, roots, admin, followPrivileges, canWrite, onRen
           className="addon-button files-info-icon"
           aria-label={t('files.menu.rename')}
           title={t('files.menu.rename')}
-          disabled={!canWrite || !item}
-          onClick={() => item && onRename(item)}
+          disabled={!canWrite || !item || !onRename}
+          onClick={() => item && onRename?.(item)}
         >
           <IconImage name="document-edit-symbolic" size={16} />
         </button>
