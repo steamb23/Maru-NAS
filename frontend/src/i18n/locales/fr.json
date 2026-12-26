@@ -4,6 +4,7 @@
   },
   "login": {
     "sessionExpired": "Votre session a expiré. Veuillez vous reconnecter.",
+    "upgraded": "Vous avez été déconnecté pendant la mise à niveau. Reconnectez-vous pour voir le résultat.",
     "twoFactorRedirect": "L'authentification à deux facteurs de ce compte doit être effectuée dans OpenMediaVault.",
     "twoFactorPrompt": "Saisissez votre code d'authentification à deux facteurs.",
     "code": "Code d'authentification",
@@ -25,13 +26,37 @@
       "omvUnavailable": "Impossible de se connecter à OpenMediaVault.",
       "badRequest": "Saisissez votre nom d'utilisateur et votre mot de passe.",
       "unauthorized": "Vous n'êtes pas connecté. Veuillez vous reconnecter.",
+      "passkeyCanceled": "La vérification de la clé d'accès a été annulée ou a expiré.",
+      "passkeyFailed": "La clé d'accès n'a pas pu être vérifiée.",
+      "passkeyPrf": "Cette clé d'accès ne peut pas utiliser l'extension PRF, la connexion par clé d'accès a donc été désactivée pour ce navigateur. Il se peut que votre gestionnaire de clés d'accès ne prenne pas en charge PRF ou que la clé ait été ajoutée avant l'existence de cette fonctionnalité. Connectez-vous avec votre mot de passe, puis ajoutez de nouveau la clé d'accès et réactivez la fonctionnalité.",
+      "passkeyBroken": "Le mot de passe enregistré n'a pas pu être déchiffré, la connexion par clé d'accès a donc été désactivée pour ce navigateur. Connectez-vous avec votre mot de passe et réactivez-la.",
+      "passkeyUnknown": "La connexion par clé d'accès a été désactivée pour ce navigateur. Connectez-vous avec votre mot de passe.",
+      "passkeyExpired": "La connexion par clé d'accès a expiré. Connectez-vous avec votre mot de passe et réactivez-la.",
+      "passkeyStale": "Votre mot de passe a changé, la connexion par clé d'accès ne fonctionne donc plus. Connectez-vous avec votre nouveau mot de passe et réactivez-la.",
+      "passkeyUnavailable": "La connexion par clé d'accès n'est pas disponible sur ce serveur. Connectez-vous avec votre mot de passe.",
       "httpStatus": "Connexion impossible (HTTP {{status}})."
-    }
+    },
+    "passkeySignIn": "Se connecter avec une clé d'accès · {{user}}",
+    "passkeyWaiting": "En attente de la clé d'accès…",
+    "passkeyOffer": "Se connecter désormais avec une clé d'accès dans ce navigateur ?",
+    "passkeyOfferDesc": "Si vous l'activez, vous vous connecterez avec votre clé d'accès au lieu de votre mot de passe pendant {{days}}.",
+    "passkeyOfferSkip": "Ignorer cette fois",
+    "passkeyOfferNever": "Ne plus demander",
+    "skipStepUp": "Ignorer pour l'instant",
+    "stepUpNever": "Ne plus demander à la connexion",
+    "stepUpPrompt": "Certaines fonctionnalités nécessitent une deuxième étape. Confirmez maintenant, ou ignorez et confirmez à l'ouverture de ces fonctionnalités."
   },
   "offline": {
     "title": "Déconnecté",
     "message": "Impossible de joindre le serveur du tableau de bord. Reconnexion dans un instant.",
     "retry": "Se reconnecter maintenant"
+  },
+  "restart": {
+    "title": "Redémarrage de Maru NAS",
+    "installing": "Installation de la nouvelle version. L'écran de connexion s'affichera une fois le redémarrage terminé.",
+    "waiting": "En attente de reconnexion à Maru NAS…",
+    "elapsed": "Écoulé : {{time}}",
+    "stuck": "Maru NAS n'a pas redémarré. Exécutez ./install.sh dans le dépôt via SSH pour le rétablir. Le journal est disponible avec journalctl -u maru-upgrade."
   },
   "desktop": {
     "label": "Bureau",
@@ -42,6 +67,8 @@
     "maximize": "Agrandir",
     "restore": "Restaurer",
     "close": "Fermer",
+    "newWindow": "Nouvelle fenêtre",
+    "numberedTitle": "{{title}} {{number}}",
     "placeholder": "Bientôt disponible"
   },
   "view": {
@@ -57,18 +84,322 @@
     "closeAll": "Tout fermer",
     "more": "Autres fenêtres"
   },
+  "mobileBar": {
+    "showDesktop": "Aller au bureau",
+    "noWindows": "Aucune fenêtre ouverte",
+    "windowCount_one": "{{count}} fenêtre",
+    "windowCount_many": "{{count}} fenêtres",
+    "windowCount_other": "{{count}} fenêtres",
+    "position": "{{index}}/{{count}}",
+    "windowPill": "{{title}}, fenêtre {{index}} sur {{count}}, afficher les fenêtres ouvertes",
+    "desktopPill_one": "Bureau, {{count}} fenêtre ouverte, afficher les fenêtres ouvertes",
+    "desktopPill_many": "Bureau, {{count}} fenêtres ouvertes, afficher les fenêtres ouvertes",
+    "desktopPill_other": "Bureau, {{count}} fenêtres ouvertes, afficher les fenêtres ouvertes"
+  },
+  "mobileOverview": {
+    "label": "Fenêtres ouvertes",
+    "title_one": "{{count}} fenêtre ouverte",
+    "title_many": "{{count}} fenêtres ouvertes",
+    "title_other": "{{count}} fenêtres ouvertes",
+    "hint": "Toucher pour basculer · Balayer vers le haut pour fermer",
+    "closeWindow": "Fermer {{title}}",
+    "switchTo": "Basculer vers {{title}}",
+    "showCard": "Afficher la carte de {{title}}"
+  },
+  "notifications": {
+    "button": "Notifications",
+    "buttonUnread_one": "Notifications, {{count}} non lue",
+    "buttonUnread_many": "Notifications, {{count}} non lues",
+    "buttonUnread_other": "Notifications, {{count}} non lues",
+    "title": "Notifications",
+    "clearAll": "Tout effacer",
+    "today": "Aujourd'hui",
+    "earlier": "Plus tôt",
+    "empty": "Aucune nouvelle notification",
+    "emptyHint": "Les avis du système et les résultats des tâches s'affichent ici",
+    "dismiss": "Effacer la notification",
+    "close": "Fermer",
+    "toasts": "Nouvelles notifications",
+    "more_one": "+{{count}} autre",
+    "more_many": "+{{count}} autres",
+    "more_other": "+{{count}} autres",
+    "collapse": "Réduire",
+    "closeAll": "Tout fermer",
+    "action": {
+      "open": "Ouvrir",
+      "workbench": "Voir dans OMV",
+      "power": "Alimentation…",
+      "schedule": "Voir la planification",
+      "details": "Voir les détails",
+      "output": "Voir la sortie",
+      "updates": "Voir les mises à jour"
+    },
+    "server": {
+      "sample": {
+        "title": "Exemple de notification",
+        "body": "Ceci est une fausse notification du serveur de développement.",
+        "bodyCount_one": "Ceci est une fausse notification du serveur de développement ({{count}} élément).",
+        "bodyCount_many": "Ceci est une fausse notification du serveur de développement ({{count}} éléments).",
+        "bodyCount_other": "Ceci est une fausse notification du serveur de développement ({{count}} éléments)."
+      },
+      "aptUpdates": {
+        "title": "Mises à jour disponibles",
+        "body_one": "{{count}} paquet peut être mis à jour.",
+        "body_many": "{{count}} paquets peuvent être mis à jour.",
+        "body_other": "{{count}} paquets peuvent être mis à jour."
+      },
+      "rebootRequired": {
+        "title": "Redémarrage nécessaire",
+        "body": "Redémarrez le système pour terminer l'installation des mises à jour."
+      },
+      "rebootScheduled": {
+        "title": "Redémarrage planifié",
+        "body": "Le NAS redémarrera le {{at}}. Planifié par {{by}}.",
+        "bodyElsewhere": "Le NAS redémarrera le {{at}}. Cette opération a été planifiée en dehors du tableau de bord (par exemple via SSH)."
+      },
+      "shutdownScheduled": {
+        "title": "Arrêt planifié",
+        "body": "Le NAS s'arrêtera le {{at}}. Planifié par {{by}}.",
+        "bodyElsewhere": "Le NAS s'arrêtera le {{at}}. Cette opération a été planifiée en dehors du tableau de bord (par exemple via SSH)."
+      },
+      "jobs": {
+        "aptUpdate": {
+          "succeeded": {
+            "title": "Recherche de mises à jour terminée",
+            "body_one": "{{count}} mise à jour est disponible.",
+            "body_many": "{{count}} mises à jour sont disponibles.",
+            "body_other": "{{count}} mises à jour sont disponibles.",
+            "bodyNone": "Aucune mise à jour disponible."
+          },
+          "failed": {
+            "title": "Impossible de rechercher les mises à jour"
+          },
+          "unknown": {
+            "title": "Résultat de la recherche de mises à jour inconnu"
+          }
+        },
+        "aptUpgrade": {
+          "succeeded": {
+            "title": "Mises à jour installées",
+            "body_one": "{{count}} paquet mis à jour.",
+            "body_many": "{{count}} paquets mis à jour.",
+            "body_other": "{{count}} paquets mis à jour.",
+            "bodyNone": "L'installation des mises à jour est terminée."
+          },
+          "failed": {
+            "title": "Impossible d'installer les mises à jour"
+          },
+          "unknown": {
+            "title": "Résultat de l'installation des mises à jour inconnu"
+          }
+        },
+        "code": {
+          "aptFailed": "apt s'est terminé avec une erreur. Consultez la sortie pour en connaître la raison.",
+          "aptCoreRemoval": "OMV a arrêté l'installation, car elle aurait supprimé le paquet openmediavault.",
+          "jobFailed": "La tâche a échoué. Consultez la sortie pour en connaître la raison.",
+          "jobLost": "Impossible de lire le résultat de la tâche. La même tâche a peut-être été ouverte dans OMV Workbench.",
+          "jobReboot": "Le système a redémarré pendant l'exécution de la tâche.",
+          "jobTimeout": "La tâche a mis trop de temps à se terminer. Vérifiez-la dans OMV Workbench.",
+          "composeFailed": "Une commande s'est terminée avec une erreur dans certains projets. Consultez la sortie pour en connaître la raison.",
+          "startFailed": "OMV n'a pas lancé la commande. Réessayez dans un instant.",
+          "imagePullFailed": "Certaines images n'ont pas pu être récupérées. Vérifiez les noms des images et que le registre est accessible."
+        },
+        "compose": {
+          "succeeded": "{{names}}",
+          "failed": "Échec : {{names}} ({{count}} au total)"
+        },
+        "imagePull": {
+          "succeeded": "{{names}}",
+          "failed": "Échec : {{names}} ({{count}} au total)"
+        }
+      },
+      "scanDone": {
+        "title": "Analyse du disque terminée",
+        "body": "Vous pouvez consulter les résultats de l'utilisation du disque pour {{name}}.",
+        "bodySystem": "Vous pouvez consulter les résultats de l'utilisation du disque système.",
+        "bodyHome": "Vous pouvez consulter les résultats de l'utilisation du disque pour votre dossier personnel."
+      },
+      "scanInterrupted": {
+        "title": "L'analyse du disque a été interrompue",
+        "body": "L'analyse de {{name}} n'est pas allée jusqu'au bout.",
+        "bodySystem": "L'analyse du disque système n'est pas allée jusqu'au bout.",
+        "bodyHome": "L'analyse de votre dossier personnel n'est pas allée jusqu'au bout."
+      }
+    },
+    "client": {
+      "filesCopied": {
+        "title": "Copie terminée",
+        "body_one": "{{count}} élément copié.",
+        "body_many": "{{count}} éléments copiés.",
+        "body_other": "{{count}} éléments copiés."
+      },
+      "filesUploaded": {
+        "title": "Importation terminée",
+        "body_one": "{{count}} fichier importé.",
+        "body_many": "{{count}} fichiers importés.",
+        "body_other": "{{count}} fichiers importés."
+      },
+      "filesDone": {
+        "title": "Tâches de fichiers terminées",
+        "body_one": "{{count}} tâche terminée.",
+        "body_many": "{{count}} tâches terminées.",
+        "body_other": "{{count}} tâches terminées."
+      },
+      "filesCopyFailed": {
+        "title": "Impossible de copier les fichiers",
+        "body_one": "Impossible de copier {{count}} élément.",
+        "body_many": "Impossible de copier {{count}} éléments.",
+        "body_other": "Impossible de copier {{count}} éléments.",
+        "bodyStopped": "La copie s'est arrêtée en cours de route."
+      },
+      "filesUploadFailed": {
+        "title": "Impossible d'importer les fichiers",
+        "body_one": "Impossible d'importer {{count}} fichier.",
+        "body_many": "Impossible d'importer {{count}} fichiers.",
+        "body_other": "Impossible d'importer {{count}} fichiers.",
+        "bodyStopped": "L'importation s'est arrêtée en cours de route."
+      },
+      "addonMessage": {
+        "title": "Extension {{name}}",
+        "body": "{{text}}"
+      },
+      "rebootSoon": {
+        "title_one": "Le NAS redémarre dans {{count}} minute",
+        "title_many": "Le NAS redémarre dans {{count}} minutes",
+        "title_other": "Le NAS redémarre dans {{count}} minutes",
+        "body": "Un redémarrage est planifié pour le {{at}}. Enregistrez votre travail."
+      },
+      "shutdownSoon": {
+        "title_one": "Le NAS s'arrête dans {{count}} minute",
+        "title_many": "Le NAS s'arrête dans {{count}} minutes",
+        "title_other": "Le NAS s'arrête dans {{count}} minutes",
+        "body": "Un arrêt est planifié pour le {{at}}. Enregistrez votre travail."
+      },
+      "filesMoveKept": {
+        "title": "Les originaux ont été conservés",
+        "body_one": "{{count}} original qui n'a pas pu être déplacé vers l'autre disque se trouve toujours dans son dossier.",
+        "body_many": "{{count}} originaux qui n'ont pas pu être déplacés vers l'autre disque se trouvent toujours dans leur dossier.",
+        "body_other": "{{count}} originaux qui n'ont pas pu être déplacés vers l'autre disque se trouvent toujours dans leur dossier."
+      }
+    },
+    "tasks": {
+      "title": "Tâches en arrière-plan",
+      "open": "Ouvrir",
+      "sub": "{{owner}} · {{elapsed}} · continue sur le serveur même si la fenêtre est fermée"
+    }
+  },
   "profile": {
     "menu": "Menu utilisateur ({{username}})",
     "roleAdmin": "Administrateur",
     "roleUser": "Utilisateur",
     "logout": "Se déconnecter",
     "logoutConfirm": "Se déconnecter ? Toutes les fenêtres ouvertes seront fermées.",
+    "power": "Alimentation",
     "openWorkbench": "Ouvrir OMV Workbench",
     "openProfile": "Ouvrir le profil"
+  },
+  "power": {
+    "title": "Alimentation",
+    "shutdown": "Arrêter",
+    "reboot": "Redémarrer",
+    "standby": "Mettre en veille",
+    "notice": "Tous les utilisateurs connectés perdront leur session et les transferts de fichiers en cours s'arrêteront.",
+    "checking": "Vérification…",
+    "unavailable": "Indisponible",
+    "mode": {
+      "suspend": "Veille en RAM",
+      "hibernate": "Veille prolongée"
+    },
+    "sleepPoweroff": "La mise en veille est indisponible, car le mode de veille de la gestion d'énergie d'OMV est réglé sur l'extinction.",
+    "sleepUnsupported": "La mise en veille est indisponible, car ce NAS ne prend pas en charge le mode de veille défini dans la gestion d'énergie d'OMV.",
+    "sleepUnknown": "La mise en veille est indisponible, car le mode de veille n'a pas pu être vérifié.",
+    "back": "Retour",
+    "sending": "Envoi…",
+    "confirm": {
+      "shutdownTitle": "Arrêter le système ?",
+      "shutdownMessage": "Tous les utilisateurs connectés perdront leur session et les transferts de fichiers en cours s'arrêteront. Pour le rallumer, appuyez sur le bouton d'alimentation du NAS.",
+      "rebootTitle": "Redémarrer ?",
+      "rebootMessage": "Tous les utilisateurs connectés perdront leur session et les transferts de fichiers en cours s'arrêteront. Une fois le NAS redémarré, vous reviendrez à l'écran de connexion.",
+      "standbyTitle": "Mettre en veille ?",
+      "standbyMessage": "Tous les utilisateurs connectés seront déconnectés et les transferts de fichiers en cours s'arrêteront. Lorsque vous réveillerez le NAS avec son bouton d'alimentation ou par Wake-on-LAN, cette page se reconnectera."
+    },
+    "error": {
+      "busy": "Une autre action d'alimentation est déjà en cours.",
+      "omv": "OMV n'a pas pu traiter la demande. Réessayez dans un instant."
+    },
+    "schedule": {
+      "tile": "Maintenant ou plus tard",
+      "tileScheduled": "Planifié",
+      "title": "Quand le NAS doit-il redémarrer ?",
+      "when": "Moment du redémarrage",
+      "now": "Maintenant",
+      "later": "À une heure précise",
+      "date": "Date",
+      "time": "Heure",
+      "today": "Aujourd'hui · {{date}}",
+      "tomorrow": "Demain · {{date}}",
+      "result": "{{at}} · dans {{left}}",
+      "nasTime": "À l'horloge du NAS, cela correspond au {{at}}. Le NAS et ce navigateur sont dans des fuseaux horaires différents.",
+      "notice": "À ce moment-là, tous les utilisateurs connectés perdront leur session et les transferts de fichiers en cours s'arrêteront. Les onglets ouverts sont avertis 10 minutes et 1 minute avant.",
+      "submit": "Planifier",
+      "change": "Modifier la planification",
+      "cancel": "Annuler la planification",
+      "scheduling": "Planification…",
+      "cancelling": "Annulation…",
+      "loading": "Vérification de la planification actuelle…",
+      "rebootAt": "Redémarrage le {{at}}",
+      "shutdownAt": "Un arrêt est planifié pour le {{at}}",
+      "remainingBy": "{{left}} restantes · Planifié par {{by}}",
+      "remainingElsewhere": "Temps restant : {{left}} · Planifié en dehors du tableau de bord (par exemple via SSH)",
+      "replaceElsewhere": "Le tableau de bord ne peut pas voir le message de cette planification ni son auteur. La modifier supprime cette planification et en crée une nouvelle.",
+      "replaceShutdown": "Une nouvelle planification redémarre le NAS au lieu de l'arrêter.",
+      "blocked": {
+        "elevate": "Ce compte ne peut pas utiliser les droits root et ne peut donc pas planifier de redémarrage.",
+        "helper": "L'assistant privilégié n'est pas disponible, un redémarrage ne peut donc pas être planifié.",
+        "relogin": "Cette session ne peut pas utiliser l'assistant privilégié. Déconnectez-vous puis reconnectez-vous pour planifier un redémarrage."
+      },
+      "error": {
+        "empty": "Saisissez une heure.",
+        "past": "Cette heure est passée. Choisissez une heure postérieure à maintenant ({{now}}).",
+        "tooSoon": "Vous pouvez planifier à partir de 1 minute à l'avance.",
+        "tooFar": "Vous ne pouvez planifier que dans les 7 jours, jusqu'au {{limit}}.",
+        "time": "Cette heure ne peut pas être planifiée. Choisissez-en une autre.",
+        "failed": "Impossible de planifier le redémarrage. Veuillez réessayer.",
+        "cancelFailed": "Impossible d'annuler la planification. Veuillez réessayer.",
+        "load": "Impossible de vérifier la planification actuelle. Une nouvelle planification remplace toute planification existante."
+      }
+    },
+    "warning": {
+      "label": "Redémarrage ou arrêt planifié",
+      "rebootTitle": "Le NAS va bientôt redémarrer",
+      "shutdownTitle": "Le NAS va bientôt s'arrêter",
+      "body": "Tous les utilisateurs connectés perdront leur session et les transferts de fichiers en cours s'arrêteront.",
+      "by": "Planifié par {{by}}",
+      "elsewhere": "Planifié en dehors du tableau de bord (par exemple via SSH).",
+      "adminOnly": "Seuls les administrateurs peuvent l'annuler.",
+      "remaining": "Temps restant",
+      "restartNow": "Redémarrer maintenant"
+    },
+    "screen": {
+      "rebootTitle": "Redémarrage du NAS",
+      "rebootMessage": "Une fois le NAS redémarré, vous reviendrez à l'écran de connexion.",
+      "rebootStuck": "Le NAS n'a pas redémarré. Vérifiez son écran ou l'état de son alimentation.",
+      "shuttingDownTitle": "Arrêt du NAS",
+      "shutdownTitle": "Le NAS est éteint",
+      "shutdownMessage": "Pour le rallumer, appuyez sur le bouton d'alimentation du NAS. Cette page passera à l'écran de connexion une fois qu'il sera allumé.",
+      "enteringStandbyTitle": "Mise en veille",
+      "standbyTitle": "Le NAS est en veille",
+      "standbyMessage": "Réveillez-le avec son bouton d'alimentation ou par Wake-on-LAN : cette page se reconnectera automatiquement.",
+      "mode": "Mode de veille : {{mode}}",
+      "elapsed": "Temps écoulé : {{time}}",
+      "notDown": "Le NAS répond toujours. La demande n'a peut-être pas été exécutée.",
+      "back": "Retour au tableau de bord"
+    }
   },
   "apps": {
     "systemInfo": "Informations système",
     "files": "Fichiers",
+    "transfers": "Tâches de fichiers",
     "storage": "Stockage",
     "network": "Réseau",
     "temperature": "Température",
@@ -78,7 +409,11 @@
     "services": "Services",
     "workbench": "OMV Workbench",
     "settings": "Paramètres",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "viewer": "Aperçu",
+    "packages": "Mises à jour système",
+    "tailscale": "Tailscale",
+    "diskUsage": "Utilisation du disque"
   },
   "terminal": {
     "connecting": "Connexion au serveur SSH en tant que {{user}}…",
@@ -104,14 +439,450 @@
       "tooMany": "Trop de fenêtres de terminal sont ouvertes. Fermez-en une et réessayez.",
       "busy": "Le serveur a trop de connexions de terminal. Réessayez plus tard.",
       "rateLimited": "Trop de tentatives de mot de passe échouées. Réessayez dans {{seconds}} secondes.",
-      "failed": "Impossible de démarrer la session SSH."
+      "failed": "Impossible de démarrer la session SSH.",
+      "securityRequired": "Le terminal web nécessite une vérification de sécurité pour cette session. Confirmez votre identité pour vous connecter."
+    }
+  },
+  "files": {
+    "nav": {
+      "label": "Emplacements",
+      "home": "Dossier personnel",
+      "shares": "Dossiers partagés",
+      "disks": "Disques",
+      "unreachable": "Ce dossier partagé se trouve sur le système de fichiers racine et ne peut pas encore être ouvert.",
+      "fallback": "La liste des dossiers partagés n'a pas encore été chargée, les disques sont donc affichés à la place. Les noms des dossiers partagés apparaîtront dès qu'un administrateur se connectera.",
+      "noShares": "OMV n'a aucun dossier partagé. Ils apparaîtront ici lorsqu'un administrateur en aura créé un et se sera reconnecté au tableau de bord.",
+      "none": "Il n'y a aucun dossier que vous puissiez consulter.",
+      "trash": "Corbeille",
+      "trashCount_one": "{{total}} élément dans la corbeille",
+      "trashCount_many": "{{total}} éléments dans la corbeille",
+      "trashCount_other": "{{total}} éléments dans la corbeille",
+      "readOnly": "Lecture seule",
+      "readOnlyShare": "{{path}} (privilèges du dossier partagé : lecture seule)",
+      "hideShare": "Masquer de la barre latérale",
+      "showShare": "Afficher dans la barre latérale",
+      "showAllShares": "Tout afficher",
+      "hiddenShares_one": "{{total}} dossier partagé masqué",
+      "hiddenShares_many": "{{total}} dossiers partagés masqués",
+      "hiddenShares_other": "{{total}} dossiers partagés masqués"
+    },
+    "toolbar": {
+      "back": "Retour",
+      "forward": "Suivant",
+      "up": "Dossier parent",
+      "refresh": "Actualiser",
+      "path": "Chemin",
+      "search": "Rechercher dans ce dossier",
+      "searchMany": "Rechercher parmi {{total}} éléments",
+      "upload": "Importer",
+      "uploadDenied": "Vous n'avez pas l'autorisation d'écrire dans ce dossier.",
+      "newFolder": "Nouveau dossier"
+    },
+    "columns": {
+      "name": "Nom",
+      "modified": "Date de modification",
+      "size": "Taille",
+      "kind": "Type"
+    },
+    "status": {
+      "items_one": "{{total}} élément",
+      "items_many": "{{total}} éléments",
+      "items_other": "{{total}} éléments",
+      "shown": "{{total}} éléments affichés (liste tronquée)",
+      "selected_one": "{{total}} sélectionné",
+      "selected_many": "{{total}} sélectionnés",
+      "selected_other": "{{total}} sélectionnés",
+      "sortName": "Par nom",
+      "sortMtime": "Par date",
+      "sortSize": "Par taille",
+      "preparing": "{{sort}} (préparation)",
+      "writable": "Ce dossier : lecture et écriture",
+      "readOnly": "Ce dossier : lecture seule",
+      "shareReadOnly": "Ce dossier : lecture seule (privilèges du dossier partagé)"
+    },
+    "banner": {
+      "truncated": "Ce dossier contient plus de 300 000 éléments, seuls certains sont donc affichés. Le tri et la recherche ne portent aussi que sur les éléments affichés. Répartissez-le en sous-dossiers pour tout voir.",
+      "prepareMtime": "Le tri par date de modification nécessite les détails de chaque élément. Tant qu'ils n'ont pas tous été lus, les éléments restent triés par nom.",
+      "prepareSize": "Le tri par taille nécessite les détails de chaque élément. Tant qu'ils n'ont pas tous été lus, les éléments restent triés par nom.",
+      "progress": "{{done}} / {{total}}",
+      "cancel": "Annuler"
+    },
+    "kinds": {
+      "folder": "Dossier",
+      "locked": "Aucune autorisation",
+      "link": "Lien symbolique",
+      "other": "Fichier spécial",
+      "unknown": "Élément",
+      "file": "Fichier",
+      "image": "Image",
+      "video": "Vidéo",
+      "audio": "Audio",
+      "archive": "Archive",
+      "diskImage": "Image disque",
+      "pdf": "Document PDF",
+      "document": "Document",
+      "spreadsheet": "Feuille de calcul",
+      "presentation": "Présentation",
+      "text": "Texte",
+      "markdown": "Document Markdown",
+      "web": "Document web",
+      "code": "Script ou code",
+      "executable": "Exécutable"
+    },
+    "list": {
+      "label": "Fichiers",
+      "empty": "Ce dossier est vide.",
+      "noMatch": "Aucun élément dont le nom contient « {{query}} ».",
+      "position": "{{index}} / {{total}}",
+      "lockedFolder": "Vous n'avez pas l'autorisation d'ouvrir ce dossier.",
+      "badName": "Ce nom n'est pas en UTF-8, l'élément ne peut donc pas être ouvert."
+    },
+    "menu": {
+      "open": "Ouvrir",
+      "download": "Télécharger",
+      "info": "Détails",
+      "newFolder": "Nouveau dossier",
+      "upload": "Importer",
+      "selectAll": "Tout sélectionner",
+      "rename": "Renommer",
+      "renameKey": "F2",
+      "delete": "Supprimer…",
+      "deleteMany": "Supprimer {{total}} éléments…",
+      "deleteKey": "Suppr",
+      "readOnly": "Aucune autorisation d'écriture",
+      "preview": "Aperçu",
+      "openWith": "Ouvrir en tant que",
+      "openWithChoose": "Modifier le format par défaut…"
+    },
+    "name": {
+      "label": "Nom",
+      "mkdirTitle": "Nouveau dossier",
+      "renameTitle": "Renommer",
+      "newFolder": "Nouveau dossier",
+      "create": "Créer",
+      "rename": "Renommer",
+      "errors": {
+        "empty": "Saisissez un nom.",
+        "dots": "« . » et « .. » ne peuvent pas être utilisés comme noms.",
+        "chars": "Les noms ne peuvent pas contenir « / ».",
+        "tooLong": "Le nom est trop long. Les noms peuvent comporter jusqu'à 255 octets en UTF-8.",
+        "reserved": "Les noms commençant par « .maru-upload- » sont utilisés par les fichiers en cours d'importation et ne peuvent donc pas être employés."
+      },
+      "restoreTitle": "Restaurer sous un nouveau nom",
+      "restore": "Restaurer"
+    },
+    "folderPicker": {
+      "label": "Dossier de destination",
+      "newFolder": "Nouveau dossier…",
+      "cross": "Il s'agit d'un autre disque : les éléments sont copiés, puis les originaux sont placés dans la corbeille. Vous devenez propriétaire des copies.",
+      "sameFolder": "Les éléments se trouvent déjà dans ce dossier.",
+      "inside": "Vous ne pouvez pas déplacer un dossier dans lui-même.",
+      "expand": "Développer",
+      "collapse": "Réduire"
+    },
+    "delete": {
+      "titleOne": "Supprimer « {{name}} » ?",
+      "titleMany": "Supprimer {{total}} éléments ?",
+      "permanent": "Les éléments sont supprimés immédiatement sans passer par une corbeille. Cette action est irréversible.",
+      "folders": "Tous les fichiers et dossiers contenus dans les dossiers sont également supprimés.",
+      "more": "et {{total}} autres",
+      "confirm": "Supprimer",
+      "trashTitleOne": "Placer « {{name}} » dans la corbeille ?",
+      "trashTitleMany": "Placer {{total}} éléments dans la corbeille ?",
+      "trashNote": "Vous pouvez les restaurer à tout moment depuis la corbeille.",
+      "noTrash": "Ce disque n'a pas de corbeille : les éléments sont supprimés immédiatement et ne peuvent pas être restaurés. Un administrateur peut créer une corbeille de disque dans l'application Paramètres.",
+      "purge": "Les éléments supprimés de la corbeille ne peuvent pas être restaurés.",
+      "permanentButton": "Supprimer définitivement…",
+      "trashButton": "Placer dans la corbeille"
+    },
+    "ops": {
+      "deleting": "Suppression",
+      "moving": "Déplacement",
+      "stop": "Arrêter",
+      "stopHint": "S'arrête une fois l'élément en cours terminé.",
+      "deleteFailed": "Certains éléments n'ont pas été supprimés",
+      "moveFailed": "Certains éléments n'ont pas été déplacés",
+      "errors": {
+        "not_found": "L'élément n'existe pas. Il a peut-être déjà été supprimé ou renommé.",
+        "permission_denied": "Vous n'avez pas l'autorisation.",
+        "file_exists": "Un élément portant le même nom existe déjà.",
+        "cross_device": "Les éléments ne peuvent pas être déplacés vers un autre disque.",
+        "root_folder": "Les dossiers affichés dans la barre latérale (dossier personnel, dossiers partagés, disques) ne peuvent pas être renommés, déplacés ni supprimés.",
+        "not_empty": "Le dossier n'est pas vide, il n'a donc pas été supprimé. Actualisez la liste et réessayez.",
+        "read_only": "Le système de fichiers est en lecture seule.",
+        "no_space": "L'espace disque est insuffisant.",
+        "helper_busy": "Trop d'opérations sont en cours simultanément. Réessayez dans un instant.",
+        "timeout": "L'opération a pris trop de temps et a été arrêtée. Réessayez pour continuer avec les éléments restants.",
+        "outside_roots": "L'explorateur de fichiers ne peut pas gérer cet emplacement.",
+        "not_regular": "Ce n'est pas un fichier ordinaire (FIFO, socket ou périphérique), il ne peut donc pas être copié.",
+        "bad_request": "Cette opération est impossible. Vous avez peut-être essayé de déplacer un dossier dans lui-même.",
+        "network": "La connexion a été perdue.",
+        "generic": "L'opération a échoué.",
+        "no_trash": "Ce disque n'a pas de corbeille.",
+        "share_read_only": "Les privilèges du dossier partagé n'autorisent que la lecture, rien ne peut donc être écrit dans ce dossier."
+      },
+      "trashing": "Déplacement vers la corbeille",
+      "restoring": "Restauration",
+      "purging": "Suppression définitive",
+      "emptying": "Vidage de la corbeille",
+      "trashFailed": "Certains éléments n'ont pas été placés dans la corbeille",
+      "restoreFailed": "Certains éléments n'ont pas été restaurés",
+      "purgeFailed": "Certains éléments n'ont pas été supprimés définitivement",
+      "emptyFailed": "La corbeille n'a pas été vidée"
+    },
+    "drag": {
+      "items": "{{total}} éléments",
+      "move": "Déplacer",
+      "copy": "Copier",
+      "trash": "Vers la corbeille"
+    },
+    "transfers": {
+      "status": {
+        "queued": "En attente",
+        "scanning": "Calcul de la quantité à copier",
+        "copying": "Copie",
+        "copied": "Copié",
+        "copyFailed": "Certains éléments n'ont pas été copiés",
+        "uploading": "Importation",
+        "uploaded": "Importé",
+        "uploadFailed": "Certains fichiers n'ont pas été importés",
+        "cancelled": "Annulé"
+      },
+      "uploadTo": "Importer dans {{folder}}",
+      "size": "{{done}} sur {{total}}",
+      "files_one": "{{done}} fichier sur {{total}}",
+      "files_many": "{{done}} fichiers sur {{total}}",
+      "files_other": "{{done}} fichiers sur {{total}}",
+      "rate": "{{size}}/s",
+      "remaining": "Temps restant : environ {{time}}",
+      "skipped_one": "{{total}} fichier spécial (FIFO, socket ou périphérique) dans les dossiers n'a pas été copié.",
+      "skipped_many": "{{total}} fichiers spéciaux (FIFO, sockets ou périphériques) dans les dossiers n'ont pas été copiés.",
+      "skipped_other": "{{total}} fichiers spéciaux (FIFO, sockets ou périphériques) dans les dossiers n'ont pas été copiés.",
+      "retry_one": "Importer de nouveau {{total}} fichier",
+      "retry_many": "Importer de nouveau {{total}} fichiers",
+      "retry_other": "Importer de nouveau {{total}} fichiers",
+      "overwrite_one": "Remplacer et importer {{total}} fichier",
+      "overwrite_many": "Remplacer et importer {{total}} fichiers",
+      "overwrite_other": "Remplacer et importer {{total}} fichiers",
+      "closeHint": "Fermer cette fenêtre annule les tâches restantes.",
+      "clear": "Effacer les tâches terminées",
+      "empty": "Aucune tâche en cours."
+    },
+    "drop": {
+      "foldersTitle": "Les dossiers n'ont pas été importés",
+      "folders": "Les dossiers ne peuvent pas encore être importés, ils ont donc été ignorés : {{names}}"
+    },
+    "trash": {
+      "label": "Éléments de la corbeille",
+      "search": "Rechercher dans la corbeille",
+      "restore": "Restaurer",
+      "purge": "Supprimer définitivement",
+      "purgeMenu": "Supprimer définitivement…",
+      "emptyMenu": "Vider la corbeille…",
+      "empty": "Vider",
+      "emptyTitle": "Vider la corbeille ?",
+      "emptyMessage_one": "Cette action supprime définitivement {{total}} élément de la corbeille. Elle est irréversible.",
+      "emptyMessage_many": "Cette action supprime définitivement les {{total}} éléments de la corbeille. Elle est irréversible.",
+      "emptyMessage_other": "Cette action supprime définitivement les {{total}} éléments de la corbeille. Elle est irréversible.",
+      "from": "Emplacement d'origine",
+      "deleted": "Date de suppression",
+      "stored": "Stocké dans",
+      "storedHome": "Corbeille : {{home}}",
+      "storedDisk": "Corbeille du disque {{disk}}",
+      "storedSmb": "Corbeille SMB de {{share}}",
+      "note": "Il s'agit de la même corbeille que celle utilisée par trash-list et trash-restore sur le serveur. Si un élément du même nom existe déjà à l'emplacement d'origine, un nouveau nom vous sera demandé lors de la restauration.",
+      "noteSmb": "Supprimé via SMB (un lecteur réseau Windows, par exemple). La date de suppression est l'heure d'accès enregistrée par Samba ; ouvrir le fichier peut donc la modifier. Selon les paramètres de la corbeille SMB dans OMV, il est supprimé automatiquement après une durée définie.",
+      "conflict": "« {{name}} » existe déjà à l'emplacement d'origine. Restaurez-le sous un nouveau nom.",
+      "noTrash": "Il n'y a pas de corbeille pour {{names}}. Les éléments qui s'y trouvent sont supprimés sans passer par la corbeille, après une nouvelle confirmation. Un administrateur peut créer une corbeille de disque dans l'application Paramètres.",
+      "truncated": "Il y a trop d'éléments, seuls {{total}} sont affichés. Videz la corbeille ou utilisez trash-list sur le serveur pour tous les voir.",
+      "emptyList": "La corbeille est vide.",
+      "status_one": "{{total}} élément · {{size}}",
+      "status_many": "{{total}} éléments · {{size}}",
+      "status_other": "{{total}} éléments · {{size}}"
+    },
+    "info": {
+      "label": "Détails du fichier sélectionné",
+      "close": "Fermer les détails",
+      "download": "Télécharger",
+      "delete": "Supprimer",
+      "kindSize": "{{kind}} · {{size}}",
+      "modified": "Date de modification",
+      "location": "Emplacement",
+      "target": "Cible du lien",
+      "permissions": "Autorisations",
+      "myAccess": "Votre accès : {{access}}",
+      "readWrite": "Lecture et écriture",
+      "readOnly": "Lecture seule",
+      "writeOnly": "Écriture seule",
+      "noAccess": "Aucun",
+      "unknown": "Inconnu",
+      "owner": "Propriétaire",
+      "group": "Groupe",
+      "mode": "Mode",
+      "acl": "ACL",
+      "aclYes": "Oui",
+      "aclNo": "Non",
+      "note": "L'explorateur de fichiers suit uniquement les autorisations du système de fichiers. Les privilèges des dossiers partagés d'OMV ne s'appliquent qu'à SMB et FTP.",
+      "noteFollow": "L'explorateur de fichiers suit à la fois les autorisations du système de fichiers et les privilèges des dossiers partagés d'OMV.",
+      "security": "Confirmez votre identité pour voir les détails.",
+      "editAcl": "Modifier l'ACL dans OMV",
+      "loadFailed": "Impossible de charger les détails.",
+      "preview": "Aperçu"
+    },
+    "upload": {
+      "title": "Importations",
+      "badName": "{{name}} ne peut pas être importé sous ce nom.",
+      "conflictTitle": "Un fichier portant ce nom existe",
+      "conflictMessage": "« {{name}} » existe déjà. Le remplacer ?",
+      "applyAll": "Faire de même pour les fichiers restants",
+      "overwrite": "Remplacer",
+      "skip": "Ignorer",
+      "errors": {
+        "file_exists": "Un fichier portant le même nom est apparu.",
+        "permission_denied": "Vous n'avez pas l'autorisation d'écrire dans ce dossier.",
+        "no_space": "L'espace disque est insuffisant.",
+        "read_only": "Le système de fichiers est en lecture seule.",
+        "transfer_timeout": "La connexion a été fermée après 60 secondes sans progression.",
+        "helper_busy": "Trop de tâches sont en cours simultanément. Relancez l'importation dans un instant.",
+        "is_dir": "Un dossier portant le même nom existe.",
+        "network": "La connexion a été perdue.",
+        "unknown": "Importation impossible.",
+        "share_read_only": "Les privilèges du dossier partagé n'autorisent que la lecture."
+      }
+    },
+    "errors": {
+      "not_found": "Le dossier ou le fichier n'existe pas. Il a peut-être été supprimé ou renommé.",
+      "permission_denied": "Vous n'avez pas l'autorisation de consulter cet élément.",
+      "outside_roots": "L'explorateur de fichiers ne peut pas afficher cet emplacement.",
+      "not_dir": "Ce n'est pas un dossier.",
+      "not_regular": "Ce n'est pas un fichier ordinaire, il ne peut donc pas être téléchargé.",
+      "helper_unavailable": "Impossible de se connecter à l'assistant privilégié.",
+      "helper_reauth": "La session de l'assistant privilégié a pris fin. Reconnectez-vous.",
+      "helper_busy": "Trop de tâches sont en cours simultanément. Réessayez dans un instant.",
+      "generic": "Chargement impossible.",
+      "retry": "Réessayer"
+    },
+    "security": {
+      "message": "L'explorateur de fichiers nécessite une vérification de sécurité pour cette session. Les dossiers s'afficheront une fois votre identité confirmée."
+    },
+    "view": {
+      "label": "Affichage",
+      "list": "Vue en liste",
+      "grid": "Vue en icônes",
+      "sort": "Trier",
+      "ascending": "Croissant",
+      "descending": "Décroissant"
+    },
+    "search": {
+      "deep": "Rechercher dans les sous-dossiers",
+      "placeholder": "Rechercher dans les sous-dossiers (Entrée)",
+      "label": "Résultats de la recherche",
+      "title": "Recherche de « {{query}} » dans {{folder}}",
+      "running_one": "{{total}} trouvé · dossiers lus : {{dirs}}",
+      "running_many": "{{total}} trouvés · dossiers lus : {{dirs}}",
+      "running_other": "{{total}} trouvés · dossiers lus : {{dirs}}",
+      "done_one": "{{total}} trouvé · dossiers lus : {{dirs}}",
+      "done_many": "{{total}} trouvés · dossiers lus : {{dirs}}",
+      "done_other": "{{total}} trouvés · dossiers lus : {{dirs}}",
+      "stop": "Arrêter",
+      "again": "Relancer la recherche",
+      "truncated": "Il y a trop de résultats, seuls les {{total}} premiers sont affichés. Essayez un terme de recherche plus précis.",
+      "stopped": "La recherche a été arrêtée. Seuls les éléments trouvés jusque-là sont affichés.",
+      "skipped_one": "{{total}} dossier que vous ne pouvez pas lire a été ignoré.",
+      "skipped_many": "{{total}} dossiers que vous ne pouvez pas lire ont été ignorés.",
+      "skipped_other": "{{total}} dossiers que vous ne pouvez pas lire ont été ignorés.",
+      "location": "Emplacement",
+      "locate": "Ouvrir l'emplacement"
+    },
+    "openWith": {
+      "target": "fichiers {{ext}}",
+      "targetNone": "fichiers sans extension",
+      "title": "Ouvrir les {{target}} avec",
+      "label": "Format d'ouverture",
+      "message": "Un double-clic sur les {{target}} les ouvre dans le format choisi. Vous pouvez aussi modifier ce choix dans Paramètres, sous Types de fichiers.",
+      "default": "Par défaut",
+      "defaultIs": "Le format par défaut de cette extension est {{format}}.",
+      "defaultNone": "Ouvre le volet de détails sans aperçu.",
+      "save": "Enregistrer"
     }
   },
   "sysinfo": {
     "disconnected": "Déconnecté — reconnexion…",
     "cpu": "Processeur",
     "memory": "Mémoire",
-    "uptime": "Temps de fonctionnement"
+    "uptime": "Temps de fonctionnement",
+    "network": "Réseau",
+    "disk": "Disque",
+    "load": "Charge moyenne",
+    "receive": "Réception",
+    "send": "Envoi",
+    "read": "Lecture",
+    "write": "Écriture",
+    "core": "Cœur {{id}}",
+    "nav": {
+      "label": "Pages des informations système",
+      "processes": "Processus",
+      "performance": "Performances"
+    },
+    "perf": {
+      "resources": "Ressources",
+      "utilization": "Utilisation",
+      "kernel": "Noyau",
+      "cores": "Cœurs",
+      "processCount": "Processus",
+      "threads": "Threads",
+      "running": "En cours",
+      "inUse": "Utilisée",
+      "available": "Disponible",
+      "total": "Total",
+      "swap": "Swap",
+      "composition": "Composition de la mémoire",
+      "apps": "Applications",
+      "shared": "Partagée",
+      "compressed": "Compressée",
+      "buffers": "Tampons",
+      "cache": "Cache",
+      "free": "Libre"
+    },
+    "chart": {
+      "ago": "il y a {{time}}",
+      "now": "Maintenant",
+      "collecting": "Collecte…"
+    },
+    "menu": {
+      "overall": "Utilisation globale",
+      "perCore": "Par cœur",
+      "showKernel": "Afficher les temps noyau",
+      "cpuScale": "Base d'utilisation du processeur",
+      "scaleMachine": "Part de tous les processeurs (max. 100 %)",
+      "scaleCore": "100 % par cœur (comme top)"
+    },
+    "processes": {
+      "search": "Rechercher des processus",
+      "showKernel": "Afficher les threads du noyau",
+      "count_one": "{{count}} processus",
+      "count_many": "{{count}} processus",
+      "count_other": "{{count}} processus",
+      "loading": "Chargement des processus…",
+      "failed": "Impossible de lire la liste des processus.",
+      "empty": "Aucun processus correspondant",
+      "columns": {
+        "name": "Nom",
+        "pid": "PID",
+        "user": "Utilisateur",
+        "state": "État",
+        "cpu": "Processeur",
+        "memory": "Mémoire"
+      }
+    },
+    "states": {
+      "running": "En cours",
+      "sleeping": "En sommeil",
+      "diskSleep": "En attente d'E/S",
+      "zombie": "Zombie",
+      "stopped": "Arrêté",
+      "idle": "Inactif"
+    }
   },
   "language": {
     "label": "Langue"
@@ -119,17 +890,29 @@
   "addons": {
     "pluginMissing": "Cette application nécessite un plugin OpenMediaVault qui n'est pas installé.",
     "adminRequired": "Seuls les administrateurs peuvent utiliser cette application.",
-    "requiredPlugins": "Plugins requis : {{plugins}}"
+    "requiredPlugins": "Plugins requis : {{plugins}}",
+    "helperMissing": "Cette application ne peut pas être utilisée, car l'assistant privilégié n'est pas configuré.",
+    "helperMissingDetail": "Cette application manipule les fichiers avec les autorisations de l'utilisateur connecté par l'intermédiaire de l'assistant privilégié. Elle sera disponible dès qu'un administrateur aura installé l'assistant privilégié avec le script d'installation.",
+    "backendUnavailable": "Cette application ne peut pas être utilisée, car le backend de son extension est désactivé ou n'a pas pu être activé.",
+    "backendUnavailableDetail": "Les administrateurs activent les backends d'extensions en exécutant ./install.sh --addon-backends dans le dépôt via SSH, et peuvent vérifier leur état sur la page Extensions de l'application Paramètres.",
+    "toolMissing": "Cette application nécessite un programme qui n'est pas installé sur le serveur.",
+    "requiredTools": "Programmes requis : {{tools}}",
+    "toolMissingDetail": "Elle sera disponible quelques minutes après l'installation du programme sur le serveur par un administrateur. Seuls les exécutables appartenant à root dans /usr/bin ou /usr/local/bin sont utilisés.",
+    "installCommand": "Exécutez cette commande sur le serveur, puis rouvrez cette fenêtre.",
+    "copyCommand": "Copier la commande"
   },
   "widgets": {
     "label": "Widgets",
     "disconnected": "Déconnecté",
     "pluginMissing": "Plugin requis",
     "adminRequired": "Réservé aux administrateurs",
+    "backendUnavailable": "Backend indisponible",
+    "toolMissing": "Programme requis",
     "open": "Ouvrir",
     "remove": "Supprimer le widget",
     "add": "Ajouter un widget",
     "noSpace": "Pas de place",
+    "locked": "Verrouillé",
     "more": "+{{count}} autres",
     "empty": "Rien à afficher"
   },
@@ -153,6 +936,10 @@
     "empty": "Aucun système de fichiers trouvé.",
     "readOnly": "Lecture seule",
     "usage": "{{used}} utilisés sur {{total}} · {{free}} libres"
+  },
+  "table": {
+    "resize": "Largeur de la colonne {{column}}",
+    "resizeHint": "Faire glisser pour redimensionner la colonne, double-cliquer pour réinitialiser"
   },
   "addonWindow": {
     "disconnected": "Déconnecté — reconnexion…",
@@ -211,7 +998,8 @@
       "confirmStart": "Démarrer {{name}} ?",
       "confirmStop": "Arrêter {{name}} ? Les services de ce conteneur seront indisponibles jusqu'à son prochain démarrage.",
       "confirmRestart": "Redémarrer {{name}} ? Les services de ce conteneur seront brièvement interrompus."
-    }
+    },
+    "openManager": "Ouvrir dans le Gestionnaire de conteneurs"
   },
   "smart": {
     "checking": "Vérification des disques…",
@@ -231,6 +1019,208 @@
       "warning": "Avertissement",
       "failing": "Critique",
       "unknown": "Inconnu"
+    },
+    "detail": {
+      "listLabel": "Disques",
+      "back": "Disques",
+      "pick": "Sélectionnez un disque pour lire ses données SMART.",
+      "pickHint": "Les disques en veille se réveillent pendant la lecture.",
+      "reload": "Relire",
+      "workbench": "Voir dans OMV",
+      "readAt": "Lu : {{time}}",
+      "loading": "Lecture des données SMART…",
+      "loadingHint": "Un disque en veille peut mettre un moment à se réveiller.",
+      "unsupported": "Les données SMART de ce périphérique ne peuvent pas être lues.",
+      "unsupportedHint": "Les disques connectés via un adaptateur USB ne transmettent pas toujours les données SMART.",
+      "gone": "Ce disque est introuvable.",
+      "goneHint": "Vérifiez de nouveau la liste des disques.",
+      "timeout": "Les données SMART ne sont pas arrivées à temps.",
+      "failed": "Impossible de lire les données SMART.",
+      "retry": "Réessayer",
+      "tabs": {
+        "label": "Détails SMART",
+        "overview": "Vue d'ensemble",
+        "attributes": "Attributs",
+        "health": "Santé",
+        "selfTests": "Autotests",
+        "raw": "Sortie brute"
+      },
+      "banner": {
+        "attributeNow": "Un attribut dépasse actuellement son seuil. Sauvegardez vos données et préparez le remplacement du disque.",
+        "attributeInPast": "Un attribut a dépassé son seuil par le passé. Vérifiez lequel dans l'onglet Attributs.",
+        "badSector": "Le disque comporte quelques secteurs défectueux. Si leur nombre augmente, sauvegardez vos données et préparez le remplacement du disque.",
+        "badSectorMany": "Le disque comporte de nombreux secteurs défectueux. Sauvegardez vos données et préparez le remplacement du disque.",
+        "unknown": "OMV n'a pas pu évaluer l'état SMART de ce disque."
+      },
+      "tiles": {
+        "temperature": "Température",
+        "powerOnHours": "Durée de fonctionnement",
+        "powerCycles": "Mises sous tension",
+        "reallocated": "Secteurs réalloués",
+        "pending": "Secteurs en attente",
+        "uncorrectable": "Secteurs non corrigibles",
+        "percentageUsed": "Endurance utilisée",
+        "availableSpare": "Réserve disponible",
+        "mediaErrors": "Erreurs de support"
+      },
+      "tileSub": {
+        "minMax": "Min. {{min}} · Max. {{max}}",
+        "attribute": "Attribut {{id}}",
+        "unsafeShutdowns": "Arrêts brutaux : {{value}}",
+        "threshold": "Seuil {{value}}",
+        "errorLog": "Entrées du journal d'erreurs : {{value}}",
+        "sensorMax": "Capteur le plus chaud {{value}}"
+      },
+      "info": "Informations sur le périphérique",
+      "copySerial": "Copier le numéro de série",
+      "bytes": "{{value}} octets",
+      "selfAssessment": {
+        "passed": "Réussi",
+        "failed": "Échec"
+      },
+      "attributes": {
+        "count_one": "{{count}} attribut",
+        "count_many": "{{count}} attributs",
+        "count_other": "{{count}} attributs",
+        "problems_one": "{{count}} à surveiller",
+        "problems_many": "{{count}} à surveiller",
+        "problems_other": "{{count}} à surveiller",
+        "onlyProblems": "Afficher uniquement les éléments à surveiller",
+        "legend": "Les éléments « Prédéfaillance » signifient que le disque peut bientôt tomber en panne dès que la valeur actuelle atteint le seuil ou passe en dessous. Les autres sont donnés à titre indicatif.",
+        "noProblems": "Aucun attribut à surveiller.",
+        "prefailure": "Prédéfaillance",
+        "notAssessed": "Non évalué",
+        "id": "ID",
+        "name": "Attribut",
+        "value": "Actuelle",
+        "worst": "Pire",
+        "threshold": "Seuil",
+        "raw": "Valeur brute",
+        "status": "État"
+      },
+      "health": {
+        "intro": "Il s'agit du journal d'informations SMART/santé NVMe. Les éléments marqués d'un point déterminent l'état.",
+        "item": "Élément",
+        "value": "Valeur",
+        "noWarning": "Aucun",
+        "groups": {
+          "status": "État",
+          "usage": "Utilisation",
+          "power": "Alimentation",
+          "errors": "Erreurs",
+          "temperature": "Température",
+          "other": "Autres"
+        }
+      },
+      "selfTests": {
+        "num": "N°",
+        "type": "Type",
+        "result": "Résultat",
+        "remaining": "Restant",
+        "powerOnHours": "Durée de fonctionnement à ce moment",
+        "failingLba": "LBA de la première erreur",
+        "empty": "Il n'y a aucun journal d'autotest.",
+        "unreadable": "Le journal d'autotest n'a pas pu être lu sous forme de tableau. Consultez la partie « Self-test Log » dans l'onglet Sortie brute.",
+        "showRaw": "Afficher la sortie brute",
+        "running": "Autotest en cours : {{status}}",
+        "scheduleHint": "Les autotests sont planifiés et exécutés dans OMV.",
+        "schedule": "Planifier dans OMV",
+        "types": {
+          "short": "Court",
+          "extended": "Étendu",
+          "vendor": "Propre au fabricant"
+        },
+        "results": {
+          "ok": "Terminé sans erreur",
+          "failed": "Échec",
+          "aborted": "Interrompu",
+          "running": "En cours"
+        }
+      },
+      "raw": {
+        "note": "Affiche telle quelle la sortie de smartctl --xall exécutée par OMV.",
+        "copy": "Copier la sortie brute",
+        "truncated": "La sortie est longue, seul le début est affiché.",
+        "loading": "Lecture de la sortie brute…"
+      }
+    },
+    "info": {
+      "modelFamily": "Famille de modèles",
+      "model": "Modèle",
+      "vendor": "Fabricant",
+      "serial": "Numéro de série",
+      "firmware": "Micrologiciel",
+      "capacity": "Capacité",
+      "sectorSize": "Taille de secteur",
+      "lbaSize": "Taille LBA",
+      "rotationRate": "Vitesse de rotation",
+      "formFactor": "Format",
+      "ataVersion": "Version ATA",
+      "sataVersion": "Version SATA",
+      "nvmeVersion": "Version NVMe",
+      "namespaces": "Espaces de noms",
+      "pciVendor": "ID fabricant PCI",
+      "trim": "TRIM",
+      "smartSupport": "Prise en charge SMART",
+      "selfAssessment": "Autoévaluation"
+    },
+    "health": {
+      "criticalWarning": "Avertissement critique",
+      "availableSpare": "Réserve disponible",
+      "availableSpareThreshold": "Seuil de réserve disponible",
+      "percentageUsed": "Endurance utilisée",
+      "dataUnitsRead": "Données lues",
+      "dataUnitsWritten": "Données écrites",
+      "hostReadCommands": "Commandes de lecture de l'hôte",
+      "hostWriteCommands": "Commandes d'écriture de l'hôte",
+      "controllerBusyTime": "Temps d'occupation du contrôleur",
+      "powerCycles": "Mises sous tension",
+      "powerOnHours": "Durée de fonctionnement",
+      "unsafeShutdowns": "Arrêts brutaux",
+      "mediaErrors": "Erreurs de support et d'intégrité des données",
+      "errorLogEntries": "Entrées du journal d'erreurs",
+      "temperature": "Température actuelle",
+      "warningTempTime": "Temps à la température d'avertissement",
+      "criticalTempTime": "Temps à la température critique",
+      "temperatureSensor": "Capteur de température {{n}}"
+    },
+    "attr": {
+      "Raw_Read_Error_Rate": "Taux d'erreurs de lecture",
+      "Throughput_Performance": "Performances de débit",
+      "Spin_Up_Time": "Temps de démarrage du plateau",
+      "Start_Stop_Count": "Nombre de démarrages/arrêts",
+      "Reallocated_Sector_Ct": "Secteurs réalloués",
+      "Seek_Error_Rate": "Taux d'erreurs de positionnement",
+      "Seek_Time_Performance": "Performances de temps de positionnement",
+      "Power_On_Hours": "Durée de fonctionnement",
+      "Spin_Retry_Count": "Nouvelles tentatives de démarrage du plateau",
+      "Calibration_Retry_Count": "Nouvelles tentatives d'étalonnage",
+      "Power_Cycle_Count": "Mises sous tension",
+      "Helium_Level": "Niveau d'hélium",
+      "Wear_Leveling_Count": "Nombre d'opérations de répartition d'usure",
+      "Used_Rsvd_Blk_Cnt_Tot": "Blocs de réserve utilisés",
+      "Program_Fail_Cnt_Total": "Échecs de programmation",
+      "Erase_Fail_Count_Total": "Échecs d'effacement",
+      "Runtime_Bad_Block": "Blocs défectueux détectés en service",
+      "End-to-End_Error": "Erreurs de bout en bout",
+      "Reported_Uncorrect": "Erreurs non corrigées",
+      "Command_Timeout": "Délais de commande dépassés",
+      "High_Fly_Writes": "Écritures avec tête trop haute",
+      "Airflow_Temperature_Cel": "Température du flux d'air",
+      "G-Sense_Error_Rate": "Taux d'erreurs du capteur de choc",
+      "Power-Off_Retract_Count": "Rétractions d'urgence des têtes",
+      "Load_Cycle_Count": "Cycles de chargement des têtes",
+      "Temperature_Celsius": "Température",
+      "Hardware_ECC_Recovered": "Erreurs corrigées par ECC",
+      "Reallocated_Event_Count": "Événements de réallocation",
+      "Current_Pending_Sector": "Secteurs en attente",
+      "Offline_Uncorrectable": "Secteurs non corrigibles hors ligne",
+      "UDMA_CRC_Error_Count": "Erreurs CRC UDMA",
+      "Multi_Zone_Error_Rate": "Taux d'erreurs d'écriture multizone",
+      "Unsafe_Shutdown_Count": "Arrêts brutaux",
+      "Head_Flying_Hours": "Heures de vol des têtes",
+      "Total_LBAs_Written": "LBA écrits",
+      "Total_LBAs_Read": "LBA lus"
     }
   },
   "services": {
@@ -263,10 +1253,24 @@
   },
   "dialog": {
     "ok": "OK",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "close": "Fermer"
   },
   "clipboard": {
     "copied": "Copié"
+  },
+  "elevation": {
+    "title": "Authentification administrateur",
+    "description": "Saisissez votre mot de passe pour utiliser les droits root dans cette session pendant 5 minutes.",
+    "password": "Mot de passe",
+    "confirm": "S'authentifier",
+    "confirming": "Vérification…",
+    "wrongPassword": "Mot de passe incorrect.",
+    "rateLimited": "Trop de tentatives. Réessayez dans {{remaining}}.",
+    "notAllowed": "Ce compte ne peut pas utiliser les droits d'administrateur.",
+    "reauth": "Votre session de l'assistant a pris fin. Déconnectez-vous puis reconnectez-vous.",
+    "unavailable": "L'assistant privilégié n'est pas disponible.",
+    "failed": "Authentification impossible. Veuillez réessayer."
   },
   "linkNotice": {
     "title": "Ouvrir dans un nouvel onglet",
@@ -287,13 +1291,49 @@
       "admin_required": "Seuls les administrateurs peuvent faire cela.",
       "plugin_missing": "Le plugin OpenMediaVault requis n'est pas installé.",
       "omv_error": "Impossible de joindre OpenMediaVault.",
-      "unknown": "La requête a échoué."
+      "unknown": "La requête a échoué.",
+      "job_busy": "Une tâche est déjà en cours.",
+      "apt_locked": "Une autre tâche de paquets est en cours. Réessayez dans un instant.",
+      "backend_unavailable": "Cette action ne peut pas être exécutée, car le backend de l'extension est désactivé ou n'a pas pu être activé.",
+      "tool_missing": "Un programme requis n'est pas installé sur le serveur.",
+      "bad_request": "La requête contient des valeurs non valides.",
+      "elevation_required": "Une élévation vers les droits root est nécessaire.",
+      "elevation_not_allowed": "Ce compte ne peut pas utiliser les droits d'administrateur.",
+      "helper_unavailable": "L'assistant privilégié n'est pas disponible.",
+      "helper_reauth": "Votre session de l'assistant a pris fin. Déconnectez-vous puis reconnectez-vous.",
+      "helper_busy": "L'assistant privilégié est occupé. Réessayez dans un instant.",
+      "tailscale_unavailable": "Tailscale n'est pas disponible. Vérifiez que le service tailscaled est en cours d'exécution.",
+      "tailscale_failed": "Tailscale n'a pas pu traiter la demande.",
+      "tailscale_manual": "Les paramètres Tailscale de cet appareil (tags, serveur de contrôle, etc.) empêchent de se reconnecter depuis le tableau de bord. Connectez-vous avec sudo tailscale up via SSH."
     }
   },
   "sidebar": {
     "showNav": "Afficher les sections"
   },
   "settings": {
+    "files": {
+      "title": "Explorateur de fichiers",
+      "shares": "Liste des dossiers partagés",
+      "sharesDesc": "Les sessions des utilisateurs ordinaires ne peuvent pas lire la liste des dossiers partagés d'OMV ; la liste lue lors de la connexion d'un administrateur est donc conservée pour les libellés. Ce sont les autorisations du système de fichiers qui déterminent ce qui peut réellement être ouvert, et vous pouvez aussi appliquer ci-dessous les privilèges des dossiers partagés d'OMV.",
+      "sharesState_one": "{{count}} dossier partagé · lu : {{time}}",
+      "sharesState_many": "{{count}} dossiers partagés · lus : {{time}}",
+      "sharesState_other": "{{count}} dossiers partagés · lus : {{time}}",
+      "sharesNone": "Pas encore lue.",
+      "refresh": "Lire maintenant",
+      "refreshFailed": "Impossible de lire la liste des dossiers partagés.",
+      "showDisks": "Afficher la racine des disques",
+      "showDisksDesc": "Permet aux administrateurs de voir en dehors des dossiers partagés, jusqu'à la racine des disques sous /srv.",
+      "saveFailed": "Impossible d'enregistrer le paramètre.",
+      "trashDesc": "La racine d'un disque de données OMV appartient généralement à root, les utilisateurs ne peuvent donc pas y créer de corbeille. Créer une corbeille de disque place à la racine du disque un dossier .Trash (1777) partagé par tous les utilisateurs, et trash-put sur le serveur utilise la même corbeille. Sa création nécessite une élévation vers les droits root.",
+      "trashDisk": "Corbeille du disque {{disk}}",
+      "trashOn": "Disponible",
+      "trashCreate": "Créer une corbeille",
+      "trashFailed": "Impossible de créer la corbeille de disque.",
+      "followPrivileges": "Suivre les privilèges des dossiers partagés d'OMV",
+      "followPrivilegesDesc": "Applique aussi à l'explorateur de fichiers les privilèges des dossiers partagés définis dans OMV. Les dossiers partagés sans accès sont masqués et il est impossible d'écrire dans ceux en lecture seule. Les autorisations du système de fichiers s'appliquent toujours, et les administrateurs sont aussi soumis aux privilèges de leur propre compte. Après avoir modifié les privilèges, appuyez sur « Lire maintenant ».",
+      "followPrivilegesFallback": "Ceci ne prend effet qu'une fois la liste des dossiers partagés lue.",
+      "followFailed": "La liste des dossiers partagés n'a pas pu être lue, les privilèges n'ont donc pas été activés."
+    },
     "nav": "Sections des paramètres",
     "groups": {
       "user": "Utilisateur",
@@ -306,7 +1346,12 @@
       "defaultScreen": "Affichage par défaut",
       "server": "Serveur",
       "about": "À propos",
-      "profile": "Profil"
+      "profile": "Profil",
+      "security": "Sécurité",
+      "securityPolicy": "Politique de sécurité",
+      "update": "Mise à jour",
+      "addons": "Extensions",
+      "openWith": "Types de fichiers"
     },
     "about": {
       "build": "Informations de version",
@@ -325,11 +1370,15 @@
       "noticesIntro": "Maru NAS inclut les logiciels et ressources tiers suivants.",
       "notes": {
         "omvLogo": "Utilisé uniquement pour désigner openmediavault lui-même. Cela n'implique aucune approbation ni affiliation.",
+        "tailscaleIcon": "Utilisé uniquement pour désigner Tailscale lui-même. Tailscale est une marque déposée de Tailscale Inc. Maru NAS n'est pas affilié à Tailscale Inc.",
         "pretendard": "Utilisée pour le lettrage du logo Maru NAS, convertie en contours.",
         "go": "Bibliothèque standard compilée dans le backend.",
         "xterm": "Dessine l'écran du terminal web.",
         "goX": "Client SSH du terminal web, compilé dans le backend.",
-        "websocket": "Connexion WebSocket du terminal web, compilée dans le backend."
+        "websocket": "Connexion WebSocket du terminal web, compilée dans le backend.",
+        "d3Hierarchy": "Calcule les dispositions en treemap et en rayons de soleil dans Utilisation du disque.",
+        "uqr": "Dessine le code QR pour configurer une application d'authentification.",
+        "codemirror": "Dessine l'éditeur de fichiers compose dans le Gestionnaire de conteneurs."
       }
     },
     "common": {
@@ -354,6 +1403,17 @@
       "taskbarAligns": {
         "center": "Centré",
         "left": "À gauche"
+      },
+      "widgets": "Widgets",
+      "widgetLock": "Verrouiller les widgets",
+      "widgetLockDesc": "Les widgets du bureau ne peuvent pas être déplacés, redimensionnés, ajoutés ni supprimés.",
+      "mobile": "Affichage mobile",
+      "mobileShell": "Utiliser l'affichage mobile",
+      "mobileShellDesc": "Les fenêtres remplissent l'écran une par une et vous en changez depuis la barre inférieure. Ce paramètre est enregistré uniquement dans ce navigateur.",
+      "mobileShells": {
+        "auto": "Automatique (téléphones uniquement)",
+        "always": "Toujours",
+        "off": "Jamais"
       }
     },
     "image": {
@@ -425,9 +1485,172 @@
         "stateDir": "Répertoire d'état",
         "workbenchUrl": "Adresse d'OMV Workbench",
         "smartRefreshAt": "Heure de vérification SMART",
+        "helperSocket": "Socket de l'assistant privilégié",
         "terminal": "Terminal web",
         "sshAddr": "Adresse du serveur SSH",
-        "sshHostKeys": "Clés d'hôte SSH"
+        "sshHostKeys": "Clés d'hôte SSH",
+        "publicOrigin": "Adresse publique pour les clés d'accès"
+      }
+    },
+    "helper": {
+      "title": "Assistant privilégié",
+      "desc": "Un service distinct exécuté en tant que root permet à Maru NAS d'agir avec votre propre compte Linux et, après une nouvelle saisie de votre mot de passe, avec les droits root pendant quelques minutes.",
+      "status": "État",
+      "state": {
+        "disabled": "Non installé",
+        "unavailable": "Injoignable",
+        "none": "Absent de cette session",
+        "reauth": "Reconnexion requise",
+        "active": "Actif"
+      },
+      "stateDesc": {
+        "disabled": "Relancez ./install.sh --reinstall et choisissez d'installer l'assistant.",
+        "unavailable": "Maru NAS ne parvient pas à joindre l'assistant. Vérifiez systemctl status maru-helper.socket sur le serveur.",
+        "none": "L'assistant n'a pas accepté ce compte lors de votre connexion (par exemple un compte système, ou l'assistant était injoignable). Une nouvelle connexion relance la tentative.",
+        "reauth": "L'assistant a redémarré et ne reconnaît plus cette session. Déconnectez-vous puis reconnectez-vous.",
+        "active": "Cette session peut utiliser l'assistant."
+      },
+      "identity": "Exécuté en tant que",
+      "identityValue": "{{user}} (uid {{uid}})",
+      "groups": "Groupes : {{groups}}",
+      "root": "Droits root",
+      "rootDesc": "Nécessaires à certaines fonctionnalités d'administration. Prennent fin automatiquement après 5 minutes.",
+      "notAllowed": "Ce compte ne peut pas élever ses droits. Il doit appartenir à openmediavault-admin et au groupe d'élévation de l'assistant (sudo par défaut).",
+      "elevated": "Activés · temps restant : {{time}}",
+      "elevate": "Élever les droits",
+      "drop": "Terminer maintenant",
+      "rootIdentity": "Exécuté en tant que (root)",
+      "loadFailed": "Impossible de charger l'état de l'assistant."
+    },
+    "update": {
+      "intro": "Recherchez une nouvelle version dans le dépôt git depuis lequel Maru NAS a été installé, et effectuez la mise à niveau.",
+      "loadFailed": "Impossible de charger l'état de la mise à niveau.",
+      "current": "Version installée",
+      "version": "Version",
+      "unknown": "inconnue",
+      "branch": "Branche",
+      "branchDetached": "Pas une branche (tag ou commit)",
+      "devBuild": "Version de développement",
+      "channel": {
+        "title": "Canal de mise à jour",
+        "desc": "La branche suivie par une vérification distante.",
+        "stable": "Stable",
+        "stableDesc": "Reçoit uniquement les versions publiées. Convient à la plupart des installations.",
+        "recommended": "Recommandé",
+        "main": "Développement",
+        "mainDesc": "Reçoit immédiatement les modifications fusionnées. Vous profitez des nouveautés en premier, mais elles sont moins testées.",
+        "current": "Branche actuelle",
+        "currentDesc": "Suit la branche amont de cette branche, comme auparavant.",
+        "currentUnknownDesc": "Suit la branche amont de la branche actuelle. Effectuez une vérification pour voir le nom de la branche.",
+        "detached": "Checkout actuel",
+        "detachedDesc": "Ce n'est pas une branche, rien ne peut donc être récupéré depuis le dépôt distant. Utilisez « Vérifier le dépôt local ».",
+        "hint": "Le canal ne s'applique qu'aux vérifications distantes. La vérification du dépôt local utilise le checkout actuel tel quel.",
+        "mainWarning": "Dès la prochaine vérification, les nouvelles versions seront recherchées sur origin/main. La mise à niveau fait passer le dépôt sur la branche main, et revenir plus tard au canal stable installera une version plus ancienne par-dessus.",
+        "mainWarningOnMain": "Le dépôt est sur la branche main, les vérifications distantes recherchent donc les nouvelles versions sur origin/main. Revenir plus tard au canal stable installera une version plus ancienne par-dessus.",
+        "confirmMainTitle": "Passer au canal de développement ?",
+        "confirmMainMessage": "La branche main est la version de développement avant une publication. Vous recevez les nouveautés et corrections en premier, mais elles sont moins testées et peuvent poser problème, et il n'existe aucun moyen de revenir à la version précédente. Changer de canal n'installe rien.",
+        "confirmMain": "Passer au développement",
+        "changed": "Le canal de mise à jour a changé depuis cette vérification. Vérifiez de nouveau."
+      },
+      "disabled": {
+        "title": "La mise à niveau depuis le tableau de bord est désactivée",
+        "notEnabled": "Pour l'activer, exécutez ceci dans le dépôt en tant que propriétaire de celui-ci.",
+        "noHelper": "Cette fonctionnalité nécessite l'assistant privilégié. Exécutez ceci dans le dépôt en tant que propriétaire de celui-ci pour installer les deux.",
+        "stateDir": "Indisponible lorsque le répertoire d'état a été déplacé de son emplacement par défaut (/var/lib/maru).",
+        "how": "Le dépôt doit être cloné par un compte ordinaire, pas par root."
+      },
+      "check": "Rechercher une nouvelle version",
+      "checkDesc": "La vérification ne modifie rien. Une vérification distante recherche une nouvelle version sur la branche du canal de mise à jour, une vérification locale dans le checkout actuel.",
+      "checkRemote": "Récupérer et vérifier",
+      "checkLocal": "Vérifier le dépôt local",
+      "checkChannel": "Récupérer {{channel}} et vérifier",
+      "pending": "Vérification demandée. En attente du démarrage…",
+      "stalled": "Le service de mise à niveau ne prend pas en charge la demande. Sur le serveur, vérifiez que maru-upgrade.path est actif.",
+      "checking": "Vérification : {{stage}}…",
+      "interrupted": "Le service de mise à niveau semble s'être arrêté en cours de route. Consultez le journal avec journalctl -u maru-upgrade, puis vérifiez de nouveau.",
+      "checkedAt": "Dernière vérification : {{time}}",
+      "stages": {
+        "inspect": "Inspection du dépôt",
+        "fetch": "Récupération depuis le dépôt distant",
+        "plan": "Examen de la nouvelle version",
+        "update": "Mise à jour du dépôt",
+        "build": "Compilation",
+        "install": "Installation et redémarrage"
+      },
+      "log": "Journal",
+      "checkFailed": "La vérification a échoué ({{stage}})",
+      "checkFailedDesc": "Rien n'a été modifié. Le journal complet est disponible avec journalctl -u maru-upgrade.",
+      "latest": "Maru NAS est à jour.",
+      "outdated": "L'installation a changé depuis cette vérification. Vérifiez de nouveau.",
+      "newVersion": "Nouvelle version",
+      "source": "Source",
+      "sourceRemote": "Branche distante {{upstream}}",
+      "sourceLocal": "Checkout local",
+      "switchBranch": "Changera lors de la mise à niveau.",
+      "dropped_one": "Cette version est plus ancienne que celle installée. {{count}} commit présent uniquement dans la version installée est abandonné, et l'ancienne version risque de ne pas pouvoir lire les fichiers de paramètres modifiés par la plus récente.",
+      "dropped_many": "Cette version est plus ancienne que celle installée. {{count}} commits présents uniquement dans la version installée sont abandonnés, et l'ancienne version risque de ne pas pouvoir lire les fichiers de paramètres modifiés par la plus récente.",
+      "dropped_other": "Cette version est plus ancienne que celle installée. {{count}} commits présents uniquement dans la version installée sont abandonnés, et l'ancienne version risque de ne pas pouvoir lire les fichiers de paramètres modifiés par la plus récente.",
+      "commits_one": "{{count}} nouveau commit",
+      "commits_many": "{{count}} nouveaux commits",
+      "commits_other": "{{count}} nouveaux commits",
+      "commitsTruncated_one": "Dernier commit ({{count}}, certains non affichés)",
+      "commitsTruncated_many": "{{count}} derniers commits (certains non affichés)",
+      "commitsTruncated_other": "{{count}} derniers commits (certains non affichés)",
+      "manualTitle": "Mettre à niveau via SSH",
+      "manualDesc": "Cette version ne peut pas être installée depuis le tableau de bord pour les raisons suivantes :",
+      "manualHow": "Connectez-vous via SSH en tant que propriétaire du dépôt et exécutez :",
+      "manualHowUser": "Connectez-vous via SSH en tant que propriétaire du dépôt ({{user}}) et exécutez :",
+      "manualPull": "Si le dépôt ne contient pas encore la nouvelle version, exécutez d'abord git pull. Après une mise à niveau manuelle, les versions suivantes pourront de nouveau être installées ici.",
+      "manualRecheck": "Connectez-vous via SSH en tant que propriétaire du dépôt, réglez le problème ci-dessus et vérifiez de nouveau. Vous pourrez ensuite effectuer la mise à niveau ici.",
+      "manualRecheckUser": "Connectez-vous via SSH en tant que propriétaire du dépôt ({{user}}), réglez le problème ci-dessus et vérifiez de nouveau. Vous pourrez ensuite effectuer la mise à niveau ici.",
+      "questions": "Nouveaux paramètres",
+      "questionsDesc": "Ces paramètres doivent être définis avant la mise à niveau. Les autres restent inchangés.",
+      "reasonNew": "nouveau paramètre",
+      "reasonInvalid": "la valeur actuelle n'est pas utilisable par la nouvelle version",
+      "answerRequired": "Saisissez une valeur.",
+      "answerInvalid": "Utilisez des lettres, des chiffres et des symboles sans espaces (512 caractères maximum).",
+      "answerAll": "Renseignez tous les paramètres.",
+      "notes": "Après la mise à niveau",
+      "notesAfter": "Après la mise à niveau, veuillez effectuer les opérations suivantes.",
+      "applyTitle": "Mise à niveau",
+      "applyDesc": "Vous devez saisir de nouveau votre mot de passe. Une fois la mise à niveau terminée, Maru NAS redémarre et tous les utilisateurs sont déconnectés.",
+      "apply": "Mettre à niveau",
+      "confirmTitle": "Mettre à niveau Maru NAS ?",
+      "confirmMessage": "La nouvelle version est compilée et installée, et tous les utilisateurs sont déconnectés à la fin. Consultez la liste des commits avant de continuer.",
+      "confirmOverwriteTitle": "Installer une version plus ancienne de Maru NAS par-dessus celle-ci ?",
+      "confirmSwitch": "Le dépôt passe à la branche {{branch}}.",
+      "confirmOverwriteMessage_one": "Une version plus ancienne que celle installée est compilée et installée, et tous les utilisateurs sont déconnectés à la fin. {{count}} commit présent uniquement dans la version installée est abandonné, et il n'existe aucun moyen de revenir en arrière.",
+      "confirmOverwriteMessage_many": "Une version plus ancienne que celle installée est compilée et installée, et tous les utilisateurs sont déconnectés à la fin. {{count}} commits présents uniquement dans la version installée sont abandonnés, et il n'existe aucun moyen de revenir en arrière.",
+      "confirmOverwriteMessage_other": "Une version plus ancienne que celle installée est compilée et installée, et tous les utilisateurs sont déconnectés à la fin. {{count}} commits présents uniquement dans la version installée sont abandonnés, et il n'existe aucun moyen de revenir en arrière.",
+      "applyTo": {
+        "stable": "Mettre à niveau vers stable",
+        "main": "Mettre à niveau vers main"
+      },
+      "overwriteTo": {
+        "stable": "Installer stable par-dessus",
+        "main": "Installer main par-dessus"
+      },
+      "cannotElevate": "Ce compte ne peut pas obtenir les droits root. Connectez-vous avec un compte appartenant à la fois à openmediavault-admin et au groupe d'élévation (sudo par défaut).",
+      "noHelperTicket": "Cette session ne peut pas utiliser l'assistant privilégié. Déconnectez-vous puis reconnectez-vous avec un compte Linux.",
+      "applying": "Mise à niveau en cours",
+      "applyingDesc": "Une fois terminée, Maru NAS redémarre et cette page se recharge dès la reconnexion.",
+      "applyWaiting": "Mise à niveau demandée. En attente du démarrage…",
+      "requestedBy": "Lancée par {{user}} : {{time}}.",
+      "applied": "Mis à niveau vers {{version}}",
+      "appliedAt": "Demandée par {{user}}, terminée : {{time}}.",
+      "applyFailed": "La mise à niveau a échoué ({{stage}})",
+      "applyFailedDesc": "La version installée est inchangée. Corrigez la cause, puis vérifiez de nouveau.",
+      "applyFailedInstall": "La nouvelle version n'a pas pu être installée. Si le tableau de bord fonctionne mal, exécutez ./install.sh dans le dépôt via SSH pour le rétablir.",
+      "errors": {
+        "network": "Impossible de joindre le serveur.",
+        "busy": "Une vérification ou une mise à niveau est déjà en cours.",
+        "disabled": "La mise à niveau depuis le tableau de bord n'est pas disponible.",
+        "outdated": "La situation a changé depuis la vérification. Vérifiez de nouveau.",
+        "elevationNotAllowed": "Ce compte ne peut pas obtenir les droits root.",
+        "helperReauth": "L'assistant privilégié ne reconnaît plus cette session. Déconnectez-vous puis reconnectez-vous.",
+        "helperUnavailable": "L'assistant privilégié n'est pas disponible.",
+        "badRequest": "Une valeur de paramètre n'est pas valide.",
+        "failed": "Impossible d'envoyer la demande (HTTP {{status}})."
       }
     },
     "profile": {
@@ -475,6 +1698,263 @@
       "invalid": "Vérifiez l'adresse e-mail et les étiquettes.",
       "saveDescAdmin": "L'enregistrement applique immédiatement la modification dans OMV.",
       "saveDescUser": "Après l'enregistrement, un administrateur applique la modification en attente dans l'interface web d'OMV."
+    },
+    "security": {
+      "intro": "Les fonctionnalités sensibles peuvent exiger une deuxième étape. Gérez ici vos clés d'accès, votre application d'authentification et vos codes de récupération.",
+      "session": "Cette session",
+      "sessionDesc": "La vérification reste valable jusqu'à votre déconnexion ou l'expiration de la session.",
+      "assurance": "Niveau de vérification",
+      "assuranceLoginDesc": "Connecté avec un mot de passe uniquement. La connexion ne compte pas comme une vérification du mot de passe.",
+      "assurancePasswordDesc": "Vous avez saisi de nouveau votre mot de passe dans cette session.",
+      "assuranceTwoFactorDesc": "Vous avez confirmé avec une clé d'accès, une application d'authentification ou un code de récupération.",
+      "verifyNow": "Vérifier maintenant",
+      "promptAtLogin": "Proposer l'authentification à deux facteurs à la connexion",
+      "promptAtLoginDesc": "Si une fonctionnalité exige l'authentification à deux facteurs, la vérification est proposée juste après votre connexion. Même si cette option est désactivée, une confirmation reste nécessaire à l'ouverture de la fonctionnalité. S'applique uniquement à ce navigateur.",
+      "promptAtLoginFailed": "Impossible d'écrire dans le stockage de ce navigateur, le paramètre n'a donc pas été modifié.",
+      "passkeys": "Clés d'accès",
+      "passkeysDesc": "Confirmez avec le verrouillage d'écran de cet appareil ou une clé de sécurité. C'est la méthode recommandée.",
+      "passkeysOff": "Les clés d'accès ne sont pas disponibles, car l'administrateur n'a pas défini l'adresse publique (MARU_PUBLIC_ORIGIN).",
+      "passkeysUnsupported": "Ce navigateur ne peut pas utiliser de clés d'accès à cette adresse. Les clés d'accès nécessitent HTTPS avec un certificat de confiance.",
+      "passkeyCreated": "Ajoutée : {{created}}",
+      "passkeyUsed": "Ajoutée : {{created}} · dernière utilisation : {{used}}",
+      "passkeySynced": "Synchronisée",
+      "passkeyDefaultName": "Clé d'accès {{n}}",
+      "noPasskeys": "Aucune clé d'accès pour le moment.",
+      "addPasskey": "Ajouter une clé d'accès",
+      "add": "Ajouter",
+      "deviceCode": "Ajouter une clé d'accès sur un autre appareil",
+      "deviceCodeDesc": "Crée un code à saisir lorsque vous confirmez votre identité sur un nouvel appareil qui n'a pas la clé d'accès de cet appareil. Il fonctionne une seule fois, dans les 10 minutes.",
+      "deviceCodeCreate": "Créer un code",
+      "delete": "Supprimer",
+      "deletePasskeyTitle": "Supprimer la clé d'accès",
+      "deletePasskeyMessage": "Vous ne pourrez plus confirmer avec cette clé d'accès.",
+      "passkeyLogins": "Navigateurs qui se connectent avec une clé d'accès",
+      "passkeyLoginsDesc": "Les navigateurs où cette option est activée vous connectent avec une clé d'accès au lieu de votre mot de passe. Activez-la dans chaque navigateur ; elle fonctionne pendant {{days}} à compter du jour de l'activation.",
+      "passkeyLoginUnknown": "Clé d'accès inconnue",
+      "passkeyLoginCreated": "Activée : {{created}}",
+      "passkeyLoginUsed": "Activée : {{created}} · dernière utilisation : {{used}}",
+      "passkeyLoginExpires": "expire : {{expires}}",
+      "thisBrowser": "Ce navigateur",
+      "disable": "Désactiver",
+      "disablePasskeyLoginTitle": "Désactiver la connexion par clé d'accès",
+      "disablePasskeyLoginMessage": "Ce navigateur aura besoin de votre mot de passe pour se connecter jusqu'à ce que vous réactiviez cette option.",
+      "passkeyLoginHere": "Navigateur actuel",
+      "passkeyLoginHereOff": "Désactivée.",
+      "passkeyLoginHereOn": "Activée. La réactiver fait repartir la période à compter d'aujourd'hui.",
+      "passkeyLoginNeedsPasskey": "Ajoutez d'abord une clé d'accès.",
+      "passkeyLoginEnable": "Activer dans ce navigateur",
+      "passkeyLoginReenable": "Réactiver",
+      "totp": "Application d'authentification",
+      "totpDesc": "Saisissez un code à 6 chiffres provenant d'une application comme Google Authenticator ou 2FAS.",
+      "totpApp": "Application d'authentification",
+      "totpOn": "Configurée : {{created}}",
+      "totpOff": "Non configurée",
+      "totpSetup": "Configurer",
+      "totpReplace": "Remplacer",
+      "deleteTotpTitle": "Supprimer l'application d'authentification",
+      "deleteTotpMessage": "Vous ne pourrez plus confirmer avec les codes de cette application.",
+      "recovery": "Codes de récupération",
+      "recoveryDesc": "Codes à usage unique en cas de perte de votre clé d'accès ou de votre téléphone. Ils sont créés avec votre première méthode.",
+      "recoveryLeft_one": "{{count}} code restant",
+      "recoveryLeft_many": "{{count}} codes restants",
+      "recoveryLeft_other": "{{count}} codes restants",
+      "recoveryNeedsMethod": "Ajoutez d'abord une clé d'accès ou une application d'authentification.",
+      "regenerate": "Créer de nouveaux codes",
+      "regenerateTitle": "Créer de nouveaux codes de récupération",
+      "regenerateMessage": "Vos codes de récupération actuels ne fonctionneront plus.",
+      "writesOnly": "{{level}} (écritures et suppressions uniquement)"
+    },
+    "securityPolicy": {
+      "intro": "Choisissez la vérification exigée par les fonctionnalités sensibles. La vérification reste attachée à la session jusqu'à sa fin.",
+      "loadFailed": "Impossible de charger la politique de sécurité.",
+      "invalid": "La politique de sécurité n'a pas été acceptée.",
+      "levels": "Vérifications par fonctionnalité",
+      "levelsDesc": "« Mot de passe à nouveau » redemande le mot de passe dans la session. « Authentification à deux facteurs » nécessite une clé d'accès, une application d'authentification ou un code de récupération, ou une connexion à deux facteurs OpenMediaVault.",
+      "terminalDesc": "Avant d'ouvrir le terminal web.",
+      "elevationDesc": "Avant qu'un administrateur n'obtienne les droits root.",
+      "filesDesc": "Avant de parcourir les dossiers ou de télécharger et importer des fichiers dans l'explorateur de fichiers.",
+      "noAutoLogout": "La déconnexion automatique d'OpenMediaVault est désactivée : une session vérifiée le reste donc jusqu'à la déconnexion. Activez la déconnexion automatique dans l'interface web d'OMV.",
+      "passkeys": "Clés d'accès",
+      "passkeysOn": "Disponibles pour {{rpId}}.",
+      "passkeysOff": "Définissez l'adresse publique du tableau de bord (MARU_PUBLIC_ORIGIN dans /etc/default/maru, ou ./install.sh --reinstall) pour utiliser les clés d'accès. Les applications d'authentification fonctionnent sans elle.",
+      "available": "Disponibles",
+      "unavailable": "Indisponibles",
+      "passkeyLogin": "Connexion par clé d'accès",
+      "passkeyLoginDays": "Expire après",
+      "passkeyLoginDaysDesc": "La période est comptée à partir du jour de l'activation dans un navigateur. Une période plus courte s'applique immédiatement aux navigateurs où elle est déjà activée ; une période plus longue ne s'applique qu'à ceux où elle est activée par la suite.",
+      "users": "Méthodes de connexion des utilisateurs",
+      "usersDesc": "Réinitialisez les méthodes d'un utilisateur qui les a perdues. Ses sessions prennent fin et il peut enregistrer de nouvelles méthodes après s'être reconnecté.",
+      "noUsers": "Aucun utilisateur n'a encore enregistré de méthode.",
+      "unreadable": "L'enregistrement ne peut pas être lu. Réinitialisez-le pour repartir de zéro.",
+      "userMethods": "Clés d'accès {{passkeys}} · Application d'authentification {{totp}} · Codes de récupération {{recovery}}",
+      "yes": "oui",
+      "no": "non",
+      "you": "Vous",
+      "reset": "Réinitialiser",
+      "resetTitle": "Réinitialiser les méthodes de connexion",
+      "resetMessage": "Toutes les clés d'accès, l'application d'authentification et les codes de récupération de {{user}} seront supprimés, et ses sessions prendront fin.",
+      "filesScope": "Portée de la vérification de l'explorateur de fichiers",
+      "filesScopeDesc": "Si elle s'applique uniquement aux écritures et suppressions, parcourir les dossiers et télécharger ne nécessitent aucune vérification ; celle-ci n'est demandée qu'avant d'importer, de créer, de renommer, de déplacer, de supprimer et avant les opérations de corbeille.",
+      "filesScopeAll": "Consultation et téléchargements compris",
+      "filesScopeWrites": "Écritures et suppressions uniquement"
+    },
+    "addons": {
+      "intro": "Les paquets d'extension sont des extensions créées en dehors du dépôt Maru NAS. Leurs écrans s'exécutent dans un bac à sable séparé du tableau de bord, mais vérifiez les autorisations et n'installez que des paquets d'auteurs de confiance.",
+      "indexError": "Le registre d'installation (installed.json) n'a pas pu être lu, aucun des paquets installés ne peut donc être utilisé. Consultez le journal du serveur.",
+      "install": "Installer un paquet",
+      "installDesc": "Importez un fichier de paquet d'extension (.maru-addon) pour voir ses autorisations avant l'installation. Les fichiers peuvent atteindre {{size}} MiB.",
+      "cannotInstall": "Les paquets ne peuvent pas être installés, car il n'y a pas de répertoire d'état. Seuls les paquets de développement sont affichés.",
+      "upload": "Importer un paquet…",
+      "installed": "Extensions installées",
+      "installedDesc": "Désactiver une extension la retire des applications et du bureau de tous les utilisateurs. Les raccourcis et la disposition des widgets sont conservés et réapparaissent lorsque vous la réactivez.",
+      "empty": "Aucun paquet d'extension n'est installé.",
+      "dev": "Développement",
+      "detailsButton": "Détails",
+      "uninstall": "Supprimer",
+      "enableLabel": "Activer {{name}}",
+      "uninstallTitle": "Supprimer l'extension",
+      "uninstallMessage": "Supprimer l'extension {{name}} ? Les raccourcis et la disposition des widgets des utilisateurs sont conservés et réapparaissent si vous la réinstallez.",
+      "purge": "Supprimer aussi les données enregistrées par son backend",
+      "purgeHint": "Si vous ne cochez pas cette case, les données restent sur le serveur, mais les anciennes données du backend sont supprimées si vous réinstallez le même paquet.",
+      "state": {
+        "invalid": "Non valide",
+        "incompatible": "Incompatible",
+        "conflict": "Conflit",
+        "notAllowed": "Non autorisé"
+      },
+      "reason": {
+        "archive_invalid": "Le format du fichier de paquet n'est pas valide.",
+        "too_large": "Le fichier de paquet dépasse une limite de taille.",
+        "manifest_invalid": "manifest.json n'est pas valide.",
+        "incompatible": "Ce paquet ne peut pas être utilisé avec cette version du tableau de bord. Mettez à jour le tableau de bord ou utilisez un paquet conçu pour cette version.",
+        "arch_missing": "Le paquet ne contient pas de backend pour l'architecture de ce serveur.",
+        "backend_invalid": "L'exécutable du backend du paquet n'est pas valide.",
+        "conflict_builtin": "Son identifiant est identique à celui d'une extension intégrée.",
+        "conflict_package": "Son identifiant est identique à celui d'un autre paquet d'extension installé auparavant.",
+        "rpc_denied": "Il déclare une méthode OMV que les paquets d'extension ne sont pas autorisés à utiliser.",
+        "rpc_kind": "Il déclare comme écriture une méthode qu'une autre extension déclare comme lecture, ou inversement.",
+        "reserved_id": "Il utilise un identifiant réservé par le tableau de bord.",
+        "invalid": "Sa déclaration d'extension n'a pas passé les vérifications.",
+        "too_many_backends": "Jusqu'à 32 paquets avec backend peuvent être activés. Désactivez ou supprimez un paquet avec backend que vous n'utilisez pas, puis réessayez.",
+        "unknown": "Il ne peut pas être utilisé pour une raison inconnue."
+      },
+      "risk": {
+        "omv_write": "Il peut modifier les paramètres d'OMV. L'accès administrateur à OMV est proche de root : installez-le uniquement si vous faites confiance à l'auteur à ce point.",
+        "backend": "Il inclut un programme (backend) qui s'exécute sur ce serveur.",
+        "backend_shared_data": "Le backend est partagé par tous les utilisateurs. Des valeurs lues avec la session d'un administrateur peuvent être montrées à des utilisateurs ordinaires.",
+        "net_lan": "Le backend peut se connecter à d'autres appareils du réseau local et aux services que ce serveur propose sur son adresse locale (interface web d'OMV, SSH, SMB, etc.). Via le routeur du réseau local ou un proxy, il peut aussi atteindre Internet.",
+        "net_loopback": "Le backend peut se connecter à d'autres services de ce serveur (interface web d'OMV, SSH, etc.).",
+        "unknown": "Il présente un risque que ce tableau de bord ne reconnaît pas."
+      },
+      "warning": {
+        "author_changed": "L'auteur est différent de celui de la version installée.",
+        "downgrade": "Cette version est plus ancienne que celle installée.",
+        "reinstall": "Il porte le même numéro de version que celui installé, mais son contenu est différent.",
+        "same_digest": "Il s'agit du même fichier que le paquet installé.",
+        "backends_disabled": "Les backends d'extensions sont désactivés sur cette installation. Vous pouvez l'installer, mais il ne sera utilisable qu'après l'activation des backends en exécutant ./install.sh --addon-backends dans le dépôt via SSH."
+      },
+      "review": {
+        "title": "Vérifier l'installation de l'extension",
+        "updateTitle": "Vérifier la mise à jour de l'extension",
+        "install": "Installer",
+        "update": "Mettre à jour",
+        "version": "Version {{version}}",
+        "versionChange": "Version {{from}} → {{to}}",
+        "author": "Auteur : {{author}}",
+        "authorNote": "Le nom et l'auteur sont indiqués par le paquet lui-même et ne sont pas vérifiés.",
+        "permissions": "Autorisations",
+        "widens": "Cette mise à jour élargit les autorisations. Vérifiez celles qui sont ajoutées.",
+        "notWidens": "Cette mise à jour n'élargit aucune autorisation.",
+        "added": "Ajoutée",
+        "removed": "Retirée",
+        "writeSteps": "Les actions qui modifient les paramètres d'OMV vous demandent de confirmer votre identité à leur première exécution dans une session. La confirmation reste valable jusqu'à la fin de la session."
+      },
+      "perm": {
+        "users": "Accessible à",
+        "adminOnly": "Administrateurs uniquement",
+        "everyone": "Tous les utilisateurs",
+        "plugins": "Plugins requis",
+        "read": "Lectures OMV",
+        "write": "Écritures OMV",
+        "actions": "Actions",
+        "backend": "Backend",
+        "backendYes": "Oui (s'exécute sur ce serveur)",
+        "backendNo": "Aucun",
+        "network": "Réseau du backend",
+        "nothing": "Aucune"
+      },
+      "network": {
+        "none": "Aucun accès réseau",
+        "lan": "Réseau local",
+        "loopback": "Autres services de ce serveur (boucle locale)",
+        "other": "{{value}}"
+      },
+      "details": {
+        "title": "Détails de l'extension",
+        "installedBy": "Installée par",
+        "installedAt": "Installée",
+        "updatedAt": "Mise à jour",
+        "devNote": "Paquet de développement chargé via MARU_DEV_ADDONS. Il ne peut pas être désactivé ni supprimé ici."
+      },
+      "errors": {
+        "failed": "Impossible de modifier les paquets d'extension.",
+        "tooLarge": "Le fichier de paquet est trop volumineux. Les fichiers peuvent atteindre {{size}} MiB.",
+        "unavailable": "Les paquets ne peuvent pas être installés, car il n'y a pas de répertoire d'état.",
+        "expired": "Le délai de vérification est écoulé. Importez de nouveau le paquet.",
+        "readonly": "Les paquets de développement ne peuvent pas être modifiés ici.",
+        "busy": "Une action de cette extension est en cours. Réessayez une fois qu'elle sera terminée.",
+        "notFound": "Le paquet est introuvable. La liste a été rechargée.",
+        "notConfirmed": "La confirmation d'identité n'a pas été effectuée.",
+        "purgeFull": "Trop de suppressions de données de backend sont en attente. Réessayez une fois la synchronisation des backends terminée, ou supprimez le paquet en conservant ses données."
+      },
+      "done": {
+        "installed": "Extension {{name}} installée.",
+        "updated": "Extension {{name}} mise à jour.",
+        "enabled": "Extension {{name}} activée.",
+        "disabled": "Extension {{name}} désactivée.",
+        "uninstalled": "Extension {{name}} supprimée."
+      },
+      "backend": {
+        "title": "Backends d'extensions",
+        "desc": "Les paquets avec backend l'exécutent sur le serveur, chacun dans son propre bac à sable.",
+        "off": "Les backends d'extensions sont désactivés sur cette installation. Pour utiliser des paquets avec backend, exécutez la commande ci-dessous dans le dépôt via SSH.",
+        "dev": "Ceci est un serveur de développement. Les backends sont ceux de développement que vous lancez vous-même.",
+        "syncedAt": "Dernière synchronisation : {{time}}",
+        "neverSynced": "Pas encore synchronisé.",
+        "pending": "Application des modifications des backends. Les paquets marqués « En attente » ne peuvent pas utiliser leur backend tant que ce n'est pas terminé.",
+        "notApplied": "Certaines modifications des backends ne sont pas encore appliquées. Relancez la synchronisation.",
+        "stalled": "La demande de synchronisation n'a pas été prise en charge depuis plus d'une minute. La configuration des backends est peut-être endommagée ; exécutez de nouveau la commande ci-dessous dans le dépôt via SSH.",
+        "syncFailed": "La dernière synchronisation a échoué.",
+        "fileError": "Le tableau de bord n'a pas pu lire ou écrire les fichiers de synchronisation.",
+        "failedCount_one": "{{count}} backend n'a pas pu être activé. Consultez la liste ci-dessus pour en connaître la raison.",
+        "failedCount_many": "{{count}} backends n'ont pas pu être activés. Consultez la liste ci-dessus pour en connaître les raisons.",
+        "failedCount_other": "{{count}} backends n'ont pas pu être activés. Consultez la liste ci-dessus pour en connaître les raisons.",
+        "syncAgain": "Relancer la synchronisation",
+        "requested": "Synchronisation des backends demandée.",
+        "failed": "Le backend n'a pas pu être activé.",
+        "failedBadge": "Échec du backend",
+        "pendingBadge": "En attente",
+        "running": "Activé (démarre à la première requête)",
+        "state": "État du backend"
+      }
+    },
+    "openWith": {
+      "title": "Par extension",
+      "desc": "Choisissez le format d'ouverture de chaque extension lorsque vous double-cliquez sur un fichier dans Fichiers. Les extensions absentes de la liste s'ouvrent dans leur format par défaut.",
+      "noExtension": "Fichiers sans extension",
+      "noExtensionDesc": "Fichiers dont le nom n'a pas d'extension, comme README, LICENSE ou Makefile.",
+      "defaultNone": "Par défaut (volet de détails)",
+      "builtIn": "Format par défaut : {{format}}",
+      "builtInNone": "Format par défaut : aucun (volet de détails)",
+      "formatFor": "Format pour {{ext}}",
+      "remove": "Supprimer l'association {{ext}}",
+      "add": "Ajouter une association",
+      "ext": "Extension",
+      "extDesc": "Saisissez-la sans le point. Vous pouvez avoir jusqu'à {{max}} associations.",
+      "format": "Format",
+      "addButton": "Ajouter",
+      "invalid": "Une extension ne peut pas contenir de points, de barres obliques ni d'espaces, et peut comporter jusqu'à 32 octets.",
+      "full": "Vous pouvez avoir jusqu'à {{max}} associations."
     }
   },
   "appearance": {
@@ -488,6 +1968,1825 @@
       "graphite": "Graphite",
       "slate": "Ardoise",
       "plum": "Prune"
+    }
+  },
+  "security": {
+    "gate": {
+      "verify": "Vérifier"
+    },
+    "stepUp": {
+      "title": "Vérification de sécurité",
+      "manageTitle": "Confirmez votre identité",
+      "passwordHint": "Saisissez de nouveau votre mot de passe pour continuer.",
+      "passkeyHint": "Confirmez avec votre clé d'accès.",
+      "totpHint": "Saisissez le code de votre application d'authentification.",
+      "recoveryHint": "Saisissez l'un de vos codes de récupération. Chaque code ne fonctionne qu'une fois.",
+      "manageHint": "Pour modifier vos méthodes de connexion, saisissez votre mot de passe et confirmez avec une méthode enregistrée.",
+      "managePasswordHint": "Pour modifier vos méthodes de connexion, saisissez de nouveau votre mot de passe.",
+      "managePasskeyHint": "Votre clé d'accès vous sera demandée après confirmation.",
+      "switchPasskey": "Utiliser une clé d'accès",
+      "switchTotp": "Utiliser une application d'authentification",
+      "switchRecovery": "Utiliser un code de récupération",
+      "noMethods": "Cette action nécessite une clé d'accès ou une application d'authentification, et vous n'en avez enregistré aucune. Ajoutez-en une sur la page Sécurité des Paramètres.",
+      "passkeyUnsupported": "Votre seule méthode est une clé d'accès, et ce navigateur ne peut pas en utiliser ici. Utilisez un autre navigateur ou un code de récupération issu des Paramètres.",
+      "password": "Mot de passe",
+      "totpCode": "Code de l'application d'authentification",
+      "recoveryCode": "Code de récupération",
+      "confirm": "Confirmer",
+      "confirming": "Vérification…",
+      "usePasskey": "Utiliser une clé d'accès",
+      "switchDeviceCode": "Utiliser un code d'appareil",
+      "deviceCode": "Code d'appareil",
+      "deviceCodeHint": "Créez le code sur un autre appareil disposant de votre clé d'accès, dans Paramètres → Sécurité → Ajouter une clé d'accès sur un autre appareil. Si cet appareil dispose de votre clé d'accès, choisissez « Utiliser une clé d'accès ».",
+      "addonsHint": "Pour modifier les paquets d'extension, saisissez votre mot de passe et confirmez avec une méthode enregistrée.",
+      "addonsPasswordHint": "Pour modifier les paquets d'extension, saisissez de nouveau votre mot de passe."
+    },
+    "errors": {
+      "wrongPassword": "Mot de passe incorrect.",
+      "wrongCode": "Code incorrect.",
+      "wrongEither": "Le mot de passe ou la deuxième étape est incorrect.",
+      "passkeyFailed": "La clé d'accès n'a pas pu être vérifiée.",
+      "passkeyNoUV": "Ce fournisseur de clés d'accès ne signale pas la vérification de l'utilisateur (code PIN ou biométrie), la clé n'a donc pas été ajoutée. Dans l'invite du navigateur, choisissez cet appareil (par exemple Windows Hello) ou une clé de sécurité, puis réessayez.",
+      "passkeyCanceled": "La vérification de la clé d'accès a été annulée ou a expiré.",
+      "passkeyExists": "Cette clé d'accès est déjà enregistrée.",
+      "passkeyDomain": "Les clés d'accès ne fonctionnent pas à cette adresse. Ouvrez le tableau de bord sur son domaine configuré.",
+      "passkeyUnavailable": "Les clés d'accès ne sont pas configurées sur ce serveur.",
+      "rateLimited": "Trop de tentatives. Réessayez dans {{remaining}}.",
+      "unavailable": "Vos paramètres de sécurité ne peuvent pas être lus. Demandez à un administrateur de les réinitialiser.",
+      "manageExpired": "La confirmation a expiré. Réessayez.",
+      "omvUnavailable": "Impossible de joindre OpenMediaVault.",
+      "failed": "Une erreur s'est produite. Réessayez."
+    },
+    "assurance": {
+      "login": "Connecté",
+      "password": "Mot de passe confirmé",
+      "twoFactor": "Authentifié à deux facteurs"
+    },
+    "levels": {
+      "off": "Désactivée",
+      "password": "Mot de passe à nouveau",
+      "twoFactor": "Authentification à deux facteurs"
+    },
+    "targets": {
+      "terminal": "Terminal web",
+      "elevation": "Élévation vers root",
+      "files": "Explorateur de fichiers"
+    },
+    "recovery": {
+      "title": "Codes de récupération",
+      "intro": "Utilisez l'un de ces codes si vous perdez votre clé d'accès ou votre téléphone. Chaque code ne fonctionne qu'une fois.",
+      "warning": "Ces codes ne seront plus affichés. Copiez-les ou notez-les maintenant.",
+      "copy": "Copier",
+      "copied": "Copié",
+      "done": "Je les ai enregistrés"
+    },
+    "deviceCode": {
+      "title": "Code d'appareil",
+      "intro": "Sur le nouvel appareil, ouvrez Paramètres → Sécurité → Ajouter une clé d'accès, puis saisissez votre mot de passe et ce code pour confirmer votre identité.",
+      "expires": "Expire dans {{remaining}}.",
+      "expired": "Ce code a expiré. Créez-en un nouveau si vous en avez encore besoin.",
+      "done": "Fermer"
+    },
+    "totp": {
+      "title": "Configurer une application d'authentification",
+      "intro": "Scannez le code QR avec une application d'authentification ou saisissez la clé, puis entrez le code à 6 chiffres affiché.",
+      "qrLabel": "Code QR pour l'application d'authentification",
+      "key": "Clé",
+      "copyKey": "Copier la clé",
+      "code": "Code de l'application",
+      "finish": "Terminer"
+    },
+    "passkeyLogin": {
+      "title": "Activer la connexion par clé d'accès",
+      "intro": "Connectez-vous dans ce navigateur avec une clé d'accès au lieu de votre mot de passe. Cela fonctionne pendant {{days}} à compter du jour de l'activation. Saisissez votre mot de passe, puis confirmez avec votre clé d'accès.",
+      "enable": "Activer avec la clé d'accès",
+      "enabling": "En attente de la clé d'accès…",
+      "prfUnsupported": "Cette clé d'accès ne peut pas utiliser l'extension PRF, la connexion par clé d'accès n'a donc pas été activée. Il se peut que votre gestionnaire de clés d'accès ne prenne pas en charge PRF ou que la clé ait été ajoutée avant l'existence de cette fonctionnalité. Essayez d'ajouter de nouveau la clé d'accès. Vous pouvez toujours l'utiliser pour l'authentification à deux facteurs.",
+      "passwordTooLong": "Votre mot de passe est trop long pour la connexion par clé d'accès.",
+      "remember": "Se connecter désormais avec une clé d'accès dans ce navigateur",
+      "storageFailed": "Impossible d'écrire dans le stockage de ce navigateur, la connexion par clé d'accès n'a donc pas été activée. S'il s'agit d'une fenêtre privée, réessayez dans une fenêtre normale."
+    },
+    "passkeys": {
+      "addTitle": "Ajouter une clé d'accès",
+      "addIntro": "Nommez cette clé d'accès pour la reconnaître plus tard, puis suivez les instructions de votre navigateur.",
+      "name": "Nom",
+      "create": "Créer une clé d'accès",
+      "creating": "En attente de la clé d'accès…",
+      "confirmIntro": "Pour s'assurer que la clé d'accès fonctionne, vous allez l'utiliser une fois de plus. Suivez les instructions de votre navigateur.",
+      "confirming": "En attente de la vérification…",
+      "retryConfirm": "Vérifier de nouveau",
+      "leftoverSignaled": "Il a été demandé à votre navigateur de supprimer cette clé d'accès.",
+      "leftoverManual": "Cette clé d'accès pour {{rpId}} ne peut pas être utilisée. Supprimez-la de votre fournisseur de clés d'accès."
+    }
+  },
+  "viewer": {
+    "empty": "Ouvrez un fichier dans l'explorateur de fichiers pour le voir ici.",
+    "actualSize": "Taille réelle",
+    "fit": "Ajuster à la fenêtre",
+    "imageFailed": "Cette image ne peut pas être affichée. Le navigateur ne prend peut-être pas en charge ce format, ou le fichier est endommagé.",
+    "mediaFailed": "Ce fichier ne peut pas être lu. Le navigateur ne prend peut-être pas en charge son codec. Téléchargez-le et ouvrez-le dans un autre programme.",
+    "pdfFailed": "Ce PDF ne peut pas être affiché. Téléchargez-le pour l'ouvrir.",
+    "binary": "Ce fichier n'est pas du texte, son contenu ne peut donc pas être affiché.",
+    "truncated": "Ce fichier est volumineux, seuls les premiers {{size}} sont affichés.",
+    "security": "L'aperçu des fichiers nécessite une vérification de sécurité pour cette session.",
+    "formats": {
+      "image": "Image",
+      "video": "Vidéo",
+      "audio": "Audio",
+      "pdf": "PDF",
+      "text": "Texte"
+    }
+  },
+  "packages": {
+    "tabs": {
+      "label": "Affichage",
+      "list": "Mises à jour",
+      "job": "Tâche"
+    },
+    "settings": "Paramètres de mise à jour",
+    "check": "Rechercher les mises à jour",
+    "install": "Tout installer",
+    "summary_one": "{{count}} mise à jour · {{size}} à télécharger",
+    "summary_many": "{{count}} mises à jour · {{size}} à télécharger",
+    "summary_other": "{{count}} mises à jour · {{size}} à télécharger",
+    "lastChecked": "Dernière vérification : {{time}}",
+    "listLabel": "Paquets à mettre à jour",
+    "columns": {
+      "package": "Paquet · Dépôt",
+      "version": "Nouvelle version",
+      "size": "Taille"
+    },
+    "current": "Actuelle {{version}}",
+    "newInstall": "Nouvelle installation",
+    "detail": {
+      "open": "Description et journal des modifications",
+      "openLabel": "Description et journal des modifications de {{name}}",
+      "newVersion": "Nouvelle {{version}}",
+      "size": "{{size}} à télécharger",
+      "description": "Description",
+      "original": "Original en anglais",
+      "installedDesc": "Il s'agit de la description de la version installée.",
+      "noLong": "Ce paquet n'a pas de description détaillée.",
+      "descFailed": "Impossible de charger la description détaillée.",
+      "changelog": "Journal des modifications",
+      "since": "Depuis la version installée",
+      "unmatched": "L'entrée de la version installée est introuvable, tout le journal des modifications est donc affiché.",
+      "noRecent": "Aucune modification n'a été enregistrée depuis la version installée.",
+      "earlier": "Version installée et antérieures",
+      "truncated": "Le journal des modifications est long, le reste a donc été omis.",
+      "loading": "Chargement du journal des modifications",
+      "loadingHint": "Si OMV doit d'abord télécharger le fichier du paquet ({{size}}), cela peut prendre quelques minutes.",
+      "waited": "En attente depuis {{elapsed}}",
+      "none": "Ce paquet n'a pas de journal des modifications.",
+      "busy": {
+        "title": "Une tâche de mise à jour est en cours",
+        "body": "Le journal des modifications sera chargé une fois la tâche terminée."
+      },
+      "failed": {
+        "title": "Impossible de charger le journal des modifications",
+        "download": "OMV n'a pas pu télécharger le fichier du paquet. Vérifiez que le dépôt est accessible, puis réessayez.",
+        "timeout": "OMV met trop de temps à répondre. Réessayez dans un instant.",
+        "other": "OMV a renvoyé une erreur. Réessayez dans un instant."
+      },
+      "gone": {
+        "title": "La liste des mises à jour a changé",
+        "body": "Ce paquet ne figure plus dans la liste des mises à jour. Il est peut-être déjà installé : vérifiez la liste."
+      },
+      "retry": "Réessayer",
+      "workbench": "Voir dans OMV Workbench"
+    },
+    "upToDate": {
+      "title": "Tous les paquets sont à jour",
+      "body": "Vous recevrez une notification lorsque de nouvelles mises à jour seront disponibles."
+    },
+    "noIndex": {
+      "title": "Aucune recherche de mises à jour n'a encore été effectuée",
+      "body": "Recherchez les mises à jour pour télécharger les listes de paquets depuis les dépôts. Cela prend généralement de 10 secondes à une minute."
+    },
+    "reboot": {
+      "title": "Redémarrez pour terminer l'application des mises à jour",
+      "packages": "Demandé par :",
+      "action": "Redémarrer…",
+      "schedule": "Planifier…",
+      "change": "Modifier la planification…"
+    },
+    "during": {
+      "update": "Recherche de mises à jour",
+      "upgrade": "Installation des mises à jour",
+      "other": "Une tâche lancée par {{owner}} est en cours",
+      "view": "Voir la tâche",
+      "foreign": "Vous pourrez rechercher ou installer une fois terminée la tâche du Gestionnaire de conteneurs lancée par {{owner}}"
+    },
+    "start": {
+      "locked": {
+        "title": "Une autre tâche de paquets est en cours",
+        "body": "apt ou dpkg est verrouillé, la tâche n'a donc pas pu démarrer. Réessayez dans un instant."
+      },
+      "dirty": {
+        "title": "OMV a des modifications de configuration non appliquées",
+        "body": "Appliquez d'abord les modifications en attente dans OMV Workbench, puis réessayez. La mise à jour des paquets OMV peut laisser de telles modifications.",
+        "action": "Ouvrir Workbench"
+      },
+      "busy": {
+        "title": "Une tâche est déjà en cours",
+        "body": "Réessayez une fois la tâche actuelle terminée."
+      },
+      "failed": {
+        "title": "Impossible de démarrer la tâche",
+        "body": "OMV est peut-être injoignable. Réessayez dans un instant."
+      }
+    },
+    "confirm": {
+      "title_one": "Installer {{count}} mise à jour ?",
+      "title_many": "Installer les {{count}} mises à jour ?",
+      "title_other": "Installer les {{count}} mises à jour ?",
+      "intro": "Comme l'installation des mises à jour dans OMV Workbench, cette action installe toutes les mises à jour disponibles. Vous ne pouvez pas choisir des paquets individuels.",
+      "size": "Le téléchargement est de {{size}} et peut prendre de quelques minutes à plusieurs dizaines de minutes.",
+      "services": "Des services redémarrent pendant l'installation : les dossiers partagés, les conteneurs Docker et OMV Workbench peuvent être brièvement interrompus.",
+      "kernel": "Un noyau est inclus, vous devrez donc peut-être redémarrer le système ensuite.",
+      "background": "L'opération continue sur le serveur même si vous fermez la fenêtre ou vous déconnectez.",
+      "action": "Tout installer"
+    },
+    "job": {
+      "none": "Aucune tâche n'a encore été exécutée.",
+      "inProgress": "En cours",
+      "update": {
+        "running": "Recherche de mises à jour",
+        "succeeded": "Recherche de mises à jour terminée",
+        "failed": "Impossible de rechercher les mises à jour",
+        "unknown": "Résultat de la recherche de mises à jour inconnu"
+      },
+      "upgrade": {
+        "running": "Installation des mises à jour",
+        "succeeded": "Mises à jour installées",
+        "failed": "Impossible d'installer les mises à jour",
+        "unknown": "Résultat de l'installation des mises à jour inconnu"
+      },
+      "found_one": "{{count}} mise à jour est disponible",
+      "found_many": "{{count}} mises à jour sont disponibles",
+      "found_other": "{{count}} mises à jour sont disponibles",
+      "upgraded_one": "{{count}} paquet mis à jour",
+      "upgraded_many": "{{count}} paquets mis à jour",
+      "upgraded_other": "{{count}} paquets mis à jour",
+      "started": "{{owner}} · début : {{start}} · {{elapsed}}",
+      "ended": "{{owner}} · début : {{start}} · fin : {{end}} ({{elapsed}})",
+      "waitingTag": "En attente",
+      "waiting": "Aucune sortie n'a été reçue pendant qu'aucun administrateur n'était connecté. La tâche continue sur le serveur et la sortie reprendra sous peu.",
+      "other": "La liste s'actualise une fois la tâche terminée. D'ici là, vous ne pouvez ni rechercher ni installer de mises à jour.",
+      "background": "La tâche continue sur le serveur même si vous fermez la fenêtre. Vous recevrez une notification une fois qu'elle sera terminée.",
+      "back": "Retour à la liste",
+      "output": "Sortie",
+      "lines_one": "{{count}} ligne",
+      "lines_many": "{{count}} lignes",
+      "lines_other": "{{count}} lignes",
+      "truncated": "début omis",
+      "following": "suivi de la fin",
+      "noOutput": "Aucune sortie n'a été reçue.",
+      "reason": {
+        "aptFailed": "apt s'est terminé avec une erreur. Consultez les dernières lignes de la sortie pour en connaître la raison.",
+        "aptCoreRemoval": "OMV a arrêté l'installation, car elle pourrait supprimer le paquet openmediavault. Vérifiez les paramètres des dépôts dans OMV Workbench.",
+        "jobFailed": "La tâche a échoué. Consultez la sortie et réessayez dans un instant.",
+        "jobLost": "Impossible de lire le résultat. OMV Workbench l'a peut-être lu en premier. Recherchez les mises à jour pour obtenir l'état actuel.",
+        "jobReboot": "Le système a redémarré pendant l'exécution de la tâche. Recherchez les mises à jour pour obtenir l'état actuel.",
+        "jobTimeout": "La tâche ne s'est pas terminée à temps, elle n'est donc plus surveillée. Elle est peut-être encore en cours sur le serveur : recherchez de nouveau les mises à jour dans un instant."
+      }
+    }
+  },
+  "addonPackages": {
+    "unavailableTitle": "Extension indisponible",
+    "unavailable": "Ce paquet d'extension n'est plus disponible. Un administrateur l'a peut-être désactivé ou supprimé.",
+    "badge": "Paquet d'extension",
+    "confirmTitle": "Demande de l'extension {{name}}",
+    "frameTitle": "Vue de l'extension {{name}}",
+    "reload": "Recharger",
+    "frameFailed": "Impossible de charger la vue de l'extension."
+  },
+  "containerManager": {
+    "job": {
+      "backEditor": "Éditeur",
+      "up": {
+        "running": "Démarrage des projets (Up)",
+        "succeeded": "Projets démarrés (Up)",
+        "failed": "Certains projets n'ont pas démarré (Up)",
+        "unknown": "Résultat de Up inconnu"
+      },
+      "down": {
+        "running": "Retrait des projets (Down)",
+        "succeeded": "Projets retirés (Down)",
+        "failed": "Certains projets n'ont pas été retirés (Down)",
+        "unknown": "Résultat de Down inconnu"
+      },
+      "pull": {
+        "running": "Récupération des images",
+        "succeeded": "Images récupérées",
+        "failed": "Certaines images n'ont pas été récupérées",
+        "unknown": "Résultat de la récupération des images inconnu"
+      },
+      "restart": {
+        "running": "Redémarrage des projets",
+        "succeeded": "Projets redémarrés",
+        "failed": "Certains projets n'ont pas redémarré",
+        "unknown": "Résultat du redémarrage inconnu"
+      },
+      "stop": {
+        "running": "Arrêt des projets",
+        "succeeded": "Projets arrêtés",
+        "failed": "Certains projets ne se sont pas arrêtés",
+        "unknown": "Résultat de l'arrêt inconnu"
+      },
+      "build": {
+        "running": "Construction des images",
+        "succeeded": "Construction terminée",
+        "failed": "Certains projets n'ont pas été construits",
+        "unknown": "Résultat de la construction inconnu"
+      },
+      "step": "{{label}} ({{n}}/{{total}})",
+      "title": "Tâche",
+      "none": "Aucune tâche n'a encore été exécutée.",
+      "starting": "Démarrage de la tâche",
+      "projects_one": "{{count}} projet",
+      "projects_many": "{{count}} projets",
+      "projects_other": "{{count}} projets",
+      "failedNames_one": "La commande a échoué dans {{names}}. Consultez les erreurs dans la sortie.",
+      "failedNames_many": "La commande a échoué dans {{names}}. Consultez les erreurs dans la sortie.",
+      "failedNames_other": "La commande a échoué dans {{names}}. Consultez les erreurs dans la sortie.",
+      "reason": {
+        "startFailed": "OMV n'a pas pu lancer la commande. Réessayez dans un instant.",
+        "jobFailed": "La tâche a échoué. Consultez la sortie et réessayez dans un instant.",
+        "jobLost": "Impossible de lire le résultat. OMV Workbench l'a peut-être lu en premier : vérifiez l'état des projets.",
+        "jobReboot": "Le système a redémarré pendant la tâche. Vérifiez l'état des projets.",
+        "jobTimeout": "La tâche ne s'est pas terminée à temps, Maru NAS a donc cessé d'attendre. Elle est peut-être encore en cours sur le serveur."
+      },
+      "stepState": {
+        "pending": "En attente",
+        "running": "En cours",
+        "succeeded": "Terminé",
+        "failed": "Échec",
+        "unknown": "Inconnu",
+        "skipped": "Ignoré"
+      },
+      "exitCode": "Code de sortie {{code}}",
+      "output": "Sortie",
+      "copy": "Copier la sortie",
+      "edit": "Modifier {{name}}",
+      "close": "Fermer",
+      "started": "Début : {{start}} · {{owner}} · {{elapsed}}",
+      "ended": "Fin : {{end}} · lancée par {{owner}} · durée : {{elapsed}}",
+      "background": "La tâche continue sur le serveur même si vous fermez la fenêtre. Vous recevrez une notification une fois qu'elle sera terminée.",
+      "imagePull": {
+        "running": "Récupération des images",
+        "succeeded": "Images récupérées",
+        "failed": "Certaines images n'ont pas été récupérées",
+        "unknown": "Résultat de la récupération des images inconnu",
+        "failedNames_one": "Non récupérée : {{names}}",
+        "failedNames_many": "Non récupérées : {{names}}",
+        "failedNames_other": "Non récupérées : {{names}}",
+        "jobLost": "Impossible de lire le résultat. OMV Workbench l'a peut-être lu en premier : vérifiez la liste des images.",
+        "jobReboot": "Le système a redémarré pendant la tâche. Vérifiez la liste des images.",
+        "noReason": "OMV n'indique pas pourquoi une image n'a pas pu être récupérée. Vérifiez le nom et le tag de l'image, et si le registre exige une connexion."
+      },
+      "images_one": "{{count}} image",
+      "images_many": "{{count}} images",
+      "images_other": "{{count}} images"
+    },
+    "nav": {
+      "label": "Sections",
+      "projects": "Projets",
+      "containers": "Conteneurs",
+      "images": "Images",
+      "networks": "Réseaux",
+      "volumes": "Volumes",
+      "globalEnv": "Environnement global",
+      "workbench": "Ouvrir dans OMV Workbench"
+    },
+    "toolbar": {
+      "label": "Commandes de projet",
+      "new": "Nouveau projet",
+      "edit": "Modifier",
+      "editOne": "Sélectionnez un seul projet pour le modifier",
+      "more": "Autres commandes",
+      "refresh": "Actualiser la liste"
+    },
+    "command": {
+      "up": "Up",
+      "upOrphans": "Up (supprimer les conteneurs restants)",
+      "down": "Down",
+      "downOrphans": "Down (supprimer les conteneurs restants)",
+      "pull": "Récupérer les images",
+      "restart": "Redémarrer",
+      "stop": "Arrêter",
+      "build": "Construire",
+      "buildPull": "Récupérer et construire",
+      "buildNocache": "Construire sans cache",
+      "buildOnly": "Uniquement les projets à construire",
+      "busy": "Une autre tâche est en cours"
+    },
+    "projects": {
+      "summary_one": "{{count}} fichier compose",
+      "summary_many": "{{count}} fichiers compose",
+      "summary_other": "{{count}} fichiers compose",
+      "search": "Rechercher par nom, description, image",
+      "searchLabel": "Rechercher des projets",
+      "selected_one": "{{count}} sélectionné",
+      "selected_many": "{{count}} sélectionnés",
+      "selected_other": "{{count}} sélectionnés",
+      "selectAll": "Sélectionner tous les projets affichés",
+      "select": "Sélectionner {{name}}",
+      "build": "Build",
+      "moreImages_one": "{{image}} et {{count}} autre",
+      "moreImages_many": "{{image}} et {{count}} autres",
+      "moreImages_other": "{{image}} et {{count}} autres",
+      "morePorts_one": "{{count}} autre",
+      "morePorts_many": "{{count}} autres",
+      "morePorts_other": "{{count}} autres",
+      "noContainers": "Aucun conteneur",
+      "noMatch": "Aucun projet correspondant."
+    },
+    "columns": {
+      "name": "Nom",
+      "state": "État",
+      "services": "Services · Images",
+      "ports": "Ports",
+      "modified": "Modifié",
+      "actions": "Actions"
+    },
+    "state": {
+      "running": "En cours : {{count}}",
+      "stopped": "Arrêtés : {{count}}",
+      "down": "Down",
+      "optional": "Services facultatifs uniquement"
+    },
+    "empty": {
+      "title": "Aucun fichier compose",
+      "body": "Les fichiers compose créés avec « Nouveau projet » s'affichent ici."
+    },
+    "notConfigured": {
+      "title": "Aucun dossier partagé pour les fichiers compose",
+      "body": "Choisissez d'abord un dossier partagé dans les paramètres compose d'OMV Workbench. D'ici là, vous ne pouvez pas créer de projets.",
+      "action": "Ouvrir les paramètres compose"
+    },
+    "during": {
+      "view": "Voir la sortie",
+      "owner": "Lancée par {{owner}}",
+      "other": "Vous pourrez exécuter des commandes une fois terminée la tâche Mises à jour système lancée par {{owner}}"
+    },
+    "start": {
+      "busy": {
+        "title": "Une tâche est déjà en cours",
+        "body": "Réessayez une fois la tâche actuelle terminée."
+      },
+      "failed": {
+        "title": "Impossible de démarrer la tâche",
+        "body": "Maru NAS n'a peut-être pas pu joindre OMV. Réessayez dans un instant."
+      }
+    },
+    "confirm": {
+      "targets": "Projets : {{names}}",
+      "down": {
+        "one": "Exécuter Down sur {{name}} ?",
+        "many_one": "Exécuter Down sur {{count}} projet ?",
+        "many_many": "Exécuter Down sur {{count}} projets ?",
+        "many_other": "Exécuter Down sur {{count}} projets ?",
+        "body": "Supprime les conteneurs et le réseau par défaut. Les volumes et les dossiers de données sont conservés, et Up recrée les conteneurs."
+      },
+      "downOrphans": {
+        "body": "Supprime les conteneurs et le réseau par défaut, ainsi que les conteneurs restants qui ne figurent plus dans le fichier compose. Les volumes et les dossiers de données sont conservés."
+      },
+      "restart": {
+        "one": "Redémarrer {{name}} ?",
+        "many_one": "Redémarrer {{count}} projet ?",
+        "many_many": "Redémarrer {{count}} projets ?",
+        "many_other": "Redémarrer {{count}} projets ?",
+        "body": "Arrête puis redémarre les conteneurs ; les services sont donc brièvement indisponibles. Si vous avez modifié le fichier compose, exécutez plutôt Up pour l'appliquer."
+      },
+      "stop": {
+        "one": "Arrêter {{name}} ?",
+        "many_one": "Arrêter {{count}} projet ?",
+        "many_many": "Arrêter {{count}} projets ?",
+        "many_other": "Arrêter {{count}} projets ?",
+        "body": "Arrête les conteneurs sans les supprimer. Redémarrer ou Up les relance."
+      },
+      "delete": {
+        "title": "Supprimer {{name}} ?",
+        "body": "Exécute Down sur le projet, supprime le fichier compose, le fichier d'environnement et l'override, et le retire de la liste d'OMV. Les dossiers de données sont conservés. Cette action est irréversible.",
+        "action": "Supprimer"
+      },
+      "import": {
+        "title": "Recharger {{name}} depuis son fichier ?",
+        "body": "Remplace ce qu'OMV a enregistré par le contenu du fichier compose sur le disque. À utiliser après avoir modifié directement le fichier sur le disque.",
+        "action": "Recharger"
+      }
+    },
+    "leave": {
+      "title": "Abandonner les modifications non enregistrées ?",
+      "body": "Vos modifications sur cet écran ne seront pas enregistrées.",
+      "action": "Abandonner"
+    },
+    "error": {
+      "busy": "Une autre tâche est en cours. Réessayez une fois qu'elle sera terminée.",
+      "deleteFailed": "Impossible de supprimer {{name}}",
+      "importFailed": "Impossible de recharger {{name}}",
+      "deletedNotApplied": "{{name}} a été supprimé, mais OMV n'a pas appliqué la modification",
+      "notApplied": "La modification est toujours en attente dans OMV. Appliquez-la dans OMV Workbench."
+    },
+    "row": {
+      "edit": "Modifier",
+      "more": "Autres actions",
+      "check": "Vérifier le fichier",
+      "ps": "Conteneurs",
+      "logs": "Journaux",
+      "import": "Recharger depuis le fichier",
+      "delete": "Supprimer"
+    },
+    "editor": {
+      "titleEdit": "Modifier {{name}}",
+      "titleNew": "Nouveau projet",
+      "dirty": "Modifications non enregistrées",
+      "saved": "Enregistré",
+      "name": "Nom",
+      "description": "Description",
+      "descriptionInvalid": "Utilisez une seule ligne de 512 octets maximum.",
+      "files": "Fichiers",
+      "tabs": {
+        "body": "compose.yml",
+        "env": "Environnement (.env)",
+        "override": "override"
+      },
+      "changed": "Modifié",
+      "find": "Rechercher",
+      "findHint": "Rechercher et remplacer (Ctrl+F)",
+      "help": "Aide",
+      "cursor": "Ligne {{line}}, colonne {{column}}",
+      "langYaml": "YAML",
+      "langEnv": "Environnement",
+      "tabHint": "insère 2 espaces",
+      "cancel": "Annuler",
+      "check": "Vérifier",
+      "checkDirty": "Enregistrez d'abord pour vérifier",
+      "save": "Enregistrer",
+      "saveUp": "Enregistrer et Up",
+      "create": "Créer",
+      "createUp": "Créer et Up",
+      "saving": "Enregistrement…",
+      "loading": "Chargement du fichier compose",
+      "loadFailed": "Impossible de charger le fichier compose",
+      "retry": "Réessayer",
+      "rejected": "OMV n'a pas enregistré le fichier compose",
+      "gotoLine": "Aller à la ligne {{line}}",
+      "nameTaken": "Un projet portant ce nom existe déjà.",
+      "saveFailed": "Enregistrement impossible. Réessayez dans un instant.",
+      "editorLabel": "Contenu de {{file}}",
+      "emptyBody": "Renseignez le fichier compose pour l'enregistrer.",
+      "cm": {
+        "find": "Rechercher",
+        "replaceField": "Remplacer",
+        "next": "suivant",
+        "previous": "précédent",
+        "all": "tout",
+        "matchCase": "respecter la casse",
+        "regexp": "regex",
+        "byWord": "mot entier",
+        "replace": "remplacer",
+        "replaceAll": "tout remplacer",
+        "close": "fermer",
+        "currentMatch": "occurrence actuelle",
+        "onLine": "à la ligne",
+        "replacedMatches": "$ occurrences remplacées",
+        "replacedOnLine": "occurrence remplacée à la ligne $",
+        "gotoLine": "Aller à la ligne",
+        "go": "aller",
+        "controlChar": "Caractère de contrôle",
+        "selectionDeleted": "Sélection supprimée"
+      }
+    },
+    "help": {
+      "title": "Valeurs remplacées à l'enregistrement",
+      "close": "Fermer l'aide",
+      "dataPath": "Chemin du dossier partagé de données dans les paramètres compose",
+      "name": "Nom du projet",
+      "sf": "Chemin du dossier partagé indiqué",
+      "uid": "Identifiant de l'utilisateur indiqué (UID)",
+      "gid": "Identifiant du groupe indiqué (GID)",
+      "tz": "Fuseau horaire du NAS",
+      "nfp": "Un port, recherché à partir du numéro indiqué, qu'aucun autre fichier compose n'utilise. Il est enregistré sous forme de nombre.",
+      "vars": "Les valeurs écrites comme ${PUID} sont lues dans le fichier d'environnement de ce projet et dans l'environnement global.",
+      "apply": "L'enregistrement ne modifie pas les conteneurs en cours d'exécution. Exécutez Up pour appliquer vos modifications."
+    },
+    "globalEnv": {
+      "enable": "Utiliser l'environnement global",
+      "body": "Si cette option est activée, ce contenu est enregistré dans le fichier global.env d'OMV et lu par tous les projets compose.",
+      "editorLabel": "Contenu de l'environnement global",
+      "applyHint": "Les modifications s'appliquent au prochain Up d'un projet",
+      "revert": "Rétablir",
+      "loadFailed": "Impossible de charger l'environnement global",
+      "saveFailed": "Impossible d'enregistrer l'environnement global. Réessayez dans un instant.",
+      "notApplied": "L'environnement global a été enregistré, mais OMV n'a pas appliqué la modification"
+    },
+    "output": {
+      "check": {
+        "title": "Vérification de {{name}}",
+        "ok": "Le fichier compose ne présente aucun problème.",
+        "failed": "docker compose config a signalé une erreur. Consultez la sortie ci-dessous."
+      },
+      "ps": {
+        "title": "Conteneurs de {{name}}"
+      },
+      "logs": {
+        "title": "Journaux de {{name}}",
+        "hint": "500 dernières lignes par conteneur, sans mise à jour en direct"
+      },
+      "truncated": "La sortie était longue, le début a donc été coupé",
+      "loading": "Récupération du résultat",
+      "failed": "Impossible d'obtenir le résultat",
+      "exitCode": "La commande s'est terminée avec le code de sortie {{code}}",
+      "empty": "Aucune sortie.",
+      "close": "Fermer",
+      "copy": "Copier",
+      "refresh": "Recharger",
+      "reveal": "Afficher les valeurs masquées",
+      "hide": "Masquer les valeurs",
+      "masked": "Valeur masquée",
+      "containerLogs": {
+        "title": "Journaux de {{name}}",
+        "hint": "500 dernières lignes, sans mise à jour en direct"
+      }
+    },
+    "newProject": {
+      "title": "Nouveau projet",
+      "name": "Nom",
+      "nameHint": "Utilisez uniquement des lettres minuscules, des chiffres, - et _. Ce nom devient celui du dossier et ne peut plus être modifié ensuite.",
+      "nameTaken": "Un projet portant ce nom existe déjà.",
+      "description": "Description (facultative)",
+      "next": "Ouvrir l'éditeur"
+    },
+    "containers": {
+      "summary_one": "{{count}} conteneur · {{running}} en cours",
+      "summary_many": "{{count}} conteneurs · {{running}} en cours",
+      "summary_other": "{{count}} conteneurs · {{running}} en cours",
+      "toolbar": "Actions sur les conteneurs",
+      "outside": "Hors des projets OMV",
+      "searchLabel": "Rechercher des conteneurs",
+      "selectAll": "Sélectionner tous les conteneurs affichés",
+      "noMatch": "Aucun conteneur correspondant.",
+      "noPorts": "Aucun",
+      "filter": {
+        "label": "Filtrer par état",
+        "all": "Tous",
+        "running": "En cours",
+        "stopped": "Arrêté"
+      },
+      "columns": {
+        "image": "Image",
+        "cpu": "Processeur",
+        "memory": "Mémoire"
+      },
+      "state": {
+        "running": "En cours",
+        "healthy": "En cours · Sain",
+        "unhealthy": "En cours · Défaillant",
+        "starting": "En cours · Vérification",
+        "restarting": "Redémarrage",
+        "paused": "En pause",
+        "exited": "Arrêté",
+        "created": "Créé",
+        "dead": "Arrêté sur erreur",
+        "removing": "Suppression",
+        "unknown": "Inconnu"
+      },
+      "memoryTitle": "{{used}} utilisés · limite {{limit}}",
+      "statsLoading": "Récupération des données processeur et mémoire",
+      "statsFailed": "Impossible d'obtenir les données processeur et mémoire.",
+      "statsRetry": "Réessayer",
+      "liveStats": "Processeur et mémoire en direct",
+      "servicesFailed": "Impossible d'obtenir les informations des projets, les noms de projet sont donc absents.",
+      "command": {
+        "start": "Démarrer",
+        "stop": "Arrêter",
+        "restart": "Redémarrer",
+        "pause": "Mettre en pause",
+        "unpause": "Reprendre",
+        "remove": "Supprimer"
+      },
+      "running": {
+        "start": "Démarrage…",
+        "stop": "Arrêt…",
+        "restart": "Redémarrage…",
+        "pause": "Mise en pause…",
+        "unpause": "Reprise…",
+        "remove": "Suppression…"
+      },
+      "logs": "Journaux",
+      "inspect": "Détails",
+      "prune": "Supprimer tous les conteneurs arrêtés",
+      "editProject": "Modifier le projet",
+      "refresh": "Actualiser la liste",
+      "more": "Autres actions",
+      "notApplicable": "Impossible dans cet état",
+      "jobBusy": "Les actions telles que démarrer et arrêter sont bloquées jusqu'à la fin de la tâche compose, de la récupération d'images ou de la mise à jour système. Vous pouvez toujours consulter les journaux et les détails.",
+      "confirm": {
+        "targets": "Conteneurs : {{names}}",
+        "stop": {
+          "one": "Arrêter le conteneur {{name}} ?",
+          "many_one": "Arrêter {{count}} conteneur ?",
+          "many_many": "Arrêter {{count}} conteneurs ?",
+          "many_other": "Arrêter {{count}} conteneurs ?",
+          "body": "L'arrête avec docker stop. Il ne redémarre pas, même avec une politique de redémarrage ; démarrez-le ici ou exécutez de nouveau Up sur le projet pour le relancer."
+        },
+        "restart": {
+          "one": "Redémarrer le conteneur {{name}} ?",
+          "many_one": "Redémarrer {{count}} conteneur ?",
+          "many_many": "Redémarrer {{count}} conteneurs ?",
+          "many_other": "Redémarrer {{count}} conteneurs ?",
+          "body": "L'arrête puis le redémarre avec docker restart ; son service est donc brièvement interrompu."
+        },
+        "remove": {
+          "one": "Supprimer le conteneur {{name}} ?",
+          "many_one": "Supprimer {{count}} conteneur ?",
+          "many_many": "Supprimer {{count}} conteneurs ?",
+          "many_other": "Supprimer {{count}} conteneurs ?",
+          "body": "Supprime le conteneur arrêté avec docker rm. Les fichiers modifiés dans le conteneur sont perdus ; les volumes et les images sont conservés. Les conteneurs d'un projet sont recréés lorsque vous exécutez Up sur le projet."
+        },
+        "prune": {
+          "title": "Supprimer tous les conteneurs arrêtés ?",
+          "body": "Supprime avec docker container prune tous les conteneurs qui ne sont pas en cours d'exécution, y compris ceux créés hors des projets. Les volumes et les images sont conservés.",
+          "action": "Tout supprimer"
+        }
+      },
+      "pruneDone": {
+        "title": "Conteneurs arrêtés supprimés",
+        "body_one": "{{count}} conteneur supprimé. Espace récupéré : {{space}}",
+        "body_many": "{{count}} conteneurs supprimés. Espace récupéré : {{space}}",
+        "body_other": "{{count}} conteneurs supprimés. Espace récupéré : {{space}}",
+        "none": "Il n'y avait aucun conteneur à supprimer."
+      },
+      "pruneFailed": "Impossible de supprimer les conteneurs arrêtés",
+      "runtimeStopped": {
+        "title": "Docker n'est pas en cours d'exécution",
+        "body": "OMV signale que le service Docker est arrêté. Vérifiez le service dans les paramètres compose d'OMV Workbench.",
+        "action": "Ouvrir les paramètres compose"
+      },
+      "empty": {
+        "title": "Aucun conteneur",
+        "body": "Les conteneurs s'affichent ici lorsque vous exécutez Up sur un projet.",
+        "action": "Aller aux projets"
+      }
+    },
+    "inspect": {
+      "title": "Détails de {{name}}",
+      "tabs": {
+        "overview": "Vue d'ensemble",
+        "env": "Environnement",
+        "labels": "Labels",
+        "raw": "Brut (inspect)"
+      },
+      "fields": {
+        "image": "Image",
+        "imageId": "ID de l'image",
+        "id": "ID du conteneur",
+        "state": "État",
+        "health": "Contrôle d'intégrité",
+        "created": "Créé",
+        "started": "Démarré",
+        "finished": "Terminé",
+        "exitCode": "Code de sortie",
+        "restartPolicy": "Politique de redémarrage",
+        "restartCount": "Nombre de redémarrages",
+        "command": "Commande",
+        "ports": "Ports",
+        "mounts": "Montages",
+        "networks": "Réseaux"
+      },
+      "maskHint": "Les valeurs ressemblant à des mots de passe sont masquées uniquement à l'écran.",
+      "readOnly": "Lecture seule",
+      "none": "Aucun",
+      "notParsed": "Les détails n'ont pas pu être lus sous forme de tableaux, seule la sortie brute est affichée.",
+      "loading": "Récupération des détails",
+      "failed": "Impossible d'obtenir les détails",
+      "reload": "Recharger"
+    },
+    "images": {
+      "loading": "Chargement des images…",
+      "loadingFor": "Chargement des images… {{elapsed}}",
+      "checkingFor": "Recherche de mises à jour… {{elapsed}}",
+      "loadFailed": "Impossible de charger les images",
+      "empty": "Aucune image",
+      "noMatch": "Aucune image correspondante.",
+      "toolbar": "Actions sur les images",
+      "pullNew": "Récupérer une nouvelle image…",
+      "pull": "Récupérer",
+      "pullFailed": "Impossible de lancer la récupération",
+      "cannotPull": "Aucun nom à récupérer",
+      "openProject": "Ouvrir le projet",
+      "openProjectNamed": "Ouvrir le projet {{name}}",
+      "refresh": "Actualiser la liste",
+      "group": "Grouper",
+      "groupLabel": "Grouper par dépôt",
+      "searchLabel": "Rechercher des images",
+      "selectAll": "Sélectionner toutes les images affichées",
+      "untagged": "Image sans nom",
+      "noTag": "Aucun tag",
+      "targets": "Images : {{names}}",
+      "more_one": "{{count}} autre",
+      "more_many": "{{count}} autres",
+      "more_other": "{{count}} autres",
+      "gone": "Cette image ne figure pas dans la liste. Actualisez la liste et réessayez.",
+      "removing": "Suppression {{n}}/{{total}}",
+      "summary_one": "{{count}} image · {{size}}",
+      "summary_many": "{{count}} images · {{size}}",
+      "summary_other": "{{count}} images · {{size}}",
+      "summaryUpdates_one": "{{count}} mise à jour",
+      "summaryUpdates_many": "{{count}} mises à jour",
+      "summaryUpdates_other": "{{count}} mises à jour",
+      "groupTags_one": "{{count}} tag",
+      "groupTags_many": "{{count}} tags",
+      "groupTags_other": "{{count}} tags",
+      "groupUntagged_one": "{{count}} image sans tag",
+      "groupUntagged_many": "{{count}} images sans tag",
+      "groupUntagged_other": "{{count}} images sans tag",
+      "groupUpdates_one": "{{count}} mise à jour",
+      "groupUpdates_many": "{{count}} mises à jour",
+      "groupUpdates_other": "{{count}} mises à jour",
+      "sizeLayers_one": "{{size}} · {{count}} couche",
+      "sizeLayers_many": "{{size}} · {{count}} couches",
+      "sizeLayers_other": "{{size}} · {{count}} couches",
+      "sizeAtLeast": "≥ {{size}}",
+      "subId": "ID {{id}}",
+      "subDigest": "digest {{digest}}",
+      "filter": {
+        "label": "Filtrer par utilisation",
+        "all": "Toutes",
+        "used": "Utilisées",
+        "unused": "Inutilisées",
+        "updates": "Mise à jour disponible"
+      },
+      "columns": {
+        "image": "Image",
+        "usage": "Utilisation",
+        "update": "Mise à jour",
+        "size": "Taille",
+        "created": "Créée"
+      },
+      "usage": {
+        "used": "Utilisée",
+        "unused": "Inutilisée",
+        "outside": "Hors projets"
+      },
+      "update": {
+        "current": "À jour",
+        "available": "Mise à jour disponible",
+        "na": "Non vérifiée",
+        "checking": "Vérification",
+        "failed": "Échec de la vérification",
+        "timeout": "Délai de vérification dépassé"
+      },
+      "fields": {
+        "tags": "Tags",
+        "digests": "Digests",
+        "id": "ID",
+        "created": "Créée",
+        "platform": "Plateforme",
+        "size": "Taille",
+        "command": "Commande",
+        "workingDir": "Répertoire de travail",
+        "user": "Utilisateur",
+        "ports": "Ports",
+        "volumes": "Volumes",
+        "usage": "Utilisation",
+        "update": "Mise à jour"
+      },
+      "remove": {
+        "menu": "Supprimer",
+        "one": "Supprimer l'image {{name}} ?",
+        "many_one": "Supprimer {{count}} image ?",
+        "many_many": "Supprimer {{count}} images ?",
+        "many_other": "Supprimer {{count}} images ?",
+        "body": "La suppression avec docker image rm est irréversible.",
+        "action": "Supprimer",
+        "inUse": "Les images utilisées par des conteneurs ne sont pas supprimées : {{names}}",
+        "nothing": "Aucune image ne peut être supprimée",
+        "failed_one": "Impossible de supprimer {{count}} image",
+        "failed_many": "Impossible de supprimer {{count}} images",
+        "failed_other": "Impossible de supprimer {{count}} images"
+      },
+      "prune": {
+        "menu": "Supprimer toutes les images…",
+        "groupAction": "Tout supprimer…",
+        "kind": "Images à supprimer",
+        "dangling": "Images sans tag",
+        "all": "Toutes les images inutilisées",
+        "titleDangling": "Supprimer toutes les images sans tag ?",
+        "titleAll": "Supprimer toutes les images inutilisées ?",
+        "count_one": "{{count}} image · {{size}}",
+        "count_many": "{{count}} images · {{size}}",
+        "count_other": "{{count}} images · {{size}}",
+        "none": "La liste actuelle ne contient aucune image à supprimer.",
+        "body": "Les images supprimées ne peuvent pas être restaurées.",
+        "action": "Tout supprimer",
+        "done": "Images supprimées",
+        "doneBody_one": "{{count}} image supprimée. Espace récupéré : {{space}}",
+        "doneBody_many": "{{count}} images supprimées. Espace récupéré : {{space}}",
+        "doneBody_other": "{{count}} images supprimées. Espace récupéré : {{space}}",
+        "doneBodyUncounted": "Des images ont été supprimées. Espace récupéré : {{space}}",
+        "doneNone": "Il n'y avait aucune image à supprimer.",
+        "failed": "Impossible de supprimer les images"
+      },
+      "pullDialog": {
+        "title": "Récupérer une nouvelle image",
+        "action": "Récupérer",
+        "label": "Nom de l'image",
+        "placeholder": "ex. nginx:latest",
+        "uppercase": "Les noms de dépôt ne peuvent pas contenir de majuscules.",
+        "tooLong": "Le nom du dépôt est trop long.",
+        "invalid": "Le nom de l'image n'est pas valide."
+      },
+      "pruning": "Suppression…",
+      "tooMany": "Vous pouvez récupérer jusqu'à {{max}} images à la fois."
+    },
+    "networks": {
+      "loading": "Chargement des réseaux…",
+      "loadFailed": "Impossible de charger les réseaux",
+      "reload": "Réessayer",
+      "runtimeStopped": "Docker n'est pas en cours d'exécution",
+      "openSettings": "Ouvrir les paramètres compose",
+      "empty": "Aucun réseau",
+      "summary_one": "{{count}} réseau · {{unused}} inutilisé(s)",
+      "summary_many": "{{count}} réseaux · {{unused}} inutilisé(s)",
+      "summary_other": "{{count}} réseaux · {{unused}} inutilisé(s)",
+      "toolbar": "Actions sur les réseaux",
+      "new": "Nouveau réseau…",
+      "remove": "Supprimer",
+      "removing": "Suppression…",
+      "inspect": "Détails",
+      "connect": "Connecter un conteneur…",
+      "disconnect": "Déconnecter",
+      "disconnectMenu": "Déconnecter",
+      "disconnecting": "Déconnexion…",
+      "memberName": "{{name}}",
+      "prune": "Supprimer tous les réseaux inutilisés",
+      "refresh": "Actualiser la liste",
+      "workbench": "Ouvrir dans OMV Workbench",
+      "editProject": "Modifier le projet",
+      "more": "Autres actions",
+      "expandColumn": "Afficher les connexions",
+      "expand": "Afficher les connexions de {{name}}",
+      "collapse": "Masquer les connexions de {{name}}",
+      "searchLabel": "Rechercher des réseaux",
+      "selectAll": "Sélectionner tous les réseaux affichés",
+      "noMatch": "Aucun réseau correspondant.",
+      "builtin": "Intégré",
+      "project": "Provient probablement du projet {{project}}",
+      "unused": "Inutilisé",
+      "members_one": "{{count}}",
+      "members_many": "{{count}}",
+      "members_other": "{{count}}",
+      "membersStopped_one": "{{count}} arrêté",
+      "membersStopped_many": "{{count}} arrêtés",
+      "membersStopped_other": "{{count}} arrêtés",
+      "noMembers": "Aucun conteneur n'est connecté.",
+      "noIP": "Aucune IP",
+      "filter": {
+        "label": "Filtrer par utilisation",
+        "all": "Tous",
+        "used": "Utilisés",
+        "unused": "Inutilisés"
+      },
+      "columns": {
+        "driver": "Pilote",
+        "subnet": "Sous-réseau · Passerelle",
+        "members": "Conteneurs connectés"
+      },
+      "confirm": {
+        "targets": "Réseaux : {{names}}",
+        "remove": {
+          "one": "Supprimer le réseau {{name}} ?",
+          "many_one": "Supprimer {{count}} réseau ?",
+          "many_many": "Supprimer {{count}} réseaux ?",
+          "many_other": "Supprimer {{count}} réseaux ?",
+          "body": "Le réseau et ses paramètres IP sont supprimés. Cette action est irréversible.",
+          "skipped": "Exclus, car des conteneurs y sont connectés : {{list}}"
+        },
+        "prune": {
+          "title": "Supprimer tous les réseaux inutilisés ?",
+          "body": "Tous les réseaux inutilisés et leurs paramètres IP sont supprimés. Cette action est irréversible.",
+          "warn": "Les réseaux auxquels seuls des conteneurs arrêtés sont connectés peuvent aussi être supprimés.",
+          "warnNames": "Peuvent aussi être supprimés, car seuls des conteneurs arrêtés y sont connectés : {{names}}",
+          "action": "Tout supprimer"
+        }
+      },
+      "blocked": {
+        "one": "Impossible de supprimer le réseau {{name}}",
+        "many_one": "Impossible de supprimer {{count}} réseau",
+        "many_many": "Impossible de supprimer {{count}} réseaux",
+        "many_other": "Impossible de supprimer {{count}} réseaux",
+        "body": "Conteneurs connectés : {{names}}",
+        "item": "{{name}} — conteneurs connectés : {{names}}"
+      },
+      "pruneDone": {
+        "title": "Réseaux inutilisés supprimés",
+        "body_one": "{{count}} réseau supprimé : {{names}}",
+        "body_many": "{{count}} réseaux supprimés : {{names}}",
+        "body_other": "{{count}} réseaux supprimés : {{names}}",
+        "none": "Il n'y avait aucun réseau à supprimer."
+      },
+      "pruneFailed": "Impossible de supprimer les réseaux inutilisés",
+      "failure": {
+        "inUse": "Des conteneurs y sont connectés.",
+        "rejected": "Docker a refusé la modification.",
+        "changed": "La liste a changé, rien n'a donc été fait."
+      },
+      "errors": {
+        "name": "Commencez par une lettre ou un chiffre et utilisez uniquement des lettres, des chiffres, _ . et -.",
+        "taken": "Un réseau portant ce nom existe déjà.",
+        "parent": "Saisissez un nom de périphérique tel que eth0.",
+        "mode": "Ce pilote ne prend pas en charge ce mode.",
+        "subnet": "Saisissez un sous-réseau IPv4 avec son adresse réseau, par exemple 10.30.0.0/24.",
+        "subnet6": "Saisissez un sous-réseau IPv6 avec son adresse réseau, par exemple fd00:30::/64.",
+        "ipv4": "Saisissez une adresse IPv4.",
+        "ipv6": "Saisissez une adresse IPv6.",
+        "cidr": "Saisissez une plage IPv4 avec son adresse réseau, par exemple 10.30.0.128/25.",
+        "needsSubnet": "Saisissez d'abord le sous-réseau.",
+        "outside": "Doit se trouver dans le sous-réseau.",
+        "aux": "Saisissez des paires nom=IP séparées par des virgules.",
+        "auxDuplicate": "Un nom apparaît deux fois.",
+        "auxMany": "Vous pouvez saisir jusqu'à 16 adresses auxiliaires."
+      },
+      "create": {
+        "title": "Nouveau réseau",
+        "name": "Nom",
+        "driver": "Pilote",
+        "parent": "Interface parente",
+        "mode": "Mode",
+        "modeDefault": "Par défaut",
+        "internal": "Interne uniquement",
+        "advanced": "Paramètres IP avancés",
+        "subnet": "Sous-réseau",
+        "gateway": "Passerelle",
+        "ipRange": "Plage IP",
+        "aux": "Adresses auxiliaires",
+        "ipv6": "Utiliser IPv6",
+        "subnet6": "Sous-réseau IPv6",
+        "gateway6": "Passerelle IPv6",
+        "submit": "Créer",
+        "creating": "Création…",
+        "failed": "Impossible de créer le réseau {{name}}",
+        "fix": "Modifier la saisie"
+      },
+      "connectDialog": {
+        "title": "Connecter un conteneur à {{name}}",
+        "container": "Conteneur",
+        "choose": "Choisir un conteneur",
+        "ip": "Adresse IP (facultative)",
+        "submit": "Connecter",
+        "connecting": "Connexion…",
+        "failed": "Impossible de connecter le conteneur",
+        "none": "Il n'y a aucun conteneur à connecter.",
+        "errors": {
+          "ipv4": "Saisissez une adresse IPv4.",
+          "outside": "Saisissez une adresse comprise dans {{subnets}}."
+        }
+      },
+      "detail": {
+        "driver": "Pilote",
+        "scope": "Portée",
+        "created": "Créé",
+        "internal": "Interne uniquement",
+        "ipv6": "IPv6",
+        "ipam": "Paramètres IP",
+        "gateway": "Passerelle",
+        "ipRange": "Plage IP",
+        "aux": "Adresses auxiliaires",
+        "options": "Options du pilote",
+        "endpoints": "Connexions en cours",
+        "id": "ID du réseau",
+        "yes": "Oui",
+        "no": "Non"
+      }
+    },
+    "volumes": {
+      "loading": "Chargement des volumes…",
+      "summary_one": "{{count}} volume · {{size}} · {{unused}} inutilisé(s)",
+      "summary_many": "{{count}} volumes · {{size}} · {{unused}} inutilisé(s)",
+      "summary_other": "{{count}} volumes · {{size}} · {{unused}} inutilisé(s)",
+      "toolbar": "Actions sur les volumes",
+      "searchLabel": "Rechercher des volumes",
+      "selectAll": "Sélectionner tous les volumes affichés",
+      "noMatch": "Aucun volume correspondant.",
+      "anonymous": "Volume sans nom",
+      "noContainers": "Aucun",
+      "split": "Séparer",
+      "splitLabel": "Séparer par utilisation",
+      "columns": {
+        "size": "Taille",
+        "containers": "Utilisé par",
+        "driver": "Pilote"
+      },
+      "groups": {
+        "used": "Utilisés",
+        "unusedNamed": "Inutilisés · Nommés",
+        "unusedAnonymous": "Inutilisés · Sans nom"
+      },
+      "groupSummary_one": "{{count}} volume · {{size}}",
+      "groupSummary_many": "{{count}} volumes · {{size}}",
+      "groupSummary_other": "{{count}} volumes · {{size}}",
+      "groupUnknown_one": "{{count}} de taille inconnue",
+      "groupUnknown_many": "{{count}} de taille inconnue",
+      "groupUnknown_other": "{{count}} de taille inconnue",
+      "collapse": "Réduire {{group}}",
+      "expand": "Développer {{group}}",
+      "selectGroup": "Tout sélectionner",
+      "pruneGroup": "Tout supprimer…",
+      "inUse": "Utilisé",
+      "command": {
+        "create": "Nouveau volume…",
+        "remove": "Supprimer",
+        "inspect": "Détails"
+      },
+      "removing": "Suppression…",
+      "prune": "Supprimer tous les volumes sans nom",
+      "pruning": "Suppression des volumes sans nom…",
+      "bindPath": "Créer un chemin de montage bind",
+      "empty": {
+        "title": "Aucun volume"
+      },
+      "confirm": {
+        "remove": {
+          "one": "Supprimer le volume {{name}} ?",
+          "many_one": "Supprimer {{count}} volume ?",
+          "many_many": "Supprimer {{count}} volumes ?",
+          "many_other": "Supprimer {{count}} volumes ?",
+          "body": "Les données du volume sont supprimées avec lui. Cette action est irréversible.",
+          "targets": "Volumes : {{names}}",
+          "targetsSize": "Volumes : {{names}} ({{size}})",
+          "skipped": "Exclus, car utilisés : {{list}}"
+        },
+        "prune": {
+          "title": "Supprimer tous les volumes sans nom ?",
+          "body": "Les volumes sans nom qu'aucun conteneur n'utilise sont supprimés avec leurs données. Cette action est irréversible.",
+          "targets": "Volumes : {{names}}",
+          "action": "Tout supprimer"
+        }
+      },
+      "pruneDone": {
+        "title": "Volumes sans nom supprimés",
+        "body_one": "{{count}} volume supprimé. Espace récupéré : {{space}}",
+        "body_many": "{{count}} volumes supprimés. Espace récupéré : {{space}}",
+        "body_other": "{{count}} volumes supprimés. Espace récupéré : {{space}}",
+        "none": "Il n'y avait aucun volume à supprimer."
+      },
+      "pruneFailed": "Impossible de supprimer les volumes sans nom",
+      "rejected": "Docker a refusé la commande.",
+      "create": {
+        "title": "Nouveau volume",
+        "name": "Nom",
+        "driver": "Pilote",
+        "remote": "Connecter un partage distant",
+        "kind": "Type",
+        "nfs": "NFS",
+        "cifs": "CIFS (SMB)",
+        "server": "Serveur",
+        "path": "Chemin exporté",
+        "share": "Nom du partage",
+        "username": "Nom d'utilisateur",
+        "password": "Mot de passe",
+        "options": "Options de montage",
+        "preview": "Options transmises à Docker",
+        "passwordWarning": "Le mot de passe reste en clair dans les options du volume : utilisez donc un compte réservé à ce volume.",
+        "submit": "Créer",
+        "errors": {
+          "nameInvalid": "Saisissez un nom d'au moins deux caractères, commençant par une lettre ou un chiffre et ne contenant que des lettres, des chiffres, _ . -.",
+          "nameTaken": "Un volume portant ce nom existe déjà.",
+          "serverInvalid": "Saisissez une adresse IP ou un nom d'hôte.",
+          "pathInvalid": "Saisissez un chemin commençant par /.",
+          "shareInvalid": "Le nom du partage contient des caractères non autorisés.",
+          "usernameInvalid": "Le nom d'utilisateur ne peut pas contenir de virgule (,).",
+          "passwordComma": "Le mot de passe ne peut pas contenir de virgule (,).",
+          "passwordInvalid": "Le mot de passe contient des caractères non autorisés.",
+          "optionsInvalid": "Saisissez les options sous la forme nom=valeur, séparées par des virgules.",
+          "optionsReserved": "addr, username et password ne peuvent pas être définis dans le champ des options."
+        },
+        "failed": {
+          "title": "Impossible de créer {{name}}",
+          "noOutput": "docker n'a renvoyé aucune sortie.",
+          "back": "Retour au formulaire",
+          "reload": "Recharger la liste"
+        }
+      },
+      "inspect": {
+        "sizeUnknown": "Inconnue",
+        "tabs": {
+          "overview": "Vue d'ensemble",
+          "options": "Options",
+          "labels": "Labels",
+          "raw": "Brut (inspect)"
+        },
+        "fields": {
+          "name": "Nom",
+          "driver": "Pilote",
+          "scope": "Portée",
+          "mountpoint": "Point de montage",
+          "created": "Créé",
+          "size": "Taille",
+          "containers": "Utilisé par"
+        }
+      }
+    }
+  },
+  "tailscale": {
+    "nav": {
+      "label": "Sections",
+      "overview": "Vue d'ensemble",
+      "devices": "Appareils",
+      "diagnostics": "Diagnostic",
+      "adminConsole": "Ouvrir la console d'administration",
+      "routes": "Routes et nœuds de sortie",
+      "settings": "Paramètres"
+    },
+    "state": {
+      "connected": "Connecté",
+      "connectedWarn_one": "Connecté, {{count}} avertissement",
+      "connectedWarn_many": "Connecté, {{count}} avertissements",
+      "connectedWarn_other": "Connecté, {{count}} avertissements",
+      "stopped": "Déconnecté",
+      "needsLogin": "Connexion au compte requise",
+      "needsApproval": "En attente d'approbation de l'administrateur",
+      "starting": "Connexion en cours",
+      "daemonDown": "Le service Tailscale est arrêté"
+    },
+    "daemonDown": {
+      "description": "Le service Tailscale (tailscaled) n'est pas en cours d'exécution. Connectez-vous au NAS en SSH et exécutez la commande ci-dessous.",
+      "copy": "Copier la commande",
+      "retry": "Vérifier de nouveau"
+    },
+    "ipv4": "IPv4",
+    "ipv6": "IPv6",
+    "none": "Aucun",
+    "on": "Activé",
+    "off": "Désactivé",
+    "notUsed": "Non utilisé",
+    "approved": "Approuvé",
+    "pending": "En attente d'approbation",
+    "expired": "Expiré",
+    "copy": {
+      "ipv4": "Copier l'adresse IPv4",
+      "ipv6": "Copier l'adresse IPv6",
+      "dns": "Copier le nom MagicDNS"
+    },
+    "overview": {
+      "connection": "État de la connexion",
+      "health": "Avertissements de Tailscale",
+      "forwardingOff": "Le transfert IP est désactivé : les routes de sous-réseau et la proposition comme nœud de sortie ne fonctionnent donc pas.",
+      "addresses": "Adresses",
+      "owner": "Propriétaire",
+      "tags": "Tags",
+      "thisDevice": "Cet appareil",
+      "version": "Version",
+      "updateAvailable": "{{version}} disponible",
+      "keyExpiry": "Expiration de la clé",
+      "keyNoExpiry": "Jamais",
+      "daysLeft_one": "{{count}} jour restant",
+      "daysLeft_many": "{{count}} jours restants",
+      "daysLeft_other": "{{count}} jours restants",
+      "os": "Système d'exploitation",
+      "roles": "Rôles réseau",
+      "subnetRoutes": "Routes de sous-réseau",
+      "exitOffer": "Sortie proposée",
+      "exitUse": "Sortie utilisée",
+      "devices": "Appareils",
+      "devicesHidden": "Les appareils s'affichent une fois que vous êtes connecté au tailnet.",
+      "online": "En ligne",
+      "direct": "Directe",
+      "relay": "Relayée"
+    },
+    "devices": {
+      "summary": "{{online}} en ligne · {{total}} au total",
+      "filter": {
+        "label": "Filtre",
+        "all": "Tous",
+        "online": "En ligne",
+        "exit": "Nœuds de sortie"
+      },
+      "search": "Nom, adresse, propriétaire",
+      "searchLabel": "Rechercher des appareils",
+      "col": {
+        "name": "Nom",
+        "address": "Adresse",
+        "status": "État",
+        "connection": "Connexion",
+        "traffic": "Trafic",
+        "actions": "Actions"
+      },
+      "self": "Cet appareil",
+      "exitNodeInUse": "Nœud de sortie utilisé",
+      "exitNode": "Nœud de sortie",
+      "subnet": "Sous-réseau",
+      "keyExpired": "Clé expirée",
+      "online": "En ligne",
+      "offline": "Hors ligne",
+      "rx": "Reçu {{size}}",
+      "tx": "Envoyé {{size}}",
+      "ping": "Ping",
+      "noMatch": "Aucun appareil correspondant."
+    },
+    "conn": {
+      "direct": "Directe",
+      "relay": "Relais",
+      "relayVia": "Relais {{relay}}",
+      "peerRelay": "Relais pair",
+      "idle": "Inactive"
+    },
+    "diag": {
+      "ping": "Ping",
+      "target": "Appareil cible",
+      "send": "Envoyer",
+      "sending": "Envoi…",
+      "waiting": "Ping de {{address}}…",
+      "noTargets": "Aucun appareil en ligne ne peut recevoir de ping.",
+      "path": {
+        "direct": "Directe {{via}}",
+        "derp": "Via DERP ({{via}})",
+        "peerRelay": "Via le relais pair {{via}}"
+      },
+      "timedOut_one": "{{count}} ping est resté sans réponse.",
+      "timedOut_many": "{{count}} pings sont restés sans réponse.",
+      "timedOut_other": "{{count}} pings sont restés sans réponse.",
+      "result": {
+        "direct": "Connexion directe.",
+        "relay": "Connexion via un relais.",
+        "none": "Aucune réponse."
+      },
+      "dns": "DNS",
+      "magicDns": "MagicDNS",
+      "suffix": "Suffixe",
+      "resolvers": "Serveurs de noms",
+      "searchDomains": "Domaines de recherche",
+      "splitDns": "DNS fractionné",
+      "systemNameservers": "Serveurs de noms du système",
+      "sharing": "Services partagés",
+      "sharingNone": "Aucun service n'est partagé avec Serve ou Funnel.",
+      "sharingHint": "Modifiez le partage en SSH avec la commande tailscale serve.",
+      "funnel": "Public",
+      "funnelWarning": "Certains ports sont publiés sur Internet avec Funnel. N'importe qui en dehors du tailnet peut y accéder.",
+      "lock": "Tailnet Lock"
+    },
+    "widget": {
+      "daemonDown": "Service arrêté",
+      "devices": "Appareils",
+      "online": "{{online}} / {{total}}",
+      "exitNode": "Nœud de sortie",
+      "keyExpires_one": "La clé expire dans {{count}} jour",
+      "keyExpires_many": "La clé expire dans {{count}} jours",
+      "keyExpires_other": "La clé expire dans {{count}} jours",
+      "keyExpired": "Clé expirée"
+    },
+    "readOnly": {
+      "helper": "L'assistant privilégié n'est pas disponible, Tailscale ne peut donc pas être modifié ici. Vous pouvez seulement consulter son état.",
+      "relogin": "Pour modifier Tailscale, déconnectez-vous du tableau de bord puis reconnectez-vous.",
+      "elevate": "Ce compte ne peut pas élever ses droits à root et ne peut donc pas modifier Tailscale."
+    },
+    "control": {
+      "switch": "Connexion Tailscale",
+      "login": "Se connecter…",
+      "loginHint": "Connectez-vous avec un compte Tailscale pour relier ce NAS à un tailnet.",
+      "approvalHint": "La connexion s'établit une fois que vous avez approuvé cet appareil dans la console d'administration Tailscale.",
+      "working": "Traitement en cours"
+    },
+    "remoteWarning": "Vous accédez à ce tableau de bord par une adresse Tailscale. Si vous continuez, cette page perd sa connexion ; pour vous reconnecter, utilisez l'adresse LAN du NAS.",
+    "disconnect": {
+      "title": "Déconnecter Tailscale ?",
+      "message": "Ce NAS quitte le tailnet. Il reste associé au compte, vous pouvez donc le reconnecter à tout moment.",
+      "confirm": "Déconnecter"
+    },
+    "logout": {
+      "title": "Se déconnecter du compte Tailscale ?",
+      "message": "La clé de cet appareil expire et il quitte le tailnet. Pour l'utiliser de nouveau, vous devrez vous connecter au compte et peut-être refaire ses réglages dans la console d'administration (comme les routes approuvées).",
+      "confirm": "Se déconnecter du compte"
+    },
+    "login": {
+      "title": "Se connecter depuis un navigateur",
+      "message": "Ouvrez le lien ci-dessous ou scannez le code QR avec votre téléphone, puis connectez-vous avec un compte Tailscale.",
+      "qr": "Code QR du lien de connexion",
+      "copy": "Copier le lien de connexion",
+      "open": "Ouvrir dans un nouvel onglet",
+      "warning": "Ce NAS rejoint le tailnet de la personne qui se connecte avec ce lien. Ne l'envoyez à personne d'autre.",
+      "waiting": "En attente de connexion au compte…"
+    },
+    "error": {
+      "title": "Impossible de modifier Tailscale"
+    },
+    "draft": {
+      "label": "Paramètres modifiés",
+      "changed": "Modifié",
+      "count_one": "{{count}} modification",
+      "count_many": "{{count}} modifications",
+      "count_other": "{{count}} modifications",
+      "applying": "Application…",
+      "revert": "Rétablir",
+      "apply": "Appliquer…"
+    },
+    "apply": {
+      "title_one": "Appliquer {{count}} modification ?",
+      "title_many": "Appliquer {{count}} modifications ?",
+      "title_other": "Appliquer {{count}} modifications ?",
+      "confirm": "Appliquer",
+      "fromTo": "{{from}} → {{to}}",
+      "added": "Ajouts : {{routes}}",
+      "removed": "Retraits : {{routes}}",
+      "osName": "Nom d'hôte du système",
+      "warn": {
+        "lanOverlap": "La route {{route}} de {{device}} chevauche le LAN de ce NAS ({{subnet}}) et peut couper les connexions LAN.",
+        "shieldsUpRemote": "Vous êtes connecté par une adresse Tailscale : si vous bloquez les connexions entrantes, vous n'aurez plus accès à cette page.",
+        "ssh": "Les utilisateurs autorisés par les règles d'accès du tailnet peuvent se connecter à ce NAS, quels que soient les paramètres SSH d'OMV.",
+        "exitNode": "Le trafic Internet de ce NAS passe par {{name}}. Les connexions externes des conteneurs et les mises à jour y passent aussi.",
+        "exitNodeNoLan": "Sans accès au LAN, les autres appareils du LAN ne peuvent pas joindre ce NAS.",
+        "forwarding": "Le transfert IP est désactivé, cela ne fonctionnera donc pas, même après application.",
+        "autoUpdate": "Tailscale installe lui-même les nouvelles versions et redémarre son service.",
+        "acceptDns": "Tailscale modifie les paramètres DNS de ce NAS. Si les serveurs de noms du tailnet ne répondent pas, la résolution de noms peut échouer."
+      }
+    },
+    "settings": {
+      "unavailable": "Impossible de lire les paramètres Tailscale.",
+      "general": "Général",
+      "hostname": "Nom de l'appareil",
+      "hostnameDesc": "Nom affiché dans le tailnet. Laissez vide pour utiliser le nom d'hôte du système.",
+      "hostnameInvalid": "Utilisez uniquement des lettres minuscules, des chiffres et des traits d'union (-), sans trait d'union au début ni à la fin.",
+      "updateCheck": "Avis de mise à jour",
+      "updateCheckDesc": "Affiche un avis dans la vue d'ensemble lorsqu'une nouvelle version est disponible.",
+      "autoUpdate": "Mises à jour automatiques",
+      "autoUpdateDesc": "Tailscale installe lui-même les nouvelles versions.",
+      "connection": "Connexion",
+      "acceptDns": "Utiliser le DNS du tailnet",
+      "acceptDnsDesc": "Utilise MagicDNS et les serveurs de noms définis par l'administrateur du tailnet.",
+      "acceptRoutes": "Accepter les routes de sous-réseau",
+      "acceptRoutesDesc": "Permet à ce NAS de joindre les sous-réseaux partagés par d'autres appareils.",
+      "shieldsUp": "Bloquer les connexions entrantes",
+      "shieldsUpDesc": "Les autres appareils du tailnet ne peuvent pas se connecter à ce NAS.",
+      "remote": "Accès à distance",
+      "ssh": "Tailscale SSH",
+      "sshDesc": "Autorise la connexion SSH selon les règles d'accès du tailnet. Fonctionne indépendamment des paramètres SSH d'OMV.",
+      "advanced": "Avancé",
+      "webClient": "Interface web (port 5252)",
+      "webClientDesc": "Permet d'ouvrir l'interface web propre à Tailscale depuis le tailnet.",
+      "snat": "SNAT pour les routes de sous-réseau",
+      "snatDesc": "Les appareils du sous-réseau voient l'adresse de ce NAS comme source. Si cette option est désactivée, le routeur du sous-réseau a besoin de sa propre route vers le tailnet.",
+      "stateful": "Filtrage avec état",
+      "statefulDesc": "Pour le trafic transféré par ce NAS (routes de sous-réseau, nœud de sortie), bloque les connexions qui n'ont pas été établies depuis l'intérieur.",
+      "netfilter": "Gestion des règles de pare-feu",
+      "netfilterOn": "Activé",
+      "netfilterNoDivert": "Règles uniquement",
+      "netfilterOff": "Désactivé",
+      "readOnly": "Ne peut pas être modifié ici.",
+      "operator": "Compte opérateur",
+      "operatorWarn": "Le compte opérateur peut modifier les paramètres Tailscale sans root.",
+      "account": "Compte",
+      "logout": "Se déconnecter du compte…"
+    },
+    "routes": {
+      "subnets": "Routes de sous-réseau",
+      "subnetsDesc": "Sous-réseaux LAN que le tailnet peut joindre par ce NAS. Ils fonctionnent une fois approuvés dans la console d'administration.",
+      "none": "Aucun sous-réseau n'est partagé.",
+      "remove": "Retirer {{route}}",
+      "inputLabel": "Sous-réseau à ajouter",
+      "placeholder": "ex. 192.168.1.0/24",
+      "add": "Ajouter",
+      "lan": "Réseaux de ce NAS",
+      "addSuggested": "Ajouter {{route}}",
+      "error": {
+        "format": "Saisissez-le au format CIDR (ex. 192.168.1.0/24).",
+        "hostBits": "Saisissez l'adresse réseau (ex. 192.168.1.0/24, et non 192.168.1.5/24).",
+        "default": "La route par défaut n'est pas partagée comme sous-réseau ; proposez plutôt ce NAS comme nœud de sortie.",
+        "tailscale": "Les sous-réseaux qui chevauchent la plage d'adresses de Tailscale ne peuvent pas être partagés.",
+        "duplicate": "Il figure déjà dans la liste.",
+        "tooMany": "Vous pouvez partager jusqu'à 64 sous-réseaux."
+      },
+      "exitTitle": "Nœud de sortie",
+      "offerExit": "Proposer comme nœud de sortie",
+      "offerExitDesc": "Permet aux autres appareils du tailnet d'accéder à Internet par ce NAS. Fonctionne après approbation dans la console d'administration.",
+      "offerExitConflict": "Impossible de proposer ce NAS comme nœud de sortie tant qu'il en utilise un.",
+      "useExit": "Utiliser un nœud de sortie",
+      "useExitDesc": "Fait passer le trafic Internet de ce NAS par un autre appareil.",
+      "useExitConflict": "Impossible d'utiliser un autre nœud de sortie tant que ce NAS est proposé comme tel.",
+      "exitAuto": "Automatique ({{value}})",
+      "noExitNodes": "Aucun appareil ne peut servir de nœud de sortie.",
+      "allowLan": "Autoriser l'accès au LAN lors de l'utilisation d'un nœud de sortie",
+      "allowLanDesc": "Si cette option est désactivée, les autres appareils du LAN ne peuvent pas joindre ce NAS.",
+      "forwardingHow": "Comment l'activer",
+      "forwardingHowText": "Connectez-vous au NAS en SSH et exécutez la commande ci-dessous. Le réglage est conservé après un redémarrage."
+    }
+  },
+  "diskUsage": {
+    "loading": "Chargement des emplacements",
+    "more": "Plus",
+    "path": "Emplacement du dossier",
+    "nav": {
+      "label": "Emplacements à analyser",
+      "disks": "Disques",
+      "shares": "Dossiers partagés",
+      "personal": "Personnel"
+    },
+    "target": {
+      "system": "Système",
+      "home": "Dossier personnel",
+      "viewOnly": "Consultation seule",
+      "pool": "Disques regroupés",
+      "never": "Jamais analysé",
+      "scanned": "Analysé : {{when}}",
+      "scanning": "Analyse {{percent}}",
+      "included": "Inclus dans les résultats de {{name}}"
+    },
+    "start": {
+      "title": "Que voulez-vous analyser ?",
+      "folders": "Dossiers partagés et dossier personnel",
+      "none": "Il n'y a aucun dossier que vous puissiez analyser.",
+      "open": "Voir les résultats",
+      "openOf": "Voir les résultats de {{name}}",
+      "scanOf": "Analyser {{name}}",
+      "progress": "Voir la progression",
+      "back": "Tous les emplacements",
+      "neverOf": "Il n'y a pas encore de résultats d'analyse pour {{name}}.",
+      "detached": "Emplacements déconnectés",
+      "detachedHint": "Relevés des disques et dossiers qui ne peuvent pas être analysés actuellement.",
+      "detachedRecords_one": "{{count}} relevé · {{size}}",
+      "detachedRecords_many": "{{count}} relevés · {{size}}",
+      "detachedRecords_other": "{{count}} relevés · {{size}}"
+    },
+    "mode": {
+      "title": "Analyser {{name}}",
+      "label": "Type d'analyse",
+      "full": "Analyse complète",
+      "own": "Analyser avec mes droits",
+      "fullShort": "Complète",
+      "ownShort": "Mes droits",
+      "fullHint": "Compte les fichiers de tous les utilisateurs en lecture seule. Nécessite un accès root.",
+      "ownHint": "Les dossiers que vous ne pouvez pas lire sont exclus.",
+      "fullNote": "Les noms de fichiers des autres utilisateurs sont aussi enregistrés dans le relevé, et les autres administrateurs pouvant obtenir un accès root peuvent les voir."
+    },
+    "scan": {
+      "start": "Analyser",
+      "again": "Analyser de nouveau",
+      "running": "Analyse de {{name}}",
+      "by": "Lancée par {{user}}.",
+      "progress": "Progression de l'analyse",
+      "dirs": "Dossiers",
+      "elapsed": "Temps écoulé",
+      "stop": "Arrêter",
+      "previous": "Voir les résultats précédents",
+      "background": "L'analyse continue si vous fermez cette fenêtre. Vous recevrez une notification une fois qu'elle sera terminée.",
+      "folder": "Nouvelle analyse du dossier « {{name}} »",
+      "target": "Nouvelle analyse de {{name}}",
+      "failed": "Impossible de démarrer l'analyse",
+      "stopFailed": "Impossible d'arrêter l'analyse"
+    },
+    "gone": {
+      "title": "Le dossier « {{name}} » n'existe plus",
+      "body": "Il a été supprimé ou renommé après l'analyse. Retirer ce dossier des résultats ?",
+      "confirm": "Retirer des résultats"
+    },
+    "tabs": {
+      "label": "Affichage",
+      "folders": "Dossiers",
+      "files": "Gros fichiers",
+      "kinds": "Types de fichiers",
+      "ages": "Anciens fichiers",
+      "owners": "Propriétaires",
+      "growth": "Croissance"
+    },
+    "chart": {
+      "label": "Graphique",
+      "off": "Désactivé",
+      "treemap": "Treemap",
+      "ring": "Sunburst",
+      "share": "{{percent}} de {{name}}"
+    },
+    "table": {
+      "name": "Nom",
+      "size": "Taille",
+      "share": "Part du dossier parent",
+      "ratio": "Part",
+      "growth": "Croissance",
+      "files": "Fichiers",
+      "modified": "Modifié",
+      "owner": "Propriétaire",
+      "expand": "Développer",
+      "collapse": "Réduire",
+      "more": "Afficher {{total}} de plus",
+      "empty": "Il n'y a aucun fichier."
+    },
+    "item": {
+      "small": "Petits fichiers",
+      "rest": "Tout le reste",
+      "smallCount_one": "{{total}} petit fichier",
+      "smallCount_many": "{{total}} petits fichiers",
+      "smallCount_other": "{{total}} petits fichiers",
+      "files_one": "{{total}} fichier",
+      "files_many": "{{total}} fichiers",
+      "files_other": "{{total}} fichiers",
+      "unreadable": "Lu en partie",
+      "skipped": "Non compté",
+      "scanning": "Analyse en cours",
+      "latestOnly": "Derniers résultats uniquement",
+      "enter": "Ouvrir ce dossier ici",
+      "largeFiles": "Voir les gros fichiers",
+      "openFiles": "Ouvrir dans l'explorateur de fichiers",
+      "rescan": "Analyser de nouveau ce dossier uniquement",
+      "copyPath": "Copier le chemin"
+    },
+    "files": {
+      "place": "Emplacement",
+      "whole": "Tout {{name}}",
+      "kind": "Type",
+      "any": "Tous",
+      "atLeast": "{{size}} ou plus",
+      "search": "Rechercher par nom",
+      "pickAll": "Sélectionner tous les fichiers affichés",
+      "pick": "Sélectionner {{name}}",
+      "picked_one": "{{total}} sélectionné",
+      "picked_many": "{{total}} sélectionnés",
+      "picked_other": "{{total}} sélectionnés",
+      "empty": "Aucun fichier ne correspond à ces filtres.",
+      "minSize": "Les fichiers de moins de {{size}} ne sont pas répertoriés, car leur nom n'est pas enregistré."
+    },
+    "kind": {
+      "video": "Vidéos",
+      "image": "Photos",
+      "audio": "Musique",
+      "archive": "Archives",
+      "disk": "Images disque",
+      "document": "Documents",
+      "data": "Données",
+      "code": "Code",
+      "other": "Autres"
+    },
+    "kinds": {
+      "label": "Part par type de fichier",
+      "rest": "Tout le reste",
+      "expand": "Développer {{name}}",
+      "collapse": "Réduire {{name}}",
+      "showFiles": "Voir les gros fichiers : {{name}}",
+      "noExt": "Sans extension",
+      "otherExts_one": "{{total}} autre extension",
+      "otherExts_many": "{{total}} autres extensions",
+      "otherExts_other": "{{total}} autres extensions"
+    },
+    "age": {
+      "d30": "30 derniers jours",
+      "y1": "30 jours–1 an",
+      "y2": "1–2 ans",
+      "y3": "2–3 ans",
+      "y5": "3–5 ans",
+      "older": "Plus de 5 ans"
+    },
+    "ages": {
+      "label": "Taille par date de dernière modification",
+      "all_one": "{{total}} fichier au total",
+      "all_many": "{{total}} fichiers au total",
+      "all_other": "{{total}} fichiers au total",
+      "over30d_one": "{{total}} fichier non modifié depuis plus de 30 jours",
+      "over30d_many": "{{total}} fichiers non modifiés depuis plus de 30 jours",
+      "over30d_other": "{{total}} fichiers non modifiés depuis plus de 30 jours",
+      "over1y_one": "{{total}} fichier non modifié depuis plus de 1 an",
+      "over1y_many": "{{total}} fichiers non modifiés depuis plus de 1 an",
+      "over1y_other": "{{total}} fichiers non modifiés depuis plus de 1 an",
+      "over2y_one": "{{total}} fichier non modifié depuis plus de 2 ans",
+      "over2y_many": "{{total}} fichiers non modifiés depuis plus de 2 ans",
+      "over2y_other": "{{total}} fichiers non modifiés depuis plus de 2 ans",
+      "over3y_one": "{{total}} fichier non modifié depuis plus de 3 ans",
+      "over3y_many": "{{total}} fichiers non modifiés depuis plus de 3 ans",
+      "over3y_other": "{{total}} fichiers non modifiés depuis plus de 3 ans",
+      "over5y_one": "{{total}} fichier non modifié depuis plus de 5 ans",
+      "over5y_many": "{{total}} fichiers non modifiés depuis plus de 5 ans",
+      "over5y_other": "{{total}} fichiers non modifiés depuis plus de 5 ans"
+    },
+    "owner": {
+      "uid": "UID {{uid}}",
+      "unknown": "Aucun compte",
+      "system": "Compte système",
+      "user": "Utilisateur",
+      "files": "Fichiers appartenant à {{name}}",
+      "byFolder": "{{size}} · par dossier"
+    },
+    "growth": {
+      "before": "Avant",
+      "after": "Maintenant",
+      "folder": "Dossier",
+      "chart": "Réduit / Augmenté",
+      "new": "Nouveau",
+      "gone": "Disparu",
+      "days_one": "sur {{time}}",
+      "days_many": "sur {{time}}",
+      "days_other": "sur {{time}}",
+      "none": "Il n'y a pas de relevé antérieur à comparer. Relancez une analyse du même type pour voir la croissance.",
+      "partial": "Les relevés partiels ne sont pas comparés.",
+      "same": "Aucun dossier n'a changé de taille."
+    },
+    "records": {
+      "menu": "Relevés d'analyse…",
+      "manage": "Gérer les relevés",
+      "title": "Relevés d'analyse de {{name}}",
+      "summary_one": "{{count}} relevé · {{size}} stockés",
+      "summary_many": "{{count}} relevés · {{size}} stockés",
+      "summary_other": "{{count}} relevés · {{size}} stockés",
+      "when": "Analysé",
+      "mode": "Type",
+      "size": "Taille comptée",
+      "stored": "Taille du relevé",
+      "partial": "Partiel",
+      "partialBadge": "Résultats partiels",
+      "open": "Ouvrir ce relevé",
+      "pick": "Sélectionner le relevé : {{when}}",
+      "pickAll": "Sélectionner tous les relevés",
+      "latest": "Dernier",
+      "rescanned": "Analysé de nouveau en partie",
+      "stopped": "Arrêté",
+      "interrupted": "Interrompu",
+      "comparing": "En comparaison",
+      "none": "Il n'y a aucun relevé d'analyse.",
+      "delete": "Supprimer",
+      "deleteButton": "Supprimer…",
+      "deleteCount_one": "Supprimer {{count}}…",
+      "deleteCount_many": "Supprimer {{count}}…",
+      "deleteCount_other": "Supprimer {{count}}…",
+      "deleteDetached": "Supprimer les relevés…",
+      "deleteTitle_one": "Supprimer {{count}} relevé d'analyse ?",
+      "deleteTitle_many": "Supprimer {{count}} relevés d'analyse ?",
+      "deleteTitle_other": "Supprimer {{count}} relevés d'analyse ?",
+      "deleteNote": "Les relevés supprimés ne peuvent pas être restaurés. Les fichiers analysés ne sont pas supprimés.",
+      "deleteFailed": "Impossible de supprimer les relevés",
+      "detachedBody": "Tous les relevés de {{name}} sont supprimés.",
+      "keepButton": "Tout supprimer sauf le dernier…",
+      "keepTitle": "Conserver uniquement le dernier relevé ?",
+      "keepBody_one": "{{count}} relevé antérieur est supprimé et seul le dernier est conservé ({{when}}). Vous ne pourrez pas voir la croissance avant la prochaine analyse.",
+      "keepBody_many": "{{count}} relevés antérieurs sont supprimés et seul le dernier est conservé ({{when}}). Vous ne pourrez pas voir la croissance avant la prochaine analyse.",
+      "keepBody_other": "{{count}} relevés antérieurs sont supprimés et seul le dernier est conservé ({{when}}). Vous ne pourrez pas voir la croissance avant la prochaine analyse.",
+      "keepConfirm_one": "Supprimer {{count}}",
+      "keepConfirm_many": "Supprimer {{count}}",
+      "keepConfirm_other": "Supprimer {{count}}"
+    },
+    "summary": {
+      "counts": "{{size}} · fichiers : {{files}} · dossiers : {{dirs}}",
+      "trashed": "Vider la corbeille libère {{size}}."
+    },
+    "banner": {
+      "stopped": "L'analyse a été arrêtée, seule une partie de l'emplacement a donc été comptée. Elle ne sert pas à comparer la croissance.",
+      "interrupted": "L'analyse a été interrompue, seule une partie de l'emplacement a donc été comptée. Elle ne sert pas à comparer la croissance.",
+      "old": "Vous consultez un relevé antérieur. Vous pouvez gérer les fichiers dans les derniers résultats.",
+      "showLatest": "Voir les derniers résultats",
+      "unreadable_one": "{{total}} dossier n'a pas pu être lu.",
+      "unreadable_many": "{{total}} dossiers n'ont pas pu être lus.",
+      "unreadable_other": "{{total}} dossiers n'ont pas pu être lus.",
+      "unreadableSize_one": "{{total}} dossier n'a pas pu être lu, il manque donc environ {{size}}.",
+      "unreadableSize_many": "{{total}} dossiers n'ont pas pu être lus, il manque donc environ {{size}}.",
+      "unreadableSize_other": "{{total}} dossiers n'ont pas pu être lus, il manque donc environ {{size}}.",
+      "full": "Analyse complète…",
+      "whole": "Ces chiffres portent sur l'ensemble de {{name}}."
+    },
+    "delete": {
+      "trashNote": "Vous devez vider la corbeille pour libérer {{size}} d'espace disque.",
+      "frees": "Cette action libère {{size}} d'espace disque."
+    },
+    "move": {
+      "open": "Déplacer…",
+      "titleOne": "Déplacer « {{name}} »",
+      "titleMany_one": "Déplacer {{count}} élément",
+      "titleMany_many": "Déplacer {{count}} éléments",
+      "titleMany_other": "Déplacer {{count}} éléments",
+      "button": "Déplacer"
+    },
+    "blocked": {
+      "short": "Indisponible",
+      "badName": "Le nom contient des caractères non autorisés, l'élément ne peut donc pas être géré ici.",
+      "readOnly": "Les privilèges du dossier partagé sont en lecture seule.",
+      "denied": "Vous n'avez pas l'autorisation de modifier ce dossier.",
+      "outside": "Cet emplacement n'est pas affiché dans l'explorateur de fichiers.",
+      "root": "Le dossier partagé lui-même ne peut être ni déplacé ni supprimé.",
+      "gone": "Le dossier qui contenait cet élément n'existe plus.",
+      "system": "Le disque système est en consultation seule.",
+      "partial": "Vous ne pouvez pas gérer les fichiers dans des résultats partiels.",
+      "old": "Vous pouvez gérer les fichiers dans les derniers résultats."
+    },
+    "security": {
+      "files": "La politique de sécurité de l'explorateur de fichiers exige une vérification avant de pouvoir utiliser Utilisation du disque.",
+      "full": "Les résultats de l'analyse complète contiennent les noms de fichiers de tous les utilisateurs, une vérification de sécurité est donc requise."
+    },
+    "errors": {
+      "busy": "Cette cible est déjà en cours d'analyse. Réessayez une fois l'analyse terminée.",
+      "limit": "Trop d'analyses sont en cours. Réessayez une fois l'une d'elles terminée.",
+      "unavailable": "Le service d'analyse complète n'est pas installé. Exécutez de nouveau le programme d'installation pour l'ajouter.",
+      "unsupported": "Ce système de fichiers ne peut pas être analysé.",
+      "outdated": "Il existe des résultats plus récents. Réessayez dans les derniers résultats.",
+      "toolMissing": "ncdu n'est pas installé.",
+      "notAllowed": "Ce compte ne peut pas utiliser l'accès root.",
+      "notFound": "Le dossier ou le relevé n'existe pas. Il a peut-être été supprimé.",
+      "denied": "Vous n'avez pas l'autorisation de lire ce dossier.",
+      "outside": "Cet emplacement n'est pas affiché dans l'explorateur de fichiers.",
+      "generic": "La demande n'a pas pu aboutir."
+    },
+    "ended": {
+      "title": "L'analyse de {{name}} a été interrompue.",
+      "security": "La politique de sécurité a changé et exige désormais une vérification.",
+      "restarted": "Le tableau de bord a redémarré.",
+      "saveFailed": "Les résultats n'ont pas pu être enregistrés.",
+      "timeout": "L'opération a pris trop de temps.",
+      "incomplete": "L'outil d'analyse ne s'est pas exécuté jusqu'au bout."
     }
   }
 }
