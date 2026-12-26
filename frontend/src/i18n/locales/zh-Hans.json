@@ -4,6 +4,7 @@
   },
   "login": {
     "sessionExpired": "会话已过期，请重新登录。",
+    "upgraded": "升级期间您已被退出登录。重新登录即可查看结果。",
     "twoFactorRedirect": "此账户的双重身份验证需要在 OpenMediaVault 中完成。",
     "twoFactorPrompt": "请输入双重身份验证码。",
     "code": "验证码",
@@ -25,13 +26,37 @@
       "omvUnavailable": "无法连接到 OpenMediaVault。",
       "badRequest": "请输入用户名和密码。",
       "unauthorized": "尚未登录，请重新登录。",
+      "passkeyCanceled": "通行密钥验证已取消或超时。",
+      "passkeyFailed": "无法验证通行密钥。",
+      "passkeyPrf": "此通行密钥无法使用 PRF 扩展，因此已在此浏览器上关闭通行密钥登录。可能是通行密钥的存储位置不支持 PRF，或者该通行密钥是在此功能推出之前添加的。请使用密码登录，然后重新添加通行密钥并再次开启。",
+      "passkeyBroken": "无法解密已保存的密码，因此已在此浏览器上关闭通行密钥登录。请使用密码登录后重新开启。",
+      "passkeyUnknown": "此浏览器的通行密钥登录已关闭。请使用密码登录。",
+      "passkeyExpired": "通行密钥登录已过期。请使用密码登录后重新开启。",
+      "passkeyStale": "密码已更改，因此无法再使用通行密钥登录。请使用新密码登录后重新开启。",
+      "passkeyUnavailable": "此服务器不支持通行密钥登录。请使用密码登录。",
       "httpStatus": "登录失败（HTTP {{status}}）。"
-    }
+    },
+    "passkeySignIn": "使用通行密钥登录 · {{user}}",
+    "passkeyWaiting": "正在等待通行密钥…",
+    "passkeyOffer": "今后在此浏览器上使用通行密钥登录吗？",
+    "passkeyOfferDesc": "开启后，在 {{days}}内使用通行密钥代替密码登录。",
+    "passkeyOfferSkip": "这次跳过",
+    "passkeyOfferNever": "不再询问",
+    "skipStepUp": "暂时跳过",
+    "stepUpNever": "登录时不再询问",
+    "stepUpPrompt": "部分功能需要双重身份验证。请立即验证，或跳过并在打开该功能时验证。"
   },
   "offline": {
     "title": "连接已断开",
     "message": "无法连接到仪表板服务器，稍后将重新连接。",
     "retry": "立即重新连接"
+  },
+  "restart": {
+    "title": "正在重启 Maru NAS",
+    "installing": "正在安装新版本。重启完成后将显示登录界面。",
+    "waiting": "正在等待重新连接到 Maru NAS…",
+    "elapsed": "已用时 {{time}}",
+    "stuck": "Maru NAS 未能恢复运行。请通过 SSH 在仓库中运行 ./install.sh 进行恢复。日志可通过 journalctl -u maru-upgrade 查看。"
   },
   "desktop": {
     "label": "桌面",
@@ -42,6 +67,8 @@
     "maximize": "最大化",
     "restore": "还原",
     "close": "关闭",
+    "newWindow": "新窗口",
+    "numberedTitle": "{{title}} {{number}}",
     "placeholder": "即将推出"
   },
   "view": {
@@ -57,18 +84,288 @@
     "closeAll": "全部关闭",
     "more": "更多窗口"
   },
+  "mobileBar": {
+    "showDesktop": "转到桌面",
+    "noWindows": "没有打开的窗口",
+    "windowCount_other": "{{count}} 个窗口",
+    "position": "{{index}}/{{count}}",
+    "windowPill": "{{title}}，第 {{index}} 个窗口，共 {{count}} 个，显示打开的窗口",
+    "desktopPill_other": "桌面，{{count}} 个打开的窗口，显示打开的窗口"
+  },
+  "mobileOverview": {
+    "label": "打开的窗口",
+    "title_other": "{{count}} 个打开的窗口",
+    "hint": "点按切换 · 向上滑动关闭",
+    "closeWindow": "关闭 {{title}}",
+    "switchTo": "切换到 {{title}}",
+    "showCard": "显示 {{title}} 卡片"
+  },
+  "notifications": {
+    "button": "通知",
+    "buttonUnread_other": "通知，{{count}} 条未读",
+    "title": "通知",
+    "clearAll": "全部清除",
+    "today": "今天",
+    "earlier": "更早",
+    "empty": "没有新通知",
+    "emptyHint": "系统通知和任务结果会显示在这里",
+    "dismiss": "清除通知",
+    "close": "关闭",
+    "toasts": "新通知",
+    "more_other": "另外 {{count}} 条",
+    "collapse": "收起",
+    "closeAll": "全部关闭",
+    "action": {
+      "open": "打开",
+      "workbench": "在 OMV 中查看",
+      "power": "电源…",
+      "schedule": "查看计划",
+      "details": "查看详情",
+      "output": "查看输出",
+      "updates": "查看更新"
+    },
+    "server": {
+      "sample": {
+        "title": "示例通知",
+        "body": "这是来自开发服务器的模拟通知。",
+        "bodyCount_other": "这是来自开发服务器的模拟通知（{{count}} 项）。"
+      },
+      "aptUpdates": {
+        "title": "有可用更新",
+        "body_other": "有 {{count}} 个软件包可以更新。"
+      },
+      "rebootRequired": {
+        "title": "需要重启",
+        "body": "请重启系统以完成更新安装。"
+      },
+      "rebootScheduled": {
+        "title": "已计划重启",
+        "body": "NAS 将于 {{at}} 重启。计划者：{{by}}",
+        "bodyElsewhere": "NAS 将于 {{at}} 重启。此计划是在仪表板之外（例如通过 SSH）设置的。"
+      },
+      "shutdownScheduled": {
+        "title": "已计划关机",
+        "body": "NAS 将于 {{at}} 关机。计划者：{{by}}",
+        "bodyElsewhere": "NAS 将于 {{at}} 关机。此计划是在仪表板之外（例如通过 SSH）设置的。"
+      },
+      "jobs": {
+        "aptUpdate": {
+          "succeeded": {
+            "title": "更新检查已完成",
+            "body_other": "有 {{count}} 个可用更新。",
+            "bodyNone": "没有可用更新。"
+          },
+          "failed": {
+            "title": "无法检查更新"
+          },
+          "unknown": {
+            "title": "更新检查结果未知"
+          }
+        },
+        "aptUpgrade": {
+          "succeeded": {
+            "title": "更新已安装",
+            "body_other": "已更新 {{count}} 个软件包。",
+            "bodyNone": "更新安装已完成。"
+          },
+          "failed": {
+            "title": "无法安装更新"
+          },
+          "unknown": {
+            "title": "更新安装结果未知"
+          }
+        },
+        "code": {
+          "aptFailed": "apt 因错误结束。请在输出中查看原因。",
+          "aptCoreRemoval": "由于安装会移除 openmediavault 软件包，OMV 已停止安装。",
+          "jobFailed": "任务失败。请在输出中查看原因。",
+          "jobLost": "无法读取任务结果。可能已在 OMV 工作台中打开了同一任务。",
+          "jobReboot": "任务运行期间系统重启了。",
+          "jobTimeout": "任务过久未完成。请在 OMV 工作台中检查。",
+          "composeFailed": "部分项目中的命令因错误结束。请在输出中查看原因。",
+          "startFailed": "OMV 未启动该命令。请稍后重试。",
+          "imagePullFailed": "部分镜像无法拉取。请检查镜像名称以及能否连接到镜像仓库。"
+        },
+        "compose": {
+          "succeeded": "{{names}}",
+          "failed": "失败：{{names}}（共 {{count}} 个）"
+        },
+        "imagePull": {
+          "succeeded": "{{names}}",
+          "failed": "失败：{{names}}（共 {{count}} 个）"
+        }
+      },
+      "scanDone": {
+        "title": "磁盘扫描已完成",
+        "body": "您可以查看 {{name}} 的磁盘用量结果。",
+        "bodySystem": "您可以查看系统磁盘的磁盘用量结果。",
+        "bodyHome": "您可以查看主文件夹的磁盘用量结果。"
+      },
+      "scanInterrupted": {
+        "title": "磁盘扫描已中断",
+        "body": "{{name}} 未能扫描完毕。",
+        "bodySystem": "系统磁盘未能扫描完毕。",
+        "bodyHome": "主文件夹未能扫描完毕。"
+      }
+    },
+    "client": {
+      "filesCopied": {
+        "title": "复制已完成",
+        "body_other": "已复制 {{count}} 个项目。"
+      },
+      "filesUploaded": {
+        "title": "上传已完成",
+        "body_other": "已上传 {{count}} 个文件。"
+      },
+      "filesDone": {
+        "title": "文件任务已完成",
+        "body_other": "已完成 {{count}} 个任务。"
+      },
+      "filesCopyFailed": {
+        "title": "无法复制文件",
+        "body_other": "{{count}} 个项目无法复制。",
+        "bodyStopped": "复制中途停止。"
+      },
+      "filesUploadFailed": {
+        "title": "无法上传文件",
+        "body_other": "{{count}} 个文件无法上传。",
+        "bodyStopped": "上传中途停止。"
+      },
+      "addonMessage": {
+        "title": "附加组件 {{name}}",
+        "body": "{{text}}"
+      },
+      "rebootSoon": {
+        "title_other": "NAS 将在 {{count}} 分钟后重启",
+        "body": "已计划于 {{at}} 重启。请保存您的工作。"
+      },
+      "shutdownSoon": {
+        "title_other": "NAS 将在 {{count}} 分钟后关机",
+        "body": "已计划于 {{at}} 关机。请保存您的工作。"
+      },
+      "filesMoveKept": {
+        "title": "原文件已保留",
+        "body_other": "有 {{count}} 个原文件未能移动到另一块磁盘，仍保留在原文件夹中。"
+      }
+    },
+    "tasks": {
+      "title": "后台任务",
+      "open": "打开",
+      "sub": "{{owner}} · {{elapsed}} · 即使关闭窗口也会在服务器上继续运行"
+    }
+  },
   "profile": {
     "menu": "用户菜单（{{username}}）",
     "roleAdmin": "管理员",
     "roleUser": "用户",
     "logout": "退出登录",
     "logoutConfirm": "要退出登录吗？所有打开的窗口都将关闭。",
+    "power": "电源",
     "openWorkbench": "打开 OMV 工作台",
     "openProfile": "打开个人资料"
+  },
+  "power": {
+    "title": "电源",
+    "shutdown": "关机",
+    "reboot": "重启",
+    "standby": "睡眠",
+    "notice": "所有已登录用户的会话都将断开，正在进行的文件传输也会停止。",
+    "checking": "正在检查…",
+    "unavailable": "不可用",
+    "mode": {
+      "suspend": "挂起到内存",
+      "hibernate": "休眠"
+    },
+    "sleepPoweroff": "由于 OMV 电源管理中的待机模式设置为关闭电源，因此无法睡眠。",
+    "sleepUnsupported": "由于此 NAS 不支持 OMV 电源管理中设置的待机模式，因此无法睡眠。",
+    "sleepUnknown": "由于无法检查待机模式，因此无法睡眠。",
+    "back": "返回",
+    "sending": "正在发送…",
+    "confirm": {
+      "shutdownTitle": "要关闭系统吗？",
+      "shutdownMessage": "所有已登录用户的会话都将断开，正在进行的文件传输也会停止。要重新开机，请按 NAS 上的电源按钮。",
+      "rebootTitle": "要重启吗？",
+      "rebootMessage": "所有已登录用户的会话都将断开，正在进行的文件传输也会停止。NAS 恢复后将返回登录界面。",
+      "standbyTitle": "要进入睡眠吗？",
+      "standbyMessage": "所有已登录用户都将断开连接，正在进行的文件传输也会停止。使用电源按钮或 Wake-on-LAN 唤醒 NAS 后，此页面会重新连接。"
+    },
+    "error": {
+      "busy": "另一项电源操作正在进行中。",
+      "omv": "OMV 无法处理该请求。请稍后重试。"
+    },
+    "schedule": {
+      "tile": "立即或定时",
+      "tileScheduled": "已计划",
+      "title": "NAS 应在何时重启？",
+      "when": "重启时间",
+      "now": "立即",
+      "later": "指定时间",
+      "date": "日期",
+      "time": "时间",
+      "today": "今天 · {{date}}",
+      "tomorrow": "明天 · {{date}}",
+      "result": "{{at}} · {{left}}后",
+      "nasTime": "按 NAS 的时钟为 {{at}}。NAS 与此浏览器的时区不同。",
+      "notice": "届时所有已登录用户的会话都将断开，正在进行的文件传输也会停止。打开的标签页会在 10 分钟前和 1 分钟前收到提醒。",
+      "submit": "设定计划",
+      "change": "更改计划",
+      "cancel": "取消计划",
+      "scheduling": "正在设定计划…",
+      "cancelling": "正在取消…",
+      "loading": "正在检查当前计划…",
+      "rebootAt": "将于 {{at}} 重启",
+      "shutdownAt": "已计划于 {{at}} 关机",
+      "remainingBy": "剩余 {{left}} · 计划者：{{by}}",
+      "remainingElsewhere": "剩余 {{left}} · 在仪表板之外设置（例如通过 SSH）",
+      "replaceElsewhere": "仪表板无法看到此计划的消息和创建者。更改时会移除此计划并新建一个。",
+      "replaceShutdown": "新计划将重启 NAS，以取代此次关机。",
+      "blocked": {
+        "elevate": "此账户无法使用 root 权限，因此无法计划重启。",
+        "helper": "特权助手不可用，因此无法计划重启。",
+        "relogin": "此会话无法使用特权助手。请退出登录后重新登录，再计划重启。"
+      },
+      "error": {
+        "empty": "请输入时间。",
+        "past": "该时间已过。请选择晚于现在（{{now}}）的时间。",
+        "tooSoon": "最早可计划在 1 分钟之后。",
+        "tooFar": "只能计划在 7 天之内，最晚 {{limit}}。",
+        "time": "无法计划在该时间。请选择其他时间。",
+        "failed": "无法计划重启。请重试。",
+        "cancelFailed": "无法取消计划。请重试。",
+        "load": "无法检查当前计划。新计划会取代现有计划。"
+      }
+    },
+    "warning": {
+      "label": "已计划的重启或关机",
+      "rebootTitle": "NAS 即将重启",
+      "shutdownTitle": "NAS 即将关机",
+      "body": "所有已登录用户的会话都将断开，正在进行的文件传输也会停止。",
+      "by": "计划者：{{by}}",
+      "elsewhere": "在仪表板之外设置（例如通过 SSH）。",
+      "adminOnly": "只有管理员可以取消。",
+      "remaining": "剩余时间",
+      "restartNow": "立即重启"
+    },
+    "screen": {
+      "rebootTitle": "正在重启 NAS",
+      "rebootMessage": "NAS 恢复后将返回登录界面。",
+      "rebootStuck": "NAS 未能恢复。请检查 NAS 的屏幕或电源状态。",
+      "shuttingDownTitle": "正在关闭 NAS",
+      "shutdownTitle": "NAS 已关机",
+      "shutdownMessage": "要重新开机，请按 NAS 上的电源按钮。开机后此页面会切换到登录界面。",
+      "enteringStandbyTitle": "正在进入睡眠",
+      "standbyTitle": "NAS 正在睡眠",
+      "standbyMessage": "使用电源按钮或 Wake-on-LAN 唤醒后，此页面会自动重新连接。",
+      "mode": "待机模式：{{mode}}",
+      "elapsed": "已过 {{time}}",
+      "notDown": "NAS 仍在响应。请求可能未被执行。",
+      "back": "返回仪表板"
+    }
   },
   "apps": {
     "systemInfo": "系统信息",
     "files": "文件",
+    "transfers": "文件任务",
     "storage": "存储",
     "network": "网络",
     "temperature": "温度",
@@ -78,7 +375,11 @@
     "services": "服务",
     "workbench": "OMV 工作台",
     "settings": "设置",
-    "terminal": "终端"
+    "terminal": "终端",
+    "viewer": "预览",
+    "packages": "系统更新",
+    "tailscale": "Tailscale",
+    "diskUsage": "磁盘用量"
   },
   "terminal": {
     "connecting": "正在以 {{user}} 的身份连接 SSH 服务器…",
@@ -104,14 +405,422 @@
       "tooMany": "打开的终端窗口过多。请关闭一个后重试。",
       "busy": "服务器的终端连接过多。请稍后重试。",
       "rateLimited": "密码错误次数过多。请在 {{seconds}} 秒后重试。",
-      "failed": "无法启动 SSH 会话。"
+      "failed": "无法启动 SSH 会话。",
+      "securityRequired": "在此会话中使用网页终端需要进行安全验证。验证身份后即可连接。"
+    }
+  },
+  "files": {
+    "nav": {
+      "label": "位置",
+      "home": "主文件夹",
+      "shares": "共享文件夹",
+      "disks": "磁盘",
+      "unreachable": "此共享文件夹位于根文件系统上，暂时无法打开。",
+      "fallback": "尚未加载共享文件夹列表，因此暂时显示磁盘。管理员登录一次后将改为显示共享文件夹名称。",
+      "noShares": "OMV 中没有共享文件夹。管理员创建共享文件夹并重新登录仪表板后，会显示在这里。",
+      "none": "没有您可以查看的文件夹。",
+      "trash": "回收站",
+      "trashCount_other": "回收站中有 {{total}} 个项目",
+      "readOnly": "只读",
+      "readOnlyShare": "{{path}}（共享文件夹权限：只读）",
+      "hideShare": "从侧边栏隐藏",
+      "showShare": "在侧边栏显示",
+      "showAllShares": "全部显示",
+      "hiddenShares_other": "{{total}} 个隐藏的共享文件夹"
+    },
+    "toolbar": {
+      "back": "返回",
+      "forward": "前进",
+      "up": "上级文件夹",
+      "refresh": "刷新",
+      "path": "路径",
+      "search": "在此文件夹中搜索",
+      "searchMany": "在 {{total}} 个项目中搜索",
+      "upload": "上传",
+      "uploadDenied": "您没有写入此文件夹的权限。",
+      "newFolder": "新建文件夹"
+    },
+    "columns": {
+      "name": "名称",
+      "modified": "修改日期",
+      "size": "大小",
+      "kind": "类型"
+    },
+    "status": {
+      "items_other": "{{total}} 个项目",
+      "shown": "显示 {{total}} 个项目（已截断）",
+      "selected_other": "已选择 {{total}} 项",
+      "sortName": "按名称",
+      "sortMtime": "按日期",
+      "sortSize": "按大小",
+      "preparing": "{{sort}}（准备中）",
+      "writable": "此文件夹：可读写",
+      "readOnly": "此文件夹：只读",
+      "shareReadOnly": "此文件夹：只读（共享文件夹权限）"
+    },
+    "banner": {
+      "truncated": "此文件夹包含超过 300,000 个项目，因此只显示其中一部分。排序和搜索也仅限于已显示的项目。拆分为子文件夹即可查看全部内容。",
+      "prepareMtime": "按修改日期排序需要读取每个项目的详细信息。全部读取完成之前，项目仍按名称排序。",
+      "prepareSize": "按大小排序需要读取每个项目的详细信息。全部读取完成之前，项目仍按名称排序。",
+      "progress": "{{done}} / {{total}}",
+      "cancel": "取消"
+    },
+    "kinds": {
+      "folder": "文件夹",
+      "locked": "无权限",
+      "link": "符号链接",
+      "other": "特殊文件",
+      "unknown": "项目",
+      "file": "文件",
+      "image": "图片",
+      "video": "视频",
+      "audio": "音频",
+      "archive": "压缩文件",
+      "diskImage": "磁盘映像",
+      "pdf": "PDF 文档",
+      "document": "文档",
+      "spreadsheet": "电子表格",
+      "presentation": "演示文稿",
+      "text": "文本",
+      "markdown": "Markdown 文档",
+      "web": "网页文档",
+      "code": "脚本或代码",
+      "executable": "可执行文件"
+    },
+    "list": {
+      "label": "文件",
+      "empty": "此文件夹为空。",
+      "noMatch": "没有名称中包含“{{query}}”的项目。",
+      "position": "{{index}} / {{total}}",
+      "lockedFolder": "您没有打开此文件夹的权限。",
+      "badName": "此名称不是 UTF-8 编码，因此无法打开。"
+    },
+    "menu": {
+      "open": "打开",
+      "download": "下载",
+      "info": "详细信息",
+      "newFolder": "新建文件夹",
+      "upload": "上传",
+      "selectAll": "全选",
+      "rename": "重命名",
+      "renameKey": "F2",
+      "delete": "删除…",
+      "deleteMany": "删除 {{total}} 个项目…",
+      "deleteKey": "Delete",
+      "readOnly": "无写入权限",
+      "preview": "预览",
+      "openWith": "打开为",
+      "openWithChoose": "更改默认格式…"
+    },
+    "name": {
+      "label": "名称",
+      "mkdirTitle": "新建文件夹",
+      "renameTitle": "重命名",
+      "newFolder": "新建文件夹",
+      "create": "创建",
+      "rename": "重命名",
+      "errors": {
+        "empty": "请输入名称。",
+        "dots": "“.”和“..”不能用作名称。",
+        "chars": "名称不能包含“/”。",
+        "tooLong": "名称过长。以 UTF-8 计最多 255 字节。",
+        "reserved": "以“.maru-upload-”开头的名称供正在上传的文件使用，因此不能使用。"
+      },
+      "restoreTitle": "以新名称还原",
+      "restore": "还原"
+    },
+    "folderPicker": {
+      "label": "目标文件夹",
+      "newFolder": "新建文件夹…",
+      "cross": "这是另一块磁盘，因此会先复制项目，再将原项目移到回收站。您将成为副本的所有者。",
+      "sameFolder": "项目已在此文件夹中。",
+      "inside": "无法将文件夹移动到其自身内部。",
+      "expand": "展开",
+      "collapse": "收起"
+    },
+    "delete": {
+      "titleOne": "要删除“{{name}}”吗？",
+      "titleMany": "要删除 {{total}} 个项目吗？",
+      "permanent": "项目会直接删除而不经过回收站，因此无法撤销。",
+      "folders": "文件夹内的所有文件和文件夹也会被删除。",
+      "more": "以及另外 {{total}} 个",
+      "confirm": "删除",
+      "trashTitleOne": "要将“{{name}}”移到回收站吗？",
+      "trashTitleMany": "要将 {{total}} 个项目移到回收站吗？",
+      "trashNote": "您可以随时从回收站还原。",
+      "noTrash": "此磁盘没有回收站，因此项目会直接删除且无法还原。管理员可以在“设置”应用中创建磁盘回收站。",
+      "purge": "从回收站中删除的项目无法还原。",
+      "permanentButton": "永久删除…",
+      "trashButton": "移到回收站"
+    },
+    "ops": {
+      "deleting": "正在删除",
+      "moving": "正在移动",
+      "stop": "停止",
+      "stopHint": "完成当前项目后停止。",
+      "deleteFailed": "部分项目未能删除",
+      "moveFailed": "部分项目未能移动",
+      "errors": {
+        "not_found": "项目不存在。它可能已被删除或重命名。",
+        "permission_denied": "您没有权限。",
+        "file_exists": "已存在同名项目。",
+        "cross_device": "无法将项目移动到其他磁盘。",
+        "root_folder": "侧边栏中显示的文件夹（主文件夹、共享文件夹、磁盘）无法重命名、移动或删除。",
+        "not_empty": "文件夹不为空，因此未删除。请刷新列表后重试。",
+        "read_only": "文件系统为只读。",
+        "no_space": "磁盘空间不足。",
+        "helper_busy": "同时运行的操作过多。请稍后重试。",
+        "timeout": "操作耗时过长，已停止。重试即可继续处理剩余项目。",
+        "outside_roots": "文件管理器无法处理此位置。",
+        "not_regular": "这不是普通文件（FIFO、套接字或设备），因此无法复制。",
+        "bad_request": "无法执行此操作。您可能尝试将文件夹移动到其自身内部。",
+        "network": "连接已断开。",
+        "generic": "操作失败。",
+        "no_trash": "此磁盘没有回收站。",
+        "share_read_only": "共享文件夹权限仅允许读取，因此无法写入此共享文件夹。"
+      },
+      "trashing": "正在移到回收站",
+      "restoring": "正在还原",
+      "purging": "正在永久删除",
+      "emptying": "正在清空回收站",
+      "trashFailed": "部分项目未能移到回收站",
+      "restoreFailed": "部分项目未能还原",
+      "purgeFailed": "部分项目未能永久删除",
+      "emptyFailed": "回收站未能清空"
+    },
+    "drag": {
+      "items": "{{total}} 个项目",
+      "move": "移动",
+      "copy": "复制",
+      "trash": "移到回收站"
+    },
+    "transfers": {
+      "status": {
+        "queued": "等待中",
+        "scanning": "正在统计要复制的内容",
+        "copying": "正在复制",
+        "copied": "已复制",
+        "copyFailed": "部分项目未能复制",
+        "uploading": "正在上传",
+        "uploaded": "已上传",
+        "uploadFailed": "部分文件未能上传",
+        "cancelled": "已取消"
+      },
+      "uploadTo": "上传到 {{folder}}",
+      "size": "{{done}} / {{total}}",
+      "files_other": "{{done}} / {{total}} 个文件",
+      "rate": "{{size}}/秒",
+      "remaining": "剩余约 {{time}}",
+      "skipped_other": "文件夹中的 {{total}} 个特殊文件（FIFO、套接字或设备）未复制。",
+      "retry_other": "重新上传 {{total}} 个文件",
+      "overwrite_other": "替换并上传 {{total}} 个文件",
+      "closeHint": "关闭此窗口会取消剩余任务。",
+      "clear": "清除已完成的任务",
+      "empty": "没有正在进行的任务。"
+    },
+    "drop": {
+      "foldersTitle": "文件夹未上传",
+      "folders": "暂不支持上传文件夹，因此已跳过：{{names}}"
+    },
+    "trash": {
+      "label": "回收站项目",
+      "search": "搜索回收站",
+      "restore": "还原",
+      "purge": "永久删除",
+      "purgeMenu": "永久删除…",
+      "emptyMenu": "清空回收站…",
+      "empty": "清空",
+      "emptyTitle": "要清空回收站吗？",
+      "emptyMessage_other": "这会永久删除回收站中的全部 {{total}} 个项目，且无法撤销。",
+      "from": "原位置",
+      "deleted": "删除日期",
+      "stored": "存放于",
+      "storedHome": "{{home}} 的回收站",
+      "storedDisk": "磁盘 {{disk}} 上的回收站",
+      "storedSmb": "{{share}} 的 SMB 回收站",
+      "note": "这与服务器上 trash-list 和 trash-restore 使用的是同一个回收站。如果原位置已有同名项目，还原时会要求输入新名称。",
+      "noteSmb": "通过 SMB（例如 Windows 网络驱动器）删除。删除日期是 Samba 记录的访问时间，因此打开文件可能会使其改变。根据 OMV 中的 SMB 回收站设置，文件会在设定的期限后自动移除。",
+      "conflict": "原位置已存在“{{name}}”。请以新名称还原。",
+      "noTrash": "{{names}} 没有回收站。其中的项目会直接删除而不经过回收站，删除前会再次询问。管理员可以在“设置”应用中创建磁盘回收站。",
+      "truncated": "项目过多，因此只显示 {{total}} 个。请清空回收站，或在服务器上使用 trash-list 查看全部项目。",
+      "emptyList": "回收站是空的。",
+      "status_other": "{{total}} 个项目 · {{size}}"
+    },
+    "info": {
+      "label": "所选文件的详细信息",
+      "close": "关闭详细信息",
+      "download": "下载",
+      "delete": "删除",
+      "kindSize": "{{kind}} · {{size}}",
+      "modified": "修改日期",
+      "location": "位置",
+      "target": "链接目标",
+      "permissions": "权限",
+      "myAccess": "您的权限：{{access}}",
+      "readWrite": "可读写",
+      "readOnly": "只读",
+      "writeOnly": "只写",
+      "noAccess": "无",
+      "unknown": "未知",
+      "owner": "所有者",
+      "group": "组",
+      "mode": "模式",
+      "acl": "ACL",
+      "aclYes": "有",
+      "aclNo": "无",
+      "note": "文件管理器仅遵循文件系统权限。OMV 共享文件夹权限仅适用于 SMB 和 FTP。",
+      "noteFollow": "文件管理器同时遵循文件系统权限和 OMV 共享文件夹权限。",
+      "security": "完成安全验证后即可查看详细信息。",
+      "editAcl": "在 OMV 中编辑 ACL",
+      "loadFailed": "无法加载详细信息。",
+      "preview": "预览"
+    },
+    "upload": {
+      "title": "上传",
+      "badName": "{{name}} 无法以此名称上传。",
+      "conflictTitle": "存在同名文件",
+      "conflictMessage": "“{{name}}”已存在。要替换吗？",
+      "applyAll": "对其余文件执行相同操作",
+      "overwrite": "替换",
+      "skip": "跳过",
+      "errors": {
+        "file_exists": "出现了同名文件。",
+        "permission_denied": "您没有写入此文件夹的权限。",
+        "no_space": "磁盘空间不足。",
+        "read_only": "文件系统为只读。",
+        "transfer_timeout": "60 秒内没有进展，连接已关闭。",
+        "helper_busy": "同时运行的任务过多。请稍后重新上传。",
+        "is_dir": "存在同名文件夹。",
+        "network": "连接已断开。",
+        "unknown": "无法上传。",
+        "share_read_only": "共享文件夹权限仅允许读取。"
+      }
+    },
+    "errors": {
+      "not_found": "文件夹或文件不存在。它可能已被删除或重命名。",
+      "permission_denied": "您没有查看权限。",
+      "outside_roots": "文件管理器无法显示此位置。",
+      "not_dir": "这不是文件夹。",
+      "not_regular": "这不是普通文件，因此无法下载。",
+      "helper_unavailable": "无法连接到特权助手。",
+      "helper_reauth": "特权助手会话已结束。请重新登录。",
+      "helper_busy": "同时运行的任务过多。请稍后重试。",
+      "generic": "无法加载。",
+      "retry": "重试"
+    },
+    "security": {
+      "message": "在此会话中使用文件管理器需要进行安全验证。验证身份后将显示文件夹。"
+    },
+    "view": {
+      "label": "视图",
+      "list": "列表视图",
+      "grid": "图标视图",
+      "sort": "排序",
+      "ascending": "升序",
+      "descending": "降序"
+    },
+    "search": {
+      "deep": "搜索子文件夹",
+      "placeholder": "搜索子文件夹（Enter）",
+      "label": "搜索结果",
+      "title": "在 {{folder}} 中搜索“{{query}}”",
+      "running_other": "找到 {{total}} 个 · 已读取文件夹：{{dirs}}",
+      "done_other": "找到 {{total}} 个 · 已读取文件夹：{{dirs}}",
+      "stop": "停止",
+      "again": "重新搜索",
+      "truncated": "匹配项过多，因此只显示前 {{total}} 个。请使用更具体的搜索词。",
+      "stopped": "搜索已停止。仅显示此前找到的项目。",
+      "skipped_other": "已跳过 {{total}} 个您无权读取的文件夹。",
+      "location": "位置",
+      "locate": "打开所在位置"
+    },
+    "openWith": {
+      "target": "{{ext}} 文件",
+      "targetNone": "无扩展名的文件",
+      "title": "{{target}}的打开方式",
+      "label": "打开格式",
+      "message": "双击{{target}}时会以您选择的格式打开。也可以在“设置”的“文件类型”中更改。",
+      "default": "默认",
+      "defaultIs": "此扩展名的默认格式为{{format}}。",
+      "defaultNone": "打开信息面板，不显示预览。",
+      "save": "保存"
     }
   },
   "sysinfo": {
     "disconnected": "连接已断开 — 正在重新连接…",
     "cpu": "CPU",
     "memory": "内存",
-    "uptime": "运行时间"
+    "uptime": "运行时间",
+    "network": "网络",
+    "disk": "磁盘",
+    "load": "平均负载",
+    "receive": "接收",
+    "send": "发送",
+    "read": "读取",
+    "write": "写入",
+    "core": "核心 {{id}}",
+    "nav": {
+      "label": "系统信息页面",
+      "processes": "进程",
+      "performance": "性能"
+    },
+    "perf": {
+      "resources": "资源",
+      "utilization": "使用率",
+      "kernel": "内核",
+      "cores": "核心",
+      "processCount": "进程",
+      "threads": "线程",
+      "running": "运行中",
+      "inUse": "已使用",
+      "available": "可用",
+      "total": "总计",
+      "swap": "交换空间",
+      "composition": "内存构成",
+      "apps": "应用",
+      "shared": "共享",
+      "compressed": "已压缩",
+      "buffers": "缓冲区",
+      "cache": "缓存",
+      "free": "空闲"
+    },
+    "chart": {
+      "ago": "{{time}}前",
+      "now": "现在",
+      "collecting": "正在收集…"
+    },
+    "menu": {
+      "overall": "总体使用率",
+      "perCore": "按核心",
+      "showKernel": "显示内核时间",
+      "cpuScale": "CPU 使用率基准",
+      "scaleMachine": "占全部 CPU 的比例（最大 100%）",
+      "scaleCore": "每核心 100%（top 方式）"
+    },
+    "processes": {
+      "search": "搜索进程",
+      "showKernel": "显示内核线程",
+      "count_other": "{{count}} 个进程",
+      "loading": "正在加载进程…",
+      "failed": "无法读取进程列表。",
+      "empty": "没有匹配的进程",
+      "columns": {
+        "name": "名称",
+        "pid": "PID",
+        "user": "用户",
+        "state": "状态",
+        "cpu": "CPU",
+        "memory": "内存"
+      }
+    },
+    "states": {
+      "running": "运行中",
+      "sleeping": "休眠中",
+      "diskSleep": "等待 I/O",
+      "zombie": "僵尸",
+      "stopped": "已停止",
+      "idle": "空闲"
+    }
   },
   "language": {
     "label": "语言"
@@ -119,17 +828,29 @@
   "addons": {
     "pluginMissing": "此应用所需的 OpenMediaVault 插件尚未安装。",
     "adminRequired": "只有管理员可以使用此应用。",
-    "requiredPlugins": "所需插件：{{plugins}}"
+    "requiredPlugins": "所需插件：{{plugins}}",
+    "helperMissing": "由于未设置特权助手，无法使用此应用。",
+    "helperMissingDetail": "此应用通过特权助手以已登录用户的权限处理文件。管理员使用安装脚本安装特权助手后即可使用。",
+    "backendUnavailable": "由于附加组件后端已关闭或无法开启，无法使用此应用。",
+    "backendUnavailableDetail": "管理员可通过 SSH 在仓库中运行 ./install.sh --addon-backends 开启附加组件后端，并在“设置”应用的“附加组件”页面查看后端状态。",
+    "toolMissing": "此应用所需的程序未安装在服务器上。",
+    "requiredTools": "所需程序：{{tools}}",
+    "toolMissingDetail": "管理员在服务器上安装后，几分钟内即可使用。仅使用 /usr/bin 或 /usr/local/bin 中归 root 所有的可执行文件。",
+    "installCommand": "请在服务器上运行此命令，然后重新打开此窗口。",
+    "copyCommand": "复制命令"
   },
   "widgets": {
     "label": "小组件",
     "disconnected": "已断开",
     "pluginMissing": "需要插件",
     "adminRequired": "仅限管理员",
+    "backendUnavailable": "后端不可用",
+    "toolMissing": "需要程序",
     "open": "打开",
     "remove": "移除小组件",
     "add": "添加小组件",
     "noSpace": "没有空位",
+    "locked": "已锁定",
     "more": "另外 {{count}} 项",
     "empty": "没有可显示的内容"
   },
@@ -153,6 +874,10 @@
     "empty": "未找到文件系统。",
     "readOnly": "只读",
     "usage": "已用 {{used}}，共 {{total}} · 剩余 {{free}}"
+  },
+  "table": {
+    "resize": "{{column}} 列宽",
+    "resizeHint": "拖动调整列宽，双击重置"
   },
   "addonWindow": {
     "disconnected": "连接已断开 — 正在重新连接…",
@@ -205,7 +930,8 @@
       "confirmStart": "要启动 {{name}} 吗？",
       "confirmStop": "要停止 {{name}} 吗？在重新启动之前，此容器中的服务将无法使用。",
       "confirmRestart": "要重启 {{name}} 吗？此容器中的服务将短暂中断。"
-    }
+    },
+    "openManager": "在容器管理器中打开"
   },
   "smart": {
     "checking": "正在检查磁盘…",
@@ -223,6 +949,204 @@
       "warning": "警告",
       "failing": "危险",
       "unknown": "未知"
+    },
+    "detail": {
+      "listLabel": "磁盘",
+      "back": "磁盘",
+      "pick": "选择磁盘以读取其 SMART 数据。",
+      "pickHint": "读取时会唤醒休眠的磁盘。",
+      "reload": "重新读取",
+      "workbench": "在 OMV 中查看",
+      "readAt": "读取于 {{time}}",
+      "loading": "正在读取 SMART 数据…",
+      "loadingHint": "唤醒休眠的磁盘可能需要一些时间。",
+      "unsupported": "无法从此设备读取 SMART 数据。",
+      "unsupportedHint": "通过 USB 适配器连接的磁盘可能无法传递 SMART 数据。",
+      "gone": "找不到此磁盘。",
+      "goneHint": "请重新检查磁盘列表。",
+      "timeout": "未能及时收到 SMART 数据。",
+      "failed": "无法读取 SMART 数据。",
+      "retry": "重试",
+      "tabs": {
+        "label": "SMART 详细信息",
+        "overview": "概览",
+        "attributes": "属性",
+        "health": "健康",
+        "selfTests": "自检",
+        "raw": "原始输出"
+      },
+      "banner": {
+        "attributeNow": "当前有属性超出阈值。请备份数据并准备更换磁盘。",
+        "attributeInPast": "过去曾有属性超出阈值。请在“属性”标签页中查看是哪一项。",
+        "badSector": "磁盘有少量坏扇区。如果数量增加，请备份数据并准备更换磁盘。",
+        "badSectorMany": "磁盘有大量坏扇区。请备份数据并准备更换磁盘。",
+        "unknown": "OMV 无法评估此磁盘的 SMART 状态。"
+      },
+      "tiles": {
+        "temperature": "温度",
+        "powerOnHours": "通电时间",
+        "powerCycles": "通电次数",
+        "reallocated": "重新分配的扇区",
+        "pending": "待处理扇区",
+        "uncorrectable": "无法校正的扇区",
+        "percentageUsed": "已用寿命",
+        "availableSpare": "可用备用空间",
+        "mediaErrors": "介质错误"
+      },
+      "tileSub": {
+        "minMax": "最低 {{min}} · 最高 {{max}}",
+        "attribute": "属性 {{id}}",
+        "unsafeShutdowns": "异常断电：{{value}}",
+        "threshold": "阈值 {{value}}",
+        "errorLog": "错误日志条目：{{value}}",
+        "sensorMax": "最热传感器 {{value}}"
+      },
+      "info": "设备信息",
+      "copySerial": "复制序列号",
+      "bytes": "{{value}} 字节",
+      "selfAssessment": {
+        "passed": "通过",
+        "failed": "未通过"
+      },
+      "attributes": {
+        "count_other": "{{count}} 个属性",
+        "problems_other": "{{count}} 个需要注意",
+        "onlyProblems": "仅显示需要注意的项目",
+        "legend": "“故障预警”项目表示当前值降至阈值或以下时，磁盘可能很快会发生故障。其他项目仅作记录。",
+        "noProblems": "没有需要注意的属性。",
+        "prefailure": "故障预警",
+        "notAssessed": "未评估",
+        "id": "ID",
+        "name": "属性",
+        "value": "当前",
+        "worst": "最差",
+        "threshold": "阈值",
+        "raw": "原始值",
+        "status": "状态"
+      },
+      "health": {
+        "intro": "这是 NVMe SMART/健康信息日志。带圆点的项目决定状态。",
+        "item": "项目",
+        "value": "值",
+        "noWarning": "无",
+        "groups": {
+          "status": "状态",
+          "usage": "使用量",
+          "power": "电源",
+          "errors": "错误",
+          "temperature": "温度",
+          "other": "其他"
+        }
+      },
+      "selfTests": {
+        "num": "编号",
+        "type": "类型",
+        "result": "结果",
+        "remaining": "剩余",
+        "powerOnHours": "当时的通电时间",
+        "failingLba": "首个错误 LBA",
+        "empty": "没有自检记录。",
+        "unreadable": "无法以表格形式读取自检记录。请在“原始输出”标签页中查看“Self-test Log”部分。",
+        "showRaw": "显示原始输出",
+        "running": "正在自检：{{status}}",
+        "scheduleHint": "自检的计划和运行在 OMV 中进行。",
+        "schedule": "在 OMV 中设定计划",
+        "types": {
+          "short": "短自检",
+          "extended": "扩展自检",
+          "vendor": "厂商自定义"
+        },
+        "results": {
+          "ok": "已完成，无错误",
+          "failed": "失败",
+          "aborted": "已中止",
+          "running": "进行中"
+        }
+      },
+      "raw": {
+        "note": "原样显示 OMV 运行 smartctl --xall 的输出。",
+        "copy": "复制原始输出",
+        "truncated": "输出较长，因此只显示开头部分。",
+        "loading": "正在读取原始输出…"
+      }
+    },
+    "info": {
+      "modelFamily": "型号系列",
+      "model": "型号",
+      "vendor": "厂商",
+      "serial": "序列号",
+      "firmware": "固件",
+      "capacity": "容量",
+      "sectorSize": "扇区大小",
+      "lbaSize": "LBA 大小",
+      "rotationRate": "转速",
+      "formFactor": "外形规格",
+      "ataVersion": "ATA 版本",
+      "sataVersion": "SATA 版本",
+      "nvmeVersion": "NVMe 版本",
+      "namespaces": "命名空间",
+      "pciVendor": "PCI 厂商 ID",
+      "trim": "TRIM",
+      "smartSupport": "SMART 支持",
+      "selfAssessment": "自我评估"
+    },
+    "health": {
+      "criticalWarning": "严重警告",
+      "availableSpare": "可用备用空间",
+      "availableSpareThreshold": "可用备用空间阈值",
+      "percentageUsed": "已用寿命",
+      "dataUnitsRead": "已读取数据",
+      "dataUnitsWritten": "已写入数据",
+      "hostReadCommands": "主机读取命令",
+      "hostWriteCommands": "主机写入命令",
+      "controllerBusyTime": "控制器忙碌时间",
+      "powerCycles": "通电次数",
+      "powerOnHours": "通电时间",
+      "unsafeShutdowns": "异常断电",
+      "mediaErrors": "介质和数据完整性错误",
+      "errorLogEntries": "错误日志条目",
+      "temperature": "当前温度",
+      "warningTempTime": "处于警告温度的时间",
+      "criticalTempTime": "处于临界温度的时间",
+      "temperatureSensor": "温度传感器 {{n}}"
+    },
+    "attr": {
+      "Raw_Read_Error_Rate": "读取错误率",
+      "Throughput_Performance": "吞吐性能",
+      "Spin_Up_Time": "起转时间",
+      "Start_Stop_Count": "启停次数",
+      "Reallocated_Sector_Ct": "重新分配的扇区",
+      "Seek_Error_Rate": "寻道错误率",
+      "Seek_Time_Performance": "寻道时间性能",
+      "Power_On_Hours": "通电时间",
+      "Spin_Retry_Count": "起转重试次数",
+      "Calibration_Retry_Count": "校准重试次数",
+      "Power_Cycle_Count": "通电次数",
+      "Helium_Level": "氦气含量",
+      "Wear_Leveling_Count": "磨损均衡次数",
+      "Used_Rsvd_Blk_Cnt_Tot": "已用保留块",
+      "Program_Fail_Cnt_Total": "编程失败次数",
+      "Erase_Fail_Count_Total": "擦除失败次数",
+      "Runtime_Bad_Block": "使用中发现的坏块",
+      "End-to-End_Error": "端到端错误",
+      "Reported_Uncorrect": "未校正的错误",
+      "Command_Timeout": "命令超时",
+      "High_Fly_Writes": "磁头过高写入",
+      "Airflow_Temperature_Cel": "气流温度",
+      "G-Sense_Error_Rate": "冲击传感器错误率",
+      "Power-Off_Retract_Count": "磁头紧急收回次数",
+      "Load_Cycle_Count": "磁头加载次数",
+      "Temperature_Celsius": "温度",
+      "Hardware_ECC_Recovered": "ECC 恢复的错误",
+      "Reallocated_Event_Count": "重新分配事件",
+      "Current_Pending_Sector": "待处理扇区",
+      "Offline_Uncorrectable": "离线无法校正的扇区",
+      "UDMA_CRC_Error_Count": "UDMA CRC 错误",
+      "Multi_Zone_Error_Rate": "多区域写入错误率",
+      "Unsafe_Shutdown_Count": "异常断电",
+      "Head_Flying_Hours": "磁头飞行时间",
+      "Total_LBAs_Written": "已写入 LBA 数",
+      "Total_LBAs_Read": "已读取 LBA 数"
     }
   },
   "services": {
@@ -251,10 +1175,24 @@
   },
   "dialog": {
     "ok": "确定",
-    "cancel": "取消"
+    "cancel": "取消",
+    "close": "关闭"
   },
   "clipboard": {
     "copied": "已复制"
+  },
+  "elevation": {
+    "title": "管理员验证",
+    "description": "输入密码后，可在此会话中使用 root 权限 5 分钟。",
+    "password": "密码",
+    "confirm": "验证",
+    "confirming": "正在检查…",
+    "wrongPassword": "密码不正确。",
+    "rateLimited": "尝试次数过多。请在 {{remaining}}后重试。",
+    "notAllowed": "此账户无法使用管理员权限。",
+    "reauth": "助手会话已结束。请退出登录后重新登录。",
+    "unavailable": "特权助手不可用。",
+    "failed": "无法验证。请重试。"
   },
   "linkNotice": {
     "title": "在新标签页中打开",
@@ -275,13 +1213,47 @@
       "admin_required": "只有管理员可以执行此操作。",
       "plugin_missing": "所需的 OpenMediaVault 插件尚未安装。",
       "omv_error": "无法连接到 OpenMediaVault。",
-      "unknown": "请求失败。"
+      "unknown": "请求失败。",
+      "job_busy": "已有任务正在运行。",
+      "apt_locked": "另一个软件包任务正在运行。请稍后重试。",
+      "backend_unavailable": "由于附加组件后端已关闭或无法开启，无法执行此操作。",
+      "tool_missing": "所需程序未安装在服务器上。",
+      "bad_request": "请求中的值无效。",
+      "elevation_required": "需要提升为 root 权限。",
+      "elevation_not_allowed": "此账户无法使用管理员权限。",
+      "helper_unavailable": "特权助手不可用。",
+      "helper_reauth": "助手会话已结束。请退出登录后重新登录。",
+      "helper_busy": "特权助手正忙。请稍后重试。",
+      "tailscale_unavailable": "Tailscale 不可用。请检查 tailscaled 服务是否正在运行。",
+      "tailscale_failed": "Tailscale 无法完成该请求。",
+      "tailscale_manual": "由于此设备的 Tailscale 设置（标签、控制服务器等），无法从仪表板重新登录。请通过 SSH 使用 sudo tailscale up 登录。"
     }
   },
   "sidebar": {
     "showNav": "显示菜单"
   },
   "settings": {
+    "files": {
+      "title": "文件管理器",
+      "shares": "共享文件夹列表",
+      "sharesDesc": "普通用户的会话无法读取 OMV 共享文件夹列表，因此会保留管理员登录时读取的列表作为标签。实际可打开的范围由文件系统权限决定，您也可以在下方同时应用 OMV 共享文件夹权限。",
+      "sharesState_other": "{{count}} 个共享文件夹 · 读取于 {{time}}",
+      "sharesNone": "尚未读取。",
+      "refresh": "立即读取",
+      "refreshFailed": "无法读取共享文件夹列表。",
+      "showDisks": "显示磁盘顶层",
+      "showDisksDesc": "允许管理员查看共享文件夹以外的内容，直至 /srv 下磁盘的顶层。",
+      "saveFailed": "无法保存设置。",
+      "trashDesc": "OMV 数据磁盘的顶层通常归 root 所有，因此用户无法在那里创建回收站。创建磁盘回收站会在磁盘顶层放置一个由所有用户共用的 .Trash 文件夹（1777），服务器上的 trash-put 也使用同一个回收站。创建时需要提升为 root 权限。",
+      "trashDisk": "磁盘 {{disk}} 上的回收站",
+      "trashOn": "可用",
+      "trashCreate": "创建回收站",
+      "trashFailed": "无法创建磁盘回收站。",
+      "followPrivileges": "遵循 OMV 共享文件夹权限",
+      "followPrivilegesDesc": "将 OMV 中设置的共享文件夹权限（Privileges）同时应用于文件管理器。无访问权限的共享文件夹会被隐藏，只读的共享文件夹无法写入。文件系统权限仍然有效，管理员也遵循其自身账户的权限。更改权限后，请点击“立即读取”。",
+      "followPrivilegesFallback": "读取共享文件夹列表之前不会生效。",
+      "followFailed": "无法读取共享文件夹列表，因此未开启权限遵循。"
+    },
     "nav": "设置菜单",
     "groups": {
       "user": "用户",
@@ -294,7 +1266,12 @@
       "defaultScreen": "默认显示",
       "server": "服务器",
       "about": "关于",
-      "profile": "个人资料"
+      "profile": "个人资料",
+      "security": "安全",
+      "securityPolicy": "安全策略",
+      "update": "更新",
+      "addons": "附加组件",
+      "openWith": "文件类型"
     },
     "about": {
       "build": "版本信息",
@@ -313,11 +1290,15 @@
       "noticesIntro": "Maru NAS 包含以下第三方软件和素材。",
       "notes": {
         "omvLogo": "仅用于指代 openmediavault 本身，并不表示认可或合作关系。",
+        "tailscaleIcon": "仅用于指代 Tailscale 本身。Tailscale 是 Tailscale Inc. 的注册商标。Maru NAS 与 Tailscale Inc. 没有关联。",
         "pretendard": "用于 Maru NAS 标志中的文字，已转换为轮廓。",
         "go": "后端可执行文件中包含其标准库。",
         "xterm": "绘制网页终端的屏幕。",
         "goX": "网页终端的 SSH 客户端，已编译进后端可执行文件。",
-        "websocket": "网页终端的 WebSocket 连接，已编译进后端可执行文件。"
+        "websocket": "网页终端的 WebSocket 连接，已编译进后端可执行文件。",
+        "d3Hierarchy": "计算“磁盘用量”中树状图和旭日图的布局。",
+        "uqr": "绘制用于设置身份验证器应用的二维码。",
+        "codemirror": "绘制容器管理器中的 compose 文件编辑器。"
       }
     },
     "common": {
@@ -342,6 +1323,17 @@
       "taskbarAligns": {
         "center": "居中",
         "left": "靠左"
+      },
+      "widgets": "小组件",
+      "widgetLock": "锁定小组件",
+      "widgetLockDesc": "桌面小组件无法移动、调整大小、添加或移除。",
+      "mobile": "移动布局",
+      "mobileShell": "使用移动布局",
+      "mobileShellDesc": "窗口逐个铺满屏幕，可通过底部栏切换。此设置仅保存在此浏览器中。",
+      "mobileShells": {
+        "auto": "自动（仅手机）",
+        "always": "始终",
+        "off": "从不"
       }
     },
     "image": {
@@ -413,9 +1405,164 @@
         "stateDir": "状态目录",
         "workbenchUrl": "OMV 工作台地址",
         "smartRefreshAt": "SMART 检查时间",
+        "helperSocket": "特权助手套接字",
         "terminal": "网页终端",
         "sshAddr": "SSH 服务器地址",
-        "sshHostKeys": "SSH 主机密钥"
+        "sshHostKeys": "SSH 主机密钥",
+        "publicOrigin": "通行密钥使用的公开地址"
+      }
+    },
+    "helper": {
+      "title": "特权助手",
+      "desc": "通过一个以 root 运行的独立服务，Maru NAS 可以使用您自己的 Linux 账户执行操作，并在您再次输入密码后的几分钟内使用 root 权限。",
+      "status": "状态",
+      "state": {
+        "disabled": "未安装",
+        "unavailable": "无法连接",
+        "none": "此会话中不可用",
+        "reauth": "需要重新登录",
+        "active": "使用中"
+      },
+      "stateDesc": {
+        "disabled": "请再次运行 ./install.sh --reinstall 并选择安装助手。",
+        "unavailable": "Maru NAS 无法连接到助手。请在服务器上检查 systemctl status maru-helper.socket。",
+        "none": "登录时助手未接受此账户（例如系统账户，或当时无法连接）。重新登录会再次尝试。",
+        "reauth": "助手已重启，不再识别此会话。请退出登录后重新登录。",
+        "active": "此会话可以使用助手。"
+      },
+      "identity": "运行身份",
+      "identityValue": "{{user}} (uid {{uid}})",
+      "groups": "组：{{groups}}",
+      "root": "root 权限",
+      "rootDesc": "部分管理员功能需要此权限。5 分钟后自动结束。",
+      "notAllowed": "此账户无法提升权限。它必须同时属于 openmediavault-admin 和助手的提权组（默认为 sudo）。",
+      "elevated": "已开启 · 剩余 {{time}}",
+      "elevate": "提升权限",
+      "drop": "立即结束",
+      "rootIdentity": "运行身份（root）",
+      "loadFailed": "无法加载助手状态。"
+    },
+    "update": {
+      "intro": "在安装 Maru NAS 所用的 git 仓库中检查新版本并进行升级。",
+      "loadFailed": "无法加载升级状态。",
+      "current": "已安装的版本",
+      "version": "版本",
+      "unknown": "未知",
+      "branch": "分支",
+      "branchDetached": "不是分支（标签或提交）",
+      "devBuild": "开发版本",
+      "channel": {
+        "title": "更新渠道",
+        "desc": "远程检查所跟踪的分支。",
+        "stable": "稳定版",
+        "stableDesc": "仅获取已发布的版本。适合大多数安装。",
+        "recommended": "推荐",
+        "main": "开发版",
+        "mainDesc": "立即获取已合并的更改。可以率先使用新功能，但测试较少。",
+        "current": "当前分支",
+        "currentDesc": "与以前一样，跟踪此分支的上游分支。",
+        "currentUnknownDesc": "跟踪当前分支的上游分支。检查一次后即可看到分支名称。",
+        "detached": "当前检出",
+        "detachedDesc": "这不是分支，因此无法从远程获取。请使用“检查本地仓库”。",
+        "hint": "渠道仅适用于远程检查。检查本地仓库时会原样使用当前检出。",
+        "mainWarning": "从下次检查起，将在 origin/main 上查找新版本。升级会将仓库切换到 main 分支，之后若返回稳定版，会用较旧的版本覆盖安装。",
+        "mainWarningOnMain": "仓库位于 main 分支，因此远程检查会在 origin/main 上查找新版本。之后若返回稳定版，会用较旧的版本覆盖安装。",
+        "confirmMainTitle": "要切换到开发版渠道吗？",
+        "confirmMainMessage": "main 分支是发布前的开发版本。您可以率先获得新功能和修复，但其测试较少，可能出现问题，而且无法回滚到之前的版本。更改渠道本身不会安装任何内容。",
+        "confirmMain": "切换到开发版",
+        "changed": "此次检查之后更新渠道已更改。请重新检查。"
+      },
+      "disabled": {
+        "title": "从仪表板升级的功能已关闭",
+        "notEnabled": "要开启此功能，请以仓库所有者身份在仓库中运行以下命令。",
+        "noHelper": "此功能需要特权助手。请以仓库所有者身份在仓库中运行以下命令，同时安装两者。",
+        "stateDir": "如果状态目录已从默认位置（/var/lib/maru）移走，则不可用。",
+        "how": "仓库必须由普通账户克隆，而不能由 root 克隆。"
+      },
+      "check": "检查新版本",
+      "checkDesc": "检查不会更改任何内容。远程检查会在更新渠道的分支上查找新版本，本地检查则在当前检出中查找。",
+      "checkRemote": "获取并检查",
+      "checkLocal": "检查本地仓库",
+      "checkChannel": "获取 {{channel}} 并检查",
+      "pending": "已请求检查，正在等待开始…",
+      "stalled": "升级服务未处理该请求。请在服务器上检查 maru-upgrade.path 是否正在运行。",
+      "checking": "正在检查：{{stage}}…",
+      "interrupted": "升级服务似乎中途停止了。请通过 journalctl -u maru-upgrade 查看日志，然后重新检查。",
+      "checkedAt": "上次检查：{{time}}",
+      "stages": {
+        "inspect": "检查仓库",
+        "fetch": "从远程获取",
+        "plan": "检视新版本",
+        "update": "更新仓库",
+        "build": "构建",
+        "install": "安装并重启"
+      },
+      "log": "日志",
+      "checkFailed": "检查失败（{{stage}}）",
+      "checkFailedDesc": "未更改任何内容。完整日志可通过 journalctl -u maru-upgrade 查看。",
+      "latest": "Maru NAS 已是最新版本。",
+      "outdated": "此次检查之后安装内容已更改。请重新检查。",
+      "newVersion": "新版本",
+      "source": "来源",
+      "sourceRemote": "远程分支 {{upstream}}",
+      "sourceLocal": "本地检出",
+      "switchBranch": "升级时会更改。",
+      "dropped_other": "此版本比已安装的版本旧。仅存在于已安装版本中的 {{count}} 个提交将丢失，而且旧版本可能无法读取新版本更改过的设置文件。",
+      "commits_other": "{{count}} 个新提交",
+      "commitsTruncated_other": "最近 {{count}} 个提交（部分未显示）",
+      "manualTitle": "通过 SSH 升级",
+      "manualDesc": "由于以下原因，无法从仪表板安装此版本：",
+      "manualHow": "请以仓库所有者身份通过 SSH 登录并运行：",
+      "manualHowUser": "请以仓库所有者（{{user}}）身份通过 SSH 登录并运行：",
+      "manualPull": "如果仓库中还没有新版本，请先运行 git pull。手动升级一次之后，后续版本又可以在此升级。",
+      "manualRecheck": "请以仓库所有者身份通过 SSH 登录，解决上述问题后重新检查。之后即可在此升级。",
+      "manualRecheckUser": "请以仓库所有者（{{user}}）身份通过 SSH 登录，解决上述问题后重新检查。之后即可在此升级。",
+      "questions": "新设置",
+      "questionsDesc": "升级前必须设置这些选项。其他设置保持不变。",
+      "reasonNew": "新设置",
+      "reasonInvalid": "新版本无法使用当前值",
+      "answerRequired": "请输入值。",
+      "answerInvalid": "请使用字母、数字和符号，不含空格（最多 512 个字符）。",
+      "answerAll": "请填写所有设置。",
+      "notes": "升级之后",
+      "notesAfter": "升级后，请执行以下操作。",
+      "applyTitle": "升级",
+      "applyDesc": "您需要再次输入密码。升级完成后，Maru NAS 会重启，所有用户都将退出登录。",
+      "apply": "升级",
+      "confirmTitle": "要升级 Maru NAS 吗？",
+      "confirmMessage": "将构建并安装新版本，完成后所有用户都会退出登录。继续之前请查看提交列表。",
+      "confirmOverwriteTitle": "要用较旧版本的 Maru NAS 覆盖当前版本吗？",
+      "confirmSwitch": "仓库将切换到 {{branch}} 分支。",
+      "confirmOverwriteMessage_other": "将构建并安装比已安装版本更旧的版本，完成后所有用户都会退出登录。仅存在于已安装版本中的 {{count}} 个提交将丢失，且无法回滚。",
+      "applyTo": {
+        "stable": "升级到 stable",
+        "main": "升级到 main"
+      },
+      "overwriteTo": {
+        "stable": "用 stable 覆盖安装",
+        "main": "用 main 覆盖安装"
+      },
+      "cannotElevate": "此账户无法提升为 root。请使用同时属于 openmediavault-admin 和提权组（默认为 sudo）的账户登录。",
+      "noHelperTicket": "此会话无法使用特权助手。请退出登录，然后使用 Linux 账户重新登录。",
+      "applying": "正在升级",
+      "applyingDesc": "完成后 Maru NAS 会重启，重新连接后此页面会自动刷新。",
+      "applyWaiting": "已请求升级，正在等待开始…",
+      "requestedBy": "由 {{user}} 于 {{time}} 启动。",
+      "applied": "已升级到 {{version}}",
+      "appliedAt": "由 {{user}} 请求，完成于 {{time}}。",
+      "applyFailed": "升级失败（{{stage}}）",
+      "applyFailedDesc": "已安装的版本未变。请解决原因后重新检查。",
+      "applyFailedInstall": "无法安装新版本。如果仪表板运行异常，请通过 SSH 在仓库中运行 ./install.sh 进行恢复。",
+      "errors": {
+        "network": "无法连接到服务器。",
+        "busy": "检查或升级正在进行中。",
+        "disabled": "无法从仪表板升级。",
+        "outdated": "检查之后情况已变化。请重新检查。",
+        "elevationNotAllowed": "此账户无法提升为 root。",
+        "helperReauth": "特权助手不再识别此会话。请退出登录后重新登录。",
+        "helperUnavailable": "特权助手不可用。",
+        "badRequest": "设置值无效。",
+        "failed": "无法发送请求（HTTP {{status}}）。"
       }
     },
     "profile": {
@@ -463,6 +1610,259 @@
       "invalid": "请检查电子邮件地址和标签。",
       "saveDescAdmin": "保存后将立即应用到 OMV。",
       "saveDescUser": "保存后 OMV 中会产生待应用的更改，由管理员在 OMV 网页界面中应用。"
+    },
+    "security": {
+      "intro": "敏感功能可能会要求进行第二步验证。在此管理您的通行密钥、身份验证器应用和恢复代码。",
+      "session": "此会话",
+      "sessionDesc": "验证在您退出登录或会话过期之前一直有效。",
+      "assurance": "验证级别",
+      "assuranceLoginDesc": "仅使用密码登录。登录本身不算作密码验证。",
+      "assurancePasswordDesc": "您在此会话中再次输入了密码。",
+      "assuranceTwoFactorDesc": "您已通过通行密钥、身份验证器应用或恢复代码完成验证。",
+      "verifyNow": "立即验证",
+      "promptAtLogin": "登录时提示双重身份验证",
+      "promptAtLoginDesc": "如果有功能需要双重身份验证，登录后会立即提示验证。即使关闭此选项，打开该功能时仍需验证。仅对此浏览器生效。",
+      "promptAtLoginFailed": "无法写入此浏览器的存储，因此未更改设置。",
+      "passkeys": "通行密钥",
+      "passkeysDesc": "使用此设备的屏幕锁定或安全密钥进行验证。这是推荐的方式。",
+      "passkeysOff": "由于管理员未设置公开地址（MARU_PUBLIC_ORIGIN），通行密钥不可用。",
+      "passkeysUnsupported": "此浏览器无法在此地址使用通行密钥。通行密钥需要使用受信任证书的 HTTPS。",
+      "passkeyCreated": "添加于 {{created}}",
+      "passkeyUsed": "添加于 {{created}} · 上次使用 {{used}}",
+      "passkeySynced": "已同步",
+      "passkeyDefaultName": "通行密钥 {{n}}",
+      "noPasskeys": "尚无通行密钥。",
+      "addPasskey": "添加通行密钥",
+      "add": "添加",
+      "deviceCode": "在其他设备上添加通行密钥",
+      "deviceCodeDesc": "创建一个代码，供您在没有此设备通行密钥的新设备上验证身份时输入。代码在 10 分钟内仅可使用一次。",
+      "deviceCodeCreate": "创建代码",
+      "delete": "移除",
+      "deletePasskeyTitle": "移除通行密钥",
+      "deletePasskeyMessage": "您将无法再使用此通行密钥进行验证。",
+      "passkeyLogins": "使用通行密钥登录的浏览器",
+      "passkeyLoginsDesc": "开启此功能的浏览器会使用通行密钥代替密码登录。请在每个浏览器中分别开启，自开启之日起 {{days}}内有效。",
+      "passkeyLoginUnknown": "未知通行密钥",
+      "passkeyLoginCreated": "开启于 {{created}}",
+      "passkeyLoginUsed": "开启于 {{created}} · 上次使用 {{used}}",
+      "passkeyLoginExpires": "到期 {{expires}}",
+      "thisBrowser": "此浏览器",
+      "disable": "关闭",
+      "disablePasskeyLoginTitle": "关闭通行密钥登录",
+      "disablePasskeyLoginMessage": "在您重新开启之前，该浏览器需要使用密码登录。",
+      "passkeyLoginHere": "当前浏览器",
+      "passkeyLoginHereOff": "已关闭。",
+      "passkeyLoginHereOn": "已开启。再次开启会从今天起重新计算期限。",
+      "passkeyLoginNeedsPasskey": "请先添加通行密钥。",
+      "passkeyLoginEnable": "在此浏览器中开启",
+      "passkeyLoginReenable": "重新开启",
+      "totp": "身份验证器应用",
+      "totpDesc": "输入 Google Authenticator 或 2FAS 等应用中的 6 位代码。",
+      "totpApp": "身份验证器应用",
+      "totpOn": "设置于 {{created}}",
+      "totpOff": "未设置",
+      "totpSetup": "设置",
+      "totpReplace": "更换",
+      "deleteTotpTitle": "移除身份验证器应用",
+      "deleteTotpMessage": "您将无法再使用此应用的代码进行验证。",
+      "recovery": "恢复代码",
+      "recoveryDesc": "在您丢失通行密钥或手机时使用的一次性代码。添加首个验证方式时会一并创建。",
+      "recoveryLeft_other": "剩余 {{count}} 个代码",
+      "recoveryNeedsMethod": "请先添加通行密钥或身份验证器应用。",
+      "regenerate": "创建新代码",
+      "regenerateTitle": "创建新的恢复代码",
+      "regenerateMessage": "您当前的恢复代码将失效。",
+      "writesOnly": "{{level}}（仅写入和删除）"
+    },
+    "securityPolicy": {
+      "intro": "选择敏感功能需要哪种验证。验证在会话结束之前一直有效。",
+      "loadFailed": "无法加载安全策略。",
+      "invalid": "安全策略未被接受。",
+      "levels": "按功能设置验证",
+      "levelsDesc": "“再次输入密码”会在会话中再次要求输入密码。“双重身份验证”需要通行密钥、身份验证器应用或恢复代码，或使用 OpenMediaVault 双重身份验证登录。",
+      "terminalDesc": "打开网页终端之前。",
+      "elevationDesc": "管理员提升为 root 之前。",
+      "filesDesc": "在文件管理器中浏览文件夹或下载、上传文件之前。",
+      "noAutoLogout": "OpenMediaVault 自动注销已关闭，因此已验证的会话在退出登录前会一直保持已验证状态。请在 OMV Web 界面中开启自动注销。",
+      "passkeys": "通行密钥",
+      "passkeysOn": "可用于 {{rpId}}。",
+      "passkeysOff": "要使用通行密钥，请设置仪表板的公开地址（/etc/default/maru 中的 MARU_PUBLIC_ORIGIN，或 ./install.sh --reinstall）。身份验证器应用无需此设置即可使用。",
+      "available": "可用",
+      "unavailable": "不可用",
+      "passkeyLogin": "通行密钥登录",
+      "passkeyLoginDays": "有效期",
+      "passkeyLoginDaysDesc": "期限从在浏览器中开启之日起计算。缩短期限会立即应用于已开启的浏览器；延长期限仅应用于之后开启的浏览器。",
+      "users": "用户的登录方式",
+      "usersDesc": "重置丢失登录方式的用户的登录方式。该用户的会话会结束，重新登录后可以注册新的方式。",
+      "noUsers": "尚无用户注册过登录方式。",
+      "unreadable": "无法读取记录。重置后可重新开始。",
+      "userMethods": "通行密钥 {{passkeys}} · 身份验证器应用 {{totp}} · 恢复代码 {{recovery}}",
+      "yes": "有",
+      "no": "无",
+      "you": "您",
+      "reset": "重置",
+      "resetTitle": "重置登录方式",
+      "resetMessage": "将移除 {{user}} 的所有通行密钥、身份验证器应用和恢复代码，并结束其会话。",
+      "filesScope": "文件管理器验证范围",
+      "filesScopeDesc": "如果仅应用于写入和删除，则浏览文件夹和下载无需验证，仅在上传、新建、重命名、移动、删除和回收站操作之前要求验证。",
+      "filesScopeAll": "包括浏览和下载",
+      "filesScopeWrites": "仅写入和删除"
+    },
+    "addons": {
+      "intro": "附加组件包是在 Maru NAS 仓库之外构建的附加组件。其界面在与仪表板隔离的沙盒中运行，但仍请检查权限，并且只安装您信任的作者的包。",
+      "indexError": "无法读取安装记录（installed.json），因此所有已安装的包都无法使用。请检查服务器日志。",
+      "install": "安装包",
+      "installDesc": "上传附加组件包文件（.maru-addon），即可在安装前查看其权限。文件最大 {{size}} MiB。",
+      "cannotInstall": "由于没有状态目录，无法安装包。仅显示开发包。",
+      "upload": "上传包…",
+      "installed": "已安装的附加组件",
+      "installedDesc": "关闭附加组件后，它会从所有用户的应用和桌面中移除。快捷方式和小组件的位置会保留，重新开启后恢复。",
+      "empty": "未安装任何附加组件包。",
+      "dev": "开发",
+      "detailsButton": "详细信息",
+      "uninstall": "移除",
+      "enableLabel": "开启 {{name}}",
+      "uninstallTitle": "移除附加组件",
+      "uninstallMessage": "要移除附加组件 {{name}} 吗？用户的快捷方式和小组件位置会保留，重新安装后恢复。",
+      "purge": "同时删除其后端保存的数据",
+      "purgeHint": "如果不勾选，数据会保留在服务器上，但重新安装同一个包时，旧的后端数据会被删除。",
+      "state": {
+        "invalid": "无效",
+        "incompatible": "不兼容",
+        "conflict": "冲突",
+        "notAllowed": "不允许"
+      },
+      "reason": {
+        "archive_invalid": "包文件的格式无效。",
+        "too_large": "包文件超出大小限制。",
+        "manifest_invalid": "manifest.json 无效。",
+        "incompatible": "此包无法用于当前仪表板版本。请更新仪表板，或使用适用于此版本的包。",
+        "arch_missing": "此包没有适用于此服务器架构的后端。",
+        "backend_invalid": "此包的后端可执行文件无效。",
+        "conflict_builtin": "其 ID 与内置附加组件相同。",
+        "conflict_package": "其 ID 与先前安装的另一个附加组件包相同。",
+        "rpc_denied": "它声明了不允许附加组件包使用的 OMV 方法。",
+        "rpc_kind": "它将另一个附加组件声明为读取的方法声明为写入，或者相反。",
+        "reserved_id": "它使用了仪表板保留的 ID。",
+        "invalid": "其附加组件声明未通过检查。",
+        "too_many_backends": "最多可开启 32 个带后端的包。请关闭或移除不使用的后端包，然后重试。",
+        "unknown": "由于未知原因无法使用。"
+      },
+      "risk": {
+        "omv_write": "它可以更改 OMV 设置。OMV 管理员权限接近 root，因此仅在您对作者有同等信任时才安装。",
+        "backend": "它包含在此服务器上运行的程序（后端）。",
+        "backend_shared_data": "后端由所有用户共用。使用管理员会话读取的值可能会显示给普通用户。",
+        "net_lan": "后端可以连接到局域网中的其他设备，以及此服务器在其局域网地址上提供的服务（OMV Web 界面、SSH、SMB 等）。通过局域网的路由器或代理，它也可能访问互联网。",
+        "net_loopback": "后端可以连接到此服务器上的其他服务（OMV Web 界面、SSH 等）。",
+        "unknown": "它存在此仪表板无法识别的风险。"
+      },
+      "warning": {
+        "author_changed": "作者与已安装的版本不同。",
+        "downgrade": "此版本比已安装的版本旧。",
+        "reinstall": "版本号与已安装的相同，但内容不同。",
+        "same_digest": "与已安装的包是同一个文件。",
+        "backends_disabled": "此安装中附加组件后端已关闭。您可以安装它，但在通过 SSH 于仓库中运行 ./install.sh --addon-backends 开启后端之前无法使用。"
+      },
+      "review": {
+        "title": "检查附加组件安装",
+        "updateTitle": "检查附加组件更新",
+        "install": "安装",
+        "update": "更新",
+        "version": "版本 {{version}}",
+        "versionChange": "版本 {{from}} → {{to}}",
+        "author": "作者：{{author}}",
+        "authorNote": "名称和作者由包自行填写，未经验证。",
+        "permissions": "权限",
+        "widens": "此更新会扩大权限。请检查新增的权限。",
+        "notWidens": "此更新不会扩大任何权限。",
+        "added": "新增",
+        "removed": "已移除",
+        "writeSteps": "更改 OMV 设置的操作在会话中首次运行时会要求验证您的身份。验证在会话结束之前一直有效。"
+      },
+      "perm": {
+        "users": "可使用的用户",
+        "adminOnly": "仅管理员",
+        "everyone": "所有用户",
+        "plugins": "所需插件",
+        "read": "OMV 读取",
+        "write": "OMV 写入",
+        "actions": "操作",
+        "backend": "后端",
+        "backendYes": "有（在此服务器上运行）",
+        "backendNo": "无",
+        "network": "后端网络",
+        "nothing": "无"
+      },
+      "network": {
+        "none": "无网络访问",
+        "lan": "局域网",
+        "loopback": "此服务器上的其他服务（回环）",
+        "other": "{{value}}"
+      },
+      "details": {
+        "title": "附加组件详细信息",
+        "installedBy": "安装者",
+        "installedAt": "安装时间",
+        "updatedAt": "更新时间",
+        "devNote": "通过 MARU_DEV_ADDONS 加载的开发包。无法在此关闭或移除。"
+      },
+      "errors": {
+        "failed": "无法更改附加组件包。",
+        "tooLarge": "包文件过大。文件最大 {{size}} MiB。",
+        "unavailable": "由于没有状态目录，无法安装包。",
+        "expired": "检查时间已到。请重新上传包。",
+        "readonly": "开发包无法在此更改。",
+        "busy": "此附加组件的操作正在进行中。请在其完成后重试。",
+        "notFound": "找不到该包。列表已重新加载。",
+        "notConfirmed": "身份验证未完成。",
+        "purgeFull": "等待删除的后端数据过多。请在后端同步完成后重试，或移除包但保留其数据。"
+      },
+      "done": {
+        "installed": "已安装附加组件 {{name}}。",
+        "updated": "已更新附加组件 {{name}}。",
+        "enabled": "已开启附加组件 {{name}}。",
+        "disabled": "已关闭附加组件 {{name}}。",
+        "uninstalled": "已移除附加组件 {{name}}。"
+      },
+      "backend": {
+        "title": "附加组件后端",
+        "desc": "带后端的包会在服务器上运行后端，每个包使用各自的沙盒。",
+        "off": "此安装中附加组件后端已关闭。要使用带后端的包，请通过 SSH 在仓库中运行以下命令。",
+        "dev": "这是开发服务器。后端使用您自行启动的开发后端。",
+        "syncedAt": "上次同步：{{time}}",
+        "neverSynced": "尚未同步。",
+        "pending": "正在应用后端更改。标记为“待应用”的包在完成之前无法使用其后端。",
+        "notApplied": "部分后端更改尚未应用。请重新同步。",
+        "stalled": "同步请求已超过一分钟未被处理。后端设置可能已损坏，请通过 SSH 在仓库中重新运行以下命令。",
+        "syncFailed": "上次同步失败。",
+        "fileError": "仪表板无法读取或写入同步文件。",
+        "failedCount_other": "有 {{count}} 个后端无法开启。请在上方列表中查看原因。",
+        "syncAgain": "重新同步",
+        "requested": "已请求后端同步。",
+        "failed": "无法开启后端。",
+        "failedBadge": "后端失败",
+        "pendingBadge": "待应用",
+        "running": "已开启（首次请求时启动）",
+        "state": "后端状态"
+      }
+    },
+    "openWith": {
+      "title": "按扩展名",
+      "desc": "选择在“文件”中双击文件时，每种扩展名以何种格式打开。未列出的扩展名以其默认格式打开。",
+      "noExtension": "无扩展名的文件",
+      "noExtensionDesc": "名称中没有扩展名的文件，例如 README、LICENSE 或 Makefile。",
+      "defaultNone": "默认（信息面板）",
+      "builtIn": "默认格式：{{format}}",
+      "builtInNone": "默认格式：无（信息面板）",
+      "formatFor": "{{ext}} 的格式",
+      "remove": "移除 {{ext}} 关联",
+      "add": "添加关联",
+      "ext": "扩展名",
+      "extDesc": "输入时不带点。最多可设置 {{max}} 个关联。",
+      "format": "格式",
+      "addButton": "添加",
+      "invalid": "扩展名不能包含点、斜杠或空格，最多 32 字节。",
+      "full": "最多可设置 {{max}} 个关联。"
     }
   },
   "appearance": {
@@ -476,6 +1876,1687 @@
       "graphite": "石墨",
       "slate": "青灰",
       "plum": "梅紫"
+    }
+  },
+  "security": {
+    "gate": {
+      "verify": "验证"
+    },
+    "stepUp": {
+      "title": "安全验证",
+      "manageTitle": "验证身份",
+      "passwordHint": "请再次输入密码以继续。",
+      "passkeyHint": "请使用通行密钥进行验证。",
+      "totpHint": "请输入身份验证器应用中的代码。",
+      "recoveryHint": "请输入一个恢复代码。每个代码只能使用一次。",
+      "manageHint": "要更改登录方式，请输入密码并使用已注册的方式进行验证。",
+      "managePasswordHint": "要更改登录方式，请再次输入密码。",
+      "managePasskeyHint": "点击确认后会要求使用通行密钥。",
+      "switchPasskey": "使用通行密钥",
+      "switchTotp": "使用身份验证器应用",
+      "switchRecovery": "使用恢复代码",
+      "noMethods": "此操作需要通行密钥或身份验证器应用，而您尚未注册。请在“设置”的“安全”页面中添加。",
+      "passkeyUnsupported": "您唯一的方式是通行密钥，而此浏览器无法在此使用通行密钥。请使用其他浏览器，或使用“设置”中的恢复代码。",
+      "password": "密码",
+      "totpCode": "身份验证器应用代码",
+      "recoveryCode": "恢复代码",
+      "confirm": "确认",
+      "confirming": "正在检查…",
+      "usePasskey": "使用通行密钥",
+      "switchDeviceCode": "使用设备代码",
+      "deviceCode": "设备代码",
+      "deviceCodeHint": "请在拥有您通行密钥的另一台设备上，通过“设置”→“安全”→“在其他设备上添加通行密钥”创建代码。如果此设备有您的通行密钥，请选择“使用通行密钥”。",
+      "addonsHint": "要更改附加组件包，请输入密码并使用已注册的方式进行验证。",
+      "addonsPasswordHint": "要更改附加组件包，请再次输入密码。"
+    },
+    "errors": {
+      "wrongPassword": "密码不正确。",
+      "wrongCode": "代码不正确。",
+      "wrongEither": "密码或第二步验证不正确。",
+      "passkeyFailed": "无法验证通行密钥。",
+      "passkeyNoUV": "此通行密钥提供程序未报告用户验证（PIN 或生物识别），因此未添加通行密钥。请在浏览器的提示中选择此设备（例如 Windows Hello）或安全密钥，然后重试。",
+      "passkeyCanceled": "通行密钥验证已取消或超时。",
+      "passkeyExists": "此通行密钥已注册。",
+      "passkeyDomain": "通行密钥无法在此地址使用。请通过已配置的域名打开仪表板。",
+      "passkeyUnavailable": "此服务器未设置通行密钥。",
+      "rateLimited": "尝试次数过多。请在 {{remaining}}后重试。",
+      "unavailable": "无法读取您的安全设置。请联系管理员进行重置。",
+      "manageExpired": "验证已过期。请重试。",
+      "omvUnavailable": "无法连接到 OpenMediaVault。",
+      "failed": "出现问题。请重试。"
+    },
+    "assurance": {
+      "login": "已登录",
+      "password": "已验证密码",
+      "twoFactor": "已完成双重身份验证"
+    },
+    "levels": {
+      "off": "关闭",
+      "password": "再次输入密码",
+      "twoFactor": "双重身份验证"
+    },
+    "targets": {
+      "terminal": "网页终端",
+      "elevation": "提升为 root",
+      "files": "文件管理器"
+    },
+    "recovery": {
+      "title": "恢复代码",
+      "intro": "如果您丢失通行密钥或手机，请使用其中一个代码。每个代码只能使用一次。",
+      "warning": "这些代码不会再次显示。请立即复制或记下来。",
+      "copy": "复制",
+      "copied": "已复制",
+      "done": "我已保存"
+    },
+    "deviceCode": {
+      "title": "设备代码",
+      "intro": "在新设备上打开“设置”→“安全”→“添加通行密钥”，然后输入密码和此代码以验证身份。",
+      "expires": "将在 {{remaining}}后过期。",
+      "expired": "此代码已过期。如仍需要，请创建新代码。",
+      "done": "关闭"
+    },
+    "totp": {
+      "title": "设置身份验证器应用",
+      "intro": "使用身份验证器应用扫描二维码或输入密钥，然后输入其显示的 6 位代码。",
+      "qrLabel": "身份验证器应用的二维码",
+      "key": "密钥",
+      "copyKey": "复制密钥",
+      "code": "应用中的代码",
+      "finish": "完成"
+    },
+    "passkeyLogin": {
+      "title": "开启通行密钥登录",
+      "intro": "在此浏览器上使用通行密钥代替密码登录。自开启之日起 {{days}}内有效。请输入密码，然后使用通行密钥进行验证。",
+      "enable": "使用通行密钥开启",
+      "enabling": "正在等待通行密钥…",
+      "prfUnsupported": "此通行密钥无法使用 PRF 扩展，因此未开启通行密钥登录。可能是通行密钥的存储位置不支持 PRF，或者该通行密钥是在此功能推出之前添加的。请尝试重新添加通行密钥。您仍可将其用于双重身份验证。",
+      "passwordTooLong": "您的密码过长，无法使用通行密钥登录。",
+      "remember": "今后在此浏览器上使用通行密钥登录",
+      "storageFailed": "无法写入此浏览器的存储，因此未开启通行密钥登录。如果这是隐私窗口，请在普通窗口中重试。"
+    },
+    "passkeys": {
+      "addTitle": "添加通行密钥",
+      "addIntro": "请为此通行密钥命名以便日后区分，然后按照浏览器的提示操作。",
+      "name": "名称",
+      "create": "创建通行密钥",
+      "creating": "正在等待通行密钥…",
+      "confirmIntro": "为确保通行密钥可用，您需要再使用一次。请按照浏览器的提示操作。",
+      "confirming": "正在等待验证…",
+      "retryConfirm": "重新验证",
+      "leftoverSignaled": "已请求浏览器移除此通行密钥。",
+      "leftoverManual": "此用于 {{rpId}} 的通行密钥无法使用。请从您的通行密钥提供程序中将其移除。"
+    }
+  },
+  "viewer": {
+    "empty": "在文件管理器中打开文件即可在此查看。",
+    "actualSize": "实际大小",
+    "fit": "适应窗口",
+    "imageFailed": "无法显示此图片。可能是浏览器不支持该格式，或文件已损坏。",
+    "mediaFailed": "无法播放此文件。浏览器可能不支持其编解码器。请下载后用其他程序打开。",
+    "pdfFailed": "无法显示此 PDF。请下载后打开。",
+    "binary": "此文件不是文本文件，因此无法显示其内容。",
+    "truncated": "此文件较大，因此只显示前 {{size}}。",
+    "security": "在此会话中预览文件需要进行安全验证。",
+    "formats": {
+      "image": "图片",
+      "video": "视频",
+      "audio": "音频",
+      "pdf": "PDF",
+      "text": "文本"
+    }
+  },
+  "packages": {
+    "tabs": {
+      "label": "视图",
+      "list": "更新",
+      "job": "任务"
+    },
+    "settings": "更新设置",
+    "check": "检查更新",
+    "install": "全部安装",
+    "summary_other": "{{count}} 个更新 · 需下载 {{size}}",
+    "lastChecked": "上次检查：{{time}}",
+    "listLabel": "要更新的软件包",
+    "columns": {
+      "package": "软件包 · 软件源",
+      "version": "新版本",
+      "size": "大小"
+    },
+    "current": "当前 {{version}}",
+    "newInstall": "新安装",
+    "detail": {
+      "open": "说明和更新日志",
+      "openLabel": "{{name}} 的说明和更新日志",
+      "newVersion": "新 {{version}}",
+      "size": "需下载 {{size}}",
+      "description": "说明",
+      "original": "英文原文",
+      "installedDesc": "这是已安装版本的说明。",
+      "noLong": "此软件包没有详细说明。",
+      "descFailed": "无法加载详细说明。",
+      "changelog": "更新日志",
+      "since": "自已安装版本以来",
+      "unmatched": "未找到已安装版本的条目，因此显示完整的更新日志。",
+      "noRecent": "自已安装版本以来没有记录任何更改。",
+      "earlier": "已安装版本及更早版本",
+      "truncated": "更新日志较长，因此省略了其余部分。",
+      "loading": "正在加载更新日志",
+      "loadingHint": "如果 OMV 需要先下载软件包文件（{{size}}），可能需要几分钟。",
+      "waited": "已等待 {{elapsed}}",
+      "none": "此软件包没有更新日志。",
+      "busy": {
+        "title": "更新任务正在运行",
+        "body": "任务完成后将加载更新日志。"
+      },
+      "failed": {
+        "title": "无法加载更新日志",
+        "download": "OMV 无法下载软件包文件。请检查软件源是否可以访问，然后重试。",
+        "timeout": "OMV 响应过慢。请稍后重试。",
+        "other": "OMV 返回了错误。请稍后重试。"
+      },
+      "gone": {
+        "title": "更新列表已变化",
+        "body": "此软件包已不在更新列表中。它可能已经安装，请检查列表。"
+      },
+      "retry": "重试",
+      "workbench": "在 OMV 工作台中查看"
+    },
+    "upToDate": {
+      "title": "所有软件包均为最新",
+      "body": "有新的可用更新时，您会收到通知。"
+    },
+    "noIndex": {
+      "title": "尚未检查更新",
+      "body": "检查更新会从软件源下载软件包列表。通常需要 10 秒到 1 分钟。"
+    },
+    "reboot": {
+      "title": "重启以完成更新",
+      "packages": "请求重启的软件包：",
+      "action": "重启…",
+      "schedule": "设定计划…",
+      "change": "更改计划…"
+    },
+    "during": {
+      "update": "正在检查更新",
+      "upgrade": "正在安装更新",
+      "other": "{{owner}} 启动的任务正在运行",
+      "view": "查看任务",
+      "foreign": "{{owner}} 启动的容器管理器任务完成后，即可检查或安装"
+    },
+    "start": {
+      "locked": {
+        "title": "另一个软件包任务正在运行",
+        "body": "apt 或 dpkg 已被锁定，因此无法启动任务。请稍后重试。"
+      },
+      "dirty": {
+        "title": "OMV 中有未应用的配置更改",
+        "body": "请先在 OMV 工作台中应用待处理的更改，然后重试。更新 OMV 软件包后可能会留下此类更改。",
+        "action": "打开工作台"
+      },
+      "busy": {
+        "title": "已有任务正在运行",
+        "body": "请在当前任务完成后重试。"
+      },
+      "failed": {
+        "title": "无法启动任务",
+        "body": "可能无法连接到 OMV。请稍后重试。"
+      }
+    },
+    "confirm": {
+      "title_other": "要安装全部 {{count}} 个更新吗？",
+      "intro": "与在 OMV 工作台中安装更新一样，这会安装所有可用更新。无法单独选择软件包。",
+      "size": "下载大小为 {{size}}，可能需要几分钟到几十分钟。",
+      "services": "安装期间服务会重启，因此共享文件夹、Docker 容器和 OMV 工作台可能会短暂中断。",
+      "kernel": "其中包含内核，因此之后可能需要重启系统。",
+      "background": "即使关闭窗口或退出登录，也会在服务器上继续运行。",
+      "action": "全部安装"
+    },
+    "job": {
+      "none": "尚未运行过任何任务。",
+      "inProgress": "进行中",
+      "update": {
+        "running": "正在检查更新",
+        "succeeded": "更新检查已完成",
+        "failed": "无法检查更新",
+        "unknown": "更新检查结果未知"
+      },
+      "upgrade": {
+        "running": "正在安装更新",
+        "succeeded": "更新已安装",
+        "failed": "无法安装更新",
+        "unknown": "更新安装结果未知"
+      },
+      "found_other": "有 {{count}} 个可用更新",
+      "upgraded_other": "已更新 {{count}} 个软件包",
+      "started": "{{owner}} · 开始于 {{start}} · {{elapsed}}",
+      "ended": "{{owner}} · 开始于 {{start}} · 结束于 {{end}}（{{elapsed}}）",
+      "waitingTag": "等待中",
+      "waiting": "没有管理员登录期间未收到输出。任务仍在服务器上运行，输出稍后会继续。",
+      "other": "任务完成后列表会刷新。在此之前无法检查或安装更新。",
+      "background": "即使关闭窗口，任务也会在服务器上继续运行。完成后您会收到通知。",
+      "back": "返回列表",
+      "output": "输出",
+      "lines_other": "{{count}} 行",
+      "truncated": "已省略开头",
+      "following": "跟随末尾",
+      "noOutput": "未收到任何输出。",
+      "reason": {
+        "aptFailed": "apt 因错误结束。请在输出的最后几行中查看原因。",
+        "aptCoreRemoval": "由于安装可能会移除 openmediavault 软件包，OMV 已停止安装。请在 OMV 工作台中检查软件源设置。",
+        "jobFailed": "任务失败。请查看输出并稍后重试。",
+        "jobLost": "无法读取结果。OMV 工作台可能已先读取。请检查更新以获取当前状态。",
+        "jobReboot": "任务运行期间系统重启了。请检查更新以获取当前状态。",
+        "jobTimeout": "任务未在规定时间内完成，因此不再监视。它可能仍在服务器上运行，请稍后重新检查更新。"
+      }
+    }
+  },
+  "addonPackages": {
+    "unavailableTitle": "不可用的附加组件",
+    "unavailable": "此附加组件包已不可用。管理员可能已将其关闭或移除。",
+    "badge": "附加组件包",
+    "confirmTitle": "来自附加组件 {{name}} 的请求",
+    "frameTitle": "附加组件 {{name}} 的视图",
+    "reload": "重新加载",
+    "frameFailed": "无法加载附加组件视图。"
+  },
+  "containerManager": {
+    "job": {
+      "backEditor": "编辑器",
+      "up": {
+        "running": "正在启动项目（Up）",
+        "succeeded": "项目已启动（Up）",
+        "failed": "部分项目未能启动（Up）",
+        "unknown": "Up 的结果未知"
+      },
+      "down": {
+        "running": "正在停止并移除项目（Down）",
+        "succeeded": "项目已停止并移除（Down）",
+        "failed": "部分项目未能停止并移除（Down）",
+        "unknown": "Down 的结果未知"
+      },
+      "pull": {
+        "running": "正在拉取镜像",
+        "succeeded": "镜像已拉取",
+        "failed": "部分镜像未能拉取",
+        "unknown": "镜像拉取结果未知"
+      },
+      "restart": {
+        "running": "正在重启项目",
+        "succeeded": "项目已重启",
+        "failed": "部分项目未能重启",
+        "unknown": "重启结果未知"
+      },
+      "stop": {
+        "running": "正在停止项目",
+        "succeeded": "项目已停止",
+        "failed": "部分项目未能停止",
+        "unknown": "停止结果未知"
+      },
+      "build": {
+        "running": "正在构建镜像",
+        "succeeded": "构建已完成",
+        "failed": "部分项目未能构建",
+        "unknown": "构建结果未知"
+      },
+      "step": "{{label}} ({{n}}/{{total}})",
+      "title": "任务",
+      "none": "尚未运行过任何任务。",
+      "starting": "正在启动任务",
+      "projects_other": "{{count}} 个项目",
+      "failedNames_other": "{{names}} 中的命令失败。请查看输出中的错误。",
+      "reason": {
+        "startFailed": "OMV 无法启动该命令。请稍后重试。",
+        "jobFailed": "任务失败。请查看输出并稍后重试。",
+        "jobLost": "无法读取结果。OMV 工作台可能已先读取，请检查项目状态。",
+        "jobReboot": "任务运行期间系统重启了。请检查项目状态。",
+        "jobTimeout": "任务未在规定时间内完成，因此 Maru NAS 已停止等待。它可能仍在服务器上运行。"
+      },
+      "stepState": {
+        "pending": "等待中",
+        "running": "运行中",
+        "succeeded": "完成",
+        "failed": "失败",
+        "unknown": "未知",
+        "skipped": "已跳过"
+      },
+      "exitCode": "退出码 {{code}}",
+      "output": "输出",
+      "copy": "复制输出",
+      "edit": "编辑 {{name}}",
+      "close": "关闭",
+      "started": "开始于 {{start}} · {{owner}} · {{elapsed}}",
+      "ended": "结束于 {{end}} · 由 {{owner}} 启动 · 用时 {{elapsed}}",
+      "background": "即使关闭窗口，任务也会在服务器上继续运行。完成后您会收到通知。",
+      "imagePull": {
+        "running": "正在拉取镜像",
+        "succeeded": "镜像已拉取",
+        "failed": "部分镜像未能拉取",
+        "unknown": "镜像拉取结果未知",
+        "failedNames_other": "无法拉取：{{names}}",
+        "jobLost": "无法读取结果。OMV 工作台可能已先读取，请检查镜像列表。",
+        "jobReboot": "任务运行期间系统重启了。请检查镜像列表。",
+        "noReason": "OMV 不会报告镜像无法拉取的原因。请检查镜像名称和标签，以及镜像仓库是否需要登录。"
+      },
+      "images_other": "{{count}} 个镜像"
+    },
+    "nav": {
+      "label": "分区",
+      "projects": "项目",
+      "containers": "容器",
+      "images": "镜像",
+      "networks": "网络",
+      "volumes": "卷",
+      "globalEnv": "全局环境变量",
+      "workbench": "在 OMV 工作台中打开"
+    },
+    "toolbar": {
+      "label": "项目命令",
+      "new": "新建项目",
+      "edit": "编辑",
+      "editOne": "请选择单个项目进行编辑",
+      "more": "更多命令",
+      "refresh": "刷新列表"
+    },
+    "command": {
+      "up": "Up",
+      "upOrphans": "Up（移除残留容器）",
+      "down": "Down",
+      "downOrphans": "Down（移除残留容器）",
+      "pull": "拉取镜像",
+      "restart": "重启",
+      "stop": "停止",
+      "build": "构建",
+      "buildPull": "拉取并构建",
+      "buildNocache": "不使用缓存构建",
+      "buildOnly": "仅限需要构建的项目",
+      "busy": "另一个任务正在运行"
+    },
+    "projects": {
+      "summary_other": "{{count}} 个 compose 文件",
+      "search": "按名称、说明、镜像查找",
+      "searchLabel": "查找项目",
+      "selected_other": "已选择 {{count}} 项",
+      "selectAll": "选择所有显示的项目",
+      "select": "选择 {{name}}",
+      "build": "构建",
+      "moreImages_other": "{{image}} 及另外 {{count}} 个",
+      "morePorts_other": "另外 {{count}} 个",
+      "noContainers": "没有容器",
+      "noMatch": "没有匹配的项目。"
+    },
+    "columns": {
+      "name": "名称",
+      "state": "状态",
+      "services": "服务 · 镜像",
+      "ports": "端口",
+      "modified": "修改时间",
+      "actions": "操作"
+    },
+    "state": {
+      "running": "运行中：{{count}}",
+      "stopped": "已停止：{{count}}",
+      "down": "Down",
+      "optional": "仅可选服务"
+    },
+    "empty": {
+      "title": "没有 compose 文件",
+      "body": "通过“新建项目”创建的 compose 文件会显示在这里。"
+    },
+    "notConfigured": {
+      "title": "未设置用于 compose 文件的共享文件夹",
+      "body": "请先在 OMV 工作台的 compose 设置中选择共享文件夹。在此之前无法创建项目。",
+      "action": "打开 compose 设置"
+    },
+    "during": {
+      "view": "查看输出",
+      "owner": "由 {{owner}} 启动",
+      "other": "{{owner}} 启动的系统更新任务完成后，即可运行命令"
+    },
+    "start": {
+      "busy": {
+        "title": "已有任务正在运行",
+        "body": "请在当前任务完成后重试。"
+      },
+      "failed": {
+        "title": "无法启动任务",
+        "body": "Maru NAS 可能无法连接到 OMV。请稍后重试。"
+      }
+    },
+    "confirm": {
+      "targets": "项目：{{names}}",
+      "down": {
+        "one": "要对 {{name}} 执行 Down 吗？",
+        "many_other": "要对 {{count}} 个项目执行 Down 吗？",
+        "body": "移除容器和默认网络。卷和数据文件夹会保留，执行 Up 会重新创建容器。"
+      },
+      "downOrphans": {
+        "body": "移除容器和默认网络，以及 compose 文件中已不存在的残留容器。卷和数据文件夹会保留。"
+      },
+      "restart": {
+        "one": "要重启 {{name}} 吗？",
+        "many_other": "要重启 {{count}} 个项目吗？",
+        "body": "将停止并重新启动容器，因此服务会短暂不可用。如果更改了 compose 文件，请改为执行 Up 以应用更改。"
+      },
+      "stop": {
+        "one": "要停止 {{name}} 吗？",
+        "many_other": "要停止 {{count}} 个项目吗？",
+        "body": "停止容器但不移除。“重启”或 Up 可重新启动它们。"
+      },
+      "delete": {
+        "title": "要删除 {{name}} 吗？",
+        "body": "将对项目执行 Down，删除 compose 文件、环境变量文件和 override，并从 OMV 列表中移除。数据文件夹会保留。此操作无法撤销。",
+        "action": "删除"
+      },
+      "import": {
+        "title": "要从文件重新加载 {{name}} 吗？",
+        "body": "用磁盘上 compose 文件的内容替换 OMV 中存储的内容。在直接编辑磁盘上的文件后使用。",
+        "action": "重新加载"
+      }
+    },
+    "leave": {
+      "title": "要放弃未保存的更改吗？",
+      "body": "您在此界面中的编辑不会被保存。",
+      "action": "放弃"
+    },
+    "error": {
+      "busy": "另一个任务正在运行。请在其完成后重试。",
+      "deleteFailed": "无法删除 {{name}}",
+      "importFailed": "无法重新加载 {{name}}",
+      "deletedNotApplied": "已删除 {{name}}，但 OMV 未应用更改",
+      "notApplied": "更改在 OMV 中仍待应用。请在 OMV 工作台中应用。"
+    },
+    "row": {
+      "edit": "编辑",
+      "more": "更多操作",
+      "check": "检查文件",
+      "ps": "容器",
+      "logs": "日志",
+      "import": "从文件重新加载",
+      "delete": "删除"
+    },
+    "editor": {
+      "titleEdit": "编辑 {{name}}",
+      "titleNew": "新建项目",
+      "dirty": "有未保存的更改",
+      "saved": "已保存",
+      "name": "名称",
+      "description": "说明",
+      "descriptionInvalid": "请使用单行，最多 512 字节。",
+      "files": "文件",
+      "tabs": {
+        "body": "compose.yml",
+        "env": "环境变量 (.env)",
+        "override": "override"
+      },
+      "changed": "已更改",
+      "find": "查找",
+      "findHint": "查找和替换 (Ctrl+F)",
+      "help": "帮助",
+      "cursor": "第 {{line}} 行，第 {{column}} 列",
+      "langYaml": "YAML",
+      "langEnv": "环境变量",
+      "tabHint": "键插入 2 个空格",
+      "cancel": "取消",
+      "check": "检查",
+      "checkDirty": "请先保存再检查",
+      "save": "保存",
+      "saveUp": "保存并 Up",
+      "create": "创建",
+      "createUp": "创建并 Up",
+      "saving": "正在保存…",
+      "loading": "正在加载 compose 文件",
+      "loadFailed": "无法加载 compose 文件",
+      "retry": "重试",
+      "rejected": "OMV 未保存 compose 文件",
+      "gotoLine": "转到第 {{line}} 行",
+      "nameTaken": "已存在同名项目。",
+      "saveFailed": "无法保存。请稍后重试。",
+      "editorLabel": "{{file}} 的内容",
+      "emptyBody": "填写 compose 文件内容后才能保存。",
+      "cm": {
+        "find": "查找",
+        "replaceField": "替换",
+        "next": "下一个",
+        "previous": "上一个",
+        "all": "全部",
+        "matchCase": "区分大小写",
+        "regexp": "正则表达式",
+        "byWord": "全字匹配",
+        "replace": "替换",
+        "replaceAll": "全部替换",
+        "close": "关闭",
+        "currentMatch": "当前匹配项",
+        "onLine": "行",
+        "replacedMatches": "已替换 $ 处匹配项",
+        "replacedOnLine": "已替换第 $ 行的匹配项",
+        "gotoLine": "转到行",
+        "go": "转到",
+        "controlChar": "控制字符",
+        "selectionDeleted": "已删除所选内容"
+      }
+    },
+    "help": {
+      "title": "保存时替换的值",
+      "close": "关闭帮助",
+      "dataPath": "compose 设置中数据共享文件夹的路径",
+      "name": "项目名称",
+      "sf": "指定名称的共享文件夹的路径",
+      "uid": "指定用户的 ID（UID）",
+      "gid": "指定组的 ID（GID）",
+      "tz": "NAS 的时区",
+      "nfp": "从给定号码开始向上查找、未被其他 compose 文件使用的端口。保存时会写为数字。",
+      "vars": "形如 ${PUID} 的值会从此项目的环境变量文件和全局环境变量中读取。",
+      "apply": "保存不会影响正在运行的容器。请执行 Up 以应用更改。"
+    },
+    "globalEnv": {
+      "enable": "使用全局环境变量",
+      "body": "开启后，此内容会保存为 OMV 的 global.env，供所有 compose 项目读取。",
+      "editorLabel": "全局环境变量内容",
+      "applyHint": "更改会在下次对项目执行 Up 时生效",
+      "revert": "还原",
+      "loadFailed": "无法加载全局环境变量",
+      "saveFailed": "无法保存全局环境变量。请稍后重试。",
+      "notApplied": "已保存全局环境变量，但 OMV 未应用更改"
+    },
+    "output": {
+      "check": {
+        "title": "检查 {{name}}",
+        "ok": "compose 文件没有问题。",
+        "failed": "docker compose config 报告了错误。请查看下方输出。"
+      },
+      "ps": {
+        "title": "{{name}} 的容器"
+      },
+      "logs": {
+        "title": "{{name}} 的日志",
+        "hint": "每个容器的最后 500 行，不实时更新"
+      },
+      "truncated": "输出较长，已截去开头部分",
+      "loading": "正在获取结果",
+      "failed": "无法获取结果",
+      "exitCode": "命令已结束，退出码 {{code}}",
+      "empty": "没有输出。",
+      "close": "关闭",
+      "copy": "复制",
+      "refresh": "重新加载",
+      "reveal": "显示隐藏的值",
+      "hide": "隐藏值",
+      "masked": "隐藏的值",
+      "containerLogs": {
+        "title": "{{name}} 的日志",
+        "hint": "最后 500 行，不实时更新"
+      }
+    },
+    "newProject": {
+      "title": "新建项目",
+      "name": "名称",
+      "nameHint": "仅使用小写字母、数字、- 和 _。它将成为文件夹名称，之后无法更改。",
+      "nameTaken": "已存在同名项目。",
+      "description": "说明（可选）",
+      "next": "打开编辑器"
+    },
+    "containers": {
+      "summary_other": "{{count}} 个容器 · 运行中 {{running}}",
+      "toolbar": "容器操作",
+      "outside": "OMV 项目之外",
+      "searchLabel": "查找容器",
+      "selectAll": "选择所有显示的容器",
+      "noMatch": "没有匹配的容器。",
+      "noPorts": "无",
+      "filter": {
+        "label": "按状态筛选",
+        "all": "全部",
+        "running": "运行中",
+        "stopped": "已停止"
+      },
+      "columns": {
+        "image": "镜像",
+        "cpu": "CPU",
+        "memory": "内存"
+      },
+      "state": {
+        "running": "运行中",
+        "healthy": "运行中 · 健康",
+        "unhealthy": "运行中 · 不健康",
+        "starting": "运行中 · 检查中",
+        "restarting": "正在重启",
+        "paused": "已暂停",
+        "exited": "已停止",
+        "created": "已创建",
+        "dead": "因错误停止",
+        "removing": "正在删除",
+        "unknown": "未知"
+      },
+      "memoryTitle": "已用 {{used}} · 上限 {{limit}}",
+      "statsLoading": "正在获取 CPU 和内存数据",
+      "statsFailed": "无法获取 CPU 和内存数据。",
+      "statsRetry": "重试",
+      "liveStats": "实时 CPU 和内存",
+      "servicesFailed": "无法获取项目信息，因此缺少项目名称。",
+      "command": {
+        "start": "启动",
+        "stop": "停止",
+        "restart": "重启",
+        "pause": "暂停",
+        "unpause": "恢复",
+        "remove": "删除"
+      },
+      "running": {
+        "start": "正在启动…",
+        "stop": "正在停止…",
+        "restart": "正在重启…",
+        "pause": "正在暂停…",
+        "unpause": "正在恢复…",
+        "remove": "正在删除…"
+      },
+      "logs": "日志",
+      "inspect": "详细信息",
+      "prune": "删除所有已停止的容器",
+      "editProject": "编辑项目",
+      "refresh": "刷新列表",
+      "more": "更多操作",
+      "notApplicable": "当前状态下无法执行",
+      "jobBusy": "在 compose 任务、镜像拉取或系统更新完成之前，启动、停止等操作会被阻止。您仍可查看日志和详细信息。",
+      "confirm": {
+        "targets": "容器：{{names}}",
+        "stop": {
+          "one": "要停止容器 {{name}} 吗？",
+          "many_other": "要停止 {{count}} 个容器吗？",
+          "body": "使用 docker stop 停止。即使设有重启策略也不会重启；在此启动或再次对项目执行 Up 即可启动。"
+        },
+        "restart": {
+          "one": "要重启容器 {{name}} 吗？",
+          "many_other": "要重启 {{count}} 个容器吗？",
+          "body": "使用 docker restart 停止并重新启动，因此其服务会短暂中断。"
+        },
+        "remove": {
+          "one": "要删除容器 {{name}} 吗？",
+          "many_other": "要删除 {{count}} 个容器吗？",
+          "body": "使用 docker rm 删除已停止的容器。容器内更改过的文件会丢失，卷和镜像会保留。项目的容器会在对项目执行 Up 时重新创建。"
+        },
+        "prune": {
+          "title": "要删除所有已停止的容器吗？",
+          "body": "使用 docker container prune 删除所有未运行的容器，包括在项目之外创建的容器。卷和镜像会保留。",
+          "action": "全部删除"
+        }
+      },
+      "pruneDone": {
+        "title": "已删除停止的容器",
+        "body_other": "已删除 {{count}} 个容器。释放空间：{{space}}",
+        "none": "没有可删除的容器。"
+      },
+      "pruneFailed": "无法删除已停止的容器",
+      "runtimeStopped": {
+        "title": "Docker 未运行",
+        "body": "OMV 报告 Docker 服务已停止。请在 OMV 工作台的 compose 设置中检查该服务。",
+        "action": "打开 compose 设置"
+      },
+      "empty": {
+        "title": "没有容器",
+        "body": "对项目执行 Up 后，容器会显示在这里。",
+        "action": "前往项目"
+      }
+    },
+    "inspect": {
+      "title": "{{name}} 的详细信息",
+      "tabs": {
+        "overview": "概览",
+        "env": "环境变量",
+        "labels": "标签",
+        "raw": "原始数据 (inspect)"
+      },
+      "fields": {
+        "image": "镜像",
+        "imageId": "镜像 ID",
+        "id": "容器 ID",
+        "state": "状态",
+        "health": "健康检查",
+        "created": "创建时间",
+        "started": "启动时间",
+        "finished": "结束时间",
+        "exitCode": "退出码",
+        "restartPolicy": "重启策略",
+        "restartCount": "重启次数",
+        "command": "命令",
+        "ports": "端口",
+        "mounts": "挂载",
+        "networks": "网络"
+      },
+      "maskHint": "看起来像密码的值仅在屏幕上隐藏。",
+      "readOnly": "只读",
+      "none": "无",
+      "notParsed": "无法以表格形式读取详细信息，因此仅显示原始输出。",
+      "loading": "正在获取详细信息",
+      "failed": "无法获取详细信息",
+      "reload": "重新加载"
+    },
+    "images": {
+      "loading": "正在加载镜像…",
+      "loadingFor": "正在加载镜像… {{elapsed}}",
+      "checkingFor": "正在检查更新… {{elapsed}}",
+      "loadFailed": "无法加载镜像",
+      "empty": "没有镜像",
+      "noMatch": "没有匹配的镜像。",
+      "toolbar": "镜像操作",
+      "pullNew": "拉取新镜像…",
+      "pull": "拉取",
+      "pullFailed": "无法开始拉取",
+      "cannotPull": "没有可拉取的名称",
+      "openProject": "打开项目",
+      "openProjectNamed": "打开项目 {{name}}",
+      "refresh": "刷新列表",
+      "group": "分组",
+      "groupLabel": "按仓库分组",
+      "searchLabel": "查找镜像",
+      "selectAll": "选择所有显示的镜像",
+      "untagged": "未命名镜像",
+      "noTag": "无标签",
+      "targets": "镜像：{{names}}",
+      "more_other": "另外 {{count}} 个",
+      "gone": "该镜像不在列表中。请刷新列表后重试。",
+      "removing": "正在删除 {{n}}/{{total}}",
+      "summary_other": "{{count}} 个镜像 · {{size}}",
+      "summaryUpdates_other": "{{count}} 个更新",
+      "groupTags_other": "{{count}} 个标签",
+      "groupUntagged_other": "{{count}} 个无标签镜像",
+      "groupUpdates_other": "{{count}} 个更新",
+      "sizeLayers_other": "{{size}} · {{count}} 层",
+      "sizeAtLeast": "≥ {{size}}",
+      "subId": "ID {{id}}",
+      "subDigest": "摘要 {{digest}}",
+      "filter": {
+        "label": "按使用情况筛选",
+        "all": "全部",
+        "used": "使用中",
+        "unused": "未使用",
+        "updates": "有可用更新"
+      },
+      "columns": {
+        "image": "镜像",
+        "usage": "使用情况",
+        "update": "更新",
+        "size": "大小",
+        "created": "创建时间"
+      },
+      "usage": {
+        "used": "使用中",
+        "unused": "未使用",
+        "outside": "项目之外"
+      },
+      "update": {
+        "current": "已是最新",
+        "available": "有可用更新",
+        "na": "未检查",
+        "checking": "检查中",
+        "failed": "检查失败",
+        "timeout": "检查超时"
+      },
+      "fields": {
+        "tags": "标签",
+        "digests": "摘要",
+        "id": "ID",
+        "created": "创建时间",
+        "platform": "平台",
+        "size": "大小",
+        "command": "命令",
+        "workingDir": "工作目录",
+        "user": "用户",
+        "ports": "端口",
+        "volumes": "卷",
+        "usage": "使用情况",
+        "update": "更新"
+      },
+      "remove": {
+        "menu": "删除",
+        "one": "要删除镜像 {{name}} 吗？",
+        "many_other": "要删除 {{count}} 个镜像吗？",
+        "body": "使用 docker image rm 删除，此操作无法撤销。",
+        "action": "删除",
+        "inUse": "容器正在使用的镜像不会被删除：{{names}}",
+        "nothing": "没有可以删除的镜像",
+        "failed_other": "无法删除 {{count}} 个镜像"
+      },
+      "prune": {
+        "menu": "删除所有镜像…",
+        "groupAction": "全部删除…",
+        "kind": "要删除的镜像",
+        "dangling": "无标签镜像",
+        "all": "所有未使用的镜像",
+        "titleDangling": "要删除所有无标签镜像吗？",
+        "titleAll": "要删除所有未使用的镜像吗？",
+        "count_other": "{{count}} 个镜像 · {{size}}",
+        "none": "当前列表中没有可删除的镜像。",
+        "body": "删除的镜像无法恢复。",
+        "action": "全部删除",
+        "done": "已删除镜像",
+        "doneBody_other": "已删除 {{count}} 个镜像。释放空间：{{space}}",
+        "doneBodyUncounted": "已删除镜像。释放空间：{{space}}",
+        "doneNone": "没有可删除的镜像。",
+        "failed": "无法删除镜像"
+      },
+      "pullDialog": {
+        "title": "拉取新镜像",
+        "action": "拉取",
+        "label": "镜像名称",
+        "placeholder": "例如 nginx:latest",
+        "uppercase": "仓库名称不能包含大写字母。",
+        "tooLong": "仓库名称过长。",
+        "invalid": "镜像名称无效。"
+      },
+      "pruning": "正在删除…",
+      "tooMany": "一次最多可以拉取 {{max}} 个镜像。"
+    },
+    "networks": {
+      "loading": "正在加载网络…",
+      "loadFailed": "无法加载网络",
+      "reload": "重试",
+      "runtimeStopped": "Docker 未运行",
+      "openSettings": "打开 compose 设置",
+      "empty": "没有网络",
+      "summary_other": "{{count}} 个网络 · 未使用 {{unused}}",
+      "toolbar": "网络操作",
+      "new": "新建网络…",
+      "remove": "删除",
+      "removing": "正在删除…",
+      "inspect": "详细信息",
+      "connect": "连接容器…",
+      "disconnect": "断开",
+      "disconnectMenu": "断开连接",
+      "disconnecting": "正在断开…",
+      "memberName": "{{name}}",
+      "prune": "删除所有未使用的网络",
+      "refresh": "刷新列表",
+      "workbench": "在 OMV 工作台中打开",
+      "editProject": "编辑项目",
+      "more": "更多操作",
+      "expandColumn": "显示连接",
+      "expand": "显示 {{name}} 的连接",
+      "collapse": "隐藏 {{name}} 的连接",
+      "searchLabel": "查找网络",
+      "selectAll": "选择所有显示的网络",
+      "noMatch": "没有匹配的网络。",
+      "builtin": "内置",
+      "project": "可能来自项目 {{project}}",
+      "unused": "未使用",
+      "members_other": "{{count}} 个",
+      "membersStopped_other": "已停止 {{count}}",
+      "noMembers": "没有已连接的容器。",
+      "noIP": "无 IP",
+      "filter": {
+        "label": "按使用情况筛选",
+        "all": "全部",
+        "used": "使用中",
+        "unused": "未使用"
+      },
+      "columns": {
+        "driver": "驱动程序",
+        "subnet": "子网 · 网关",
+        "members": "已连接的容器"
+      },
+      "confirm": {
+        "targets": "网络：{{names}}",
+        "remove": {
+          "one": "要删除网络 {{name}} 吗？",
+          "many_other": "要删除 {{count}} 个网络吗？",
+          "body": "将删除网络及其 IP 设置。此操作无法撤销。",
+          "skipped": "因有容器连接而排除：{{list}}"
+        },
+        "prune": {
+          "title": "要删除所有未使用的网络吗？",
+          "body": "将删除所有未使用的网络及其 IP 设置。此操作无法撤销。",
+          "warn": "仅连接了已停止容器的网络也可能会被删除。",
+          "warnNames": "由于仅连接了已停止的容器，{{names}} 也可能会被删除。",
+          "action": "全部删除"
+        }
+      },
+      "blocked": {
+        "one": "无法删除网络 {{name}}",
+        "many_other": "无法删除 {{count}} 个网络",
+        "body": "已连接的容器：{{names}}",
+        "item": "{{name}} — 已连接的容器：{{names}}"
+      },
+      "pruneDone": {
+        "title": "已删除未使用的网络",
+        "body_other": "已删除 {{count}} 个网络：{{names}}",
+        "none": "没有可删除的网络。"
+      },
+      "pruneFailed": "无法删除未使用的网络",
+      "failure": {
+        "inUse": "有容器连接到该网络。",
+        "rejected": "Docker 拒绝了此更改。",
+        "changed": "列表已变化，因此未执行任何操作。"
+      },
+      "errors": {
+        "name": "请以字母或数字开头，且仅使用字母、数字、_ . 和 -。",
+        "taken": "已存在同名网络。",
+        "parent": "请输入设备名称，例如 eth0。",
+        "mode": "此驱动程序不支持该模式。",
+        "subnet": "请输入以网络地址表示的 IPv4 子网，例如 10.30.0.0/24。",
+        "subnet6": "请输入以网络地址表示的 IPv6 子网，例如 fd00:30::/64。",
+        "ipv4": "请输入 IPv4 地址。",
+        "ipv6": "请输入 IPv6 地址。",
+        "cidr": "请输入以网络地址表示的 IPv4 范围，例如 10.30.0.128/25。",
+        "needsSubnet": "请先输入子网。",
+        "outside": "必须在子网范围内。",
+        "aux": "请输入以逗号分隔的“名称=IP”。",
+        "auxDuplicate": "有名称重复出现。",
+        "auxMany": "最多可以输入 16 个辅助地址。"
+      },
+      "create": {
+        "title": "新建网络",
+        "name": "名称",
+        "driver": "驱动程序",
+        "parent": "父接口",
+        "mode": "模式",
+        "modeDefault": "默认",
+        "internal": "仅限内部",
+        "advanced": "高级 IP 设置",
+        "subnet": "子网",
+        "gateway": "网关",
+        "ipRange": "IP 范围",
+        "aux": "辅助地址",
+        "ipv6": "使用 IPv6",
+        "subnet6": "IPv6 子网",
+        "gateway6": "IPv6 网关",
+        "submit": "创建",
+        "creating": "正在创建…",
+        "failed": "无法创建网络 {{name}}",
+        "fix": "修改输入"
+      },
+      "connectDialog": {
+        "title": "将容器连接到 {{name}}",
+        "container": "容器",
+        "choose": "选择容器",
+        "ip": "IP 地址（可选）",
+        "submit": "连接",
+        "connecting": "正在连接…",
+        "failed": "无法连接容器",
+        "none": "没有可连接的容器。",
+        "errors": {
+          "ipv4": "请输入 IPv4 地址。",
+          "outside": "请输入 {{subnets}} 范围内的地址。"
+        }
+      },
+      "detail": {
+        "driver": "驱动程序",
+        "scope": "作用域",
+        "created": "创建时间",
+        "internal": "仅限内部",
+        "ipv6": "IPv6",
+        "ipam": "IP 设置",
+        "gateway": "网关",
+        "ipRange": "IP 范围",
+        "aux": "辅助地址",
+        "options": "驱动程序选项",
+        "endpoints": "运行中的连接",
+        "id": "网络 ID",
+        "yes": "是",
+        "no": "否"
+      }
+    },
+    "volumes": {
+      "loading": "正在加载卷…",
+      "summary_other": "{{count}} 个卷 · {{size}} · 未使用 {{unused}}",
+      "toolbar": "卷操作",
+      "searchLabel": "查找卷",
+      "selectAll": "选择所有显示的卷",
+      "noMatch": "没有匹配的卷。",
+      "anonymous": "未命名卷",
+      "noContainers": "无",
+      "split": "拆分",
+      "splitLabel": "按使用情况拆分",
+      "columns": {
+        "size": "大小",
+        "containers": "使用者",
+        "driver": "驱动程序"
+      },
+      "groups": {
+        "used": "使用中",
+        "unusedNamed": "未使用 · 已命名",
+        "unusedAnonymous": "未使用 · 未命名"
+      },
+      "groupSummary_other": "{{count}} 个卷 · {{size}}",
+      "groupUnknown_other": "{{count}} 个大小未知",
+      "collapse": "折叠 {{group}}",
+      "expand": "展开 {{group}}",
+      "selectGroup": "全选",
+      "pruneGroup": "全部删除…",
+      "inUse": "使用中",
+      "command": {
+        "create": "新建卷…",
+        "remove": "删除",
+        "inspect": "详细信息"
+      },
+      "removing": "正在删除…",
+      "prune": "删除所有未命名的卷",
+      "pruning": "正在删除未命名的卷…",
+      "bindPath": "创建绑定挂载路径",
+      "empty": {
+        "title": "没有卷"
+      },
+      "confirm": {
+        "remove": {
+          "one": "要删除卷 {{name}} 吗？",
+          "many_other": "要删除 {{count}} 个卷吗？",
+          "body": "卷中的数据会一并删除，且无法撤销。",
+          "targets": "卷：{{names}}",
+          "targetsSize": "卷：{{names}}（{{size}}）",
+          "skipped": "因正在使用而排除：{{list}}"
+        },
+        "prune": {
+          "title": "要删除所有未命名的卷吗？",
+          "body": "将删除没有容器使用的未命名卷及其数据，且无法撤销。",
+          "targets": "卷：{{names}}",
+          "action": "全部删除"
+        }
+      },
+      "pruneDone": {
+        "title": "已删除未命名的卷",
+        "body_other": "已删除 {{count}} 个卷。释放空间：{{space}}",
+        "none": "没有可删除的卷。"
+      },
+      "pruneFailed": "无法删除未命名的卷",
+      "rejected": "Docker 拒绝了该命令。",
+      "create": {
+        "title": "新建卷",
+        "name": "名称",
+        "driver": "驱动程序",
+        "remote": "连接远程共享",
+        "kind": "类型",
+        "nfs": "NFS",
+        "cifs": "CIFS (SMB)",
+        "server": "服务器",
+        "path": "导出路径",
+        "share": "共享名称",
+        "username": "用户名",
+        "password": "密码",
+        "options": "挂载选项",
+        "preview": "传递给 Docker 的选项",
+        "passwordWarning": "密码会以明文保留在卷选项中，因此请使用仅供此卷使用的账户。",
+        "submit": "创建",
+        "errors": {
+          "nameInvalid": "请输入至少两个字符的名称，以字母或数字开头，且仅使用字母、数字、_ . -。",
+          "nameTaken": "已存在同名卷。",
+          "serverInvalid": "请输入 IP 地址或主机名。",
+          "pathInvalid": "请输入以 / 开头的路径。",
+          "shareInvalid": "共享名称包含不可用的字符。",
+          "usernameInvalid": "用户名不能包含逗号 (,)。",
+          "passwordComma": "密码不能包含逗号 (,)。",
+          "passwordInvalid": "密码包含不可用的字符。",
+          "optionsInvalid": "请以“名称=值”的形式输入选项，并用逗号分隔。",
+          "optionsReserved": "不能在选项栏中设置 addr、username 和 password。"
+        },
+        "failed": {
+          "title": "无法创建 {{name}}",
+          "noOutput": "docker 没有任何输出。",
+          "back": "返回表单",
+          "reload": "重新加载列表"
+        }
+      },
+      "inspect": {
+        "sizeUnknown": "未知",
+        "tabs": {
+          "overview": "概览",
+          "options": "选项",
+          "labels": "标签",
+          "raw": "原始数据 (inspect)"
+        },
+        "fields": {
+          "name": "名称",
+          "driver": "驱动程序",
+          "scope": "作用域",
+          "mountpoint": "挂载点",
+          "created": "创建时间",
+          "size": "大小",
+          "containers": "使用者"
+        }
+      }
+    }
+  },
+  "tailscale": {
+    "nav": {
+      "label": "分区",
+      "overview": "概览",
+      "devices": "设备",
+      "diagnostics": "诊断",
+      "adminConsole": "打开管理控制台",
+      "routes": "路由和出口节点",
+      "settings": "设置"
+    },
+    "state": {
+      "connected": "已连接",
+      "connectedWarn_other": "已连接，{{count}} 条警告",
+      "stopped": "已断开",
+      "needsLogin": "需要登录",
+      "needsApproval": "等待管理员批准",
+      "starting": "正在连接",
+      "daemonDown": "Tailscale 服务已停止"
+    },
+    "daemonDown": {
+      "description": "Tailscale 服务（tailscaled）未运行。请通过 SSH 连接到 NAS 并运行以下命令。",
+      "copy": "复制命令",
+      "retry": "重新检查"
+    },
+    "ipv4": "IPv4",
+    "ipv6": "IPv6",
+    "none": "无",
+    "on": "开启",
+    "off": "关闭",
+    "notUsed": "不使用",
+    "approved": "已批准",
+    "pending": "等待批准",
+    "expired": "已过期",
+    "copy": {
+      "ipv4": "复制 IPv4 地址",
+      "ipv6": "复制 IPv6 地址",
+      "dns": "复制 MagicDNS 名称"
+    },
+    "overview": {
+      "connection": "连接状态",
+      "health": "Tailscale 警告",
+      "forwardingOff": "IP 转发已关闭，因此子网路由和提供出口节点的功能无法工作。",
+      "addresses": "地址",
+      "owner": "所有者",
+      "tags": "标签",
+      "thisDevice": "此设备",
+      "version": "版本",
+      "updateAvailable": "{{version}} 可用",
+      "keyExpiry": "密钥到期",
+      "keyNoExpiry": "永不过期",
+      "daysLeft_other": "剩余 {{count}} 天",
+      "os": "操作系统",
+      "roles": "网络角色",
+      "subnetRoutes": "子网路由",
+      "exitOffer": "作为出口节点提供",
+      "exitUse": "使用出口节点",
+      "devices": "设备",
+      "devicesHidden": "连接到 tailnet 后会显示设备。",
+      "online": "在线",
+      "direct": "直连",
+      "relay": "经中继"
+    },
+    "devices": {
+      "summary": "在线 {{online}} · 共 {{total}}",
+      "filter": {
+        "label": "筛选",
+        "all": "全部",
+        "online": "在线",
+        "exit": "出口节点"
+      },
+      "search": "名称、地址、所有者",
+      "searchLabel": "查找设备",
+      "col": {
+        "name": "名称",
+        "address": "地址",
+        "status": "状态",
+        "connection": "连接",
+        "traffic": "流量",
+        "actions": "操作"
+      },
+      "self": "此设备",
+      "exitNodeInUse": "正在使用的出口节点",
+      "exitNode": "出口节点",
+      "subnet": "子网",
+      "keyExpired": "密钥已过期",
+      "online": "在线",
+      "offline": "离线",
+      "rx": "已接收 {{size}}",
+      "tx": "已发送 {{size}}",
+      "ping": "Ping",
+      "noMatch": "没有匹配的设备。"
+    },
+    "conn": {
+      "direct": "直连",
+      "relay": "中继",
+      "relayVia": "中继 {{relay}}",
+      "peerRelay": "对等中继",
+      "idle": "空闲"
+    },
+    "diag": {
+      "ping": "Ping",
+      "target": "目标设备",
+      "send": "发送",
+      "sending": "正在发送…",
+      "waiting": "正在 ping {{address}}…",
+      "noTargets": "没有可以 ping 的在线设备。",
+      "path": {
+        "direct": "直连 {{via}}",
+        "derp": "经 DERP（{{via}}）",
+        "peerRelay": "经对等中继 {{via}}"
+      },
+      "timedOut_other": "{{count}} 次 ping 没有响应。",
+      "result": {
+        "direct": "已直接连接。",
+        "relay": "通过中继连接。",
+        "none": "没有响应。"
+      },
+      "dns": "DNS",
+      "magicDns": "MagicDNS",
+      "suffix": "后缀",
+      "resolvers": "名称服务器",
+      "searchDomains": "搜索域",
+      "splitDns": "拆分 DNS",
+      "systemNameservers": "系统名称服务器",
+      "sharing": "共享的服务",
+      "sharingNone": "没有通过 Serve 或 Funnel 共享的服务。",
+      "sharingHint": "请通过 SSH 使用 tailscale serve 命令更改共享。",
+      "funnel": "公开",
+      "funnelWarning": "部分端口已通过 Funnel 发布到互联网。tailnet 之外的任何人都可以访问。",
+      "lock": "Tailnet Lock"
+    },
+    "widget": {
+      "daemonDown": "服务已停止",
+      "devices": "设备",
+      "online": "{{online}} / {{total}}",
+      "exitNode": "出口节点",
+      "keyExpires_other": "密钥将在 {{count}} 天后过期",
+      "keyExpired": "密钥已过期"
+    },
+    "readOnly": {
+      "helper": "特权助手不可用，因此无法在此更改 Tailscale。您只能查看其状态。",
+      "relogin": "要更改 Tailscale，请退出仪表板后重新登录。",
+      "elevate": "此账户无法提升到 root 权限，因此无法更改 Tailscale。"
+    },
+    "control": {
+      "switch": "Tailscale 连接",
+      "login": "登录…",
+      "loginHint": "使用 Tailscale 账户登录，将此 NAS 连接到 tailnet。",
+      "approvalHint": "在 Tailscale 管理控制台中批准此设备后即可连接。",
+      "working": "正在处理"
+    },
+    "remoteWarning": "您正通过 Tailscale 地址访问此仪表板。如果继续，此页面将断开连接；要重新连接，请使用 NAS 的局域网地址。",
+    "disconnect": {
+      "title": "要断开 Tailscale 吗？",
+      "message": "此 NAS 将离开 tailnet。登录状态会保留，因此您可以随时重新连接。",
+      "confirm": "断开连接"
+    },
+    "logout": {
+      "title": "要退出 Tailscale 登录吗？",
+      "message": "此设备的密钥将过期并离开 tailnet。要再次使用，必须重新登录，并且可能需要在管理控制台中重新进行设置（例如已批准的路由）。",
+      "confirm": "退出登录"
+    },
+    "login": {
+      "title": "在浏览器中登录",
+      "message": "打开下面的链接或用手机扫描二维码，然后使用 Tailscale 账户登录。",
+      "qr": "登录链接的二维码",
+      "copy": "复制登录链接",
+      "open": "在新标签页中打开",
+      "warning": "此 NAS 会加入使用此链接登录的人的 tailnet。请勿将其发送给他人。",
+      "waiting": "正在等待登录…"
+    },
+    "error": {
+      "title": "无法更改 Tailscale"
+    },
+    "draft": {
+      "label": "已更改的设置",
+      "changed": "已更改",
+      "count_other": "{{count}} 项更改",
+      "applying": "正在应用…",
+      "revert": "还原",
+      "apply": "应用…"
+    },
+    "apply": {
+      "title_other": "要应用 {{count}} 项更改吗？",
+      "confirm": "应用",
+      "fromTo": "{{from}} → {{to}}",
+      "added": "添加：{{routes}}",
+      "removed": "移除：{{routes}}",
+      "osName": "操作系统主机名",
+      "warn": {
+        "lanOverlap": "来自 {{device}} 的路由 {{route}} 与此 NAS 的局域网（{{subnet}}）重叠，可能会切断局域网连接。",
+        "shieldsUpRemote": "您正通过 Tailscale 地址连接，因此阻止传入连接后将无法再访问此页面。",
+        "ssh": "tailnet 访问规则允许的用户可以登录此 NAS，不受 OMV 的 SSH 设置限制。",
+        "exitNode": "此 NAS 的互联网流量会经过 {{name}}。容器的外部连接和更新也会经过它。",
+        "exitNodeNoLan": "如果不允许局域网访问，局域网中的其他设备将无法访问此 NAS。",
+        "forwarding": "IP 转发已关闭，因此即使应用也无法工作。",
+        "autoUpdate": "Tailscale 会自行安装新版本并重启其服务。",
+        "acceptDns": "Tailscale 会更改此 NAS 的 DNS 设置。如果 tailnet 的名称服务器没有响应，名称解析可能会失败。"
+      }
+    },
+    "settings": {
+      "unavailable": "无法读取 Tailscale 设置。",
+      "general": "常规",
+      "hostname": "设备名称",
+      "hostnameDesc": "在 tailnet 中显示的名称。留空则使用操作系统主机名。",
+      "hostnameInvalid": "仅使用小写字母、数字和连字符 (-)，且不能以连字符开头或结尾。",
+      "updateCheck": "更新提示",
+      "updateCheckDesc": "有新版本时在概览中显示提示。",
+      "autoUpdate": "自动更新",
+      "autoUpdateDesc": "Tailscale 会自行安装新版本。",
+      "connection": "连接",
+      "acceptDns": "使用 tailnet DNS",
+      "acceptDnsDesc": "使用 MagicDNS 和 tailnet 管理员设置的名称服务器。",
+      "acceptRoutes": "接受子网路由",
+      "acceptRoutesDesc": "允许此 NAS 访问其他设备共享的子网。",
+      "shieldsUp": "阻止传入连接",
+      "shieldsUpDesc": "tailnet 中的其他设备无法连接到此 NAS。",
+      "remote": "远程访问",
+      "ssh": "Tailscale SSH",
+      "sshDesc": "允许通过 tailnet 访问规则进行 SSH 登录。独立于 OMV 的 SSH 设置运行。",
+      "advanced": "高级",
+      "webClient": "Web 界面（端口 5252）",
+      "webClientDesc": "允许从 tailnet 打开 Tailscale 自带的 Web 界面。",
+      "snat": "子网路由的 SNAT",
+      "snatDesc": "子网中的设备看到的源地址是此 NAS 的地址。关闭后，子网的路由器需要单独设置到 tailnet 的路由。",
+      "stateful": "有状态过滤",
+      "statefulDesc": "对于此 NAS 转发的流量（子网路由、出口节点），阻止并非从内部发起的连接。",
+      "netfilter": "防火墙规则管理",
+      "netfilterOn": "开启",
+      "netfilterNoDivert": "仅添加规则",
+      "netfilterOff": "关闭",
+      "readOnly": "无法在此更改。",
+      "operator": "操作员账户",
+      "operatorWarn": "操作员账户无需 root 即可更改 Tailscale 设置。",
+      "account": "账户",
+      "logout": "退出登录…"
+    },
+    "routes": {
+      "subnets": "子网路由",
+      "subnetsDesc": "tailnet 可通过此 NAS 访问的局域网子网。在管理控制台中批准后即可使用。",
+      "none": "没有共享的子网。",
+      "remove": "移除 {{route}}",
+      "inputLabel": "要添加的子网",
+      "placeholder": "例如 192.168.1.0/24",
+      "add": "添加",
+      "lan": "此 NAS 的网络",
+      "addSuggested": "添加 {{route}}",
+      "error": {
+        "format": "请以 CIDR 格式输入（例如 192.168.1.0/24）。",
+        "hostBits": "请输入网络地址（例如 192.168.1.0/24，而不是 192.168.1.5/24）。",
+        "default": "默认路由不能作为子网共享；请改为将此 NAS 作为出口节点提供。",
+        "tailscale": "无法共享与 Tailscale 地址范围重叠的子网。",
+        "duplicate": "已在列表中。",
+        "tooMany": "最多可以共享 64 个子网。"
+      },
+      "exitTitle": "出口节点",
+      "offerExit": "作为出口节点提供",
+      "offerExitDesc": "允许 tailnet 中的其他设备通过此 NAS 访问互联网。在管理控制台中批准后即可使用。",
+      "offerExitConflict": "此 NAS 正在使用出口节点时，无法作为出口节点提供。",
+      "useExit": "使用出口节点",
+      "useExitDesc": "通过另一台设备发送此 NAS 的互联网流量。",
+      "useExitConflict": "将此 NAS 作为出口节点提供时，无法使用其他出口节点。",
+      "exitAuto": "自动（{{value}}）",
+      "noExitNodes": "没有可用作出口节点的设备。",
+      "allowLan": "使用出口节点时允许局域网访问",
+      "allowLanDesc": "关闭后，局域网中的其他设备将无法访问此 NAS。",
+      "forwardingHow": "如何开启",
+      "forwardingHowText": "请通过 SSH 连接到 NAS 并运行以下命令。重启后仍会保持开启。"
+    }
+  },
+  "diskUsage": {
+    "loading": "正在加载位置",
+    "more": "更多",
+    "path": "文件夹位置",
+    "nav": {
+      "label": "要分析的位置",
+      "disks": "磁盘",
+      "shares": "共享文件夹",
+      "personal": "个人"
+    },
+    "target": {
+      "system": "系统",
+      "home": "主文件夹",
+      "viewOnly": "仅供查看",
+      "pool": "合并的磁盘",
+      "never": "从未扫描",
+      "scanned": "扫描于 {{when}}",
+      "scanning": "正在扫描 {{percent}}",
+      "included": "包含在 {{name}} 的结果中"
+    },
+    "start": {
+      "title": "您想分析哪里？",
+      "folders": "共享文件夹和主文件夹",
+      "none": "没有您可以分析的文件夹。",
+      "open": "查看结果",
+      "openOf": "查看 {{name}} 的结果",
+      "scanOf": "扫描 {{name}}",
+      "progress": "查看进度",
+      "back": "所有位置",
+      "neverOf": "{{name}} 还没有扫描结果。",
+      "detached": "未连接的位置",
+      "detachedHint": "当前无法分析的磁盘和文件夹的记录。",
+      "detachedRecords_other": "{{count}} 条记录 · {{size}}"
+    },
+    "mode": {
+      "title": "扫描 {{name}}",
+      "label": "扫描类型",
+      "full": "完整扫描",
+      "own": "使用我的权限扫描",
+      "fullShort": "完整",
+      "ownShort": "我的权限",
+      "fullHint": "以只读方式统计所有用户的文件。需要 root 权限。",
+      "ownHint": "您无法读取的文件夹不会计入。",
+      "fullNote": "其他用户的文件名也会保存在记录中，能够获取 root 权限的其他管理员可以看到。"
+    },
+    "scan": {
+      "start": "扫描",
+      "again": "重新扫描",
+      "running": "正在扫描 {{name}}",
+      "by": "由 {{user}} 启动。",
+      "progress": "扫描进度",
+      "dirs": "文件夹",
+      "elapsed": "已用时间",
+      "stop": "停止",
+      "previous": "查看之前的结果",
+      "background": "关闭此窗口后扫描仍会继续。完成后您会收到通知。",
+      "folder": "正在重新扫描文件夹“{{name}}”",
+      "target": "正在重新扫描 {{name}}",
+      "failed": "无法开始扫描",
+      "stopFailed": "无法停止扫描"
+    },
+    "gone": {
+      "title": "文件夹“{{name}}”已不存在",
+      "body": "它在扫描后被删除或重命名。要从结果中移除此文件夹吗？",
+      "confirm": "从结果中移除"
+    },
+    "tabs": {
+      "label": "视图",
+      "folders": "文件夹",
+      "files": "大文件",
+      "kinds": "文件类型",
+      "ages": "旧文件",
+      "owners": "所有者",
+      "growth": "增长量"
+    },
+    "chart": {
+      "label": "图表",
+      "off": "关闭",
+      "treemap": "矩形树图",
+      "ring": "旭日图",
+      "share": "占 {{name}} 的 {{percent}}"
+    },
+    "table": {
+      "name": "名称",
+      "size": "大小",
+      "share": "占上级文件夹",
+      "ratio": "占比",
+      "growth": "增长量",
+      "files": "文件",
+      "modified": "修改时间",
+      "owner": "所有者",
+      "expand": "展开",
+      "collapse": "折叠",
+      "more": "再显示 {{total}} 个",
+      "empty": "没有文件。"
+    },
+    "item": {
+      "small": "小文件",
+      "rest": "其余部分",
+      "smallCount_other": "{{total}} 个小文件",
+      "files_other": "{{total}} 个文件",
+      "unreadable": "仅部分读取",
+      "skipped": "未计入",
+      "scanning": "正在扫描",
+      "latestOnly": "仅限最新结果",
+      "enter": "在此处打开此文件夹",
+      "largeFiles": "查看大文件",
+      "openFiles": "在文件管理器中打开",
+      "rescan": "仅重新扫描此文件夹",
+      "copyPath": "复制路径"
+    },
+    "files": {
+      "place": "位置",
+      "whole": "整个 {{name}}",
+      "kind": "类型",
+      "any": "不限",
+      "atLeast": "{{size}} 或更大",
+      "search": "按名称查找",
+      "pickAll": "选择所有显示的文件",
+      "pick": "选择 {{name}}",
+      "picked_other": "已选择 {{total}} 项",
+      "empty": "没有符合这些条件的文件。",
+      "minSize": "小于 {{size}} 的文件不会列出，因为不保存其名称。"
+    },
+    "kind": {
+      "video": "视频",
+      "image": "照片",
+      "audio": "音乐",
+      "archive": "压缩文件",
+      "disk": "磁盘映像",
+      "document": "文档",
+      "data": "数据",
+      "code": "代码",
+      "other": "其他"
+    },
+    "kinds": {
+      "label": "各文件类型占比",
+      "rest": "其余部分",
+      "expand": "展开 {{name}}",
+      "collapse": "折叠 {{name}}",
+      "showFiles": "查看大文件：{{name}}",
+      "noExt": "无扩展名",
+      "otherExts_other": "其他 {{total}} 种扩展名"
+    },
+    "age": {
+      "d30": "最近 30 天",
+      "y1": "30 天–1 年",
+      "y2": "1–2 年",
+      "y3": "2–3 年",
+      "y5": "3–5 年",
+      "older": "超过 5 年"
+    },
+    "ages": {
+      "label": "按最后修改时间划分的大小",
+      "all_other": "共 {{total}} 个文件",
+      "over30d_other": "{{total}} 个文件超过 30 天未修改",
+      "over1y_other": "{{total}} 个文件超过 1 年未修改",
+      "over2y_other": "{{total}} 个文件超过 2 年未修改",
+      "over3y_other": "{{total}} 个文件超过 3 年未修改",
+      "over5y_other": "{{total}} 个文件超过 5 年未修改"
+    },
+    "owner": {
+      "uid": "UID {{uid}}",
+      "unknown": "无账户",
+      "system": "系统账户",
+      "user": "用户",
+      "files": "{{name}} 拥有的文件",
+      "byFolder": "{{size}} · 按文件夹"
+    },
+    "growth": {
+      "before": "之前",
+      "after": "现在",
+      "folder": "文件夹",
+      "chart": "减少 / 增加",
+      "new": "新增",
+      "gone": "已消失",
+      "days_other": "{{time}} 内",
+      "none": "没有可供比较的早期记录。以相同方式重新扫描即可查看增长量。",
+      "partial": "不比较不完整的记录。",
+      "same": "没有文件夹的大小发生变化。"
+    },
+    "records": {
+      "menu": "扫描记录…",
+      "manage": "管理记录",
+      "title": "{{name}} 的扫描记录",
+      "summary_other": "{{count}} 条记录 · 占用 {{size}}",
+      "when": "扫描时间",
+      "mode": "类型",
+      "size": "统计大小",
+      "stored": "记录大小",
+      "partial": "不完整",
+      "partialBadge": "不完整的结果",
+      "open": "打开此记录",
+      "pick": "选择 {{when}} 的记录",
+      "pickAll": "选择所有记录",
+      "latest": "最新",
+      "rescanned": "已部分重新扫描",
+      "stopped": "已停止",
+      "interrupted": "已中断",
+      "comparing": "正在比较",
+      "none": "没有扫描记录。",
+      "delete": "删除",
+      "deleteButton": "删除…",
+      "deleteCount_other": "删除 {{count}} 条…",
+      "deleteDetached": "删除记录…",
+      "deleteTitle_other": "要删除 {{count}} 条扫描记录吗？",
+      "deleteNote": "删除的记录无法恢复。扫描过的文件不会被删除。",
+      "deleteFailed": "无法删除记录",
+      "detachedBody": "将删除 {{name}} 的所有记录。",
+      "keepButton": "仅保留最新，删除其余…",
+      "keepTitle": "要仅保留最新记录吗？",
+      "keepBody_other": "将删除 {{count}} 条早期记录，仅保留 {{when}} 的记录。在重新扫描之前无法查看增长量。",
+      "keepConfirm_other": "删除 {{count}} 条"
+    },
+    "summary": {
+      "counts": "{{size}} · {{files}} 个文件 · {{dirs}} 个文件夹",
+      "trashed": "清空回收站可释放 {{size}}。"
+    },
+    "banner": {
+      "stopped": "扫描已停止，因此仅统计了部分内容。不会用于比较增长量。",
+      "interrupted": "扫描被中断，因此仅统计了部分内容。不会用于比较增长量。",
+      "old": "您正在查看早期记录。可以在最新结果中管理文件。",
+      "showLatest": "查看最新结果",
+      "unreadable_other": "有 {{total}} 个文件夹无法读取。",
+      "unreadableSize_other": "有 {{total}} 个文件夹无法读取，因此缺少约 {{size}}。",
+      "full": "完整扫描…",
+      "whole": "这些数值涵盖整个 {{name}}。"
+    },
+    "delete": {
+      "trashNote": "需要清空回收站才能释放 {{size}} 磁盘空间。",
+      "frees": "这将释放 {{size}} 磁盘空间。"
+    },
+    "move": {
+      "open": "移动…",
+      "titleOne": "移动“{{name}}”",
+      "titleMany_other": "移动 {{count}} 个项目",
+      "button": "移动"
+    },
+    "blocked": {
+      "short": "不可用",
+      "badName": "名称包含不可用的字符，因此无法在此管理。",
+      "readOnly": "共享文件夹权限为只读。",
+      "denied": "您没有更改此文件夹的权限。",
+      "outside": "此位置不会显示在文件管理器中。",
+      "root": "无法移动或删除共享文件夹本身。",
+      "gone": "包含此项目的文件夹已不存在。",
+      "system": "系统磁盘仅供查看。",
+      "partial": "无法在不完整的结果中管理文件。",
+      "old": "可以在最新结果中管理文件。"
+    },
+    "security": {
+      "files": "根据文件管理器的安全策略，使用磁盘用量前需要进行验证。",
+      "full": "完整扫描结果包含所有用户的文件名，因此需要进行安全验证。"
+    },
+    "errors": {
+      "busy": "此目标已在扫描中。请在扫描完成后重试。",
+      "limit": "正在运行的扫描过多。请在其中一个完成后重试。",
+      "unavailable": "未安装完整扫描服务。请重新运行安装程序以添加。",
+      "unsupported": "无法扫描此文件系统。",
+      "outdated": "有更新的结果。请在最新结果中重试。",
+      "toolMissing": "未安装 ncdu。",
+      "notAllowed": "此账户无法使用 root 权限。",
+      "notFound": "文件夹或记录不存在。它可能已被删除。",
+      "denied": "您没有读取此文件夹的权限。",
+      "outside": "此位置不会显示在文件管理器中。",
+      "generic": "无法完成请求。"
+    },
+    "ended": {
+      "title": "{{name}} 的扫描已中断。",
+      "security": "安全策略已更改，现在需要进行验证。",
+      "restarted": "仪表板已重启。",
+      "saveFailed": "无法保存结果。",
+      "timeout": "耗时过长。",
+      "incomplete": "扫描工具未运行到最后。"
     }
   }
 }

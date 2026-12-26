@@ -4,6 +4,7 @@
   },
   "login": {
     "sessionExpired": "セッションの有効期限が切れました。もう一度サインインしてください。",
+    "upgraded": "アップグレード中にサインアウトされました。もう一度サインインすると結果を確認できます。",
     "twoFactorRedirect": "このアカウントの2段階認証は OpenMediaVault の画面で行う必要があります。",
     "twoFactorPrompt": "2段階認証コードを入力してください。",
     "code": "認証コード",
@@ -25,13 +26,37 @@
       "omvUnavailable": "OpenMediaVault に接続できません。",
       "badRequest": "ユーザー名とパスワードを入力してください。",
       "unauthorized": "サインインしていません。もう一度サインインしてください。",
+      "passkeyCanceled": "パスキーの確認がキャンセルされたか、時間切れになりました。",
+      "passkeyFailed": "パスキーを確認できませんでした。",
+      "passkeyPrf": "このパスキーでは PRF 拡張を使えないため、このブラウザーでのパスキーによるサインインをオフにしました。パスキーの保存先が PRF に対応していないか、この機能ができる前に登録したパスキーの可能性があります。パスワードでサインインしてから、パスキーを登録し直してもう一度オンにしてみてください。",
+      "passkeyBroken": "保存したパスワードを復号できなかったため、このブラウザーでのパスキーによるサインインをオフにしました。パスワードでサインインしてから、もう一度オンにしてください。",
+      "passkeyUnknown": "このブラウザーでのパスキーによるサインインはオフになっています。パスワードでサインインしてください。",
+      "passkeyExpired": "パスキーによるサインインの有効期限が切れました。パスワードでサインインしてから、もう一度オンにしてください。",
+      "passkeyStale": "パスワードが変更されたため、パスキーでサインインできません。新しいパスワードでサインインしてから、もう一度オンにしてください。",
+      "passkeyUnavailable": "このサーバーではパスキーによるサインインを使用できません。パスワードでサインインしてください。",
       "httpStatus": "サインインできませんでした（HTTP {{status}}）。"
-    }
+    },
+    "passkeySignIn": "パスキーでサインイン · {{user}}",
+    "passkeyWaiting": "パスキーを待っています…",
+    "passkeyOffer": "次回からこのブラウザーではパスキーでサインインしますか？",
+    "passkeyOfferDesc": "オンにすると、{{days}}の間、パスワードの代わりにパスキーでサインインします。",
+    "passkeyOfferSkip": "今回はスキップ",
+    "passkeyOfferNever": "今後表示しない",
+    "skipStepUp": "スキップ",
+    "stepUpNever": "サインイン時に今後表示しない",
+    "stepUpPrompt": "一部の機能には2段階認証が必要です。今すぐ確認するか、スキップしてその機能を開くときに確認してください。"
   },
   "offline": {
     "title": "接続が切れました",
     "message": "ダッシュボードのサーバーに接続できません。まもなく再接続します。",
     "retry": "今すぐ再接続"
+  },
+  "restart": {
+    "title": "Maru NAS を再起動しています",
+    "installing": "新しいバージョンをインストールしています。再起動が終わるとサインイン画面が表示されます。",
+    "waiting": "Maru NAS への再接続を待っています…",
+    "elapsed": "経過 {{time}}",
+    "stuck": "Maru NAS が再起動していません。SSH でリポジトリの ./install.sh を実行して復旧してください。ログは journalctl -u maru-upgrade で確認できます。"
   },
   "desktop": {
     "label": "デスクトップ",
@@ -42,6 +67,8 @@
     "maximize": "最大化",
     "restore": "元のサイズに戻す",
     "close": "閉じる",
+    "newWindow": "新しいウィンドウ",
+    "numberedTitle": "{{title}} {{number}}",
     "placeholder": "準備中"
   },
   "view": {
@@ -57,18 +84,288 @@
     "closeAll": "すべて閉じる",
     "more": "その他のウィンドウ"
   },
+  "mobileBar": {
+    "showDesktop": "デスクトップへ",
+    "noWindows": "開いているウィンドウはありません",
+    "windowCount_other": "ウィンドウ {{count}} 個",
+    "position": "{{index}}/{{count}}",
+    "windowPill": "{{title}}、ウィンドウ {{count}} 個中 {{index}} 番目、開いているウィンドウを表示",
+    "desktopPill_other": "デスクトップ、開いているウィンドウ {{count}} 個、開いているウィンドウを表示"
+  },
+  "mobileOverview": {
+    "label": "開いているウィンドウ",
+    "title_other": "開いているウィンドウ {{count}} 個",
+    "hint": "タップで切り替え · 上にスワイプで閉じる",
+    "closeWindow": "{{title}} を閉じる",
+    "switchTo": "{{title}} に切り替え",
+    "showCard": "{{title}} のカードを表示"
+  },
+  "notifications": {
+    "button": "通知",
+    "buttonUnread_other": "通知、未読 {{count}} 件",
+    "title": "通知",
+    "clearAll": "すべて消去",
+    "today": "今日",
+    "earlier": "以前",
+    "empty": "新しい通知はありません",
+    "emptyHint": "システムの通知とタスクの結果がここに表示されます",
+    "dismiss": "通知を消去",
+    "close": "閉じる",
+    "toasts": "新しい通知",
+    "more_other": "ほか {{count}} 件",
+    "collapse": "折りたたむ",
+    "closeAll": "すべて閉じる",
+    "action": {
+      "open": "開く",
+      "workbench": "OMV で表示",
+      "power": "電源…",
+      "schedule": "予約を表示",
+      "details": "詳細を表示",
+      "output": "出力を表示",
+      "updates": "更新を表示"
+    },
+    "server": {
+      "sample": {
+        "title": "サンプル通知",
+        "body": "開発サーバーからのダミーの通知です。",
+        "bodyCount_other": "開発サーバーからのダミーの通知です（{{count}} 件）。"
+      },
+      "aptUpdates": {
+        "title": "更新があります",
+        "body_other": "{{count}} 個のパッケージを更新できます。"
+      },
+      "rebootRequired": {
+        "title": "再起動が必要です",
+        "body": "更新のインストールを完了するには、システムを再起動してください。"
+      },
+      "rebootScheduled": {
+        "title": "再起動が予約されています",
+        "body": "{{at}} に NAS が再起動します。予約した人: {{by}}",
+        "bodyElsewhere": "{{at}} に NAS が再起動します。ダッシュボードの外（SSH など）で予約されました。"
+      },
+      "shutdownScheduled": {
+        "title": "シャットダウンが予約されています",
+        "body": "{{at}} に NAS がシャットダウンします。予約した人: {{by}}",
+        "bodyElsewhere": "{{at}} に NAS がシャットダウンします。ダッシュボードの外（SSH など）で予約されました。"
+      },
+      "jobs": {
+        "aptUpdate": {
+          "succeeded": {
+            "title": "更新の確認が完了しました",
+            "body_other": "{{count}} 件の更新があります。",
+            "bodyNone": "利用できる更新はありません。"
+          },
+          "failed": {
+            "title": "更新を確認できませんでした"
+          },
+          "unknown": {
+            "title": "更新の確認結果が不明です"
+          }
+        },
+        "aptUpgrade": {
+          "succeeded": {
+            "title": "更新をインストールしました",
+            "body_other": "{{count}} 個のパッケージを更新しました。",
+            "bodyNone": "更新のインストールが完了しました。"
+          },
+          "failed": {
+            "title": "更新をインストールできませんでした"
+          },
+          "unknown": {
+            "title": "更新のインストール結果が不明です"
+          }
+        },
+        "code": {
+          "aptFailed": "apt がエラーで終了しました。出力で原因を確認してください。",
+          "aptCoreRemoval": "openmediavault パッケージが削除されるため、OMV がインストールを中止しました。",
+          "jobFailed": "タスクが失敗しました。出力で原因を確認してください。",
+          "jobLost": "タスクの結果を読み取れませんでした。OMV ワークベンチで同じタスクが開かれた可能性があります。",
+          "jobReboot": "タスクの実行中にシステムが再起動しました。",
+          "jobTimeout": "タスクが長時間完了しませんでした。OMV ワークベンチで確認してください。",
+          "composeFailed": "一部のプロジェクトでコマンドがエラーで終了しました。出力で原因を確認してください。",
+          "startFailed": "OMV がコマンドを開始しませんでした。しばらくしてからもう一度お試しください。",
+          "imagePullFailed": "取得できなかったイメージがあります。イメージ名と、レジストリに接続できるかを確認してください。"
+        },
+        "compose": {
+          "succeeded": "{{names}}",
+          "failed": "{{count}} 件中、失敗: {{names}}"
+        },
+        "imagePull": {
+          "succeeded": "{{names}}",
+          "failed": "{{count}} 件中、失敗: {{names}}"
+        }
+      },
+      "scanDone": {
+        "title": "ディスクのスキャンが完了しました",
+        "body": "{{name}} のディスク使用量の結果を確認できます。",
+        "bodySystem": "システムディスクのディスク使用量の結果を確認できます。",
+        "bodyHome": "ホームフォルダーのディスク使用量の結果を確認できます。"
+      },
+      "scanInterrupted": {
+        "title": "ディスクのスキャンが中断されました",
+        "body": "{{name}} のスキャンは最後まで完了しませんでした。",
+        "bodySystem": "システムディスクのスキャンは最後まで完了しませんでした。",
+        "bodyHome": "ホームフォルダーのスキャンは最後まで完了しませんでした。"
+      }
+    },
+    "client": {
+      "filesCopied": {
+        "title": "コピーが完了しました",
+        "body_other": "{{count}} 個の項目をコピーしました。"
+      },
+      "filesUploaded": {
+        "title": "アップロードが完了しました",
+        "body_other": "{{count}} 個のファイルをアップロードしました。"
+      },
+      "filesDone": {
+        "title": "ファイル操作が完了しました",
+        "body_other": "{{count}} 件の操作が完了しました。"
+      },
+      "filesCopyFailed": {
+        "title": "ファイルをコピーできませんでした",
+        "body_other": "{{count}} 個の項目をコピーできませんでした。",
+        "bodyStopped": "コピーが途中で止まりました。"
+      },
+      "filesUploadFailed": {
+        "title": "ファイルをアップロードできませんでした",
+        "body_other": "{{count}} 個のファイルをアップロードできませんでした。",
+        "bodyStopped": "アップロードが途中で止まりました。"
+      },
+      "addonMessage": {
+        "title": "アドオン {{name}}",
+        "body": "{{text}}"
+      },
+      "rebootSoon": {
+        "title_other": "{{count}} 分後に NAS が再起動します",
+        "body": "{{at}} に再起動が予約されています。作業内容を保存してください。"
+      },
+      "shutdownSoon": {
+        "title_other": "{{count}} 分後に NAS がシャットダウンします",
+        "body": "{{at}} にシャットダウンが予約されています。作業内容を保存してください。"
+      },
+      "filesMoveKept": {
+        "title": "元のファイルを残しました",
+        "body_other": "別のディスクに移動できなかった元のファイル {{count}} 個が、元のフォルダーに残っています。"
+      }
+    },
+    "tasks": {
+      "title": "バックグラウンドタスク",
+      "open": "開く",
+      "sub": "{{owner}} · {{elapsed}} 経過 · ウィンドウを閉じてもサーバーで実行を続けます"
+    }
+  },
   "profile": {
     "menu": "ユーザーメニュー（{{username}}）",
     "roleAdmin": "管理者",
     "roleUser": "ユーザー",
     "logout": "サインアウト",
     "logoutConfirm": "サインアウトしますか？開いているウィンドウはすべて閉じられます。",
+    "power": "電源",
     "openWorkbench": "OMV ワークベンチを開く",
     "openProfile": "プロフィールを開く"
+  },
+  "power": {
+    "title": "電源",
+    "shutdown": "シャットダウン",
+    "reboot": "再起動",
+    "standby": "スリープ",
+    "notice": "サインイン中のすべてのユーザーのセッションと、進行中のファイル転送が切断されます。",
+    "checking": "確認しています…",
+    "unavailable": "使用できません",
+    "mode": {
+      "suspend": "RAM へのサスペンド",
+      "hibernate": "休止状態"
+    },
+    "sleepPoweroff": "OMV の電源管理で待機モードが「電源オフ」に設定されているため、スリープできません。",
+    "sleepUnsupported": "この NAS は OMV の電源管理で設定された待機モードに対応していないため、スリープできません。",
+    "sleepUnknown": "待機モードを確認できなかったため、スリープできません。",
+    "back": "戻る",
+    "sending": "送信しています…",
+    "confirm": {
+      "shutdownTitle": "システムをシャットダウンしますか？",
+      "shutdownMessage": "サインイン中のすべてのユーザーのセッションと、進行中のファイル転送が切断されます。もう一度電源を入れるには、NAS の電源ボタンを押してください。",
+      "rebootTitle": "再起動しますか？",
+      "rebootMessage": "サインイン中のすべてのユーザーのセッションと、進行中のファイル転送が切断されます。NAS が起動するとサインイン画面に戻ります。",
+      "standbyTitle": "スリープしますか？",
+      "standbyMessage": "サインイン中のすべてのユーザーの接続と、進行中のファイル転送が切断されます。電源ボタンまたは Wake-on-LAN で NAS を起動すると、このページは再接続します。"
+    },
+    "error": {
+      "busy": "別の電源操作がすでに進行中です。",
+      "omv": "OMV がリクエストを処理できませんでした。しばらくしてからもう一度お試しください。"
+    },
+    "schedule": {
+      "tile": "今すぐまたは予約",
+      "tileScheduled": "予約済み",
+      "title": "いつ NAS を再起動しますか？",
+      "when": "再起動のタイミング",
+      "now": "今すぐ",
+      "later": "日時を指定",
+      "date": "日付",
+      "time": "時刻",
+      "today": "今日 · {{date}}",
+      "tomorrow": "明日 · {{date}}",
+      "result": "{{at}} · {{left}}後",
+      "nasTime": "NAS の時計では {{at}} です。NAS とこのブラウザーのタイムゾーンが異なります。",
+      "notice": "その時刻に、サインイン中のすべてのユーザーのセッションと、進行中のファイル転送が切断されます。開いているタブには10分前と1分前に通知します。",
+      "submit": "予約",
+      "change": "予約を変更",
+      "cancel": "予約を取り消す",
+      "scheduling": "予約しています…",
+      "cancelling": "取り消しています…",
+      "loading": "現在の予約を確認しています…",
+      "rebootAt": "{{at}} に再起動します",
+      "shutdownAt": "{{at}} にシャットダウンが予約されています",
+      "remainingBy": "残り {{left}} · 予約した人: {{by}}",
+      "remainingElsewhere": "残り {{left}} · ダッシュボードの外（SSH など）で予約",
+      "replaceElsewhere": "この予約のメッセージと予約した人は、ダッシュボードでは確認できません。変更すると、この予約を削除して新しく予約します。",
+      "replaceShutdown": "新しく予約すると、このシャットダウンの代わりに NAS が再起動します。",
+      "blocked": {
+        "elevate": "このアカウントは root 権限を使えないため、再起動を予約できません。",
+        "helper": "特権ヘルパーを使用できないため、再起動を予約できません。",
+        "relogin": "このセッションでは特権ヘルパーを使用できません。再起動を予約するには、サインアウトしてからもう一度サインインしてください。"
+      },
+      "error": {
+        "empty": "時刻を入力してください。",
+        "past": "その時刻は過ぎています。現在（{{now}}）より後の時刻を選んでください。",
+        "tooSoon": "1分後以降で予約できます。",
+        "tooFar": "予約できるのは7日以内（{{limit}} まで）です。",
+        "time": "その時刻は予約できません。別の時刻を選んでください。",
+        "failed": "再起動を予約できませんでした。もう一度お試しください。",
+        "cancelFailed": "予約を取り消せませんでした。もう一度お試しください。",
+        "load": "現在の予約を確認できませんでした。新しく予約すると、既存の予約は置き換えられます。"
+      }
+    },
+    "warning": {
+      "label": "予約された再起動またはシャットダウン",
+      "rebootTitle": "まもなく NAS が再起動します",
+      "shutdownTitle": "まもなく NAS がシャットダウンします",
+      "body": "サインイン中のすべてのユーザーのセッションと、進行中のファイル転送が切断されます。",
+      "by": "予約した人: {{by}}",
+      "elsewhere": "ダッシュボードの外（SSH など）で予約されました。",
+      "adminOnly": "取り消せるのは管理者だけです。",
+      "remaining": "残り時間",
+      "restartNow": "今すぐ再起動"
+    },
+    "screen": {
+      "rebootTitle": "NAS を再起動しています",
+      "rebootMessage": "NAS が起動するとサインイン画面に戻ります。",
+      "rebootStuck": "NAS が起動していません。NAS の画面や電源の状態を確認してください。",
+      "shuttingDownTitle": "NAS をシャットダウンしています",
+      "shutdownTitle": "NAS の電源が切れました",
+      "shutdownMessage": "もう一度電源を入れるには、NAS の電源ボタンを押してください。起動すると、このページはサインイン画面に切り替わります。",
+      "enteringStandbyTitle": "スリープに移行しています",
+      "standbyTitle": "NAS はスリープ中です",
+      "standbyMessage": "電源ボタンまたは Wake-on-LAN で起動すると、このページは自動的に再接続します。",
+      "mode": "待機モード: {{mode}}",
+      "elapsed": "{{time}} 経過",
+      "notDown": "NAS はまだ応答しています。リクエストが実行されなかった可能性があります。",
+      "back": "ダッシュボードに戻る"
+    }
   },
   "apps": {
     "systemInfo": "システム情報",
     "files": "ファイル",
+    "transfers": "ファイル操作",
     "storage": "ストレージ",
     "network": "ネットワーク",
     "temperature": "温度",
@@ -78,7 +375,11 @@
     "services": "サービス",
     "workbench": "OMV ワークベンチ",
     "settings": "設定",
-    "terminal": "ターミナル"
+    "terminal": "ターミナル",
+    "viewer": "プレビュー",
+    "packages": "システム更新",
+    "tailscale": "Tailscale",
+    "diskUsage": "ディスク使用量"
   },
   "terminal": {
     "connecting": "{{user}} として SSH サーバーに接続しています…",
@@ -104,14 +405,422 @@
       "tooMany": "開いているターミナルのウィンドウが多すぎます。1つ閉じてから、もう一度お試しください。",
       "busy": "サーバーのターミナル接続が多すぎます。しばらくしてからもう一度お試しください。",
       "rateLimited": "パスワードの入力に失敗した回数が多すぎます。{{seconds}} 秒後にもう一度お試しください。",
-      "failed": "SSH セッションを開始できませんでした。"
+      "failed": "SSH セッションを開始できませんでした。",
+      "securityRequired": "このセッションで Web ターミナルを使うには、セキュリティ確認が必要です。本人確認を行うと接続します。"
+    }
+  },
+  "files": {
+    "nav": {
+      "label": "場所",
+      "home": "ホームフォルダー",
+      "shares": "共有フォルダー",
+      "disks": "ディスク",
+      "unreachable": "この共有フォルダーはルートファイルシステム上にあるため、まだ開けません。",
+      "fallback": "共有フォルダーの一覧をまだ読み込んでいないため、代わりにディスクを表示しています。管理者が一度サインインすると、共有フォルダー名に変わります。",
+      "noShares": "OMV に共有フォルダーがありません。管理者が共有フォルダーを作成してダッシュボードにもう一度サインインすると、ここに表示されます。",
+      "none": "表示できるフォルダーはありません。",
+      "trash": "ゴミ箱",
+      "trashCount_other": "ゴミ箱に {{total}} 個の項目",
+      "readOnly": "読み取り専用",
+      "readOnlyShare": "{{path}}（共有フォルダーの権限: 読み取り専用）",
+      "hideShare": "サイドバーに表示しない",
+      "showShare": "サイドバーに表示",
+      "showAllShares": "すべて表示",
+      "hiddenShares_other": "非表示の共有フォルダー {{total}} 個"
+    },
+    "toolbar": {
+      "back": "戻る",
+      "forward": "進む",
+      "up": "親フォルダー",
+      "refresh": "更新",
+      "path": "パス",
+      "search": "このフォルダーを検索",
+      "searchMany": "{{total}} 個の項目を検索",
+      "upload": "アップロード",
+      "uploadDenied": "このフォルダーに書き込む権限がありません。",
+      "newFolder": "新しいフォルダー"
+    },
+    "columns": {
+      "name": "名前",
+      "modified": "更新日時",
+      "size": "サイズ",
+      "kind": "種類"
+    },
+    "status": {
+      "items_other": "{{total}} 個の項目",
+      "shown": "{{total}} 個の項目を表示（一部のみ）",
+      "selected_other": "{{total}} 個を選択",
+      "sortName": "名前順",
+      "sortMtime": "日付順",
+      "sortSize": "サイズ順",
+      "preparing": "{{sort}}（準備中）",
+      "writable": "このフォルダー: 読み取りと書き込み",
+      "readOnly": "このフォルダー: 読み取りのみ",
+      "shareReadOnly": "このフォルダー: 読み取り専用（共有フォルダーの権限）"
+    },
+    "banner": {
+      "truncated": "このフォルダーの項目は 300,000 個を超えるため、一部だけを表示しています。並べ替えと検索の対象も、表示中の項目だけです。サブフォルダーに分けるとすべて表示できます。",
+      "prepareMtime": "更新日時順に並べ替えるには、すべての項目の情報を読み取る必要があります。読み終わるまでは名前順で表示します。",
+      "prepareSize": "サイズ順に並べ替えるには、すべての項目の情報を読み取る必要があります。読み終わるまでは名前順で表示します。",
+      "progress": "{{done}} / {{total}}",
+      "cancel": "キャンセル"
+    },
+    "kinds": {
+      "folder": "フォルダー",
+      "locked": "権限なし",
+      "link": "シンボリックリンク",
+      "other": "特殊ファイル",
+      "unknown": "項目",
+      "file": "ファイル",
+      "image": "画像",
+      "video": "動画",
+      "audio": "オーディオ",
+      "archive": "圧縮ファイル",
+      "diskImage": "ディスクイメージ",
+      "pdf": "PDF 文書",
+      "document": "文書",
+      "spreadsheet": "スプレッドシート",
+      "presentation": "プレゼンテーション",
+      "text": "テキスト",
+      "markdown": "Markdown 文書",
+      "web": "Web 文書",
+      "code": "スクリプト・コード",
+      "executable": "実行ファイル"
+    },
+    "list": {
+      "label": "ファイル",
+      "empty": "このフォルダーは空です。",
+      "noMatch": "名前に「{{query}}」を含む項目はありません。",
+      "position": "{{index}} / {{total}}",
+      "lockedFolder": "このフォルダーを開く権限がありません。",
+      "badName": "名前が UTF-8 ではないため、開けません。"
+    },
+    "menu": {
+      "open": "開く",
+      "download": "ダウンロード",
+      "info": "詳細",
+      "newFolder": "新しいフォルダー",
+      "upload": "アップロード",
+      "selectAll": "すべて選択",
+      "rename": "名前を変更",
+      "renameKey": "F2",
+      "delete": "削除…",
+      "deleteMany": "{{total}} 個の項目を削除…",
+      "deleteKey": "Delete",
+      "readOnly": "書き込み権限なし",
+      "preview": "プレビュー",
+      "openWith": "別の形式で開く",
+      "openWithChoose": "既定の形式を変更…"
+    },
+    "name": {
+      "label": "名前",
+      "mkdirTitle": "新しいフォルダー",
+      "renameTitle": "名前を変更",
+      "newFolder": "新しいフォルダー",
+      "create": "作成",
+      "rename": "変更",
+      "errors": {
+        "empty": "名前を入力してください。",
+        "dots": "「.」と「..」は名前に使えません。",
+        "chars": "名前に「/」は使えません。",
+        "tooLong": "名前が長すぎます。UTF-8 で 255 バイトまで使えます。",
+        "reserved": "「.maru-upload-」で始まる名前はアップロード中のファイルが使うため、使用できません。"
+      },
+      "restoreTitle": "別の名前で元に戻す",
+      "restore": "元に戻す"
+    },
+    "folderPicker": {
+      "label": "移動先のフォルダー",
+      "newFolder": "新しいフォルダー…",
+      "cross": "別のディスクのため、コピーしてから元の項目をゴミ箱に移動します。コピーの所有者はあなたになります。",
+      "sameFolder": "すでにこのフォルダーにあります。",
+      "inside": "フォルダーをその中へ移動することはできません。",
+      "expand": "展開",
+      "collapse": "折りたたむ"
+    },
+    "delete": {
+      "titleOne": "「{{name}}」を削除しますか？",
+      "titleMany": "{{total}} 個の項目を削除しますか？",
+      "permanent": "ゴミ箱を経由せずにすぐ削除するため、元に戻せません。",
+      "folders": "フォルダー内のファイルとフォルダーもすべて削除します。",
+      "more": "ほか {{total}} 個",
+      "confirm": "削除",
+      "trashTitleOne": "「{{name}}」をゴミ箱に移動しますか？",
+      "trashTitleMany": "{{total}} 個の項目をゴミ箱に移動しますか？",
+      "trashNote": "ゴミ箱からいつでも元に戻せます。",
+      "noTrash": "このディスクにはゴミ箱がないため、すぐに削除され、元に戻せません。管理者は設定アプリでディスクのゴミ箱を作成できます。",
+      "purge": "ゴミ箱から削除した項目は元に戻せません。",
+      "permanentButton": "完全に削除…",
+      "trashButton": "ゴミ箱に移動"
+    },
+    "ops": {
+      "deleting": "削除しています",
+      "moving": "移動しています",
+      "stop": "中止",
+      "stopHint": "現在の項目が終わってから止まります。",
+      "deleteFailed": "一部の項目を削除できませんでした",
+      "moveFailed": "一部の項目を移動できませんでした",
+      "errors": {
+        "not_found": "項目が存在しません。すでに削除されたか、名前が変更された可能性があります。",
+        "permission_denied": "権限がありません。",
+        "file_exists": "同じ名前の項目がすでにあります。",
+        "cross_device": "別のディスクには移動できません。",
+        "root_folder": "サイドバーに表示されるフォルダー（ホームフォルダー、共有フォルダー、ディスク）は、名前の変更、移動、削除ができません。",
+        "not_empty": "フォルダーが空でないため、削除しませんでした。一覧を更新してからもう一度お試しください。",
+        "read_only": "ファイルシステムが読み取り専用です。",
+        "no_space": "ディスクの空き容量が足りません。",
+        "helper_busy": "同時に実行中の操作が多すぎます。しばらくしてからもう一度お試しください。",
+        "timeout": "時間がかかりすぎたため中止しました。もう一度実行すると、残りの項目を続けて処理します。",
+        "outside_roots": "ファイルエクスプローラーで扱えない場所です。",
+        "not_regular": "通常のファイルではない（FIFO、ソケット、デバイス）ため、コピーできません。",
+        "bad_request": "この操作は実行できません。フォルダーをその中へ移動しようとした可能性があります。",
+        "network": "接続が切れました。",
+        "generic": "操作に失敗しました。",
+        "no_trash": "このディスクにはゴミ箱がありません。",
+        "share_read_only": "共有フォルダーの権限で読み取りのみが許可されているため、この共有フォルダーには書き込めません。"
+      },
+      "trashing": "ゴミ箱に移動しています",
+      "restoring": "元に戻しています",
+      "purging": "完全に削除しています",
+      "emptying": "ゴミ箱を空にしています",
+      "trashFailed": "一部の項目をゴミ箱に移動できませんでした",
+      "restoreFailed": "一部の項目を元に戻せませんでした",
+      "purgeFailed": "一部の項目を完全に削除できませんでした",
+      "emptyFailed": "ゴミ箱を空にできませんでした"
+    },
+    "drag": {
+      "items": "{{total}} 個の項目",
+      "move": "移動",
+      "copy": "コピー",
+      "trash": "ゴミ箱へ"
+    },
+    "transfers": {
+      "status": {
+        "queued": "待機中",
+        "scanning": "コピーする量を計算しています",
+        "copying": "コピーしています",
+        "copied": "コピーしました",
+        "copyFailed": "一部の項目をコピーできませんでした",
+        "uploading": "アップロードしています",
+        "uploaded": "アップロードしました",
+        "uploadFailed": "一部のファイルをアップロードできませんでした",
+        "cancelled": "キャンセルしました"
+      },
+      "uploadTo": "{{folder}} にアップロード",
+      "size": "{{done}} / {{total}}",
+      "files_other": "ファイル {{done}} / {{total}} 個",
+      "rate": "{{size}}/秒",
+      "remaining": "残り約 {{time}}",
+      "skipped_other": "フォルダー内の特殊ファイル（FIFO、ソケット、デバイス）{{total}} 個はコピーしませんでした。",
+      "retry_other": "{{total}} 個のファイルをもう一度アップロード",
+      "overwrite_other": "{{total}} 個のファイルを上書きしてアップロード",
+      "closeHint": "このウィンドウを閉じると、残りの操作をキャンセルします。",
+      "clear": "完了した操作を消去",
+      "empty": "進行中の操作はありません。"
+    },
+    "drop": {
+      "foldersTitle": "フォルダーはアップロードしませんでした",
+      "folders": "フォルダーはまだアップロードできないため、スキップしました: {{names}}"
+    },
+    "trash": {
+      "label": "ゴミ箱の項目",
+      "search": "ゴミ箱を検索",
+      "restore": "元に戻す",
+      "purge": "完全に削除",
+      "purgeMenu": "完全に削除…",
+      "emptyMenu": "ゴミ箱を空にする…",
+      "empty": "空にする",
+      "emptyTitle": "ゴミ箱を空にしますか？",
+      "emptyMessage_other": "ゴミ箱の {{total}} 個の項目をすべて完全に削除します。元に戻せません。",
+      "from": "元の場所",
+      "deleted": "削除日時",
+      "stored": "保管場所",
+      "storedHome": "{{home}} のゴミ箱",
+      "storedDisk": "ディスク {{disk}} のゴミ箱",
+      "storedSmb": "{{share}} の SMB ゴミ箱",
+      "note": "サーバーの trash-list、trash-restore と同じゴミ箱を使います。元の場所に同じ名前の項目がある場合は、元に戻すときに新しい名前を確認します。",
+      "noteSmb": "SMB（Windows のネットワークドライブなど）で削除されたファイルです。削除日時は Samba が記録したアクセス時刻のため、ファイルを開くと変わることがあります。OMV の SMB ゴミ箱の設定によっては、一定期間が過ぎると自動的に削除されます。",
+      "conflict": "元の場所に「{{name}}」がすでにあります。新しい名前で元に戻してください。",
+      "noTrash": "{{names}} にはゴミ箱がありません。そこにある項目はゴミ箱を経由せずに削除され、削除の前にもう一度確認します。管理者は設定アプリでディスクのゴミ箱を作成できます。",
+      "truncated": "項目が多すぎるため、{{total}} 個だけを表示しています。すべてを見るには、ゴミ箱を空にするか、サーバーで trash-list を使ってください。",
+      "emptyList": "ゴミ箱は空です。",
+      "status_other": "{{total}} 個の項目 · {{size}}"
+    },
+    "info": {
+      "label": "選択したファイルの詳細",
+      "close": "詳細を閉じる",
+      "download": "ダウンロード",
+      "delete": "削除",
+      "kindSize": "{{kind}} · {{size}}",
+      "modified": "更新日時",
+      "location": "場所",
+      "target": "リンク先",
+      "permissions": "アクセス権",
+      "myAccess": "自分の権限: {{access}}",
+      "readWrite": "読み取りと書き込み",
+      "readOnly": "読み取りのみ",
+      "writeOnly": "書き込みのみ",
+      "noAccess": "なし",
+      "unknown": "不明",
+      "owner": "所有者",
+      "group": "グループ",
+      "mode": "モード",
+      "acl": "ACL",
+      "aclYes": "あり",
+      "aclNo": "なし",
+      "note": "ファイルエクスプローラーはファイルシステムの権限だけに従います。OMV の共有フォルダーの権限は SMB と FTP にのみ適用されます。",
+      "noteFollow": "ファイルエクスプローラーは、ファイルシステムの権限と OMV の共有フォルダーの権限の両方に従います。",
+      "security": "セキュリティ確認を行うと詳細を表示します。",
+      "editAcl": "OMV で ACL を編集",
+      "loadFailed": "詳細を読み込めませんでした。",
+      "preview": "プレビュー"
+    },
+    "upload": {
+      "title": "アップロード",
+      "badName": "{{name}} はこの名前ではアップロードできません。",
+      "conflictTitle": "同じ名前のファイルがあります",
+      "conflictMessage": "「{{name}}」はすでにあります。上書きしますか？",
+      "applyAll": "残りのファイルにも適用",
+      "overwrite": "上書き",
+      "skip": "スキップ",
+      "errors": {
+        "file_exists": "同じ名前のファイルが作成されました。",
+        "permission_denied": "このフォルダーに書き込む権限がありません。",
+        "no_space": "ディスクの空き容量が足りません。",
+        "read_only": "ファイルシステムが読み取り専用です。",
+        "transfer_timeout": "60秒間進行がなかったため、接続を切断しました。",
+        "helper_busy": "同時に実行中の操作が多すぎます。しばらくしてからもう一度アップロードしてください。",
+        "is_dir": "同じ名前のフォルダーがあります。",
+        "network": "接続が切れました。",
+        "unknown": "アップロードできませんでした。",
+        "share_read_only": "共有フォルダーの権限で読み取りのみが許可されています。"
+      }
+    },
+    "errors": {
+      "not_found": "フォルダーまたはファイルが存在しません。削除されたか、名前が変更された可能性があります。",
+      "permission_denied": "表示する権限がありません。",
+      "outside_roots": "ファイルエクスプローラーで表示できない場所です。",
+      "not_dir": "フォルダーではありません。",
+      "not_regular": "通常のファイルではないため、ダウンロードできません。",
+      "helper_unavailable": "特権ヘルパーに接続できません。",
+      "helper_reauth": "特権ヘルパーのセッションが終了しました。もう一度サインインしてください。",
+      "helper_busy": "同時に実行中の操作が多すぎます。しばらくしてからもう一度お試しください。",
+      "generic": "読み込めませんでした。",
+      "retry": "再試行"
+    },
+    "security": {
+      "message": "このセッションでファイルエクスプローラーを使うには、セキュリティ確認が必要です。本人確認を行うとフォルダーを表示します。"
+    },
+    "view": {
+      "label": "表示",
+      "list": "リスト表示",
+      "grid": "アイコン表示",
+      "sort": "並べ替え",
+      "ascending": "昇順",
+      "descending": "降順"
+    },
+    "search": {
+      "deep": "サブフォルダーも検索",
+      "placeholder": "サブフォルダーも検索（Enter）",
+      "label": "検索結果",
+      "title": "{{folder}} で「{{query}}」を検索",
+      "running_other": "{{total}} 個見つかりました · 読み取ったフォルダー: {{dirs}}",
+      "done_other": "{{total}} 個見つかりました · 読み取ったフォルダー: {{dirs}}",
+      "stop": "中止",
+      "again": "もう一度検索",
+      "truncated": "一致する項目が多すぎるため、最初の {{total}} 個だけを表示しています。検索語をより具体的にしてください。",
+      "stopped": "検索を中止しました。それまでに見つかった項目だけを表示しています。",
+      "skipped_other": "読み取り権限のないフォルダー {{total}} 個をスキップしました。",
+      "location": "場所",
+      "locate": "場所を開く"
+    },
+    "openWith": {
+      "target": "{{ext}} ファイル",
+      "targetNone": "拡張子のないファイル",
+      "title": "{{target}}を開く形式",
+      "label": "開く形式",
+      "message": "{{target}}をダブルクリックすると、選んだ形式で開きます。設定の「ファイルの種類」でも変更できます。",
+      "default": "既定",
+      "defaultIs": "この拡張子の既定の形式は{{format}}です。",
+      "defaultNone": "プレビューせずに詳細パネルを開きます。",
+      "save": "保存"
     }
   },
   "sysinfo": {
     "disconnected": "接続が切れました — 再接続しています…",
     "cpu": "CPU",
     "memory": "メモリ",
-    "uptime": "稼働時間"
+    "uptime": "稼働時間",
+    "network": "ネットワーク",
+    "disk": "ディスク",
+    "load": "ロードアベレージ",
+    "receive": "受信",
+    "send": "送信",
+    "read": "読み取り",
+    "write": "書き込み",
+    "core": "コア {{id}}",
+    "nav": {
+      "label": "システム情報のページ",
+      "processes": "プロセス",
+      "performance": "パフォーマンス"
+    },
+    "perf": {
+      "resources": "リソース",
+      "utilization": "使用率",
+      "kernel": "カーネル",
+      "cores": "コア",
+      "processCount": "プロセス",
+      "threads": "スレッド",
+      "running": "実行中",
+      "inUse": "使用中",
+      "available": "利用可能",
+      "total": "合計",
+      "swap": "スワップ",
+      "composition": "メモリの内訳",
+      "apps": "アプリ",
+      "shared": "共有",
+      "compressed": "圧縮",
+      "buffers": "バッファ",
+      "cache": "キャッシュ",
+      "free": "空き"
+    },
+    "chart": {
+      "ago": "{{time}}前",
+      "now": "現在",
+      "collecting": "収集しています…"
+    },
+    "menu": {
+      "overall": "全体の使用率",
+      "perCore": "コア別",
+      "showKernel": "カーネル時間を表示",
+      "cpuScale": "CPU 使用率の基準",
+      "scaleMachine": "全 CPU に対する割合（最大 100%）",
+      "scaleCore": "コアあたり 100%（top 方式）"
+    },
+    "processes": {
+      "search": "プロセスを検索",
+      "showKernel": "カーネルスレッドを表示",
+      "count_other": "プロセス {{count}} 個",
+      "loading": "プロセスを読み込んでいます…",
+      "failed": "プロセスの一覧を読み取れませんでした。",
+      "empty": "一致するプロセスはありません",
+      "columns": {
+        "name": "名前",
+        "pid": "PID",
+        "user": "ユーザー",
+        "state": "状態",
+        "cpu": "CPU",
+        "memory": "メモリ"
+      }
+    },
+    "states": {
+      "running": "実行中",
+      "sleeping": "待機中",
+      "diskSleep": "I/O 待ち",
+      "zombie": "ゾンビ",
+      "stopped": "停止",
+      "idle": "アイドル"
+    }
   },
   "language": {
     "label": "言語"
@@ -119,17 +828,29 @@
   "addons": {
     "pluginMissing": "このアプリに必要な OpenMediaVault プラグインがインストールされていません。",
     "adminRequired": "このアプリは管理者のみ使用できます。",
-    "requiredPlugins": "必要なプラグイン: {{plugins}}"
+    "requiredPlugins": "必要なプラグイン: {{plugins}}",
+    "helperMissing": "特権ヘルパーが設定されていないため、このアプリを使用できません。",
+    "helperMissingDetail": "このアプリは特権ヘルパーを通じて、サインインしたユーザーの権限でファイルを扱います。管理者がインストールスクリプトで特権ヘルパーをインストールすると使えるようになります。",
+    "backendUnavailable": "アドオンのバックエンドがオフになっているか、オンにできなかったため、このアプリを使用できません。",
+    "backendUnavailableDetail": "管理者は、SSH でリポジトリの ./install.sh --addon-backends を実行してアドオンのバックエンドをオンにし、設定アプリの「アドオン」ページで状態を確認できます。",
+    "toolMissing": "このアプリに必要なプログラムがサーバーにインストールされていません。",
+    "requiredTools": "必要なプログラム: {{tools}}",
+    "toolMissingDetail": "管理者がサーバーにインストールすると、数分以内に使えるようになります。/usr/bin または /usr/local/bin にある root 所有の実行ファイルだけを使用します。",
+    "installCommand": "サーバーでこのコマンドを実行してから、このウィンドウを開き直してください。",
+    "copyCommand": "コマンドをコピー"
   },
   "widgets": {
     "label": "ウィジェット",
     "disconnected": "接続なし",
     "pluginMissing": "プラグインが必要です",
     "adminRequired": "管理者専用",
+    "backendUnavailable": "バックエンドを使用できません",
+    "toolMissing": "プログラムが必要です",
     "open": "開く",
     "remove": "ウィジェットを削除",
     "add": "ウィジェットを追加",
     "noSpace": "空きなし",
+    "locked": "ロック中",
     "more": "ほか {{count}} 件",
     "empty": "表示する項目はありません"
   },
@@ -153,6 +874,10 @@
     "empty": "ファイルシステムが見つかりません。",
     "readOnly": "読み取り専用",
     "usage": "{{total}} 中 {{used}} 使用 · 空き {{free}}"
+  },
+  "table": {
+    "resize": "{{column}} 列の幅",
+    "resizeHint": "ドラッグで列の幅を変更、ダブルクリックで元に戻す"
   },
   "addonWindow": {
     "disconnected": "接続が切れました — 再接続しています…",
@@ -205,7 +930,8 @@
       "confirmStart": "{{name}} を開始しますか？",
       "confirmStop": "{{name}} を停止しますか？再び開始するまで、このコンテナのサービスは使用できません。",
       "confirmRestart": "{{name}} を再起動しますか？このコンテナのサービスが一時的に中断されます。"
-    }
+    },
+    "openManager": "コンテナマネージャーで開く"
   },
   "smart": {
     "checking": "ディスクを確認しています…",
@@ -223,6 +949,204 @@
       "warning": "注意",
       "failing": "危険",
       "unknown": "不明"
+    },
+    "detail": {
+      "listLabel": "ディスク",
+      "back": "ディスク",
+      "pick": "ディスクを選ぶと SMART 情報を読み取ります。",
+      "pickHint": "スリープ中のディスクは、読み取りの間に起動します。",
+      "reload": "もう一度読み取る",
+      "workbench": "OMV で表示",
+      "readAt": "{{time}} に読み取り",
+      "loading": "SMART 情報を読み取っています…",
+      "loadingHint": "スリープ中のディスクは、起動に時間がかかることがあります。",
+      "unsupported": "このデバイスからは SMART 情報を読み取れません。",
+      "unsupportedHint": "USB アダプター経由のディスクは、SMART 情報を渡さないことがあります。",
+      "gone": "このディスクが見つかりませんでした。",
+      "goneHint": "ディスクの一覧をもう一度確認してください。",
+      "timeout": "SMART 情報を時間内に受け取れませんでした。",
+      "failed": "SMART 情報を読み取れませんでした。",
+      "retry": "再試行",
+      "tabs": {
+        "label": "SMART の詳細",
+        "overview": "概要",
+        "attributes": "属性",
+        "health": "状態",
+        "selfTests": "セルフテスト",
+        "raw": "生データ"
+      },
+      "banner": {
+        "attributeNow": "現在しきい値を超えている属性があります。データをバックアップし、ディスクの交換を準備してください。",
+        "attributeInPast": "過去にしきい値を超えた属性があります。「属性」タブで確認してください。",
+        "badSector": "不良セクターが少しあります。数が増える場合は、データをバックアップし、ディスクの交換を準備してください。",
+        "badSectorMany": "不良セクターが多くあります。データをバックアップし、ディスクの交換を準備してください。",
+        "unknown": "OMV がこのディスクの SMART 状態を評価できませんでした。"
+      },
+      "tiles": {
+        "temperature": "温度",
+        "powerOnHours": "使用時間",
+        "powerCycles": "電源投入回数",
+        "reallocated": "代替処理済みセクター",
+        "pending": "代替処理待ちセクター",
+        "uncorrectable": "訂正不能セクター",
+        "percentageUsed": "寿命の使用率",
+        "availableSpare": "予備領域",
+        "mediaErrors": "メディアエラー"
+      },
+      "tileSub": {
+        "minMax": "最低 {{min}} · 最高 {{max}}",
+        "attribute": "属性 {{id}}",
+        "unsafeShutdowns": "異常終了: {{value}}",
+        "threshold": "しきい値 {{value}}",
+        "errorLog": "エラーログの件数: {{value}}",
+        "sensorMax": "最も高いセンサー {{value}}"
+      },
+      "info": "デバイス情報",
+      "copySerial": "シリアル番号をコピー",
+      "bytes": "{{value}} バイト",
+      "selfAssessment": {
+        "passed": "合格",
+        "failed": "不合格"
+      },
+      "attributes": {
+        "count_other": "属性 {{count}} 個",
+        "problems_other": "要注意 {{count}} 個",
+        "onlyProblems": "要注意の項目だけを表示",
+        "legend": "「故障予兆」の項目は、現在値がしきい値以下になるとディスクがまもなく故障する可能性があることを示します。それ以外は記録用の項目です。",
+        "noProblems": "注意が必要な属性はありません。",
+        "prefailure": "故障予兆",
+        "notAssessed": "評価なし",
+        "id": "ID",
+        "name": "属性",
+        "value": "現在",
+        "worst": "最悪",
+        "threshold": "しきい値",
+        "raw": "生の値",
+        "status": "状態"
+      },
+      "health": {
+        "intro": "NVMe の SMART / 健康情報ログです。点の付いた項目で状態を判定します。",
+        "item": "項目",
+        "value": "値",
+        "noWarning": "なし",
+        "groups": {
+          "status": "状態",
+          "usage": "使用量",
+          "power": "電源",
+          "errors": "エラー",
+          "temperature": "温度",
+          "other": "その他"
+        }
+      },
+      "selfTests": {
+        "num": "番号",
+        "type": "種類",
+        "result": "結果",
+        "remaining": "残り",
+        "powerOnHours": "実行時の使用時間",
+        "failingLba": "最初のエラー LBA",
+        "empty": "セルフテストの記録はありません。",
+        "unreadable": "セルフテストの記録を表として読み取れませんでした。「生データ」タブの「Self-test Log」の部分を確認してください。",
+        "showRaw": "生データを表示",
+        "running": "セルフテスト実行中: {{status}}",
+        "scheduleHint": "セルフテストの予約と実行は OMV で行います。",
+        "schedule": "OMV で予約",
+        "types": {
+          "short": "ショート",
+          "extended": "ロング",
+          "vendor": "メーカー独自"
+        },
+        "results": {
+          "ok": "エラーなしで完了",
+          "failed": "失敗",
+          "aborted": "中断",
+          "running": "実行中"
+        }
+      },
+      "raw": {
+        "note": "OMV が実行した smartctl --xall の出力をそのまま表示します。",
+        "copy": "生データをコピー",
+        "truncated": "出力が長いため、先頭部分だけを表示しています。",
+        "loading": "生データを読み取っています…"
+      }
+    },
+    "info": {
+      "modelFamily": "モデルファミリー",
+      "model": "モデル",
+      "vendor": "メーカー",
+      "serial": "シリアル番号",
+      "firmware": "ファームウェア",
+      "capacity": "容量",
+      "sectorSize": "セクターサイズ",
+      "lbaSize": "LBA サイズ",
+      "rotationRate": "回転速度",
+      "formFactor": "フォームファクター",
+      "ataVersion": "ATA バージョン",
+      "sataVersion": "SATA バージョン",
+      "nvmeVersion": "NVMe バージョン",
+      "namespaces": "名前空間",
+      "pciVendor": "PCI ベンダー ID",
+      "trim": "TRIM",
+      "smartSupport": "SMART 対応",
+      "selfAssessment": "自己評価"
+    },
+    "health": {
+      "criticalWarning": "重大な警告",
+      "availableSpare": "予備領域",
+      "availableSpareThreshold": "予備領域のしきい値",
+      "percentageUsed": "寿命の使用率",
+      "dataUnitsRead": "読み取ったデータ",
+      "dataUnitsWritten": "書き込んだデータ",
+      "hostReadCommands": "ホスト読み取りコマンド",
+      "hostWriteCommands": "ホスト書き込みコマンド",
+      "controllerBusyTime": "コントローラーのビジー時間",
+      "powerCycles": "電源投入回数",
+      "powerOnHours": "使用時間",
+      "unsafeShutdowns": "異常終了",
+      "mediaErrors": "メディア・データ整合性エラー",
+      "errorLogEntries": "エラーログの件数",
+      "temperature": "現在の温度",
+      "warningTempTime": "警告温度での経過時間",
+      "criticalTempTime": "危険温度での経過時間",
+      "temperatureSensor": "温度センサー {{n}}"
+    },
+    "attr": {
+      "Raw_Read_Error_Rate": "読み取りエラー率",
+      "Throughput_Performance": "スループット性能",
+      "Spin_Up_Time": "スピンアップ時間",
+      "Start_Stop_Count": "開始・停止回数",
+      "Reallocated_Sector_Ct": "代替処理済みセクター",
+      "Seek_Error_Rate": "シークエラー率",
+      "Seek_Time_Performance": "シーク時間性能",
+      "Power_On_Hours": "使用時間",
+      "Spin_Retry_Count": "スピンアップ再試行回数",
+      "Calibration_Retry_Count": "キャリブレーション再試行回数",
+      "Power_Cycle_Count": "電源投入回数",
+      "Helium_Level": "ヘリウムレベル",
+      "Wear_Leveling_Count": "ウェアレベリング回数",
+      "Used_Rsvd_Blk_Cnt_Tot": "使用済み予備ブロック",
+      "Program_Fail_Cnt_Total": "プログラム失敗",
+      "Erase_Fail_Count_Total": "消去失敗",
+      "Runtime_Bad_Block": "使用中に発生した不良ブロック",
+      "End-to-End_Error": "エンドツーエンドエラー",
+      "Reported_Uncorrect": "訂正できなかったエラー",
+      "Command_Timeout": "コマンドタイムアウト",
+      "High_Fly_Writes": "ヘッド浮上異常時の書き込み",
+      "Airflow_Temperature_Cel": "エアフロー温度",
+      "G-Sense_Error_Rate": "衝撃センサーエラー率",
+      "Power-Off_Retract_Count": "ヘッドの緊急退避",
+      "Load_Cycle_Count": "ヘッドのロード回数",
+      "Temperature_Celsius": "温度",
+      "Hardware_ECC_Recovered": "ECC で回復したエラー",
+      "Reallocated_Event_Count": "代替処理の発生回数",
+      "Current_Pending_Sector": "代替処理待ちセクター",
+      "Offline_Uncorrectable": "オフライン訂正不能セクター",
+      "UDMA_CRC_Error_Count": "UDMA CRC エラー",
+      "Multi_Zone_Error_Rate": "マルチゾーン書き込みエラー率",
+      "Unsafe_Shutdown_Count": "異常終了",
+      "Head_Flying_Hours": "ヘッド浮上時間",
+      "Total_LBAs_Written": "書き込んだ LBA 数",
+      "Total_LBAs_Read": "読み取った LBA 数"
     }
   },
   "services": {
@@ -251,10 +1175,24 @@
   },
   "dialog": {
     "ok": "OK",
-    "cancel": "キャンセル"
+    "cancel": "キャンセル",
+    "close": "閉じる"
   },
   "clipboard": {
     "copied": "コピーしました"
+  },
+  "elevation": {
+    "title": "管理者認証",
+    "description": "パスワードを入力すると、このセッションで5分間 root 権限を使用できます。",
+    "password": "パスワード",
+    "confirm": "認証",
+    "confirming": "確認しています…",
+    "wrongPassword": "パスワードが正しくありません。",
+    "rateLimited": "試行回数が多すぎます。{{remaining}}後にもう一度お試しください。",
+    "notAllowed": "このアカウントは管理者権限を使用できません。",
+    "reauth": "ヘルパーのセッションが終了しました。サインアウトしてからもう一度サインインしてください。",
+    "unavailable": "特権ヘルパーを使用できません。",
+    "failed": "認証できませんでした。もう一度お試しください。"
   },
   "linkNotice": {
     "title": "新しいタブで開く",
@@ -275,13 +1213,47 @@
       "admin_required": "この操作は管理者のみ行えます。",
       "plugin_missing": "必要な OpenMediaVault プラグインがインストールされていません。",
       "omv_error": "OpenMediaVault に接続できません。",
-      "unknown": "リクエストに失敗しました。"
+      "unknown": "リクエストに失敗しました。",
+      "job_busy": "すでに実行中のタスクがあります。",
+      "apt_locked": "別のパッケージ操作が実行中です。しばらくしてからもう一度お試しください。",
+      "backend_unavailable": "アドオンのバックエンドがオフになっているか、オンにできなかったため、実行できません。",
+      "tool_missing": "必要なプログラムがサーバーにインストールされていません。",
+      "bad_request": "リクエストの値が正しくありません。",
+      "elevation_required": "root への権限昇格が必要です。",
+      "elevation_not_allowed": "このアカウントは管理者権限を使用できません。",
+      "helper_unavailable": "特権ヘルパーを使用できません。",
+      "helper_reauth": "ヘルパーのセッションが終了しました。サインアウトしてからもう一度サインインしてください。",
+      "helper_busy": "特権ヘルパーが混み合っています。しばらくしてからもう一度お試しください。",
+      "tailscale_unavailable": "Tailscale を使用できません。tailscaled サービスが実行中か確認してください。",
+      "tailscale_failed": "Tailscale がリクエストを完了できませんでした。",
+      "tailscale_manual": "このデバイスの Tailscale 設定（タグ、コントロールサーバーなど）のため、ダッシュボードからはサインインし直せません。SSH で sudo tailscale up を実行してサインインしてください。"
     }
   },
   "sidebar": {
     "showNav": "メニューを表示"
   },
   "settings": {
+    "files": {
+      "title": "ファイルエクスプローラー",
+      "shares": "共有フォルダーの一覧",
+      "sharesDesc": "一般ユーザーのセッションでは OMV の共有フォルダーの一覧を読み取れないため、管理者がサインインしたときに読み取った一覧をラベルとして保持します。実際に開ける範囲はファイルシステムの権限で決まり、下の設定で OMV の共有フォルダーの権限も適用できます。",
+      "sharesState_other": "共有フォルダー {{count}} 個 · {{time}} に読み取り",
+      "sharesNone": "まだ読み取っていません。",
+      "refresh": "今すぐ読み取る",
+      "refreshFailed": "共有フォルダーの一覧を読み取れませんでした。",
+      "showDisks": "ディスクの最上位を表示",
+      "showDisksDesc": "管理者に、共有フォルダーの外も /srv 以下のディスクの最上位まで表示します。",
+      "saveFailed": "設定を保存できませんでした。",
+      "trashDesc": "OMV のデータディスクの最上位は通常 root が所有しているため、ユーザーはそこにゴミ箱を作成できません。ディスクのゴミ箱を作成すると、全ユーザーが共有する .Trash フォルダー（1777）がディスクの最上位に置かれ、サーバーの trash-put も同じゴミ箱を使います。作成には root への権限昇格が必要です。",
+      "trashDisk": "ディスク {{disk}} のゴミ箱",
+      "trashOn": "あり",
+      "trashCreate": "ゴミ箱を作成",
+      "trashFailed": "ディスクのゴミ箱を作成できませんでした。",
+      "followPrivileges": "OMV の共有フォルダーの権限に従う",
+      "followPrivilegesDesc": "OMV で設定した共有フォルダーの権限（Privileges）をファイルエクスプローラーにも適用します。権限のない共有フォルダーは表示されず、読み取り専用の共有フォルダーには書き込めません。ファイルシステムの権限も引き続き適用され、管理者にも自分のアカウントの権限が適用されます。権限を変更したら「今すぐ読み取る」を押してください。",
+      "followPrivilegesFallback": "共有フォルダーの一覧を読み取るまでは適用されません。",
+      "followFailed": "共有フォルダーの一覧を読み取れなかったため、権限の適用をオンにしませんでした。"
+    },
     "nav": "設定メニュー",
     "groups": {
       "user": "ユーザー",
@@ -294,7 +1266,12 @@
       "defaultScreen": "既定の画面",
       "server": "サーバー",
       "about": "情報",
-      "profile": "プロフィール"
+      "profile": "プロフィール",
+      "security": "セキュリティ",
+      "securityPolicy": "セキュリティポリシー",
+      "update": "アップデート",
+      "addons": "アドオン",
+      "openWith": "ファイルの種類"
     },
     "about": {
       "build": "バージョン情報",
@@ -313,11 +1290,15 @@
       "noticesIntro": "Maru NAS には次のサードパーティのソフトウェアと素材が含まれています。",
       "notes": {
         "omvLogo": "openmediavault そのものを指す場合にのみ使用しています。保証や提携を意味するものではありません。",
+        "tailscaleIcon": "Tailscale そのものを指す場合にのみ使用しています。Tailscale は Tailscale Inc. の登録商標です。Maru NAS は Tailscale Inc. と提携関係にありません。",
         "pretendard": "Maru NAS ロゴの文字に使用し、アウトラインに変換しています。",
         "go": "バックエンドの実行ファイルに標準ライブラリが含まれています。",
         "xterm": "Web ターミナルの画面を描画します。",
         "goX": "Web ターミナルの SSH クライアントです。バックエンドの実行ファイルに含まれています。",
-        "websocket": "Web ターミナルの WebSocket 接続です。バックエンドの実行ファイルに含まれています。"
+        "websocket": "Web ターミナルの WebSocket 接続です。バックエンドの実行ファイルに含まれています。",
+        "d3Hierarchy": "「ディスク使用量」のツリーマップとサンバーストの配置を計算します。",
+        "uqr": "認証アプリの設定に使う QR コードを描画します。",
+        "codemirror": "コンテナマネージャーの compose ファイルエディターを描画します。"
       }
     },
     "common": {
@@ -342,6 +1323,17 @@
       "taskbarAligns": {
         "center": "中央",
         "left": "左"
+      },
+      "widgets": "ウィジェット",
+      "widgetLock": "ウィジェットをロック",
+      "widgetLockDesc": "デスクトップのウィジェットの移動、サイズ変更、追加、削除ができなくなります。",
+      "mobile": "モバイル表示",
+      "mobileShell": "モバイル表示を使用",
+      "mobileShellDesc": "ウィンドウを一つずつ画面いっぱいに表示し、下部のバーで切り替えます。この設定はこのブラウザーにのみ保存されます。",
+      "mobileShells": {
+        "auto": "自動（スマートフォンのみ）",
+        "always": "常に使用",
+        "off": "使用しない"
       }
     },
     "image": {
@@ -413,9 +1405,164 @@
         "stateDir": "状態ディレクトリ",
         "workbenchUrl": "OMV ワークベンチのアドレス",
         "smartRefreshAt": "SMART の確認時刻",
+        "helperSocket": "特権ヘルパーのソケット",
         "terminal": "Web ターミナル",
         "sshAddr": "SSH サーバーのアドレス",
-        "sshHostKeys": "SSH ホスト鍵"
+        "sshHostKeys": "SSH ホスト鍵",
+        "publicOrigin": "パスキー用の公開アドレス"
+      }
+    },
+    "helper": {
+      "title": "特権ヘルパー",
+      "desc": "root で動く別のサービスを通じて、Maru NAS が自分の Linux アカウントの権限で、またパスワードを再入力した後は数分間 root 権限で動作できるようにします。",
+      "status": "状態",
+      "state": {
+        "disabled": "未インストール",
+        "unavailable": "接続できません",
+        "none": "このセッションでは使用不可",
+        "reauth": "再サインインが必要",
+        "active": "使用中"
+      },
+      "stateDesc": {
+        "disabled": "./install.sh --reinstall をもう一度実行し、ヘルパーのインストールを選んでください。",
+        "unavailable": "Maru NAS がヘルパーに接続できません。サーバーで systemctl status maru-helper.socket を確認してください。",
+        "none": "サインイン時に、ヘルパーがこのアカウントを受け付けませんでした（システムアカウントの場合や、接続できなかった場合など）。もう一度サインインすると再試行します。",
+        "reauth": "ヘルパーが再起動したため、このセッションを認識できなくなりました。サインアウトしてからもう一度サインインしてください。",
+        "active": "このセッションではヘルパーを使用できます。"
+      },
+      "identity": "実行ユーザー",
+      "identityValue": "{{user}} (uid {{uid}})",
+      "groups": "グループ: {{groups}}",
+      "root": "root 権限",
+      "rootDesc": "一部の管理者機能に必要です。5分たつと自動的に終了します。",
+      "notAllowed": "このアカウントは権限を昇格できません。openmediavault-admin と、ヘルパーの昇格グループ（既定では sudo）の両方に属している必要があります。",
+      "elevated": "オン · 残り {{time}}",
+      "elevate": "権限を昇格",
+      "drop": "今すぐ終了",
+      "rootIdentity": "実行ユーザー（root）",
+      "loadFailed": "ヘルパーの状態を読み込めませんでした。"
+    },
+    "update": {
+      "intro": "Maru NAS のインストール元の git リポジトリで新しいバージョンを確認し、アップグレードします。",
+      "loadFailed": "アップグレードの状態を読み込めませんでした。",
+      "current": "インストール済みのバージョン",
+      "version": "バージョン",
+      "unknown": "不明",
+      "branch": "ブランチ",
+      "branchDetached": "ブランチではありません（タグまたはコミット）",
+      "devBuild": "開発版",
+      "channel": {
+        "title": "アップデートチャンネル",
+        "desc": "リモートでの確認が追跡するブランチです。",
+        "stable": "安定版",
+        "stableDesc": "リリースされたバージョンだけを受け取ります。ほとんどの環境に適しています。",
+        "recommended": "推奨",
+        "main": "開発版",
+        "mainDesc": "マージされた変更をすぐに受け取ります。新機能をいち早く使えますが、検証は十分ではありません。",
+        "current": "現在のブランチ",
+        "currentDesc": "これまでどおり、このブランチの上流ブランチを追跡します。",
+        "currentUnknownDesc": "現在のブランチの上流ブランチを追跡します。一度確認するとブランチ名が表示されます。",
+        "detached": "現在のチェックアウト",
+        "detachedDesc": "ブランチではないため、リモートから取得できません。「ローカルリポジトリを確認」を使用してください。",
+        "hint": "チャンネルはリモートでの確認にのみ適用されます。ローカルリポジトリの確認では、現在のチェックアウトをそのまま使います。",
+        "mainWarning": "次の確認から、origin/main で新しいバージョンを探します。アップグレードするとリポジトリは main ブランチに切り替わり、後で安定版に戻すと古いバージョンが上書きインストールされます。",
+        "mainWarningOnMain": "リポジトリは main ブランチにあるため、リモートでの確認は origin/main で新しいバージョンを探します。後で安定版に戻すと、古いバージョンが上書きインストールされます。",
+        "confirmMainTitle": "開発版チャンネルに切り替えますか？",
+        "confirmMainMessage": "main ブランチはリリース前の開発版です。新機能や修正をいち早く受け取れますが、検証が十分でないため問題が起きる可能性があり、前のバージョンに戻す機能はありません。チャンネルを変更しただけでは何もインストールされません。",
+        "confirmMain": "開発版に切り替え",
+        "changed": "この確認の後にアップデートチャンネルが変更されました。もう一度確認してください。"
+      },
+      "disabled": {
+        "title": "ダッシュボードからのアップグレードはオフです",
+        "notEnabled": "オンにするには、リポジトリの所有者としてリポジトリで次のコマンドを実行してください。",
+        "noHelper": "特権ヘルパーが必要です。リポジトリの所有者としてリポジトリで次のコマンドを実行すると、両方がインストールされます。",
+        "stateDir": "状態ディレクトリを既定の場所（/var/lib/maru）から移動している場合は使用できません。",
+        "how": "リポジトリは root ではなく、一般アカウントでクローンする必要があります。"
+      },
+      "check": "新しいバージョンを確認",
+      "checkDesc": "確認では何も変更しません。リモートでの確認はアップデートチャンネルのブランチで、ローカルでの確認は現在のチェックアウトで新しいバージョンを探します。",
+      "checkRemote": "リモートから取得して確認",
+      "checkLocal": "ローカルリポジトリを確認",
+      "checkChannel": "{{channel}} を取得して確認",
+      "pending": "確認をリクエストしました。開始を待っています…",
+      "stalled": "アップグレードサービスがリクエストを受け取っていません。サーバーで maru-upgrade.path が実行中か確認してください。",
+      "checking": "確認しています: {{stage}}…",
+      "interrupted": "アップグレードサービスが途中で停止したようです。journalctl -u maru-upgrade でログを確認してから、もう一度確認してください。",
+      "checkedAt": "最終確認 {{time}}",
+      "stages": {
+        "inspect": "リポジトリの確認",
+        "fetch": "リモートから取得",
+        "plan": "新しいバージョンの調査",
+        "update": "リポジトリの更新",
+        "build": "ビルド",
+        "install": "インストールと再起動"
+      },
+      "log": "ログ",
+      "checkFailed": "確認に失敗しました（{{stage}}）",
+      "checkFailedDesc": "何も変更されていません。ログ全体は journalctl -u maru-upgrade で確認できます。",
+      "latest": "Maru NAS は最新です。",
+      "outdated": "この確認の後にインストール内容が変わりました。もう一度確認してください。",
+      "newVersion": "新しいバージョン",
+      "source": "取得元",
+      "sourceRemote": "リモートブランチ {{upstream}}",
+      "sourceLocal": "ローカルのチェックアウト",
+      "switchBranch": "アップグレードすると変わります。",
+      "dropped_other": "インストール済みのバージョンより古いバージョンです。インストール済みのバージョンにだけあるコミット {{count}} 個が失われ、新しいバージョンで変更された設定ファイルを古いバージョンが読み取れない可能性があります。",
+      "commits_other": "新しいコミット {{count}} 個",
+      "commitsTruncated_other": "最新のコミット {{count}} 個（一部は非表示）",
+      "manualTitle": "SSH でアップグレード",
+      "manualDesc": "次の理由により、このバージョンはダッシュボードからインストールできません。",
+      "manualHow": "リポジトリの所有者として SSH でサインインし、次のコマンドを実行してください。",
+      "manualHowUser": "リポジトリの所有者（{{user}}）として SSH でサインインし、次のコマンドを実行してください。",
+      "manualPull": "リポジトリにまだ新しいバージョンがない場合は、先に git pull を実行してください。一度手動でアップグレードすれば、それ以降のバージョンは再びここでアップグレードできます。",
+      "manualRecheck": "リポジトリの所有者として SSH でサインインし、上の問題を解決してからもう一度確認してください。その後はここでアップグレードできます。",
+      "manualRecheckUser": "リポジトリの所有者（{{user}}）として SSH でサインインし、上の問題を解決してからもう一度確認してください。その後はここでアップグレードできます。",
+      "questions": "新しい設定",
+      "questionsDesc": "アップグレードの前に決める必要がある設定です。ほかの設定はそのまま維持されます。",
+      "reasonNew": "新しい設定",
+      "reasonInvalid": "現在の値は新しいバージョンで使えません",
+      "answerRequired": "値を入力してください。",
+      "answerInvalid": "空白を含まない英字、数字、記号で入力してください（512 文字まで）。",
+      "answerAll": "すべての設定を入力してください。",
+      "notes": "アップグレード後",
+      "notesAfter": "アップグレードした後に、次の操作を行ってください。",
+      "applyTitle": "アップグレード",
+      "applyDesc": "パスワードをもう一度入力する必要があります。アップグレードが終わると Maru NAS が再起動し、すべてのユーザーがサインアウトされます。",
+      "apply": "アップグレード",
+      "confirmTitle": "Maru NAS をアップグレードしますか？",
+      "confirmMessage": "新しいバージョンをビルドしてインストールし、終わるとすべてのユーザーがサインアウトされます。続ける前にコミットの一覧を確認してください。",
+      "confirmOverwriteTitle": "古いバージョンの Maru NAS を上書きインストールしますか？",
+      "confirmSwitch": "リポジトリは {{branch}} ブランチに切り替わります。",
+      "confirmOverwriteMessage_other": "インストール済みのバージョンより古いバージョンをビルドしてインストールし、終わるとすべてのユーザーがサインアウトされます。インストール済みのバージョンにだけあるコミット {{count}} 個が失われ、元に戻す機能はありません。",
+      "applyTo": {
+        "stable": "stable にアップグレード",
+        "main": "main にアップグレード"
+      },
+      "overwriteTo": {
+        "stable": "stable で上書きインストール",
+        "main": "main で上書きインストール"
+      },
+      "cannotElevate": "このアカウントは root に昇格できません。openmediavault-admin と昇格グループ（既定では sudo）の両方に属するアカウントでサインインしてください。",
+      "noHelperTicket": "このセッションでは特権ヘルパーを使用できません。サインアウトし、Linux アカウントでもう一度サインインしてください。",
+      "applying": "アップグレードしています",
+      "applyingDesc": "終わると Maru NAS が再起動し、再接続するとこのページを再読み込みします。",
+      "applyWaiting": "アップグレードをリクエストしました。開始を待っています…",
+      "requestedBy": "{{user}} が {{time}} に開始しました。",
+      "applied": "{{version}} にアップグレードしました",
+      "appliedAt": "{{user}} がリクエストし、{{time}} に終わりました。",
+      "applyFailed": "アップグレードに失敗しました（{{stage}}）",
+      "applyFailedDesc": "インストール済みのバージョンは変わっていません。原因を解決してから、もう一度確認してください。",
+      "applyFailedInstall": "新しいバージョンをインストールできませんでした。ダッシュボードが正しく動作しない場合は、SSH でリポジトリの ./install.sh を実行して復旧してください。",
+      "errors": {
+        "network": "サーバーに接続できません。",
+        "busy": "確認またはアップグレードがすでに進行中です。",
+        "disabled": "ダッシュボードからのアップグレードは使用できません。",
+        "outdated": "確認の後に状態が変わりました。もう一度確認してください。",
+        "elevationNotAllowed": "このアカウントは root に昇格できません。",
+        "helperReauth": "特権ヘルパーがこのセッションを認識できなくなりました。サインアウトしてからもう一度サインインしてください。",
+        "helperUnavailable": "特権ヘルパーを使用できません。",
+        "badRequest": "設定の値が正しくありません。",
+        "failed": "リクエストを送信できませんでした（HTTP {{status}}）。"
       }
     },
     "profile": {
@@ -463,6 +1610,259 @@
       "invalid": "メールアドレスとタグを確認してください。",
       "saveDescAdmin": "保存すると OMV にすぐに適用します。",
       "saveDescUser": "保存すると OMV に未適用の変更ができ、管理者が OMV の Web UI で適用します。"
+    },
+    "security": {
+      "intro": "重要な機能では、2段階目の確認を求めることがあります。ここでパスキー、認証アプリ、リカバリーコードを管理します。",
+      "session": "このセッション",
+      "sessionDesc": "確認は、サインアウトするかセッションの有効期限が切れるまで有効です。",
+      "assurance": "確認レベル",
+      "assuranceLoginDesc": "パスワードでサインインしただけの状態です。サインインはパスワードの確認とは見なされません。",
+      "assurancePasswordDesc": "このセッションでパスワードをもう一度入力しました。",
+      "assuranceTwoFactorDesc": "パスキー、認証アプリ、リカバリーコードのいずれかで確認しました。",
+      "verifyNow": "今すぐ確認",
+      "promptAtLogin": "サインイン時に2段階認証を案内",
+      "promptAtLoginDesc": "2段階認証が必要な機能がある場合、サインインの直後に確認画面を表示します。オフにしても、その機能を開くときには確認が必要です。このブラウザーにのみ適用されます。",
+      "promptAtLoginFailed": "このブラウザーのストレージに書き込めないため、設定を変更できませんでした。",
+      "passkeys": "パスキー",
+      "passkeysDesc": "このデバイスの画面ロックまたはセキュリティキーで確認します。最も推奨される方法です。",
+      "passkeysOff": "管理者が公開アドレス（MARU_PUBLIC_ORIGIN）を設定していないため、パスキーを使用できません。",
+      "passkeysUnsupported": "このブラウザーは、このアドレスではパスキーを使えません。パスキーには、信頼できる証明書を使った HTTPS が必要です。",
+      "passkeyCreated": "{{created}} に追加",
+      "passkeyUsed": "{{created}} に追加 · 最終使用 {{used}}",
+      "passkeySynced": "同期済み",
+      "passkeyDefaultName": "パスキー {{n}}",
+      "noPasskeys": "パスキーはまだありません。",
+      "addPasskey": "パスキーを追加",
+      "add": "追加",
+      "deviceCode": "別のデバイスにパスキーを追加",
+      "deviceCodeDesc": "このデバイスのパスキーを持たない新しいデバイスで、本人確認のときに入力するコードを作成します。10分以内に1回だけ使えます。",
+      "deviceCodeCreate": "コードを作成",
+      "delete": "削除",
+      "deletePasskeyTitle": "パスキーを削除",
+      "deletePasskeyMessage": "このパスキーでは確認できなくなります。",
+      "passkeyLogins": "パスキーでサインインするブラウザー",
+      "passkeyLoginsDesc": "オンにしたブラウザーでは、パスワードの代わりにパスキーでサインインします。ブラウザーごとにオンにし、オンにした日から{{days}}使えます。",
+      "passkeyLoginUnknown": "不明なパスキー",
+      "passkeyLoginCreated": "{{created}} にオン",
+      "passkeyLoginUsed": "{{created}} にオン · 最終使用 {{used}}",
+      "passkeyLoginExpires": "有効期限 {{expires}}",
+      "thisBrowser": "このブラウザー",
+      "disable": "オフにする",
+      "disablePasskeyLoginTitle": "パスキーによるサインインをオフにする",
+      "disablePasskeyLoginMessage": "そのブラウザーでは、もう一度オンにするまでサインインにパスワードが必要になります。",
+      "passkeyLoginHere": "現在のブラウザー",
+      "passkeyLoginHereOff": "オフです。",
+      "passkeyLoginHereOn": "オンです。もう一度オンにすると、期間を今日から数え直します。",
+      "passkeyLoginNeedsPasskey": "先にパスキーを追加してください。",
+      "passkeyLoginEnable": "このブラウザーでオンにする",
+      "passkeyLoginReenable": "もう一度オンにする",
+      "totp": "認証アプリ",
+      "totpDesc": "Google Authenticator や 2FAS などのアプリの6桁のコードを入力します。",
+      "totpApp": "認証アプリ",
+      "totpOn": "{{created}} に設定",
+      "totpOff": "未設定",
+      "totpSetup": "設定",
+      "totpReplace": "変更",
+      "deleteTotpTitle": "認証アプリを削除",
+      "deleteTotpMessage": "このアプリのコードでは確認できなくなります。",
+      "recovery": "リカバリーコード",
+      "recoveryDesc": "パスキーやスマートフォンをなくしたときに使う、1回限りのコードです。最初の確認方法を登録したときに作成されます。",
+      "recoveryLeft_other": "残りのコード {{count}} 個",
+      "recoveryNeedsMethod": "先にパスキーまたは認証アプリを追加してください。",
+      "regenerate": "新しいコードを作成",
+      "regenerateTitle": "新しいリカバリーコードを作成",
+      "regenerateMessage": "現在のリカバリーコードは使えなくなります。",
+      "writesOnly": "{{level}}（書き込みと削除のみ）"
+    },
+    "securityPolicy": {
+      "intro": "重要な機能でどの確認を求めるかを選びます。確認はセッションが終わるまでそのセッションで有効です。",
+      "loadFailed": "セキュリティポリシーを読み込めません。",
+      "invalid": "セキュリティポリシーを保存できませんでした。",
+      "levels": "機能ごとの確認",
+      "levelsDesc": "「パスワードの再確認」では、セッション中にパスワードをもう一度入力します。「2段階認証」には、パスキー、認証アプリ、リカバリーコードのいずれか、または OpenMediaVault の2段階認証によるサインインが必要です。",
+      "terminalDesc": "Web ターミナルを開く前に確認します。",
+      "elevationDesc": "管理者が root に昇格する前に確認します。",
+      "filesDesc": "ファイルエクスプローラーでフォルダーを表示したり、ファイルをダウンロード・アップロードしたりする前に確認します。",
+      "noAutoLogout": "OpenMediaVault の自動ログアウトがオフのため、確認済みのセッションはサインアウトするまで確認済みのままになります。OMV の Web UI で自動ログアウトをオンにしてください。",
+      "passkeys": "パスキー",
+      "passkeysOn": "{{rpId}} で使用できます。",
+      "passkeysOff": "パスキーを使うには、ダッシュボードの公開アドレス（/etc/default/maru の MARU_PUBLIC_ORIGIN、または ./install.sh --reinstall）を設定してください。認証アプリはこの設定がなくても使えます。",
+      "available": "使用可能",
+      "unavailable": "使用不可",
+      "passkeyLogin": "パスキーによるサインイン",
+      "passkeyLoginDays": "有効期間",
+      "passkeyLoginDaysDesc": "期間は、ブラウザーでオンにした日から数えます。短くすると、すでにオンにしているブラウザーにもすぐに適用されます。長くすると、その後にオンにしたブラウザーにだけ適用されます。",
+      "users": "ユーザーのサインイン方法",
+      "usersDesc": "サインイン方法を失ったユーザーの登録をリセットします。そのユーザーのセッションは終了し、もう一度サインインした後に新しい方法を登録できます。",
+      "noUsers": "方法を登録したユーザーはまだいません。",
+      "unreadable": "記録を読み取れません。リセットすると最初からやり直せます。",
+      "userMethods": "パスキー {{passkeys}} · 認証アプリ {{totp}} · リカバリーコード {{recovery}}",
+      "yes": "あり",
+      "no": "なし",
+      "you": "自分",
+      "reset": "リセット",
+      "resetTitle": "サインイン方法をリセット",
+      "resetMessage": "{{user}} のパスキー、認証アプリ、リカバリーコードをすべて削除し、そのユーザーのセッションを終了します。",
+      "filesScope": "ファイルエクスプローラーの確認範囲",
+      "filesScopeDesc": "書き込みと削除のみに適用すると、フォルダーの表示とダウンロードには確認が不要になり、アップロード、作成、名前の変更、移動、削除、ゴミ箱の操作の前にだけ確認します。",
+      "filesScopeAll": "表示とダウンロードを含む",
+      "filesScopeWrites": "書き込みと削除のみ"
+    },
+    "addons": {
+      "intro": "アドオンパッケージは、Maru NAS のリポジトリの外で作られたアドオンです。画面はダッシュボードから分離されたサンドボックスで動作しますが、権限を確認し、信頼できる作成者のパッケージだけをインストールしてください。",
+      "indexError": "インストール記録（installed.json）を読み取れなかったため、インストール済みのパッケージはどれも使用できません。サーバーのログを確認してください。",
+      "install": "パッケージをインストール",
+      "installDesc": "アドオンパッケージファイル（.maru-addon）をアップロードすると、インストールの前に権限を確認できます。{{size}} MiB までのファイルをアップロードできます。",
+      "cannotInstall": "状態ディレクトリがないため、パッケージをインストールできません。開発パッケージだけを表示しています。",
+      "upload": "パッケージをアップロード…",
+      "installed": "インストール済みのアドオン",
+      "installedDesc": "アドオンをオフにすると、すべてのユーザーのアプリとデスクトップから消えます。ショートカットとウィジェットの配置は残り、もう一度オンにすると元に戻ります。",
+      "empty": "インストール済みのアドオンパッケージはありません。",
+      "dev": "開発",
+      "detailsButton": "詳細",
+      "uninstall": "削除",
+      "enableLabel": "{{name}} をオンにする",
+      "uninstallTitle": "アドオンを削除",
+      "uninstallMessage": "アドオン {{name}} を削除しますか？ユーザーのショートカットとウィジェットの配置は残り、もう一度インストールすると元に戻ります。",
+      "purge": "バックエンドが保存したデータも削除",
+      "purgeHint": "選択しない場合、データはサーバーに残りますが、同じパッケージをもう一度インストールすると、以前のバックエンドのデータは削除されます。",
+      "state": {
+        "invalid": "無効",
+        "incompatible": "互換性なし",
+        "conflict": "競合",
+        "notAllowed": "許可されていません"
+      },
+      "reason": {
+        "archive_invalid": "パッケージファイルの形式が正しくありません。",
+        "too_large": "パッケージファイルがサイズの上限を超えています。",
+        "manifest_invalid": "manifest.json が正しくありません。",
+        "incompatible": "このパッケージは、このバージョンのダッシュボードでは使えません。ダッシュボードを更新するか、このバージョン向けのパッケージを使用してください。",
+        "arch_missing": "このサーバーのアーキテクチャ用のバックエンドがパッケージにありません。",
+        "backend_invalid": "パッケージのバックエンド実行ファイルが正しくありません。",
+        "conflict_builtin": "ID が組み込みアドオンと同じです。",
+        "conflict_package": "ID が、先にインストールされた別のアドオンパッケージと同じです。",
+        "rpc_denied": "アドオンパッケージに許可されていない OMV メソッドを宣言しています。",
+        "rpc_kind": "別のアドオンが読み取りとして宣言したメソッドを書き込みとして宣言しているか、その逆です。",
+        "reserved_id": "ダッシュボードが予約している ID を使用しています。",
+        "invalid": "アドオンの宣言が検査に合格しませんでした。",
+        "too_many_backends": "バックエンドを持つパッケージは 32 個までオンにできます。使わないバックエンドパッケージをオフにするか削除してから、もう一度お試しください。",
+        "unknown": "不明な理由により使用できません。"
+      },
+      "risk": {
+        "omv_write": "OMV の設定を変更できます。OMV の管理者権限は root に近いため、そこまで信頼できる作成者の場合にのみインストールしてください。",
+        "backend": "このサーバーで実行されるプログラム（バックエンド）が含まれています。",
+        "backend_shared_data": "バックエンドはすべてのユーザーが共有します。管理者のセッションで読み取った値が一般ユーザーに表示されることがあります。",
+        "net_lan": "バックエンドは、LAN 上のほかのデバイスや、このサーバーが LAN アドレスで提供するサービス（OMV の Web UI、SSH、SMB など）に接続できます。LAN のルーターやプロキシを経由してインターネットに到達することもあります。",
+        "net_loopback": "バックエンドは、このサーバーのほかのサービス（OMV の Web UI、SSH など）に接続できます。",
+        "unknown": "このダッシュボードが認識できないリスクがあります。"
+      },
+      "warning": {
+        "author_changed": "作成者がインストール済みのバージョンと異なります。",
+        "downgrade": "このバージョンは、インストール済みのバージョンより古いものです。",
+        "reinstall": "バージョン番号はインストール済みのものと同じですが、内容が異なります。",
+        "same_digest": "インストール済みのパッケージと同じファイルです。",
+        "backends_disabled": "この環境ではアドオンのバックエンドがオフになっています。インストールはできますが、SSH でリポジトリの ./install.sh --addon-backends を実行してバックエンドをオンにするまで使用できません。"
+      },
+      "review": {
+        "title": "アドオンのインストールの確認",
+        "updateTitle": "アドオンの更新の確認",
+        "install": "インストール",
+        "update": "更新",
+        "version": "バージョン {{version}}",
+        "versionChange": "バージョン {{from}} → {{to}}",
+        "author": "作成者: {{author}}",
+        "authorNote": "名前と作成者はパッケージ自身が記載したもので、検証されていません。",
+        "permissions": "権限",
+        "widens": "この更新で権限が広がります。新しく追加される権限を確認してください。",
+        "notWidens": "この更新で広がる権限はありません。",
+        "added": "追加",
+        "removed": "削除",
+        "writeSteps": "OMV の設定を変更する操作は、セッションで初めて実行するときに本人確認を求めます。確認はセッションが終わるまで有効です。"
+      },
+      "perm": {
+        "users": "使用できるユーザー",
+        "adminOnly": "管理者のみ",
+        "everyone": "すべてのユーザー",
+        "plugins": "必要なプラグイン",
+        "read": "OMV の読み取り",
+        "write": "OMV への書き込み",
+        "actions": "操作",
+        "backend": "バックエンド",
+        "backendYes": "あり（このサーバーで実行）",
+        "backendNo": "なし",
+        "network": "バックエンドのネットワーク",
+        "nothing": "なし"
+      },
+      "network": {
+        "none": "ネットワーク接続なし",
+        "lan": "LAN",
+        "loopback": "このサーバーのほかのサービス（ループバック）",
+        "other": "{{value}}"
+      },
+      "details": {
+        "title": "アドオンの詳細",
+        "installedBy": "インストールしたユーザー",
+        "installedAt": "インストール日時",
+        "updatedAt": "更新日時",
+        "devNote": "MARU_DEV_ADDONS で読み込んだ開発パッケージです。ここではオフにしたり削除したりできません。"
+      },
+      "errors": {
+        "failed": "アドオンパッケージを変更できませんでした。",
+        "tooLarge": "パッケージファイルが大きすぎます。{{size}} MiB までのファイルをアップロードできます。",
+        "unavailable": "状態ディレクトリがないため、パッケージをインストールできません。",
+        "expired": "確認の制限時間を過ぎました。パッケージをもう一度アップロードしてください。",
+        "readonly": "開発パッケージはここでは変更できません。",
+        "busy": "このアドオンの操作が進行中です。終わってからもう一度お試しください。",
+        "notFound": "パッケージが見つかりませんでした。一覧を読み込み直しました。",
+        "notConfirmed": "本人確認が完了しませんでした。",
+        "purgeFull": "削除待ちのバックエンドデータが多すぎます。バックエンドの同期が終わってからもう一度試すか、データを残してパッケージを削除してください。"
+      },
+      "done": {
+        "installed": "アドオン {{name}} をインストールしました。",
+        "updated": "アドオン {{name}} を更新しました。",
+        "enabled": "アドオン {{name}} をオンにしました。",
+        "disabled": "アドオン {{name}} をオフにしました。",
+        "uninstalled": "アドオン {{name}} を削除しました。"
+      },
+      "backend": {
+        "title": "アドオンのバックエンド",
+        "desc": "バックエンドを持つパッケージは、サーバー上でそれぞれ専用のサンドボックスで実行されます。",
+        "off": "この環境ではアドオンのバックエンドがオフになっています。バックエンドを持つパッケージを使うには、SSH でリポジトリの次のコマンドを実行してください。",
+        "dev": "開発サーバーです。バックエンドには、自分で起動した開発用バックエンドを使用します。",
+        "syncedAt": "最終同期: {{time}}",
+        "neverSynced": "まだ同期していません。",
+        "pending": "バックエンドの変更を適用しています。「適用待ち」のパッケージは、完了するまでバックエンドを使用できません。",
+        "notApplied": "まだ適用されていないバックエンドの変更があります。もう一度同期してください。",
+        "stalled": "同期のリクエストが1分以上処理されていません。バックエンドの設定が壊れている可能性があります。SSH でリポジトリの次のコマンドをもう一度実行してください。",
+        "syncFailed": "前回の同期に失敗しました。",
+        "fileError": "ダッシュボードが同期ファイルを読み書きできませんでした。",
+        "failedCount_other": "{{count}} 個のバックエンドをオンにできませんでした。上の一覧で理由を確認してください。",
+        "syncAgain": "もう一度同期",
+        "requested": "バックエンドの同期をリクエストしました。",
+        "failed": "バックエンドをオンにできませんでした。",
+        "failedBadge": "バックエンド失敗",
+        "pendingBadge": "適用待ち",
+        "running": "オン（最初のリクエストで起動）",
+        "state": "バックエンドの状態"
+      }
+    },
+    "openWith": {
+      "title": "拡張子ごと",
+      "desc": "「ファイル」でファイルをダブルクリックしたときに開く形式を、拡張子ごとに選びます。一覧にない拡張子は既定の形式で開きます。",
+      "noExtension": "拡張子のないファイル",
+      "noExtensionDesc": "README、LICENSE、Makefile のように、名前に拡張子がないファイルです。",
+      "defaultNone": "既定（詳細パネル）",
+      "builtIn": "既定の形式: {{format}}",
+      "builtInNone": "既定の形式: なし（詳細パネル）",
+      "formatFor": "{{ext}} の形式",
+      "remove": "{{ext}} の関連付けを削除",
+      "add": "関連付けを追加",
+      "ext": "拡張子",
+      "extDesc": "ドットを付けずに入力します。関連付けは {{max}} 個まで設定できます。",
+      "format": "形式",
+      "addButton": "追加",
+      "invalid": "拡張子にはドット、スラッシュ、空白を使えません。32 バイトまで入力できます。",
+      "full": "関連付けは {{max}} 個まで設定できます。"
     }
   },
   "appearance": {
@@ -476,6 +1876,1687 @@
       "graphite": "グラファイト",
       "slate": "スレート",
       "plum": "プラム"
+    }
+  },
+  "security": {
+    "gate": {
+      "verify": "確認"
+    },
+    "stepUp": {
+      "title": "セキュリティ確認",
+      "manageTitle": "本人確認",
+      "passwordHint": "続けるには、パスワードをもう一度入力してください。",
+      "passkeyHint": "パスキーで確認してください。",
+      "totpHint": "認証アプリのコードを入力してください。",
+      "recoveryHint": "リカバリーコードを1つ入力してください。各コードは1回だけ使えます。",
+      "manageHint": "サインイン方法を変更するには、パスワードを入力し、登録済みの方法で確認してください。",
+      "managePasswordHint": "サインイン方法を変更するには、パスワードをもう一度入力してください。",
+      "managePasskeyHint": "「確認」を押すと、パスキーを求められます。",
+      "switchPasskey": "パスキーを使用",
+      "switchTotp": "認証アプリを使用",
+      "switchRecovery": "リカバリーコードを使用",
+      "noMethods": "パスキーまたは認証アプリが必要ですが、まだ登録されていません。設定の「セキュリティ」ページで追加してください。",
+      "passkeyUnsupported": "登録済みの方法はパスキーだけですが、このブラウザーではここでパスキーを使えません。別のブラウザーを使うか、設定で作成したリカバリーコードを使ってください。",
+      "password": "パスワード",
+      "totpCode": "認証アプリのコード",
+      "recoveryCode": "リカバリーコード",
+      "confirm": "確認",
+      "confirming": "確認しています…",
+      "usePasskey": "パスキーを使用",
+      "switchDeviceCode": "デバイス追加コードを使用",
+      "deviceCode": "デバイス追加コード",
+      "deviceCodeHint": "パスキーを持つ別のデバイスで、「設定」→「セキュリティ」→「別のデバイスにパスキーを追加」からコードを作成してください。このデバイスにパスキーがある場合は、「パスキーを使用」を選んでください。",
+      "addonsHint": "アドオンパッケージを変更するには、パスワードを入力し、登録済みの方法で確認してください。",
+      "addonsPasswordHint": "アドオンパッケージを変更するには、パスワードをもう一度入力してください。"
+    },
+    "errors": {
+      "wrongPassword": "パスワードが正しくありません。",
+      "wrongCode": "コードが正しくありません。",
+      "wrongEither": "パスワードまたは2段階目の確認が正しくありません。",
+      "passkeyFailed": "パスキーを確認できませんでした。",
+      "passkeyNoUV": "このパスキーの保存先はユーザー確認（PIN や生体認証）を通知しないため、パスキーを追加しませんでした。ブラウザーの画面でこのデバイス（Windows Hello など）またはセキュリティキーを選んで、もう一度お試しください。",
+      "passkeyCanceled": "パスキーの確認がキャンセルされたか、時間切れになりました。",
+      "passkeyExists": "このパスキーはすでに登録されています。",
+      "passkeyDomain": "このアドレスではパスキーを使えません。設定されたドメインでダッシュボードを開いてください。",
+      "passkeyUnavailable": "このサーバーではパスキーが設定されていません。",
+      "rateLimited": "試行回数が多すぎます。{{remaining}}後にもう一度お試しください。",
+      "unavailable": "セキュリティ設定を読み取れません。管理者にリセットを依頼してください。",
+      "manageExpired": "確認の有効期限が切れました。もう一度お試しください。",
+      "omvUnavailable": "OpenMediaVault に接続できません。",
+      "failed": "問題が発生しました。もう一度お試しください。"
+    },
+    "assurance": {
+      "login": "サインインのみ",
+      "password": "パスワード確認済み",
+      "twoFactor": "2段階認証済み"
+    },
+    "levels": {
+      "off": "オフ",
+      "password": "パスワードの再確認",
+      "twoFactor": "2段階認証"
+    },
+    "targets": {
+      "terminal": "Web ターミナル",
+      "elevation": "root への権限昇格",
+      "files": "ファイルエクスプローラー"
+    },
+    "recovery": {
+      "title": "リカバリーコード",
+      "intro": "パスキーやスマートフォンをなくしたときは、このコードのいずれかを使ってください。各コードは1回だけ使えます。",
+      "warning": "このコードは二度と表示されません。今すぐコピーするか書き留めてください。",
+      "copy": "コピー",
+      "copied": "コピーしました",
+      "done": "保存しました"
+    },
+    "deviceCode": {
+      "title": "デバイス追加コード",
+      "intro": "新しいデバイスで「設定」→「セキュリティ」→「パスキーを追加」を開き、本人確認でパスワードとこのコードを入力してください。",
+      "expires": "{{remaining}}後に期限が切れます。",
+      "expired": "このコードの有効期限が切れました。必要な場合は新しく作成してください。",
+      "done": "閉じる"
+    },
+    "totp": {
+      "title": "認証アプリを設定",
+      "intro": "認証アプリで QR コードを読み取るかキーを入力し、表示された6桁のコードを入力してください。",
+      "qrLabel": "認証アプリ用の QR コード",
+      "key": "キー",
+      "copyKey": "キーをコピー",
+      "code": "アプリに表示されたコード",
+      "finish": "完了"
+    },
+    "passkeyLogin": {
+      "title": "パスキーによるサインインをオンにする",
+      "intro": "このブラウザーでは、パスワードの代わりにパスキーでサインインします。オンにした日から{{days}}使えます。パスワードを入力してから、パスキーで確認してください。",
+      "enable": "パスキーでオンにする",
+      "enabling": "パスキーを待っています…",
+      "prfUnsupported": "このパスキーでは PRF 拡張を使えないため、パスキーによるサインインをオンにできませんでした。パスキーの保存先が PRF に対応していないか、この機能ができる前に登録したパスキーの可能性があります。パスキーを登録し直してみてください。2段階認証には引き続き使えます。",
+      "passwordTooLong": "パスワードが長すぎるため、パスキーによるサインインを使用できません。",
+      "remember": "次回からこのブラウザーではパスキーでサインインする",
+      "storageFailed": "このブラウザーのストレージに書き込めないため、パスキーによるサインインをオンにできませんでした。プライベートウィンドウの場合は、通常のウィンドウでもう一度お試しください。"
+    },
+    "passkeys": {
+      "addTitle": "パスキーを追加",
+      "addIntro": "後で見分けられるようにパスキーに名前を付けてから、ブラウザーの案内に従ってください。",
+      "name": "名前",
+      "create": "パスキーを作成",
+      "creating": "パスキーを待っています…",
+      "confirmIntro": "パスキーが正しく動作するか確かめるため、もう一度使用します。ブラウザーの案内に従ってください。",
+      "confirming": "確認を待っています…",
+      "retryConfirm": "もう一度確認",
+      "leftoverSignaled": "このパスキーを削除するようブラウザーに依頼しました。",
+      "leftoverManual": "この {{rpId}} のパスキーは使えません。パスキーの保存先から削除してください。"
+    }
+  },
+  "viewer": {
+    "empty": "ファイルエクスプローラーでファイルを開くと、ここに表示されます。",
+    "actualSize": "実際のサイズ",
+    "fit": "ウィンドウに合わせる",
+    "imageFailed": "この画像を表示できません。ブラウザーが対応していない形式か、ファイルが破損している可能性があります。",
+    "mediaFailed": "このファイルを再生できません。ブラウザーが対応していないコーデックの可能性があります。ダウンロードして別のプログラムで開いてください。",
+    "pdfFailed": "この PDF を表示できません。ダウンロードして開いてください。",
+    "binary": "テキストファイルではないため、内容を表示できません。",
+    "truncated": "ファイルが大きいため、先頭の {{size}} だけを表示しています。",
+    "security": "このセッションでファイルをプレビューするには、セキュリティ確認が必要です。",
+    "formats": {
+      "image": "画像",
+      "video": "動画",
+      "audio": "オーディオ",
+      "pdf": "PDF",
+      "text": "テキスト"
+    }
+  },
+  "packages": {
+    "tabs": {
+      "label": "表示",
+      "list": "更新",
+      "job": "タスク"
+    },
+    "settings": "更新の設定",
+    "check": "更新を確認",
+    "install": "すべてインストール",
+    "summary_other": "更新 {{count}} 件 · ダウンロード {{size}}",
+    "lastChecked": "最終確認: {{time}}",
+    "listLabel": "更新するパッケージ",
+    "columns": {
+      "package": "パッケージ · リポジトリ",
+      "version": "新しいバージョン",
+      "size": "サイズ"
+    },
+    "current": "現在 {{version}}",
+    "newInstall": "新規インストール",
+    "detail": {
+      "open": "説明と変更履歴",
+      "openLabel": "{{name}} の説明と変更履歴",
+      "newVersion": "新 {{version}}",
+      "size": "ダウンロード {{size}}",
+      "description": "説明",
+      "original": "英語の原文",
+      "installedDesc": "インストール済みのバージョンの説明です。",
+      "noLong": "このパッケージには詳しい説明がありません。",
+      "descFailed": "詳しい説明を読み込めませんでした。",
+      "changelog": "変更履歴",
+      "since": "インストール済みのバージョン以降",
+      "unmatched": "インストール済みのバージョンの項目が見つからなかったため、変更履歴全体を表示しています。",
+      "noRecent": "インストール済みのバージョン以降に記録された変更はありません。",
+      "earlier": "インストール済みのバージョン以前",
+      "truncated": "変更履歴が長いため、残りを省略しました。",
+      "loading": "変更履歴を読み込んでいます",
+      "loadingHint": "OMV が先にパッケージファイル（{{size}}）をダウンロードする必要がある場合、数分かかることがあります。",
+      "waited": "{{elapsed}} 待機中",
+      "none": "このパッケージには変更履歴がありません。",
+      "busy": {
+        "title": "更新タスクが実行中です",
+        "body": "タスクが終わると変更履歴を読み込みます。"
+      },
+      "failed": {
+        "title": "変更履歴を読み込めませんでした",
+        "download": "OMV がパッケージファイルをダウンロードできませんでした。リポジトリに接続できるか確認してから、もう一度お試しください。",
+        "timeout": "OMV の応答が遅れています。しばらくしてからもう一度お試しください。",
+        "other": "OMV がエラーを返しました。しばらくしてからもう一度お試しください。"
+      },
+      "gone": {
+        "title": "更新の一覧が変わりました",
+        "body": "このパッケージは更新の一覧にもうありません。すでにインストールされた可能性があるため、一覧を確認してください。"
+      },
+      "retry": "再試行",
+      "workbench": "OMV ワークベンチで表示"
+    },
+    "upToDate": {
+      "title": "すべてのパッケージは最新です",
+      "body": "新しい更新が利用可能になると通知でお知らせします。"
+    },
+    "noIndex": {
+      "title": "まだ更新を確認していません",
+      "body": "「更新を確認」を押すと、リポジトリからパッケージの一覧をダウンロードします。通常10秒から1分ほどかかります。"
+    },
+    "reboot": {
+      "title": "更新の適用を完了するには再起動してください",
+      "packages": "要求したパッケージ:",
+      "action": "再起動…",
+      "schedule": "予約…",
+      "change": "予約を変更…"
+    },
+    "during": {
+      "update": "更新を確認しています",
+      "upgrade": "更新をインストールしています",
+      "other": "{{owner}} が開始したタスクが実行中です",
+      "view": "タスクを表示",
+      "foreign": "{{owner}} が開始したコンテナマネージャーのタスクが終わると、確認やインストールができます"
+    },
+    "start": {
+      "locked": {
+        "title": "別のパッケージ操作が実行中です",
+        "body": "apt または dpkg がロックされているため、タスクを開始できませんでした。しばらくしてからもう一度お試しください。"
+      },
+      "dirty": {
+        "title": "OMV に未適用の設定変更があります",
+        "body": "先に OMV ワークベンチで保留中の変更を適用してから、もう一度お試しください。OMV のパッケージを更新すると、このような変更が残ることがあります。",
+        "action": "ワークベンチを開く"
+      },
+      "busy": {
+        "title": "すでに実行中のタスクがあります",
+        "body": "現在のタスクが終わってから、もう一度お試しください。"
+      },
+      "failed": {
+        "title": "タスクを開始できませんでした",
+        "body": "OMV に接続できない可能性があります。しばらくしてからもう一度お試しください。"
+      }
+    },
+    "confirm": {
+      "title_other": "{{count}} 件の更新をすべてインストールしますか？",
+      "intro": "OMV ワークベンチでの更新のインストールと同じく、利用できる更新をすべてインストールします。パッケージを個別に選ぶことはできません。",
+      "size": "ダウンロードサイズは {{size}} で、数分から数十分かかることがあります。",
+      "services": "インストール中にサービスが再起動するため、共有フォルダー、Docker コンテナ、OMV ワークベンチが一時的に切断されることがあります。",
+      "kernel": "カーネルが含まれているため、終わった後にシステムの再起動が必要になることがあります。",
+      "background": "ウィンドウを閉じたりサインアウトしたりしても、サーバーで実行を続けます。",
+      "action": "すべてインストール"
+    },
+    "job": {
+      "none": "実行したタスクはまだありません。",
+      "inProgress": "実行中",
+      "update": {
+        "running": "更新を確認しています",
+        "succeeded": "更新の確認が完了しました",
+        "failed": "更新を確認できませんでした",
+        "unknown": "更新の確認結果が不明です"
+      },
+      "upgrade": {
+        "running": "更新をインストールしています",
+        "succeeded": "更新をインストールしました",
+        "failed": "更新をインストールできませんでした",
+        "unknown": "更新のインストール結果が不明です"
+      },
+      "found_other": "{{count}} 件の更新があります",
+      "upgraded_other": "{{count}} 個のパッケージを更新しました",
+      "started": "{{owner}} · {{start}} 開始 · {{elapsed}} 経過",
+      "ended": "{{owner}} · {{start}} 開始 · {{end}} 終了（{{elapsed}}）",
+      "waitingTag": "待機中",
+      "waiting": "管理者がサインインしていない間は出力を受け取れませんでした。タスクはサーバーで実行中で、まもなく続きの出力を表示します。",
+      "other": "タスクが終わると一覧を更新します。それまでは更新の確認やインストールはできません。",
+      "background": "ウィンドウを閉じてもサーバーで実行を続けます。終わると通知でお知らせします。",
+      "back": "一覧に戻る",
+      "output": "出力",
+      "lines_other": "{{count}} 行",
+      "truncated": "先頭を省略",
+      "following": "末尾を追跡中",
+      "noOutput": "出力はありませんでした。",
+      "reason": {
+        "aptFailed": "apt がエラーで終了しました。出力の最後の数行で原因を確認してください。",
+        "aptCoreRemoval": "openmediavault パッケージが削除される可能性があるため、OMV がインストールを中止しました。OMV ワークベンチでリポジトリの設定を確認してください。",
+        "jobFailed": "タスクが失敗しました。出力を確認し、しばらくしてからもう一度お試しください。",
+        "jobLost": "結果を読み取れませんでした。OMV ワークベンチが先に読み取った可能性があります。「更新を確認」で現在の状態を取得してください。",
+        "jobReboot": "タスクの実行中にシステムが再起動しました。「更新を確認」で現在の状態を取得してください。",
+        "jobTimeout": "タスクが時間内に終わらなかったため、監視を終了しました。サーバーではまだ実行中の可能性があるため、しばらくしてから更新をもう一度確認してください。"
+      }
+    }
+  },
+  "addonPackages": {
+    "unavailableTitle": "使用できないアドオン",
+    "unavailable": "このアドオンパッケージは使用できなくなりました。管理者がオフにしたか、削除した可能性があります。",
+    "badge": "アドオンパッケージ",
+    "confirmTitle": "アドオン {{name}} からのリクエスト",
+    "frameTitle": "アドオン {{name}} の画面",
+    "reload": "再読み込み",
+    "frameFailed": "アドオンの画面を読み込めませんでした。"
+  },
+  "containerManager": {
+    "job": {
+      "backEditor": "エディター",
+      "up": {
+        "running": "プロジェクトを起動しています（Up）",
+        "succeeded": "プロジェクトを起動しました（Up）",
+        "failed": "起動できなかったプロジェクトがあります（Up）",
+        "unknown": "Up の結果が不明です"
+      },
+      "down": {
+        "running": "プロジェクトを停止して削除しています（Down）",
+        "succeeded": "プロジェクトを停止して削除しました（Down）",
+        "failed": "Down できなかったプロジェクトがあります",
+        "unknown": "Down の結果が不明です"
+      },
+      "pull": {
+        "running": "イメージを取得しています",
+        "succeeded": "イメージを取得しました",
+        "failed": "取得できなかったイメージがあります",
+        "unknown": "イメージの取得結果が不明です"
+      },
+      "restart": {
+        "running": "プロジェクトを再起動しています",
+        "succeeded": "プロジェクトを再起動しました",
+        "failed": "再起動できなかったプロジェクトがあります",
+        "unknown": "再起動の結果が不明です"
+      },
+      "stop": {
+        "running": "プロジェクトを停止しています",
+        "succeeded": "プロジェクトを停止しました",
+        "failed": "停止できなかったプロジェクトがあります",
+        "unknown": "停止の結果が不明です"
+      },
+      "build": {
+        "running": "イメージをビルドしています",
+        "succeeded": "ビルドが完了しました",
+        "failed": "ビルドできなかったプロジェクトがあります",
+        "unknown": "ビルドの結果が不明です"
+      },
+      "step": "{{label}} ({{n}}/{{total}})",
+      "title": "タスク",
+      "none": "実行したタスクはまだありません。",
+      "starting": "タスクを開始しています",
+      "projects_other": "プロジェクト {{count}} 個",
+      "failedNames_other": "{{names}} でコマンドが失敗しました。出力のエラーを確認してください。",
+      "reason": {
+        "startFailed": "OMV がコマンドを開始できませんでした。しばらくしてからもう一度お試しください。",
+        "jobFailed": "タスクが失敗しました。出力を確認し、しばらくしてからもう一度お試しください。",
+        "jobLost": "結果を読み取れませんでした。OMV ワークベンチが先に読み取った可能性があるため、プロジェクトの状態を確認してください。",
+        "jobReboot": "タスクの実行中にシステムが再起動しました。プロジェクトの状態を確認してください。",
+        "jobTimeout": "タスクが時間内に終わらなかったため、Maru NAS は待機を終了しました。サーバーではまだ実行中の可能性があります。"
+      },
+      "stepState": {
+        "pending": "待機中",
+        "running": "実行中",
+        "succeeded": "完了",
+        "failed": "失敗",
+        "unknown": "不明",
+        "skipped": "スキップ"
+      },
+      "exitCode": "終了コード {{code}}",
+      "output": "出力",
+      "copy": "出力をコピー",
+      "edit": "{{name}} を編集",
+      "close": "閉じる",
+      "started": "{{start}} 開始 · {{owner}} · {{elapsed}} 経過",
+      "ended": "{{end}} 終了 · {{owner}} が開始 · 所要時間 {{elapsed}}",
+      "background": "ウィンドウを閉じてもサーバーで実行を続けます。終わると通知でお知らせします。",
+      "imagePull": {
+        "running": "イメージを取得しています",
+        "succeeded": "イメージを取得しました",
+        "failed": "取得できなかったイメージがあります",
+        "unknown": "イメージの取得結果が不明です",
+        "failedNames_other": "取得できませんでした: {{names}}",
+        "jobLost": "結果を読み取れませんでした。OMV ワークベンチが先に読み取った可能性があるため、イメージの一覧を確認してください。",
+        "jobReboot": "タスクの実行中にシステムが再起動しました。イメージの一覧を確認してください。",
+        "noReason": "OMV は、イメージを取得できなかった理由を通知しません。イメージ名とタグ、サインインが必要なレジストリかどうかを確認してください。"
+      },
+      "images_other": "イメージ {{count}} 個"
+    },
+    "nav": {
+      "label": "セクション",
+      "projects": "プロジェクト",
+      "containers": "コンテナ",
+      "images": "イメージ",
+      "networks": "ネットワーク",
+      "volumes": "ボリューム",
+      "globalEnv": "グローバル環境変数",
+      "workbench": "OMV ワークベンチで開く"
+    },
+    "toolbar": {
+      "label": "プロジェクトのコマンド",
+      "new": "新しいプロジェクト",
+      "edit": "編集",
+      "editOne": "編集するには、プロジェクトを1つだけ選択してください",
+      "more": "その他のコマンド",
+      "refresh": "一覧を更新"
+    },
+    "command": {
+      "up": "Up",
+      "upOrphans": "Up（残ったコンテナを削除）",
+      "down": "Down",
+      "downOrphans": "Down（残ったコンテナを削除）",
+      "pull": "イメージを取得",
+      "restart": "再起動",
+      "stop": "停止",
+      "build": "ビルド",
+      "buildPull": "取得してビルド",
+      "buildNocache": "キャッシュなしでビルド",
+      "buildOnly": "ビルドするプロジェクトのみ",
+      "busy": "別のタスクが実行中"
+    },
+    "projects": {
+      "summary_other": "compose ファイル {{count}} 個",
+      "search": "名前、説明、イメージで検索",
+      "searchLabel": "プロジェクトを検索",
+      "selected_other": "{{count}} 個を選択",
+      "selectAll": "表示中のプロジェクトをすべて選択",
+      "select": "{{name}} を選択",
+      "build": "ビルド",
+      "moreImages_other": "{{image}} ほか {{count}} 個",
+      "morePorts_other": "ほか {{count}} 個",
+      "noContainers": "コンテナなし",
+      "noMatch": "一致するプロジェクトはありません。"
+    },
+    "columns": {
+      "name": "名前",
+      "state": "状態",
+      "services": "サービス · イメージ",
+      "ports": "ポート",
+      "modified": "更新日時",
+      "actions": "操作"
+    },
+    "state": {
+      "running": "実行中: {{count}}",
+      "stopped": "停止: {{count}}",
+      "down": "Down",
+      "optional": "オプションのサービスのみ"
+    },
+    "empty": {
+      "title": "compose ファイルはありません",
+      "body": "「新しいプロジェクト」で作成した compose ファイルがここに表示されます。"
+    },
+    "notConfigured": {
+      "title": "compose ファイル用の共有フォルダーがありません",
+      "body": "先に OMV ワークベンチの compose 設定で共有フォルダーを選んでください。それまではプロジェクトを作成できません。",
+      "action": "compose 設定を開く"
+    },
+    "during": {
+      "view": "出力を表示",
+      "owner": "{{owner}} が開始",
+      "other": "{{owner}} が開始したシステム更新のタスクが終わると、コマンドを実行できます"
+    },
+    "start": {
+      "busy": {
+        "title": "すでに実行中のタスクがあります",
+        "body": "現在のタスクが終わってから、もう一度お試しください。"
+      },
+      "failed": {
+        "title": "タスクを開始できませんでした",
+        "body": "Maru NAS が OMV に接続できなかった可能性があります。しばらくしてからもう一度お試しください。"
+      }
+    },
+    "confirm": {
+      "targets": "プロジェクト: {{names}}",
+      "down": {
+        "one": "{{name}} を Down しますか？",
+        "many_other": "{{count}} 個のプロジェクトを Down しますか？",
+        "body": "コンテナと既定のネットワークを削除します。ボリュームとデータフォルダーは残り、「Up」でコンテナを作り直せます。"
+      },
+      "downOrphans": {
+        "body": "コンテナと既定のネットワークに加え、compose ファイルにもうない残ったコンテナも削除します。ボリュームとデータフォルダーは残ります。"
+      },
+      "restart": {
+        "one": "{{name}} を再起動しますか？",
+        "many_other": "{{count}} 個のプロジェクトを再起動しますか？",
+        "body": "コンテナを停止してからもう一度開始するため、その間サービスが一時的に使えなくなります。compose ファイルを変更した場合は、適用するために「Up」を実行してください。"
+      },
+      "stop": {
+        "one": "{{name}} を停止しますか？",
+        "many_other": "{{count}} 個のプロジェクトを停止しますか？",
+        "body": "コンテナを削除せずに停止します。「再起動」または「Up」でもう一度開始できます。"
+      },
+      "delete": {
+        "title": "{{name}} を削除しますか？",
+        "body": "プロジェクトを Down し、compose ファイル、環境変数ファイル、override を削除して、OMV の一覧からも取り除きます。データフォルダーは残ります。元に戻せません。",
+        "action": "削除"
+      },
+      "import": {
+        "title": "{{name}} をファイルから読み込み直しますか？",
+        "body": "OMV に保存されている内容を、ディスク上の compose ファイルの内容で置き換えます。ディスク上のファイルを直接編集した後に使います。",
+        "action": "再読み込み"
+      }
+    },
+    "leave": {
+      "title": "保存していない変更を破棄しますか？",
+      "body": "この画面で編集した内容は保存されません。",
+      "action": "破棄"
+    },
+    "error": {
+      "busy": "別のタスクが実行中です。終わってからもう一度お試しください。",
+      "deleteFailed": "{{name}} を削除できませんでした",
+      "importFailed": "{{name}} を読み込み直せませんでした",
+      "deletedNotApplied": "{{name}} を削除しましたが、OMV が変更を適用しませんでした",
+      "notApplied": "変更は OMV で適用待ちのままです。OMV ワークベンチで適用してください。"
+    },
+    "row": {
+      "edit": "編集",
+      "more": "その他の操作",
+      "check": "ファイルをチェック",
+      "ps": "コンテナ",
+      "logs": "ログ",
+      "import": "ファイルから読み込み直す",
+      "delete": "削除"
+    },
+    "editor": {
+      "titleEdit": "{{name}} を編集",
+      "titleNew": "新しいプロジェクト",
+      "dirty": "保存していない変更があります",
+      "saved": "保存しました",
+      "name": "名前",
+      "description": "説明",
+      "descriptionInvalid": "512 バイト以内の1行で入力してください。",
+      "files": "ファイル",
+      "tabs": {
+        "body": "compose.yml",
+        "env": "環境変数 (.env)",
+        "override": "override"
+      },
+      "changed": "変更あり",
+      "find": "検索",
+      "findHint": "検索と置換 (Ctrl+F)",
+      "help": "ヘルプ",
+      "cursor": "{{line}} 行、{{column}} 列",
+      "langYaml": "YAML",
+      "langEnv": "環境変数",
+      "tabHint": "キーで空白を2つ挿入",
+      "cancel": "キャンセル",
+      "check": "チェック",
+      "checkDirty": "チェックするには先に保存してください",
+      "save": "保存",
+      "saveUp": "保存して Up",
+      "create": "作成",
+      "createUp": "作成して Up",
+      "saving": "保存しています…",
+      "loading": "compose ファイルを読み込んでいます",
+      "loadFailed": "compose ファイルを読み込めませんでした",
+      "retry": "再試行",
+      "rejected": "OMV が compose ファイルを保存しませんでした",
+      "gotoLine": "{{line}} 行へ移動",
+      "nameTaken": "同じ名前のプロジェクトがすでにあります。",
+      "saveFailed": "保存できませんでした。しばらくしてからもう一度お試しください。",
+      "editorLabel": "{{file}} の内容",
+      "emptyBody": "保存するには、compose ファイルの内容を入力してください。",
+      "cm": {
+        "find": "検索",
+        "replaceField": "置換",
+        "next": "次へ",
+        "previous": "前へ",
+        "all": "すべて",
+        "matchCase": "大文字と小文字を区別",
+        "regexp": "正規表現",
+        "byWord": "単語単位",
+        "replace": "置換",
+        "replaceAll": "すべて置換",
+        "close": "閉じる",
+        "currentMatch": "現在の一致",
+        "onLine": "行",
+        "replacedMatches": "$ 件を置換しました",
+        "replacedOnLine": "$ 行目の一致を置換しました",
+        "gotoLine": "行へ移動",
+        "go": "移動",
+        "controlChar": "制御文字",
+        "selectionDeleted": "選択範囲を削除しました"
+      }
+    },
+    "help": {
+      "title": "保存時に置き換えられる値",
+      "close": "ヘルプを閉じる",
+      "dataPath": "compose 設定のデータ用共有フォルダーのパス",
+      "name": "プロジェクト名",
+      "sf": "指定した名前の共有フォルダーのパス",
+      "uid": "指定した名前のユーザーの ID（UID）",
+      "gid": "指定した名前のグループの ID（GID）",
+      "tz": "NAS のタイムゾーン",
+      "nfp": "指定した番号から順に探した、ほかの compose ファイルで使われていないポートです。番号として保存されます。",
+      "vars": "${PUID} のように書いた値は、このプロジェクトの環境変数ファイルとグローバル環境変数から読み取ります。",
+      "apply": "保存しても、実行中のコンテナは変わりません。変更を適用するには「Up」を実行してください。"
+    },
+    "globalEnv": {
+      "enable": "グローバル環境変数を使用",
+      "body": "オンにすると、この内容を OMV の global.env として保存し、すべての compose プロジェクトが読み込みます。",
+      "editorLabel": "グローバル環境変数の内容",
+      "applyHint": "変更は、次にプロジェクトを Up したときに適用されます",
+      "revert": "元に戻す",
+      "loadFailed": "グローバル環境変数を読み込めませんでした",
+      "saveFailed": "グローバル環境変数を保存できませんでした。しばらくしてからもう一度お試しください。",
+      "notApplied": "グローバル環境変数を保存しましたが、OMV が変更を適用しませんでした"
+    },
+    "output": {
+      "check": {
+        "title": "{{name}} のチェック",
+        "ok": "compose ファイルに問題はありません。",
+        "failed": "docker compose config がエラーを報告しました。下の出力を確認してください。"
+      },
+      "ps": {
+        "title": "{{name}} のコンテナ"
+      },
+      "logs": {
+        "title": "{{name}} のログ",
+        "hint": "コンテナごとに最後の 500 行。リアルタイムでは更新されません"
+      },
+      "truncated": "出力が長いため、先頭を省略しました",
+      "loading": "結果を取得しています",
+      "failed": "結果を取得できませんでした",
+      "exitCode": "コマンドが終了コード {{code}} で終了しました",
+      "empty": "出力はありません。",
+      "close": "閉じる",
+      "copy": "コピー",
+      "refresh": "再読み込み",
+      "reveal": "隠した値を表示",
+      "hide": "値を隠す",
+      "masked": "隠した値",
+      "containerLogs": {
+        "title": "{{name}} のログ",
+        "hint": "最後の 500 行。リアルタイムでは更新されません"
+      }
+    },
+    "newProject": {
+      "title": "新しいプロジェクト",
+      "name": "名前",
+      "nameHint": "英小文字、数字、-、_ だけを使えます。フォルダー名になり、後から変更できません。",
+      "nameTaken": "同じ名前のプロジェクトがすでにあります。",
+      "description": "説明（任意）",
+      "next": "エディターを開く"
+    },
+    "containers": {
+      "summary_other": "コンテナ {{count}} 個 · 実行中 {{running}}",
+      "toolbar": "コンテナの操作",
+      "outside": "OMV プロジェクト外",
+      "searchLabel": "コンテナを検索",
+      "selectAll": "表示中のコンテナをすべて選択",
+      "noMatch": "一致するコンテナはありません。",
+      "noPorts": "なし",
+      "filter": {
+        "label": "状態で絞り込む",
+        "all": "すべて",
+        "running": "実行中",
+        "stopped": "停止"
+      },
+      "columns": {
+        "image": "イメージ",
+        "cpu": "CPU",
+        "memory": "メモリ"
+      },
+      "state": {
+        "running": "実行中",
+        "healthy": "実行中 · 正常",
+        "unhealthy": "実行中 · 異常",
+        "starting": "実行中 · 確認中",
+        "restarting": "再起動中",
+        "paused": "一時停止",
+        "exited": "停止",
+        "created": "作成済み",
+        "dead": "エラーで停止",
+        "removing": "削除中",
+        "unknown": "不明"
+      },
+      "memoryTitle": "{{used}} 使用 · 上限 {{limit}}",
+      "statsLoading": "CPU とメモリの情報を取得しています",
+      "statsFailed": "CPU とメモリの情報を取得できませんでした。",
+      "statsRetry": "再試行",
+      "liveStats": "CPU とメモリをリアルタイム更新",
+      "servicesFailed": "プロジェクト情報を取得できなかったため、プロジェクト名が表示されていません。",
+      "command": {
+        "start": "開始",
+        "stop": "停止",
+        "restart": "再起動",
+        "pause": "一時停止",
+        "unpause": "再開",
+        "remove": "削除"
+      },
+      "running": {
+        "start": "開始しています…",
+        "stop": "停止しています…",
+        "restart": "再起動しています…",
+        "pause": "一時停止しています…",
+        "unpause": "再開しています…",
+        "remove": "削除しています…"
+      },
+      "logs": "ログ",
+      "inspect": "詳細",
+      "prune": "停止中のコンテナをすべて削除",
+      "editProject": "プロジェクトを編集",
+      "refresh": "一覧を更新",
+      "more": "その他の操作",
+      "notApplicable": "現在の状態では実行できません",
+      "jobBusy": "compose のタスク、イメージの取得、システム更新が終わるまで、開始や停止などの操作はできません。ログと詳細は表示できます。",
+      "confirm": {
+        "targets": "コンテナ: {{names}}",
+        "stop": {
+          "one": "コンテナ {{name}} を停止しますか？",
+          "many_other": "{{count}} 個のコンテナを停止しますか？",
+          "body": "docker stop で停止します。再起動ポリシーがあっても再起動しません。ここで開始するか、プロジェクトをもう一度 Up すると動作を再開します。"
+        },
+        "restart": {
+          "one": "コンテナ {{name}} を再起動しますか？",
+          "many_other": "{{count}} 個のコンテナを再起動しますか？",
+          "body": "docker restart で停止してからもう一度開始するため、その間サービスが一時的に中断します。"
+        },
+        "remove": {
+          "one": "コンテナ {{name}} を削除しますか？",
+          "many_other": "{{count}} 個のコンテナを削除しますか？",
+          "body": "停止中のコンテナを docker rm で削除します。コンテナ内で変更したファイルは失われ、ボリュームとイメージは残ります。プロジェクトのコンテナは、プロジェクトを Up すると作り直されます。"
+        },
+        "prune": {
+          "title": "停止中のコンテナをすべて削除しますか？",
+          "body": "実行中でないコンテナを docker container prune ですべて削除します。プロジェクトの外で作成したものも含みます。ボリュームとイメージは残ります。",
+          "action": "すべて削除"
+        }
+      },
+      "pruneDone": {
+        "title": "停止中のコンテナを削除しました",
+        "body_other": "{{count}} 個のコンテナを削除しました。解放された容量: {{space}}",
+        "none": "削除するコンテナはありませんでした。"
+      },
+      "pruneFailed": "停止中のコンテナを削除できませんでした",
+      "runtimeStopped": {
+        "title": "Docker が実行されていません",
+        "body": "OMV によると Docker サービスは停止しています。OMV ワークベンチの compose 設定でサービスを確認してください。",
+        "action": "compose 設定を開く"
+      },
+      "empty": {
+        "title": "コンテナなし",
+        "body": "プロジェクトを Up すると、コンテナがここに表示されます。",
+        "action": "プロジェクトへ移動"
+      }
+    },
+    "inspect": {
+      "title": "{{name}} の詳細",
+      "tabs": {
+        "overview": "概要",
+        "env": "環境変数",
+        "labels": "ラベル",
+        "raw": "生データ (inspect)"
+      },
+      "fields": {
+        "image": "イメージ",
+        "imageId": "イメージ ID",
+        "id": "コンテナ ID",
+        "state": "状態",
+        "health": "ヘルスチェック",
+        "created": "作成日時",
+        "started": "開始日時",
+        "finished": "終了日時",
+        "exitCode": "終了コード",
+        "restartPolicy": "再起動ポリシー",
+        "restartCount": "再起動回数",
+        "command": "コマンド",
+        "ports": "ポート",
+        "mounts": "マウント",
+        "networks": "ネットワーク"
+      },
+      "maskHint": "パスワードと思われる値は、画面上でのみ隠しています。",
+      "readOnly": "読み取り専用",
+      "none": "なし",
+      "notParsed": "詳細を表として読み取れなかったため、生データだけを表示しています。",
+      "loading": "詳細を取得しています",
+      "failed": "詳細を取得できませんでした",
+      "reload": "再読み込み"
+    },
+    "images": {
+      "loading": "イメージを読み込んでいます…",
+      "loadingFor": "イメージを読み込んでいます… {{elapsed}}",
+      "checkingFor": "更新を確認しています… {{elapsed}}",
+      "loadFailed": "イメージを読み込めませんでした",
+      "empty": "イメージはありません",
+      "noMatch": "一致するイメージはありません。",
+      "toolbar": "イメージの操作",
+      "pullNew": "新しいイメージを取得…",
+      "pull": "取得",
+      "pullFailed": "取得を開始できませんでした",
+      "cannotPull": "取得する名前がありません",
+      "openProject": "プロジェクトを開く",
+      "openProjectNamed": "プロジェクト {{name}} を開く",
+      "refresh": "一覧を更新",
+      "group": "グループ化",
+      "groupLabel": "リポジトリごとにグループ化",
+      "searchLabel": "イメージを検索",
+      "selectAll": "表示中のイメージをすべて選択",
+      "untagged": "名前のないイメージ",
+      "noTag": "タグなし",
+      "targets": "イメージ: {{names}}",
+      "more_other": "ほか {{count}} 個",
+      "gone": "そのイメージは一覧にありません。一覧を更新してからもう一度お試しください。",
+      "removing": "削除しています {{n}}/{{total}}",
+      "summary_other": "イメージ {{count}} 個 · {{size}}",
+      "summaryUpdates_other": "更新 {{count}} 件",
+      "groupTags_other": "タグ {{count}} 個",
+      "groupUntagged_other": "タグのないイメージ {{count}} 個",
+      "groupUpdates_other": "更新 {{count}} 件",
+      "sizeLayers_other": "{{size}} · レイヤー {{count}} 個",
+      "sizeAtLeast": "{{size}} 以上",
+      "subId": "ID {{id}}",
+      "subDigest": "ダイジェスト {{digest}}",
+      "filter": {
+        "label": "使用状況で絞り込む",
+        "all": "すべて",
+        "used": "使用中",
+        "unused": "未使用",
+        "updates": "更新あり"
+      },
+      "columns": {
+        "image": "イメージ",
+        "usage": "使用状況",
+        "update": "更新",
+        "size": "サイズ",
+        "created": "作成日時"
+      },
+      "usage": {
+        "used": "使用中",
+        "unused": "未使用",
+        "outside": "プロジェクト外"
+      },
+      "update": {
+        "current": "最新",
+        "available": "更新あり",
+        "na": "未確認",
+        "checking": "確認中",
+        "failed": "確認失敗",
+        "timeout": "確認がタイムアウト"
+      },
+      "fields": {
+        "tags": "タグ",
+        "digests": "ダイジェスト",
+        "id": "ID",
+        "created": "作成日時",
+        "platform": "プラットフォーム",
+        "size": "サイズ",
+        "command": "コマンド",
+        "workingDir": "作業ディレクトリ",
+        "user": "ユーザー",
+        "ports": "ポート",
+        "volumes": "ボリューム",
+        "usage": "使用状況",
+        "update": "更新"
+      },
+      "remove": {
+        "menu": "削除",
+        "one": "イメージ {{name}} を削除しますか？",
+        "many_other": "{{count}} 個のイメージを削除しますか？",
+        "body": "docker image rm で削除します。元に戻せません。",
+        "action": "削除",
+        "inUse": "コンテナが使用しているイメージは削除しません: {{names}}",
+        "nothing": "削除できるイメージがありません",
+        "failed_other": "{{count}} 個のイメージを削除できませんでした"
+      },
+      "prune": {
+        "menu": "すべてのイメージを削除…",
+        "groupAction": "すべて削除…",
+        "kind": "削除するイメージ",
+        "dangling": "タグのないイメージ",
+        "all": "使用していないすべてのイメージ",
+        "titleDangling": "タグのないイメージをすべて削除しますか？",
+        "titleAll": "使用していないイメージをすべて削除しますか？",
+        "count_other": "イメージ {{count}} 個 · {{size}}",
+        "none": "現在の一覧に、削除するイメージはありません。",
+        "body": "削除したイメージは元に戻せません。",
+        "action": "すべて削除",
+        "done": "イメージを削除しました",
+        "doneBody_other": "{{count}} 個のイメージを削除しました。解放された容量: {{space}}",
+        "doneBodyUncounted": "イメージを削除しました。解放された容量: {{space}}",
+        "doneNone": "削除するイメージはありませんでした。",
+        "failed": "イメージを削除できませんでした"
+      },
+      "pullDialog": {
+        "title": "新しいイメージを取得",
+        "action": "取得",
+        "label": "イメージ名",
+        "placeholder": "例: nginx:latest",
+        "uppercase": "リポジトリ名に大文字は使えません。",
+        "tooLong": "リポジトリ名が長すぎます。",
+        "invalid": "イメージ名の形式が正しくありません。"
+      },
+      "pruning": "削除しています…",
+      "tooMany": "一度に取得できるイメージは {{max}} 個までです。"
+    },
+    "networks": {
+      "loading": "ネットワークを読み込んでいます…",
+      "loadFailed": "ネットワークを読み込めませんでした",
+      "reload": "再試行",
+      "runtimeStopped": "Docker が実行されていません",
+      "openSettings": "compose 設定を開く",
+      "empty": "ネットワークはありません",
+      "summary_other": "ネットワーク {{count}} 個 · 未使用 {{unused}}",
+      "toolbar": "ネットワークの操作",
+      "new": "新しいネットワーク…",
+      "remove": "削除",
+      "removing": "削除しています…",
+      "inspect": "詳細",
+      "connect": "コンテナを接続…",
+      "disconnect": "切断",
+      "disconnectMenu": "切断",
+      "disconnecting": "切断しています…",
+      "memberName": "{{name}}",
+      "prune": "未使用のネットワークをすべて削除",
+      "refresh": "一覧を更新",
+      "workbench": "OMV ワークベンチで開く",
+      "editProject": "プロジェクトを編集",
+      "more": "その他の操作",
+      "expandColumn": "接続を表示",
+      "expand": "{{name}} の接続を表示",
+      "collapse": "{{name}} の接続を隠す",
+      "searchLabel": "ネットワークを検索",
+      "selectAll": "表示中のネットワークをすべて選択",
+      "noMatch": "一致するネットワークはありません。",
+      "builtin": "組み込み",
+      "project": "おそらくプロジェクト {{project}} のもの",
+      "unused": "未使用",
+      "members_other": "{{count}} 個",
+      "membersStopped_other": "停止 {{count}}",
+      "noMembers": "接続されているコンテナはありません。",
+      "noIP": "IP なし",
+      "filter": {
+        "label": "使用状況で絞り込む",
+        "all": "すべて",
+        "used": "使用中",
+        "unused": "未使用"
+      },
+      "columns": {
+        "driver": "ドライバー",
+        "subnet": "サブネット · ゲートウェイ",
+        "members": "接続中のコンテナ"
+      },
+      "confirm": {
+        "targets": "ネットワーク: {{names}}",
+        "remove": {
+          "one": "ネットワーク {{name}} を削除しますか？",
+          "many_other": "{{count}} 個のネットワークを削除しますか？",
+          "body": "ネットワークとその IP 設定を削除します。元に戻せません。",
+          "skipped": "コンテナが接続されているため除外: {{list}}"
+        },
+        "prune": {
+          "title": "未使用のネットワークをすべて削除しますか？",
+          "body": "未使用のネットワークとその IP 設定をすべて削除します。元に戻せません。",
+          "warn": "停止中のコンテナだけが接続されているネットワークも削除されることがあります。",
+          "warnNames": "停止中のコンテナだけが接続されているため、{{names}} も削除されることがあります。",
+          "action": "すべて削除"
+        }
+      },
+      "blocked": {
+        "one": "ネットワーク {{name}} を削除できません",
+        "many_other": "{{count}} 個のネットワークを削除できません",
+        "body": "接続中のコンテナ: {{names}}",
+        "item": "{{name}} — 接続中のコンテナ: {{names}}"
+      },
+      "pruneDone": {
+        "title": "未使用のネットワークを削除しました",
+        "body_other": "{{count}} 個のネットワークを削除しました: {{names}}",
+        "none": "削除するネットワークはありませんでした。"
+      },
+      "pruneFailed": "未使用のネットワークを削除できませんでした",
+      "failure": {
+        "inUse": "コンテナが接続されています。",
+        "rejected": "Docker が変更を拒否しました。",
+        "changed": "一覧が変わったため、実行しませんでした。"
+      },
+      "errors": {
+        "name": "先頭は英字または数字にし、英字、数字、_ . - だけを使ってください。",
+        "taken": "同じ名前のネットワークがすでにあります。",
+        "parent": "eth0 のようなデバイス名を入力してください。",
+        "mode": "このドライバーでは使えないモードです。",
+        "subnet": "10.30.0.0/24 のように、ネットワークアドレスで表した IPv4 サブネットを入力してください。",
+        "subnet6": "fd00:30::/64 のように、ネットワークアドレスで表した IPv6 サブネットを入力してください。",
+        "ipv4": "IPv4 アドレスを入力してください。",
+        "ipv6": "IPv6 アドレスを入力してください。",
+        "cidr": "10.30.0.128/25 のように、ネットワークアドレスで表した IPv4 範囲を入力してください。",
+        "needsSubnet": "先にサブネットを入力してください。",
+        "outside": "サブネット内である必要があります。",
+        "aux": "「名前=IP」をカンマ区切りで入力してください。",
+        "auxDuplicate": "同じ名前が2回あります。",
+        "auxMany": "補助アドレスは16個まで入力できます。"
+      },
+      "create": {
+        "title": "新しいネットワーク",
+        "name": "名前",
+        "driver": "ドライバー",
+        "parent": "親インターフェイス",
+        "mode": "モード",
+        "modeDefault": "既定値",
+        "internal": "内部専用",
+        "advanced": "IP の詳細設定",
+        "subnet": "サブネット",
+        "gateway": "ゲートウェイ",
+        "ipRange": "IP 範囲",
+        "aux": "補助アドレス",
+        "ipv6": "IPv6 を使用",
+        "subnet6": "IPv6 サブネット",
+        "gateway6": "IPv6 ゲートウェイ",
+        "submit": "作成",
+        "creating": "作成しています…",
+        "failed": "ネットワーク {{name}} を作成できませんでした",
+        "fix": "入力を修正"
+      },
+      "connectDialog": {
+        "title": "{{name}} にコンテナを接続",
+        "container": "コンテナ",
+        "choose": "コンテナを選択",
+        "ip": "IP アドレス（任意）",
+        "submit": "接続",
+        "connecting": "接続しています…",
+        "failed": "コンテナを接続できませんでした",
+        "none": "接続できるコンテナがありません。",
+        "errors": {
+          "ipv4": "IPv4 アドレスを入力してください。",
+          "outside": "{{subnets}} 内のアドレスを入力してください。"
+        }
+      },
+      "detail": {
+        "driver": "ドライバー",
+        "scope": "スコープ",
+        "created": "作成日時",
+        "internal": "内部専用",
+        "ipv6": "IPv6",
+        "ipam": "IP 設定",
+        "gateway": "ゲートウェイ",
+        "ipRange": "IP 範囲",
+        "aux": "補助アドレス",
+        "options": "ドライバーオプション",
+        "endpoints": "実行中の接続",
+        "id": "ネットワーク ID",
+        "yes": "はい",
+        "no": "いいえ"
+      }
+    },
+    "volumes": {
+      "loading": "ボリュームを読み込んでいます…",
+      "summary_other": "ボリューム {{count}} 個 · {{size}} · 未使用 {{unused}}",
+      "toolbar": "ボリュームの操作",
+      "searchLabel": "ボリュームを検索",
+      "selectAll": "表示中のボリュームをすべて選択",
+      "noMatch": "一致するボリュームはありません。",
+      "anonymous": "名前のないボリューム",
+      "noContainers": "なし",
+      "split": "分ける",
+      "splitLabel": "使用状況で分ける",
+      "columns": {
+        "size": "サイズ",
+        "containers": "使用中のコンテナ",
+        "driver": "ドライバー"
+      },
+      "groups": {
+        "used": "使用中",
+        "unusedNamed": "未使用 · 名前あり",
+        "unusedAnonymous": "未使用 · 名前なし"
+      },
+      "groupSummary_other": "ボリューム {{count}} 個 · {{size}}",
+      "groupUnknown_other": "サイズ不明 {{count}} 個",
+      "collapse": "{{group}} を折りたたむ",
+      "expand": "{{group}} を展開",
+      "selectGroup": "すべて選択",
+      "pruneGroup": "すべて削除…",
+      "inUse": "使用中",
+      "command": {
+        "create": "新しいボリューム…",
+        "remove": "削除",
+        "inspect": "詳細"
+      },
+      "removing": "削除しています…",
+      "prune": "名前のないボリュームをすべて削除",
+      "pruning": "名前のないボリュームを削除しています…",
+      "bindPath": "バインドマウントのパスを作成",
+      "empty": {
+        "title": "ボリュームはありません"
+      },
+      "confirm": {
+        "remove": {
+          "one": "ボリューム {{name}} を削除しますか？",
+          "many_other": "{{count}} 個のボリュームを削除しますか？",
+          "body": "ボリューム内のデータも一緒に削除されます。元に戻せません。",
+          "targets": "ボリューム: {{names}}",
+          "targetsSize": "ボリューム: {{names}}（{{size}}）",
+          "skipped": "使用中のため除外: {{list}}"
+        },
+        "prune": {
+          "title": "名前のないボリュームをすべて削除しますか？",
+          "body": "どのコンテナも使用していない、名前のないボリュームとそのデータを削除します。元に戻せません。",
+          "targets": "ボリューム: {{names}}",
+          "action": "すべて削除"
+        }
+      },
+      "pruneDone": {
+        "title": "名前のないボリュームを削除しました",
+        "body_other": "{{count}} 個のボリュームを削除しました。解放された容量: {{space}}",
+        "none": "削除するボリュームはありませんでした。"
+      },
+      "pruneFailed": "名前のないボリュームを削除できませんでした",
+      "rejected": "Docker がコマンドを拒否しました。",
+      "create": {
+        "title": "新しいボリューム",
+        "name": "名前",
+        "driver": "ドライバー",
+        "remote": "リモート共有を接続",
+        "kind": "種類",
+        "nfs": "NFS",
+        "cifs": "CIFS (SMB)",
+        "server": "サーバー",
+        "path": "エクスポートされたパス",
+        "share": "共有名",
+        "username": "ユーザー名",
+        "password": "パスワード",
+        "options": "マウントオプション",
+        "preview": "Docker に渡すオプション",
+        "passwordWarning": "パスワードはボリュームのオプションに平文で残るため、このボリューム専用のアカウントを使ってください。",
+        "submit": "作成",
+        "errors": {
+          "nameInvalid": "2文字以上で、先頭は英字または数字にし、英字、数字、_ . - だけを使った名前を入力してください。",
+          "nameTaken": "同じ名前のボリュームがすでにあります。",
+          "serverInvalid": "IP アドレスまたはホスト名を入力してください。",
+          "pathInvalid": "/ で始まるパスを入力してください。",
+          "shareInvalid": "共有名に使えない文字が含まれています。",
+          "usernameInvalid": "ユーザー名にカンマ (,) は使えません。",
+          "passwordComma": "パスワードにカンマ (,) は使えません。",
+          "passwordInvalid": "パスワードに使えない文字が含まれています。",
+          "optionsInvalid": "オプションは「名前=値」をカンマ区切りで入力してください。",
+          "optionsReserved": "addr、username、password はオプション欄では指定できません。"
+        },
+        "failed": {
+          "title": "{{name}} を作成できませんでした",
+          "noOutput": "docker からの出力はありませんでした。",
+          "back": "入力に戻る",
+          "reload": "一覧を再読み込み"
+        }
+      },
+      "inspect": {
+        "sizeUnknown": "不明",
+        "tabs": {
+          "overview": "概要",
+          "options": "オプション",
+          "labels": "ラベル",
+          "raw": "生データ (inspect)"
+        },
+        "fields": {
+          "name": "名前",
+          "driver": "ドライバー",
+          "scope": "スコープ",
+          "mountpoint": "マウントポイント",
+          "created": "作成日時",
+          "size": "サイズ",
+          "containers": "使用中のコンテナ"
+        }
+      }
+    }
+  },
+  "tailscale": {
+    "nav": {
+      "label": "セクション",
+      "overview": "概要",
+      "devices": "デバイス",
+      "diagnostics": "診断",
+      "adminConsole": "管理コンソールを開く",
+      "routes": "ルートと出口ノード",
+      "settings": "設定"
+    },
+    "state": {
+      "connected": "接続済み",
+      "connectedWarn_other": "接続済み、警告 {{count}} 件",
+      "stopped": "未接続",
+      "needsLogin": "サインインが必要",
+      "needsApproval": "管理者の承認待ち",
+      "starting": "接続中",
+      "daemonDown": "Tailscale サービスが停止しています"
+    },
+    "daemonDown": {
+      "description": "Tailscale サービス（tailscaled）が実行されていません。NAS に SSH で接続し、下のコマンドを実行してください。",
+      "copy": "コマンドをコピー",
+      "retry": "もう一度確認"
+    },
+    "ipv4": "IPv4",
+    "ipv6": "IPv6",
+    "none": "なし",
+    "on": "オン",
+    "off": "オフ",
+    "notUsed": "使用しない",
+    "approved": "承認済み",
+    "pending": "承認待ち",
+    "expired": "期限切れ",
+    "copy": {
+      "ipv4": "IPv4 アドレスをコピー",
+      "ipv6": "IPv6 アドレスをコピー",
+      "dns": "MagicDNS 名をコピー"
+    },
+    "overview": {
+      "connection": "接続状態",
+      "health": "Tailscale の警告",
+      "forwardingOff": "IP フォワーディングがオフのため、サブネットルートと出口ノードの提供が機能しません。",
+      "addresses": "アドレス",
+      "owner": "所有者",
+      "tags": "タグ",
+      "thisDevice": "このデバイス",
+      "version": "バージョン",
+      "updateAvailable": "{{version}} を利用可能",
+      "keyExpiry": "キーの有効期限",
+      "keyNoExpiry": "無期限",
+      "daysLeft_other": "残り {{count}} 日",
+      "os": "OS",
+      "roles": "ネットワークでの役割",
+      "subnetRoutes": "サブネットルート",
+      "exitOffer": "出口ノードとして提供",
+      "exitUse": "出口ノードを使用",
+      "devices": "デバイス",
+      "devicesHidden": "テールネットに接続すると、デバイスが表示されます。",
+      "online": "オンライン",
+      "direct": "直接接続",
+      "relay": "リレー経由"
+    },
+    "devices": {
+      "summary": "オンライン {{online}} · 合計 {{total}}",
+      "filter": {
+        "label": "絞り込み",
+        "all": "すべて",
+        "online": "オンライン",
+        "exit": "出口ノード"
+      },
+      "search": "名前、アドレス、所有者",
+      "searchLabel": "デバイスを検索",
+      "col": {
+        "name": "名前",
+        "address": "アドレス",
+        "status": "状態",
+        "connection": "接続",
+        "traffic": "通信量",
+        "actions": "操作"
+      },
+      "self": "このデバイス",
+      "exitNodeInUse": "使用中の出口ノード",
+      "exitNode": "出口ノード",
+      "subnet": "サブネット",
+      "keyExpired": "キー期限切れ",
+      "online": "オンライン",
+      "offline": "オフライン",
+      "rx": "受信 {{size}}",
+      "tx": "送信 {{size}}",
+      "ping": "Ping",
+      "noMatch": "一致するデバイスはありません。"
+    },
+    "conn": {
+      "direct": "直接接続",
+      "relay": "リレー",
+      "relayVia": "リレー {{relay}}",
+      "peerRelay": "ピアリレー",
+      "idle": "アイドル"
+    },
+    "diag": {
+      "ping": "Ping",
+      "target": "対象デバイス",
+      "send": "送信",
+      "sending": "送信しています…",
+      "waiting": "{{address}} に ping を送信しています…",
+      "noTargets": "ping を送信できるオンラインのデバイスはありません。",
+      "path": {
+        "direct": "直接 {{via}}",
+        "derp": "DERP（{{via}}）経由",
+        "peerRelay": "ピアリレー {{via}} 経由"
+      },
+      "timedOut_other": "{{count}} 回の ping に応答がありませんでした。",
+      "result": {
+        "direct": "直接接続されています。",
+        "relay": "リレー経由で接続されています。",
+        "none": "応答がありません。"
+      },
+      "dns": "DNS",
+      "magicDns": "MagicDNS",
+      "suffix": "サフィックス",
+      "resolvers": "ネームサーバー",
+      "searchDomains": "検索ドメイン",
+      "splitDns": "スプリット DNS",
+      "systemNameservers": "システムのネームサーバー",
+      "sharing": "共有中のサービス",
+      "sharingNone": "Serve や Funnel で共有しているサービスはありません。",
+      "sharingHint": "共有は、SSH で tailscale serve コマンドを使って変更します。",
+      "funnel": "インターネットに公開",
+      "funnelWarning": "Funnel でインターネットに公開しているポートがあります。テールネットの外の誰でもアクセスできます。",
+      "lock": "Tailnet Lock"
+    },
+    "widget": {
+      "daemonDown": "サービス停止",
+      "devices": "デバイス",
+      "online": "{{online}} / {{total}}",
+      "exitNode": "出口ノード",
+      "keyExpires_other": "キーは {{count}} 日後に期限切れになります",
+      "keyExpired": "キーの期限が切れました"
+    },
+    "readOnly": {
+      "helper": "特権ヘルパーが使えないため、ここでは Tailscale を変更できません。状態の表示だけができます。",
+      "relogin": "Tailscale を変更するには、ダッシュボードからサインアウトして、もう一度サインインしてください。",
+      "elevate": "このアカウントは root に昇格できないため、Tailscale を変更できません。"
+    },
+    "control": {
+      "switch": "Tailscale 接続",
+      "login": "サインイン…",
+      "loginHint": "この NAS をテールネットに接続するには、Tailscale アカウントでサインインしてください。",
+      "approvalHint": "Tailscale の管理コンソールでこのデバイスを承認すると接続されます。",
+      "working": "処理中"
+    },
+    "remoteWarning": "現在、Tailscale のアドレスでこのダッシュボードに接続しています。続けるとこの画面の接続が切れます。再接続するには、NAS の LAN アドレスを使ってください。",
+    "disconnect": {
+      "title": "Tailscale を切断しますか？",
+      "message": "この NAS はテールネットから外れます。サインインは維持されるため、いつでも再接続できます。",
+      "confirm": "切断"
+    },
+    "logout": {
+      "title": "Tailscale からサインアウトしますか？",
+      "message": "このデバイスのキーが期限切れになり、テールネットから外れます。もう一度使うにはサインインが必要で、管理コンソールでの設定（承認済みルートなど）をやり直す必要があることもあります。",
+      "confirm": "サインアウト"
+    },
+    "login": {
+      "title": "ブラウザーでサインイン",
+      "message": "下のリンクを開くか、スマートフォンで QR コードを読み取り、Tailscale アカウントでサインインしてください。",
+      "qr": "サインイン用リンクの QR コード",
+      "copy": "サインイン用リンクをコピー",
+      "open": "新しいタブで開く",
+      "warning": "このリンクでサインインした人のテールネットに、この NAS が参加します。他の人には送らないでください。",
+      "waiting": "サインインを待っています…"
+    },
+    "error": {
+      "title": "Tailscale を変更できませんでした"
+    },
+    "draft": {
+      "label": "変更した設定",
+      "changed": "変更あり",
+      "count_other": "変更 {{count}} 件",
+      "applying": "適用しています…",
+      "revert": "元に戻す",
+      "apply": "適用…"
+    },
+    "apply": {
+      "title_other": "{{count}} 件の変更を適用しますか？",
+      "confirm": "適用",
+      "fromTo": "{{from}} → {{to}}",
+      "added": "追加: {{routes}}",
+      "removed": "削除: {{routes}}",
+      "osName": "OS のホスト名",
+      "warn": {
+        "lanOverlap": "{{device}} のルート {{route}} がこの NAS の LAN（{{subnet}}）と重なっているため、LAN 接続が切れることがあります。",
+        "shieldsUpRemote": "Tailscale のアドレスで接続しているため、受信接続をブロックすると、この画面に入れなくなります。",
+        "ssh": "テールネットのアクセスルールで許可されたユーザーは、OMV の SSH 設定に関係なく、この NAS にサインインできます。",
+        "exitNode": "この NAS のインターネット通信は {{name}} を経由します。コンテナの外部接続と更新も同じく経由します。",
+        "exitNodeNoLan": "LAN アクセスを許可しないと、LAN 上のほかのデバイスはこの NAS に接続できません。",
+        "forwarding": "IP フォワーディングがオフのため、適用しても機能しません。",
+        "autoUpdate": "新しいバージョンが出ると、Tailscale が自動でインストールし、サービスを再起動します。",
+        "acceptDns": "Tailscale がこの NAS の DNS 設定を変更します。テールネットのネームサーバーが応答しないと、名前解決に失敗することがあります。"
+      }
+    },
+    "settings": {
+      "unavailable": "Tailscale の設定を読み取れませんでした。",
+      "general": "一般",
+      "hostname": "デバイス名",
+      "hostnameDesc": "テールネットに表示される名前です。空にすると OS のホスト名を使います。",
+      "hostnameInvalid": "英小文字、数字、ハイフン (-) だけを使えます。先頭と末尾にハイフンは使えません。",
+      "updateCheck": "更新のお知らせ",
+      "updateCheckDesc": "新しいバージョンが出ると、概要でお知らせします。",
+      "autoUpdate": "自動更新",
+      "autoUpdateDesc": "Tailscale が新しいバージョンを自動でインストールします。",
+      "connection": "接続",
+      "acceptDns": "テールネットの DNS を使用",
+      "acceptDnsDesc": "MagicDNS と、テールネットの管理者が設定したネームサーバーを使います。",
+      "acceptRoutes": "サブネットルートを受け入れる",
+      "acceptRoutesDesc": "ほかのデバイスが共有するサブネットに、この NAS から接続できるようにします。",
+      "shieldsUp": "受信接続をブロック",
+      "shieldsUpDesc": "テールネットのほかのデバイスは、この NAS に接続できなくなります。",
+      "remote": "リモートアクセス",
+      "ssh": "Tailscale SSH",
+      "sshDesc": "テールネットのアクセスルールによる SSH サインインを許可します。OMV の SSH 設定とは別に動作します。",
+      "advanced": "詳細設定",
+      "webClient": "Web 管理画面（ポート 5252）",
+      "webClientDesc": "テールネットから、Tailscale 独自の Web 管理画面を開けるようにします。",
+      "snat": "サブネットルートの SNAT",
+      "snatDesc": "サブネット上のデバイスから見た送信元アドレスが、この NAS のアドレスになります。オフにすると、サブネットのルーターにテールネットへのルートを別途設定する必要があります。",
+      "stateful": "ステートフルフィルタリング",
+      "statefulDesc": "この NAS が転送する通信（サブネットルート、出口ノード）で、内側から開始されていない接続をブロックします。",
+      "netfilter": "ファイアウォールルールの管理",
+      "netfilterOn": "オン",
+      "netfilterNoDivert": "ルールの追加のみ",
+      "netfilterOff": "オフ",
+      "readOnly": "ここでは変更できません。",
+      "operator": "オペレーターアカウント",
+      "operatorWarn": "オペレーターアカウントは、root なしで Tailscale の設定を変更できます。",
+      "account": "アカウント",
+      "logout": "サインアウト…"
+    },
+    "routes": {
+      "subnets": "サブネットルート",
+      "subnetsDesc": "テールネットからこの NAS を経由して接続できる LAN サブネットです。管理コンソールで承認すると使えるようになります。",
+      "none": "共有しているサブネットはありません。",
+      "remove": "{{route}} を削除",
+      "inputLabel": "追加するサブネット",
+      "placeholder": "例: 192.168.1.0/24",
+      "add": "追加",
+      "lan": "この NAS のネットワーク",
+      "addSuggested": "{{route}} を追加",
+      "error": {
+        "format": "CIDR 形式で入力してください（例: 192.168.1.0/24）。",
+        "hostBits": "ネットワークアドレスで入力してください（例: 192.168.1.5/24 ではなく 192.168.1.0/24）。",
+        "default": "デフォルトルートはサブネットとして共有できません。代わりに、この NAS を出口ノードとして提供してください。",
+        "tailscale": "Tailscale のアドレス範囲と重なるサブネットは共有できません。",
+        "duplicate": "すでに一覧にあります。",
+        "tooMany": "共有できるサブネットは64個までです。"
+      },
+      "exitTitle": "出口ノード",
+      "offerExit": "出口ノードとして提供",
+      "offerExitDesc": "テールネットのほかのデバイスが、この NAS を経由してインターネットに接続できるようにします。管理コンソールで承認すると使えるようになります。",
+      "offerExitConflict": "出口ノードを使用している間は、この NAS を出口ノードとして提供できません。",
+      "useExit": "出口ノードを使用",
+      "useExitDesc": "この NAS のインターネット通信を、別のデバイス経由で送ります。",
+      "useExitConflict": "この NAS を出口ノードとして提供している間は、ほかの出口ノードを使用できません。",
+      "exitAuto": "自動（{{value}}）",
+      "noExitNodes": "出口ノードとして使えるデバイスがありません。",
+      "allowLan": "出口ノードの使用中に LAN アクセスを許可",
+      "allowLanDesc": "オフにすると、LAN 上のほかのデバイスはこの NAS に接続できません。",
+      "forwardingHow": "オンにする方法",
+      "forwardingHowText": "NAS に SSH で接続し、下のコマンドを実行してください。再起動後もオンのままです。"
+    }
+  },
+  "diskUsage": {
+    "loading": "対象を読み込んでいます",
+    "more": "その他",
+    "path": "フォルダーの場所",
+    "nav": {
+      "label": "分析する対象",
+      "disks": "ディスク",
+      "shares": "共有フォルダー",
+      "personal": "個人用"
+    },
+    "target": {
+      "system": "システム",
+      "home": "ホームフォルダー",
+      "viewOnly": "表示のみ",
+      "pool": "まとめたディスク",
+      "never": "未スキャン",
+      "scanned": "スキャン: {{when}}",
+      "scanning": "スキャン中 {{percent}}",
+      "included": "{{name}} の結果に含まれます"
+    },
+    "start": {
+      "title": "どこを分析しますか？",
+      "folders": "共有フォルダーとホーム",
+      "none": "分析できるフォルダーがありません。",
+      "open": "結果を表示",
+      "openOf": "{{name}} の結果を表示",
+      "scanOf": "{{name}} をスキャン",
+      "progress": "進行状況を表示",
+      "back": "すべての対象",
+      "neverOf": "{{name}} のスキャン結果はまだありません。",
+      "detached": "接続されていない対象",
+      "detachedHint": "今は分析できないディスクとフォルダーの記録です。",
+      "detachedRecords_other": "記録 {{count}} 件 · {{size}}"
+    },
+    "mode": {
+      "title": "{{name}} をスキャン",
+      "label": "スキャン方法",
+      "full": "フルスキャン",
+      "own": "自分の権限でスキャン",
+      "fullShort": "フル",
+      "ownShort": "自分の権限",
+      "fullHint": "すべてのユーザーのファイルを読み取り専用で集計します。root 権限が必要です。",
+      "ownHint": "読み取れないフォルダーは集計から除かれます。",
+      "fullNote": "ほかのユーザーのファイル名も記録に保存され、root 権限を取得できるほかの管理者も見ることができます。"
+    },
+    "scan": {
+      "start": "スキャン",
+      "again": "もう一度スキャン",
+      "running": "{{name}} をスキャンしています",
+      "by": "{{user}} が開始しました。",
+      "progress": "スキャンの進行状況",
+      "dirs": "フォルダー",
+      "elapsed": "経過時間",
+      "stop": "停止",
+      "previous": "前回の結果を表示",
+      "background": "このウィンドウを閉じてもスキャンは続きます。終わると通知でお知らせします。",
+      "folder": "フォルダー「{{name}}」をもう一度スキャンしています",
+      "target": "{{name}} をもう一度スキャンしています",
+      "failed": "スキャンを開始できませんでした",
+      "stopFailed": "スキャンを停止できませんでした"
+    },
+    "gone": {
+      "title": "フォルダー「{{name}}」はもうありません",
+      "body": "スキャン後に削除されたか、名前が変わりました。このフォルダーを結果から除きますか？",
+      "confirm": "結果から除く"
+    },
+    "tabs": {
+      "label": "表示",
+      "folders": "フォルダー",
+      "files": "大きなファイル",
+      "kinds": "ファイルの種類",
+      "ages": "古いファイル",
+      "owners": "所有者",
+      "growth": "増加量"
+    },
+    "chart": {
+      "label": "グラフ",
+      "off": "オフ",
+      "treemap": "ツリーマップ",
+      "ring": "サンバースト",
+      "share": "{{name}} の {{percent}}"
+    },
+    "table": {
+      "name": "名前",
+      "size": "サイズ",
+      "share": "親フォルダー比",
+      "ratio": "割合",
+      "growth": "増加量",
+      "files": "ファイル",
+      "modified": "更新日時",
+      "owner": "所有者",
+      "expand": "展開",
+      "collapse": "折りたたむ",
+      "more": "さらに {{total}} 個を表示",
+      "empty": "ファイルはありません。"
+    },
+    "item": {
+      "small": "小さなファイル",
+      "rest": "その他すべて",
+      "smallCount_other": "小さなファイル {{total}} 個",
+      "files_other": "ファイル {{total}} 個",
+      "unreadable": "一部のみ読み取り",
+      "skipped": "集計対象外",
+      "scanning": "スキャン中",
+      "latestOnly": "最新の結果でのみ可能",
+      "enter": "このフォルダーをここで開く",
+      "largeFiles": "大きなファイルを表示",
+      "openFiles": "ファイルエクスプローラーで開く",
+      "rescan": "このフォルダーだけもう一度スキャン",
+      "copyPath": "パスをコピー"
+    },
+    "files": {
+      "place": "場所",
+      "whole": "{{name}} 全体",
+      "kind": "種類",
+      "any": "すべて",
+      "atLeast": "{{size}} 以上",
+      "search": "名前で検索",
+      "pickAll": "表示中のファイルをすべて選択",
+      "pick": "{{name}} を選択",
+      "picked_other": "{{total}} 個を選択",
+      "empty": "条件に一致するファイルはありません。",
+      "minSize": "{{size}} 未満のファイルは名前を保存しないため、この一覧にはありません。"
+    },
+    "kind": {
+      "video": "動画",
+      "image": "写真",
+      "audio": "音楽",
+      "archive": "圧縮ファイル",
+      "disk": "ディスクイメージ",
+      "document": "ドキュメント",
+      "data": "データ",
+      "code": "コード",
+      "other": "その他"
+    },
+    "kinds": {
+      "label": "ファイルの種類ごとの割合",
+      "rest": "その他すべて",
+      "expand": "{{name}} を展開",
+      "collapse": "{{name}} を折りたたむ",
+      "showFiles": "大きなファイルを表示: {{name}}",
+      "noExt": "拡張子なし",
+      "otherExts_other": "その他の拡張子 {{total}} 種類"
+    },
+    "age": {
+      "d30": "過去30日以内",
+      "y1": "30日～1年",
+      "y2": "1～2年",
+      "y3": "2～3年",
+      "y5": "3～5年",
+      "older": "5年超"
+    },
+    "ages": {
+      "label": "最終更新日時ごとのサイズ",
+      "all_other": "全ファイル {{total}} 個",
+      "over30d_other": "30日を超えて更新されていないファイル {{total}} 個",
+      "over1y_other": "1年を超えて更新されていないファイル {{total}} 個",
+      "over2y_other": "2年を超えて更新されていないファイル {{total}} 個",
+      "over3y_other": "3年を超えて更新されていないファイル {{total}} 個",
+      "over5y_other": "5年を超えて更新されていないファイル {{total}} 個"
+    },
+    "owner": {
+      "uid": "UID {{uid}}",
+      "unknown": "アカウントなし",
+      "system": "システムアカウント",
+      "user": "ユーザー",
+      "files": "{{name}} が所有するファイル",
+      "byFolder": "{{size}} · フォルダー別"
+    },
+    "growth": {
+      "before": "以前",
+      "after": "現在",
+      "folder": "フォルダー",
+      "chart": "減少 / 増加",
+      "new": "新規",
+      "gone": "なくなった",
+      "days_other": "{{time}} の間",
+      "none": "比較できる以前の記録がありません。同じ方法でもう一度スキャンすると、増加量を確認できます。",
+      "partial": "一部だけを集計した記録は比較しません。",
+      "same": "サイズが変わったフォルダーはありません。"
+    },
+    "records": {
+      "menu": "スキャン記録…",
+      "manage": "記録を管理",
+      "title": "{{name}} のスキャン記録",
+      "summary_other": "記録 {{count}} 件 · 保存サイズ {{size}}",
+      "when": "スキャン日時",
+      "mode": "方法",
+      "size": "集計サイズ",
+      "stored": "記録のサイズ",
+      "partial": "一部のみ",
+      "partialBadge": "一部の結果",
+      "open": "この記録を開く",
+      "pick": "{{when}} の記録を選択",
+      "pickAll": "すべての記録を選択",
+      "latest": "最新",
+      "rescanned": "一部を再スキャン済み",
+      "stopped": "停止",
+      "interrupted": "中断",
+      "comparing": "比較中",
+      "none": "スキャン記録はありません。",
+      "delete": "削除",
+      "deleteButton": "削除…",
+      "deleteCount_other": "{{count}} 件を削除…",
+      "deleteDetached": "記録を削除…",
+      "deleteTitle_other": "{{count}} 件のスキャン記録を削除しますか？",
+      "deleteNote": "削除した記録は元に戻せません。スキャンしたファイルは削除されません。",
+      "deleteFailed": "記録を削除できませんでした",
+      "detachedBody": "{{name}} の記録をすべて削除します。",
+      "keepButton": "最新以外を削除…",
+      "keepTitle": "最新の記録だけを残しますか？",
+      "keepBody_other": "以前の記録 {{count}} 件を削除し、{{when}} の記録だけを残します。もう一度スキャンするまで増加量は確認できません。",
+      "keepConfirm_other": "{{count}} 件を削除"
+    },
+    "summary": {
+      "counts": "{{size}} · ファイル {{files}} 個 · フォルダー {{dirs}} 個",
+      "trashed": "ゴミ箱を空にすると {{size}} が空きます。"
+    },
+    "banner": {
+      "stopped": "スキャンを停止したため、一部だけを集計しました。増加量の比較には使いません。",
+      "interrupted": "スキャンが中断されたため、一部だけを集計しました。増加量の比較には使いません。",
+      "old": "以前の記録を表示しています。ファイルの操作は最新の結果で行えます。",
+      "showLatest": "最新の結果を表示",
+      "unreadable_other": "{{total}} 個のフォルダーを読み取れませんでした。",
+      "unreadableSize_other": "{{total}} 個のフォルダーを読み取れなかったため、約 {{size}} が含まれていません。",
+      "full": "フルスキャン…",
+      "whole": "{{name}} 全体を集計した値です。"
+    },
+    "delete": {
+      "trashNote": "ディスク容量を {{size}} 空けるには、ゴミ箱を空にする必要があります。",
+      "frees": "ディスク容量が {{size}} 空きます。"
+    },
+    "move": {
+      "open": "移動…",
+      "titleOne": "「{{name}}」を移動",
+      "titleMany_other": "{{count}} 個の項目を移動",
+      "button": "移動"
+    },
+    "blocked": {
+      "short": "使用できません",
+      "badName": "名前に使えない文字が含まれているため、ここでは操作できません。",
+      "readOnly": "共有フォルダーの権限が読み取り専用です。",
+      "denied": "このフォルダーを変更する権限がありません。",
+      "outside": "この場所はファイルエクスプローラーに表示されません。",
+      "root": "共有フォルダー自体は移動も削除もできません。",
+      "gone": "この項目が入っていたフォルダーはもうありません。",
+      "system": "システムディスクは表示のみです。",
+      "partial": "一部だけの結果ではファイルを操作できません。",
+      "old": "ファイルの操作は最新の結果で行えます。"
+    },
+    "security": {
+      "files": "ファイルエクスプローラーのセキュリティポリシーにより、ディスク使用量を使う前に確認が必要です。",
+      "full": "フルスキャンの結果にはすべてのユーザーのファイル名が含まれるため、セキュリティ確認が必要です。"
+    },
+    "errors": {
+      "busy": "この対象はすでにスキャン中です。終わってからもう一度お試しください。",
+      "limit": "実行中のスキャンが多すぎます。いずれかが終わってからもう一度お試しください。",
+      "unavailable": "フルスキャンのサービスがインストールされていません。インストーラーをもう一度実行すると追加されます。",
+      "unsupported": "このファイルシステムはスキャンできません。",
+      "outdated": "より新しい結果があります。最新の結果でもう一度お試しください。",
+      "toolMissing": "ncdu がインストールされていません。",
+      "notAllowed": "このアカウントは root 権限を使えません。",
+      "notFound": "フォルダーまたは記録がありません。削除された可能性があります。",
+      "denied": "このフォルダーを読み取る権限がありません。",
+      "outside": "この場所はファイルエクスプローラーに表示されません。",
+      "generic": "リクエストを処理できませんでした。"
+    },
+    "ended": {
+      "title": "{{name}} のスキャンが中断されました。",
+      "security": "セキュリティポリシーが変わり、確認が必要になりました。",
+      "restarted": "ダッシュボードが再起動しました。",
+      "saveFailed": "結果を保存できませんでした。",
+      "timeout": "時間がかかりすぎました。",
+      "incomplete": "スキャンツールが最後まで実行されませんでした。"
     }
   }
 }
