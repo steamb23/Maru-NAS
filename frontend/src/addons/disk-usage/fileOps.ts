@@ -3,6 +3,7 @@
 import type { ParseKeys } from 'i18next'
 import { ApiError, fetchFileInfo, trashFile } from '../../api/client'
 import type { DiskUsageItem } from '../../api/types.gen'
+import { byParent } from '../../files/entries'
 import { notifyFilesChanged } from '../../files/ops'
 import { TRASH, dirName, joinPath } from '../../files/paths'
 import { withStepUp } from '../../files/stepUp'
@@ -24,18 +25,6 @@ export const previewItemOf = (it: OpItem) => ({ name: it.name, type: it.type, ba
 
 export const itemOf = (dir: string, it: DiskUsageItem): OpItem | null =>
   it.type === 'small' ? null : { path: joinPath(dir, it.name), name: it.name, type: it.type, size: it.size, badName: it.badName }
-
-// byParent는 항목을 든 폴더별로 나눈다.
-export function byParent(items: readonly OpItem[]): Map<string, OpItem[]> {
-  const out = new Map<string, OpItem[]>()
-  for (const it of items) {
-    const dir = dirName(it.path)
-    const list = out.get(dir)
-    if (list) list.push(it)
-    else out.set(dir, [it])
-  }
-  return out
-}
 
 // MAX_CHECKS는 미리 권한을 보는 폴더 수다. 넘는 폴더는 작업할 때 서버가 확인하고, 하지 못한 항목으로 알린다.
 const MAX_CHECKS = 16

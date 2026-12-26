@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError, deleteFile, fetchTrashVolumes, renameFile, trashFile } from '../../api/client'
 import type { DiskUsageRemovedRequest } from '../../api/types.gen'
 import { FailuresBody } from '../../files/DeleteBody'
+import { byParent } from '../../files/entries'
 import { askFolder } from '../../files/folderDialog'
 import { groupFailures, notifyFilesChanged, runEach } from '../../files/ops'
 import { TRASH, dirName, joinPath, volumeOf } from '../../files/paths'
@@ -12,7 +13,7 @@ import { withStepUp } from '../../files/stepUp'
 import type { Dialogs } from '../../shell/dialogPresets'
 import type { Size } from '../../windows/geometry'
 import { DeleteItemsBody } from './OpDialogs'
-import { type OpItem, blockedReason, byParent, moveByCopy } from './fileOps'
+import { type OpItem, blockedReason, moveByCopy } from './fileOps'
 
 type Action = DiskUsageRemovedRequest['action']
 

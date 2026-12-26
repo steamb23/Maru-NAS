@@ -613,6 +613,7 @@
       "items": "항목 {{total}}개",
       "move": "옮기기",
       "copy": "복사",
+      "mixed": "옮기기·복사",
       "trash": "휴지통으로"
     },
     "transfers": {
@@ -2034,6 +2035,8 @@
     }
   },
   "viewer": {
+    "previous": "이전 파일",
+    "next": "다음 파일",
     "empty": "파일 탐색기에서 파일을 열면 여기에 보입니다.",
     "actualSize": "실제 크기",
     "fit": "창에 맞추기",

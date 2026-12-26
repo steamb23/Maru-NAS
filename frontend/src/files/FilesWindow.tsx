@@ -34,7 +34,8 @@ import { useContextMenuTrigger } from '../shell/useContextMenuTrigger'
 import { useDialogs } from '../shell/dialogPresets'
 import { DeleteBody, DeleteTitle, FailuresBody } from './DeleteBody'
 import { dropMode } from './copyJobs'
-import { DROP_TARGET, FileList, type FileListHandle, type SortKey, type View } from './FileList'
+import { FileList, type FileListHandle, type SortKey, type View } from './FileList'
+import { type EntriesDrop, type Entry, byParent, entriesDrop, entriesIn, topmost } from './entries'
 import { InfoPane } from './InfoPane'
 import { type Search, SearchView } from './SearchView'
 import { TrashView } from './TrashView'
@@ -75,6 +76,7 @@ import {
 } from './paths'
 import { NO_SELECTION, type Selection, selectAll, selectOne, selectedCount, soleIndex } from './selection'
 import { withStepUp } from './stepUp'
+import { DROP_TARGET } from './useRowDrag'
 import { TaskBanner } from './TaskProgress'
 import { startCopy, startUpload } from './transferStore'
 import { checkUploads } from './uploads'
@@ -152,6 +154,9 @@ const OP_FAILED_KEYS: Record<OpKind, ParseKeys> = {
 
 // trashLeft는 휴지통에 넣지 못해 영구 삭제를 따로 물을 실패다(휴지통이 없는 디스크, 다른 파일시스템).
 const trashLeft = (err: unknown) => err instanceof ApiError && (err.code === 'no_trash' || err.code === 'cross_device')
+
+// namedOf는 삭제 확인 대화상자에 보일 항목이다. 하나면 제목에 이름만, 여럿이면 목록에 label(검색 결과는 위치 포함)을 보인다.
+const namedOf = (entries: readonly Entry[]) => entries.map((i) => ({ name: entries.length === 1 ? i.name : i.label, type: i.type }))
 
 // hasFiles는 바깥(운영체제)에서 파일을 끌어 왔는지다.
 const hasFiles = (dt: DataTransfer) => Array.from(dt.types).includes('Files')
@@ -578,7 +583,9 @@ export function FilesWindow({ active }: WindowViewProps) {
     else if (item.state !== 'gone') setPane(joinPath(path, item.name))
   }
 
-  const preview = (p: string, name: string, kind: PreviewKind) => openViewer({ path: p, name, kind }, desktopBounds())
+  // preview는 미리보기 창에 연다. 목록에서 열면 이전·다음 파일도 이 목록의 순서로 넘기고, 검색 결과에서 열면 그 파일이 든
+  // 폴더의 이름순이다.
+  const preview = (p: string, name: string, kind: PreviewKind) => openViewer({ path: p, name, kind }, desktopBounds(), search ? undefined : view)
 
   const onSelection = (s: Selection, item: FileItem | null) => {
     setSel(s)
@@ -718,28 +725,32 @@ export function FilesWindow({ active }: WindowViewProps) {
 
   const deleteSelection = async (s: Selection = sel, permanent = false) => {
     if (!listing || !path || !canWrite || selectedCount(s) === 0) return
+    const dir = path
     const items = await itemsOf(s)
-    if (items) await deleteItems(items, permanent)
+    if (items) await deleteEntries(entriesIn(dir, items), permanent)
   }
 
-  // trashKind는 dir이 든 디스크(또는 홈)의 휴지통 종류다. 알 수 없으면 null이고 휴지통에 넣어 본다.
-  const trashKind = async (dir: string): Promise<TrashVolume['kind'] | null> => {
+  // trashVolumes는 지금의 휴지통 볼륨이다. 받지 못하면 null이고 휴지통에 넣어 본다.
+  const trashVolumes = async (): Promise<readonly TrashVolume[] | null> => {
     try {
-      return volumeOf((await fetchTrashVolumes()).volumes, dir)?.kind ?? null
+      return (await fetchTrashVolumes()).volumes
     } catch {
       return null
     }
   }
+  // noTrashFor는 항목이 모두 휴지통이 없는 디스크에 있는지다. 일부만이면 휴지통에 넣고 넣지 못한 항목을 따로 묻는다.
+  const noTrashFor = async (entries: readonly Entry[]): Promise<boolean> => {
+    const vols = await trashVolumes()
+    return vols !== null && [...byParent(entries).keys()].every((dir) => volumeOf(vols, dir)?.kind === 'none')
+  }
 
-  // deleteItems는 항목을 휴지통으로 옮긴다(permanent면 영구 삭제). 확인 대화상자에서 영구 삭제를 고를 수 있고, 지금 폴더의
-  // 디스크에 휴지통이 없으면 영구 삭제를 묻는다(시안 S-Delete).
-  const deleteItems = async (all: readonly FileItem[], permanent = false) => {
-    if (!listing || !path || !canWrite) return
-    const dir = path
-    const items = all.filter((i) => i.state !== 'gone' && !i.badName)
-    if (items.length === 0) return
-    if (permanent) return deleteForever(dir, items, 'permanent')
-    if ((await trashKind(dir)) === 'none') return deleteForever(dir, items, 'noTrash')
+  // deleteEntries는 항목을 휴지통으로 옮긴다(permanent면 영구 삭제). 확인 대화상자에서 영구 삭제를 고를 수 있고, 항목이 든
+  // 디스크에 휴지통이 없으면 영구 삭제를 묻는다(시안 S-Delete). 목록과 검색 결과가 함께 쓴다.
+  const deleteEntries = async (entries: readonly Entry[], permanent = false) => {
+    if (op !== null || entries.length === 0) return
+    if (permanent) return deleteForever(entries, 'permanent')
+    if (await noTrashFor(entries)) return deleteForever(entries, 'noTrash')
+    const items = namedOf(entries)
     const choice = await dialogs.message({
       title: <DeleteTitle items={items} mode="trash" />,
       message: <DeleteBody items={items} mode="trash" />,
@@ -750,23 +761,24 @@ export function FilesWindow({ active }: WindowViewProps) {
       ],
       focusId: 'trash',
     })
-    if (choice === 'permanent') return deleteForever(dir, items, 'permanent')
-    if (choice === 'trash') await trashItems(dir, items)
+    if (choice === 'permanent') return deleteForever(entries, 'permanent')
+    if (choice === 'trash') await trashEntries(entries)
   }
 
-  // trashItems는 확인 없이 휴지통으로 옮긴다(삭제 대화상자, 휴지통으로 끌어 놓기). 넣지 못한 항목은 영구 삭제를 묻는다.
-  const trashItems = async (dir: string, items: readonly FileItem[]) => {
-    const left = await runOp('trash', items, (it) => trashFile(joinPath(dir, it.name)), {
-      nameOf: (i) => i.name,
-      change: (done) => ({ dirs: [dir, TRASH], gone: done.map((i) => joinPath(dir, i.name)) }),
+  // trashEntries는 확인 없이 휴지통으로 옮긴다(삭제 대화상자, 휴지통으로 끌어 놓기). 넣지 못한 항목은 영구 삭제를 묻는다.
+  const trashEntries = async (entries: readonly Entry[]) => {
+    const left = await runOp('trash', entries, (it) => trashFile(it.path), {
+      nameOf: (i) => i.label,
+      change: (done) => ({ dirs: [...byParent(done).keys(), TRASH], gone: done.map((i) => i.path) }),
       keep: trashLeft,
     })
-    if (left.length > 0) await deleteForever(dir, left, 'noTrash')
+    if (left.length > 0) await deleteForever(left, 'noTrash')
   }
 
   // deleteForever는 확인한 뒤 영구 삭제한다. 폴더(심볼릭 링크 아님)만 안까지 지우고, 종류를 모르는 항목은 비어 있지 않으면
   // 지우지 않는다(not_empty).
-  const deleteForever = async (dir: string, items: readonly FileItem[], mode: 'permanent' | 'noTrash') => {
+  const deleteForever = async (entries: readonly Entry[], mode: 'permanent' | 'noTrash') => {
+    const items = namedOf(entries)
     const ok = await dialogs.confirm({
       title: <DeleteTitle items={items} mode={mode} />,
       message: <DeleteBody items={items} mode={mode} />,
@@ -774,11 +786,17 @@ export function FilesWindow({ active }: WindowViewProps) {
       danger: true,
     })
     if (!ok) return
-    await runOp('delete', items, (it) => deleteFile(joinPath(dir, it.name), it.type === 'dir'), {
-      nameOf: (i) => i.name,
-      change: (done) => ({ dirs: [dir], gone: done.map((i) => joinPath(dir, i.name)) }),
+    await runOp('delete', entries, (it) => deleteFile(it.path, it.type === 'dir'), {
+      nameOf: (i) => i.label,
+      change: (done) => ({ dirs: [...byParent(done).keys()], gone: done.map((i) => i.path) }),
     })
   }
+
+  // searchWritable은 검색 결과의 폴더에서 옮기거나 지워 볼 수 있는지다. 폴더마다의 쓰기 권한은 모르므로 읽기만 허락된
+  // 공유 폴더(공유 폴더 권한 따르기)만 미리 막고, 나머지는 서버가 거절한 이유를 항목마다 알린다.
+  const searchWritable = (dir: string) => findRoot(roots, dir)?.readOnly !== true
+  // searchDrop은 검색 결과의 항목(든 폴더 dirs)을 target에 놓을 때 할 일이다.
+  const searchDrop = (dirs: readonly string[], target: string): EntriesDrop | null => entriesDrop(volumes, dirs, target, searchWritable)
 
   // dropModeFor는 고른 항목을 target에 놓을 때 할 일이다(끄는 이름표, null이면 놓을 수 없다).
   const dropModeFor = (target: string) => (path ? dropMode(volumes, path, target, TRASH, writable) : null)
@@ -789,9 +807,12 @@ export function FilesWindow({ active }: WindowViewProps) {
     return area ? { width: area.clientWidth, height: area.clientHeight } : { width: window.innerWidth, height: window.innerHeight }
   }
 
-  // copyItems는 항목을 target 폴더에 복사한다. 복사는 파일 작업 목록(transferStore)이 이어서 하므로 이 창은 기다리지 않는다.
-  const copyItems = (dir: string, items: readonly FileItem[], target: string) => {
-    startCopy({ dir, names: items.map((i) => i.name), target, roots, scope: dialogs.scope, bounds: desktopBounds() })
+  // copyEntries는 항목을 target 폴더에 복사한다. 복사는 파일 작업 목록(transferStore)이 이어서 하므로 이 창은 기다리지 않는다.
+  // 작업 하나는 한 폴더의 이름들이므로 폴더마다 하나씩 더한다.
+  const copyEntries = (entries: readonly Entry[], target: string) => {
+    for (const [dir, list] of byParent(entries)) {
+      startCopy({ dir, names: list.map((i) => i.name), target, roots, scope: dialogs.scope, bounds: desktopBounds() })
+    }
   }
 
   // uploadFiles는 파일을 dir에 올린다. 같은 이름을 먼저 확인하고, 올리기는 파일 작업 목록이 이어서 한다(이 창을 닫아도
@@ -801,40 +822,53 @@ export function FilesWindow({ active }: WindowViewProps) {
     startUpload({ target: dir, uploads, roots, scope: dialogs.scope, bounds: desktopBounds() })
   }
 
-  // moveSelection은 고른 항목을 target 폴더로 옮긴다(끌어 놓기). 다른 디스크면 옮기지 않고 복사한다. 같은 이름이 있으면 그
-  // 항목은 옮기거나 복사하지 않는다. 휴지통에 놓으면 휴지통으로 옮긴다.
+  // moveSelection은 목록에서 고른 항목을 target 폴더로 옮긴다(끌어 놓기).
   const moveSelection = async (s: Selection, target: string) => {
     if (!listing || !path || op !== null) return
     const dir = path
-    const items = (await itemsOf(s))?.filter((i) => i.state !== 'gone')
-    if (!items || items.length === 0) return
+    const items = await itemsOf(s)
+    if (items) await moveEntries(entriesIn(dir, items), target, () => writable)
+  }
+
+  // moveEntries는 항목을 target 폴더로 옮긴다. 다른 디스크의 항목은 옮기지 않고 복사한다. 같은 이름이 있으면 그 항목은
+  // 옮기거나 복사하지 않는다. 휴지통에 놓으면 휴지통으로 옮긴다. canMove는 그 폴더에서 항목을 뺄 수 있는지다.
+  const moveEntries = async (all: readonly Entry[], target: string, canMove: (dir: string) => boolean) => {
+    if (op !== null) return
+    // 이미 그 폴더에 있는 항목은 그대로 둔다(검색 결과에서 여러 폴더의 항목을 함께 끌었을 때).
+    const entries = all.filter((i) => dirName(i.path) !== target)
+    if (entries.length === 0) return
+    const dirs = [...byParent(entries).keys()]
     if (target === TRASH) {
-      if (!writable) return
-      if ((await trashKind(dir)) === 'none') await deleteForever(dir, items, 'noTrash')
-      else await trashItems(dir, items)
+      if (!dirs.every(canMove)) return
+      if (await noTrashFor(entries)) await deleteForever(entries, 'noTrash')
+      else await trashEntries(entries)
       return
     }
-    if (!moveAllowed(items.map((i) => joinPath(dir, i.name)), target)) return
+    if (!moveAllowed(entries.map((i) => i.path), target)) return
     let vols = volumes
     if (!vols) {
-      try {
-        vols = (await fetchTrashVolumes()).volumes
-        setVolumes(vols)
-      } catch {
-        // 모르면 옮겨 보고, 다른 디스크면 그때 복사로 바꾼다.
-      }
+      // 모르면 옮겨 보고, 다른 디스크면 그때 복사로 바꾼다.
+      vols = await trashVolumes()
+      if (vols) setVolumes(vols)
     }
-    const mode = dropMode(vols, dir, target, TRASH, writable)
-    if (mode === 'copy') return copyItems(dir, items, target)
-    if (mode !== 'move') return
-    const left = await runOp('move', items, (it) => renameFile(joinPath(dir, it.name), joinPath(target, it.name)), {
-      nameOf: (i) => i.name,
-      change: (done) => ({ dirs: [dir, target], gone: done.map((i) => joinPath(dir, i.name)) }),
-      // 다른 디스크(같은 디스크 안의 다른 마운트 포함)면 남은 항목도 옮길 수 없으므로 거기서부터 복사한다.
-      stopOn: (err) => err instanceof ApiError && err.code === 'cross_device',
-      keep: (err) => err instanceof ApiError && err.code === 'cross_device',
-    })
-    if (left.length > 0) copyItems(dir, items.slice(items.indexOf(left[0])), target)
+    if (entriesDrop(vols, dirs, target, canMove) === null) return
+    const modeOf = (i: Entry) => dropMode(vols, dirName(i.path), target, TRASH, canMove(dirName(i.path)))
+    const copies = entries.filter((i) => modeOf(i) === 'copy')
+    const moves = entries.filter((i) => modeOf(i) === 'move')
+    if (moves.length > 0) {
+      const crossDevice = (err: unknown) => err instanceof ApiError && err.code === 'cross_device'
+      // 한 폴더의 항목이면 하나가 다른 디스크(같은 디스크 안의 다른 마운트 포함)일 때 남은 항목도 옮길 수 없으므로 거기서부터
+      // 복사한다. 여러 폴더의 항목은 저마다 다를 수 있어 끝까지 옮겨 보고, 옮기지 못한 항목만 복사한다.
+      const single = byParent(moves).size === 1
+      const left = await runOp('move', moves, (it) => renameFile(it.path, joinPath(target, it.name)), {
+        nameOf: (i) => i.label,
+        change: (done) => ({ dirs: [...byParent(done).keys(), target], gone: done.map((i) => i.path) }),
+        stopOn: single ? crossDevice : undefined,
+        keep: crossDevice,
+      })
+      if (left.length > 0) copies.push(...(single ? moves.slice(moves.indexOf(left[0])) : left))
+    }
+    copyEntries(copies, target)
   }
 
   // 바깥(운영체제)에서 끌어 온 파일을 놓으면 그 폴더 줄이나 지금 폴더에 올린다. 폴더는 아직 올리지 못한다.
@@ -1275,6 +1309,7 @@ export function FilesWindow({ active }: WindowViewProps) {
   if (search) {
     return (
       <SidebarLayout className="files" narrowWidth={FILES_NARROW_WIDTH} navLabel={t('files.nav.label')} nav={nav} navItems={NAV_ITEMS} header={header}>
+        {opBanner}
         <SearchView
           search={search}
           roots={roots}
@@ -1287,6 +1322,11 @@ export function FilesWindow({ active }: WindowViewProps) {
           onDownload={downloadPath}
           onSecurity={(level) => void searchSecurity(level)}
           onRetry={retrySearch}
+          canWrite={op === null}
+          writable={searchWritable}
+          dropMode={searchDrop}
+          onMove={(entries, target) => void moveEntries(topmost(entries), target, searchWritable)}
+          onDelete={(entries, permanent) => void deleteEntries(topmost(entries), permanent)}
           onClose={closeSearch}
         />
       </SidebarLayout>
@@ -1443,7 +1483,7 @@ export function FilesWindow({ active }: WindowViewProps) {
             followPrivileges={followPrivileges}
             canWrite={canWrite && dirName(pane) === path}
             onRename={(it) => void renameItem(it)}
-            onDelete={(it) => void deleteItems([it])}
+            onDelete={(it) => void deleteEntries(entriesIn(dirName(pane), [it]))}
             onPreview={(kind) => preview(pane, pane.slice(pane.lastIndexOf('/') + 1), kind)}
             onClose={() => setPane(null)}
           />

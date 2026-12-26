@@ -38,6 +38,7 @@ When an administrator turns on "Show disk tops" on the "Server" page of the Sett
 - The search box filters names in the current folder. Turn on "Search subfolders" next to it and press Enter to list, with their locations, the items in the current folder and every folder below it whose names contain the search term.
     - The first 2000 are shown, and folders you cannot read are skipped. Results appear as they are found, and "Stop" stops the search.
     - From the results you can open folders, preview or download files, and go to the folder that contains an item with "Open location".
+    - You can also drag found items to move them ([Moving and copying](#moving-and-copying)), or delete them with "Delete" in the right-click menu or the Delete key. Items from several folders can be selected together.
 - You can open several windows to see two folders side by side. When the contents of a folder change in one window, other windows showing the same folder update right away.
 
 ## Preview
@@ -45,6 +46,7 @@ When an administrator turns on "Show disk tops" on the "Server" page of the Sett
 Images, video and audio, PDFs and text files open in the "Preview" window when you double-click them, press Enter, choose "Preview" in the right-click menu, or press the preview button in the details panel.
 
 - Only formats the browser can open are shown. Download HEIC, MKV and the like to open them. Only the first 1 MiB of a text file is shown.
+- The arrow buttons at the top left of the window, or ←/→, go to the previous or next file in the same folder. If you opened the file from the file list, the order follows that list's sorting and filter. If you opened it from search results, the order is by name in the folder that contains the file. Folders and files that can't be previewed are skipped. After you click a video or audio player, or inside a PDF, ←/→ work within it, so use the buttons.
 - There is one Preview window, and opening another file switches it to that file. While you watch a video, the session is extended even without input.
 
 ### Open as
@@ -95,6 +97,7 @@ Drag selected items onto a folder row, the path at the top, a folder in the side
 
 - In another explorer window, dropping on an empty area or a file row also moves the items into the folder that window shows.
 - Dropping on a different disk copies instead of moving, and the drag label shows "Copy" while you drag. Your home folder and the data disks are different disks too. Items in a folder you can only read can still be copied to another disk.
+- When you drag search results from several disks together, items on the same disk are moved and items on other disks are copied, and the drag label shows "Move or copy".
 - If the destination already has an item with the same name, that item is skipped and reported.
 - When copying takes a while, the "File tasks" window shows the amount copied, the number of files, the speed and the time left. When everything is copied, the window closes by itself, and if some items could not be copied, it stays open with the reasons. Canceling the copy in the window, or closing the window, deletes the item being copied and stops, and items already copied stay. The copy continues even if you close the explorer window.
 - Copying carries over only the contents and the date modified. Permissions, owner and ACL follow the destination folder's defaults as with uploads, symbolic links are recreated as links, and special files inside folders (FIFOs, sockets, devices) are skipped.
@@ -111,6 +114,7 @@ Drag selected items onto a folder row, the path at the top, a folder in the side
 | Click while holding Ctrl (⌘ on macOS) or Shift | Select several items |
 | Ctrl+A (⌘+A on macOS) | Select all |
 | Esc | Clear the selection |
+| ←, → (Preview window) | Previous or next file |
 
 ## Logging
 

@@ -5,7 +5,6 @@
 import {
   type KeyboardEvent,
   type MouseEvent,
-  type PointerEvent,
   type Ref,
   type UIEvent,
   useCallback,
@@ -28,7 +27,7 @@ import { useContextMenuTrigger } from '../shell/useContextMenuTrigger'
 import type { DropMode } from './copyJobs'
 import { KIND_KEYS, isFolderLike, kindIcon, kindOf } from './kinds'
 import { PAGE_SIZE, PageCache } from './pageCache'
-import { joinPath, within } from './paths'
+import { joinPath } from './paths'
 import {
   NO_SELECTION,
   type Selection,
@@ -39,6 +38,7 @@ import {
   selectedCount,
   toggleAt,
 } from './selection'
+import { rowIndexOf, useRowDrag } from './useRowDrag'
 import type { FilesLayout } from './viewPrefs'
 import { GRID_PAD, gridOf, indexAt, itemRange, layout, moveKey, rowsOf, scrollToShow } from './virtual'
 
@@ -101,37 +101,6 @@ const BUBBLE_MIN = 300
 const BUBBLE_HIDE_MS = 900
 // NAMES_LIMIT는 고른 줄의 이름만 한 번에 받는 수다(백엔드 filesNamesLimit).
 const NAMES_LIMIT = 2000
-// DRAG_THRESHOLD는 누른 줄에서 이만큼(px) 움직여야 끌기로 보는 거리다. DRAG_EDGE는 끄는 동안 목록 위·아래 가장자리에서
-// 스크롤하는 띠의 높이, DRAG_FOLDERS는 놓을 수 없는 곳(자기 안)을 가리려고 보는 고른 폴더의 최대 수다.
-const DRAG_THRESHOLD = 6
-const DRAG_EDGE = 32
-const DRAG_FOLDERS = 20_000
-// DROP_KEYS는 끄는 이름표에 보이는, 놓으면 할 일이다.
-const DROP_KEYS = { move: 'files.drag.move', copy: 'files.drag.copy', trash: 'files.drag.trash' } as const
-
-// DROP_TARGET은 끄는 동안 놓을 곳에 붙이는 클래스다. 다른 창의 요소에도 붙으므로 렌더 없이 요소에 직접 둔다.
-export const DROP_TARGET = 'files-drop-target'
-
-// Drag는 누른 뒤 끌기가 시작되기 전후의 상태다.
-interface Drag {
-  pointerId: number
-  x: number
-  y: number
-  index: number
-  started: boolean
-  sel: Selection
-  // folders는 끄는 줄 가운데 받은 폴더의 경로다(그 안에는 놓을 수 없다).
-  folders: string[]
-  ghost: HTMLElement | null
-  // mode는 지금 놓을 곳에서 할 일이다(이름표에 보인다).
-  mode: DropMode | null
-  target: HTMLElement | null
-  targetPath: string | null
-  lastX: number
-  lastY: number
-  raf: number | undefined
-  cleanup: () => void
-}
 
 const COLUMNS: readonly { key: SortKey | 'kind'; labelKey: 'files.columns.name' | 'files.columns.modified' | 'files.columns.size' | 'files.columns.kind' }[] = [
   { key: 'name', labelKey: 'files.columns.name' },
@@ -426,170 +395,8 @@ export function FileList(props: Props) {
     if (selected !== null) revealRef.current(selected)
   }, [mode, selected])
 
-  // 끌어서 옮기기. 누른 줄에서 임계 거리를 넘게 움직이면 시작하고(그때 pointer capture를 잡아 그냥 누르기의 click은
-  // 줄에 그대로 간다), 놓은 곳의 data-drop-path 폴더로 옮긴다. 터치는 스크롤·길게 누르기 메뉴와 겹쳐 끌지 않는다.
-  const dragRef = useRef<Drag | null>(null)
-  // suppressClick은 끌기를 끝낸 뒤 따라오는 click 하나를 무시하게 한다(놓은 자리의 줄을 고르거나 고르기를 지우지 않게).
-  // Esc로 취소하면 놓기 전에 끝나므로 다음 click까지 남긴다. 다음 누름에서 지운다(click이 오지 않은 경우).
-  const suppressClick = useRef(false)
-  const consumeClick = () => {
-    if (!suppressClick.current) return false
-    suppressClick.current = false
-    return true
-  }
-
-  const hitTest = (d: Drag) => {
-    const el = document.elementFromPoint(d.lastX, d.lastY)?.closest<HTMLElement>('[data-drop-path]') ?? null
-    const p = el?.dataset.dropPath ?? null
-    const mode = p !== null && p !== listing.path && !d.folders.some((f) => within(p, f)) ? propsRef.current.dropMode(p) : null
-    const next = mode ? el : null
-    if (next !== d.target) {
-      d.target?.classList.remove(DROP_TARGET)
-      next?.classList.add(DROP_TARGET)
-      d.target = next
-      d.targetPath = mode ? p : null
-    }
-    if (mode !== d.mode) {
-      d.mode = mode
-      const label = d.ghost?.querySelector<HTMLElement>('.files-drag-mode')
-      if (label) {
-        label.textContent = mode ? t(DROP_KEYS[mode]) : ''
-        label.hidden = mode === null
-      }
-      if (d.ghost) d.ghost.dataset.mode = mode ?? ''
-    }
-  }
-
-  const startDrag = (d: Drag, e: PointerEvent<HTMLDivElement>) => {
-    const item = cache.pages.get(d.index)
-    if (!item) {
-      dragRef.current = null
-      return
-    }
-    d.started = true
-    d.sel = isSelected(selection, d.index) ? selection : selectOne(d.index)
-    // 항목 없이 알려 정보 패널을 열지 않는다(끄는 도중 목록 폭이 바뀌면 놓을 곳이 움직인다).
-    if (d.sel !== selection) props.onSelection(d.sel, null)
-    const count = selectedCount(d.sel)
-    let seen = 0
-    for (const span of d.sel.spans) {
-      for (let i = span.start; i < span.end && seen < DRAG_FOLDERS; i++, seen++) {
-        const it = cache.pages.get(i)
-        if (it && isFolderLike(it)) d.folders.push(joinPath(listing.path, it.name))
-      }
-    }
-    e.currentTarget.setPointerCapture(e.pointerId)
-    menu.cancelLongPress()
-    const ghost = document.createElement('div')
-    ghost.className = 'files-drag-ghost'
-    const name = document.createElement('span')
-    name.className = 'files-drag-name'
-    name.textContent = count === 1 ? item.name : t('files.drag.items', { count, total: new Intl.NumberFormat(lang).format(count) })
-    const mode = document.createElement('span')
-    mode.className = 'files-drag-mode'
-    mode.hidden = true
-    ghost.append(name, mode)
-    document.body.append(ghost)
-    d.ghost = ghost
-    const onKey = (ev: globalThis.KeyboardEvent) => {
-      if (ev.key !== 'Escape') return
-      ev.preventDefault()
-      endDrag(false)
-    }
-    const onBlur = () => endDrag(false)
-    window.addEventListener('keydown', onKey, true)
-    window.addEventListener('blur', onBlur)
-    // 목록 위·아래 가장자리에 있으면 스크롤한다(큰 폴더에서 아래쪽 폴더에 놓을 수 있게).
-    const tick = () => {
-      const el = scrollRef.current
-      if (el && dragRef.current === d) {
-        const r = el.getBoundingClientRect()
-        let dy = 0
-        if (d.lastX >= r.left && d.lastX <= r.right) {
-          if (d.lastY < r.top + DRAG_EDGE && d.lastY > r.top - DRAG_EDGE) dy = -Math.ceil((r.top + DRAG_EDGE - d.lastY) / 3)
-          else if (d.lastY > r.bottom - DRAG_EDGE && d.lastY < r.bottom + DRAG_EDGE) dy = Math.ceil((d.lastY - r.bottom + DRAG_EDGE) / 3)
-        }
-        if (dy !== 0) {
-          el.scrollTop += dy
-          hitTest(d)
-        }
-        d.raf = requestAnimationFrame(tick)
-      }
-    }
-    d.raf = requestAnimationFrame(tick)
-    d.cleanup = () => {
-      window.removeEventListener('keydown', onKey, true)
-      window.removeEventListener('blur', onBlur)
-      if (d.raf !== undefined) cancelAnimationFrame(d.raf)
-      d.target?.classList.remove(DROP_TARGET)
-      d.ghost?.remove()
-    }
-    moveDrag(d, e.clientX, e.clientY)
-  }
-
-  const moveDrag = (d: Drag, x: number, y: number) => {
-    d.lastX = x
-    d.lastY = y
-    if (d.ghost) d.ghost.style.transform = `translate(${x + 14}px, ${y + 12}px)`
-    hitTest(d)
-  }
-
-  // endDrag는 끌기를 끝낸다. drop이면 놓은 곳으로 옮긴다.
-  const endDrag = (drop: boolean) => {
-    const d = dragRef.current
-    dragRef.current = null
-    if (!d?.started) return
-    d.cleanup()
-    suppressClick.current = true
-    if (drop && d.targetPath) propsRef.current.onMove(d.sel, d.targetPath)
-  }
-  const endDragRef = useRef(endDrag)
-  useLayoutEffect(() => {
-    endDragRef.current = endDrag
-  })
-  useEffect(() => () => endDragRef.current(false), [])
-
-  const pressStart = (e: PointerEvent<HTMLDivElement>) => {
-    if (!props.canDrag || e.button !== 0 || e.pointerType === 'touch' || e.shiftKey || e.ctrlKey || e.metaKey) return
-    const i = rowIndexOf(e.target)
-    const item = i === null ? undefined : cache.pages.get(i)
-    if (i === null || !item || item.badName || item.state === 'gone') return
-    dragRef.current = {
-      pointerId: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      index: i,
-      started: false,
-      sel: NO_SELECTION,
-      folders: [],
-      ghost: null,
-      mode: null,
-      target: null,
-      targetPath: null,
-      lastX: e.clientX,
-      lastY: e.clientY,
-      raf: undefined,
-      cleanup: () => {},
-    }
-  }
-  const pressMove = (e: PointerEvent<HTMLDivElement>) => {
-    const d = dragRef.current
-    if (!d || d.pointerId !== e.pointerId) return
-    if (d.started) moveDrag(d, e.clientX, e.clientY)
-    else if (Math.hypot(e.clientX - d.x, e.clientY - d.y) >= DRAG_THRESHOLD) startDrag(d, e)
-  }
-  const pressEnd = (e: PointerEvent<HTMLDivElement>, drop: boolean) => {
-    if (dragRef.current?.pointerId !== e.pointerId) return
-    if (dragRef.current.started) endDrag(drop)
-    else dragRef.current = null
-  }
-
   // 메뉴를 연 줄. 우클릭·길게 누르기는 누른 줄, 키보드(메뉴 키)는 고른 줄이다.
   const menuIndex = useRef<number | null>(null)
-  const rowIndexOf = (target: EventTarget | null): number | null => {
-    const row = target instanceof Element ? target.closest<HTMLElement>('[data-index]') : null
-    return row ? Number(row.dataset.index) : null
-  }
   const menu = useContextMenuTrigger({
     items: () => {
       const i = menuIndex.current
@@ -600,6 +407,23 @@ export function FileList(props: Props) {
       choose(sel)
       return props.menuItems(item, sel)
     },
+  })
+
+  const { drag, consumeClick } = useRowDrag({
+    scrollRef,
+    canDrag: props.canDrag,
+    selection,
+    itemAt: (i) => {
+      const item = cache.pages.get(i)
+      return item && { name: item.name, path: joinPath(listing.path, item.name), folder: isFolderLike(item), movable: !item.badName && item.state !== 'gone' }
+    },
+    onStart: (sel) => {
+      // 항목 없이 알려 정보 패널을 열지 않는다(끄는 도중 목록 폭이 바뀌면 놓을 곳이 움직인다).
+      if (sel !== selection) props.onSelection(sel, null)
+    },
+    dropMode: (target) => (target === listing.path ? null : props.dropMode(target)),
+    onDrop: (sel, target) => props.onMove(sel, target),
+    cancelLongPress: menu.cancelLongPress,
   })
   const isGrid = mode === 'grid'
   // place는 i번째 칸의 자리다. 목록 보기는 줄(좌우는 CSS), 아이콘 보기는 행 안의 칸이다.
@@ -743,24 +567,23 @@ export function FileList(props: Props) {
           menu.handlers.onContextMenu(e)
         }}
         onPointerDown={(e) => {
-          suppressClick.current = false
           menuIndex.current = rowIndexOf(e.target)
           menu.handlers.onPointerDown(e)
-          pressStart(e)
+          drag.onPointerDown(e)
         }}
         onPointerMove={(e) => {
           menu.handlers.onPointerMove(e)
-          pressMove(e)
+          drag.onPointerMove(e)
         }}
         onPointerUp={(e) => {
           menu.handlers.onPointerUp(e)
-          pressEnd(e, true)
+          drag.onPointerUp(e)
         }}
         onPointerCancel={(e) => {
           menu.handlers.onPointerCancel(e)
-          pressEnd(e, false)
+          drag.onPointerCancel(e)
         }}
-        onLostPointerCapture={(e) => pressEnd(e, false)}
+        onLostPointerCapture={drag.onLostPointerCapture}
         onKeyDown={(e) => {
           menuIndex.current = selected
           menu.handlers.onKeyDown(e)
